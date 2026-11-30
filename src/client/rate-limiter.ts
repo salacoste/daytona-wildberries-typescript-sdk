@@ -8,6 +8,8 @@
  * @module client/rate-limiter
  */
 
+import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
+
 /**
  * Configuration for rate limiting a specific endpoint.
  *
@@ -112,6 +114,12 @@ export interface RateLimitConfig {
  */
 export type EndpointLimits = Record<string, RateLimitConfig>;
 
+interface PendingRequest {
+  resolve: () => void;
+  reject: (error: Error) => void;
+  deadlineAt: number;
+}
+
 /**
  * Internal token bucket implementation for rate limiting.
  *
@@ -159,12 +167,11 @@ class _TokenBucket {
 
   /**
    * Queue of pending requests waiting for tokens to become available.
-   * Each item is a Promise resolve function that will be called when
-   * a token becomes available for that request.
-   *
-   * Requests are processed in FIFO order.
+   * Requests are processed in FIFO order and may expire before admission.
    */
-  private readonly queue: (() => void)[];
+  private queue: PendingRequest[] = [];
+  private cooldownUntil = 0;
+  private releaseTimer?: ReturnType<typeof setTimeout>;
 
   /**
    * Creates a new token bucket with the specified rate limit configuration.
@@ -176,7 +183,6 @@ class _TokenBucket {
     this.tokens = this.capacity; // Start with full bucket
     this.refillRate = config.requestsPerMinute / 60000; // tokens per millisecond
     this.lastRefill = Date.now();
-    this.queue = [];
   }
 
   /**
@@ -221,53 +227,69 @@ class _TokenBucket {
    * await bucket.consume(); // Waits ~10 seconds for token refill
    * ```
    */
-  async consume(): Promise<void> {
-    this.refill();
+  async consume(deadlineAt = Infinity): Promise<void> {
+    const now = Date.now();
+    if (deadlineAt <= now) throw new RequestDeadlineError();
 
-    if (this.tokens >= 1) {
+    if (this.canConsume(now)) {
       this.tokens -= 1;
-      return; // Immediate execution
+      return;
     }
 
-    // Queue the request and wait for token availability
-    return new Promise<void>((resolve) => {
-      this.queue.push(resolve);
+    return new Promise<void>((resolve, reject) => {
+      this.queue.push({ resolve, reject, deadlineAt });
       this.scheduleNextRelease();
     });
   }
 
-  /**
-   * Schedules the release of the next queued request when a token becomes available.
-   *
-   * Calculates the time until the next token will be available based on `refillRate`,
-   * then uses setTimeout to process the next queued request at that time.
-   *
-   * This method is called automatically when a request is queued.
-   *
-   * @private
-   */
+  canConsume(now = Date.now()): boolean {
+    this.refill();
+    return this.queue.length === 0 && this.tokens >= 1 && now >= this.cooldownUntil;
+  }
+
+  applyCooldown(delayMs: number): void {
+    this.cooldownUntil = Math.max(this.cooldownUntil, Date.now() + delayMs);
+    this.refill();
+    this.scheduleNextRelease();
+  }
+
   private scheduleNextRelease(): void {
+    if (this.releaseTimer !== undefined) clearTimeout(this.releaseTimer);
     if (this.queue.length === 0) return;
 
-    // Calculate milliseconds until next token is available
-    const timeToNextToken = 1 / this.refillRate;
+    const now = Date.now();
+    const tokenDelay = this.tokens >= 1 ? 0 : (1 - this.tokens) / this.refillRate;
+    const releaseAt = Math.max(now + tokenDelay, this.cooldownUntil);
+    const nextWakeAt = this.queue.reduce(
+      (next, { deadlineAt }) => Math.min(next, deadlineAt),
+      releaseAt
+    );
+    if (!Number.isFinite(nextWakeAt)) return;
 
-    setTimeout(() => {
-      this.refill();
+    const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, Math.ceil(nextWakeAt - now)));
+    this.releaseTimer = setTimeout(() => {
+      this.releasePending();
+    }, delay);
+  }
 
-      if (this.tokens >= 1 && this.queue.length > 0) {
+  private releasePending(): void {
+    const now = Date.now();
+    this.releaseTimer = undefined;
+    this.refill();
+
+    this.queue = this.queue.filter(({ deadlineAt, reject }) => {
+      if (deadlineAt > now) return true;
+      reject(new RequestDeadlineError());
+      return false;
+    });
+
+    if (now >= this.cooldownUntil) {
+      while (this.tokens >= 1 && this.queue.length > 0) {
         this.tokens -= 1;
-        const resolve = this.queue.shift();
-        if (resolve) {
-          resolve();
-        }
-
-        // Schedule next release if queue has more requests
-        if (this.queue.length > 0) {
-          this.scheduleNextRelease();
-        }
+        this.queue.shift()?.resolve();
       }
-    }, timeToNextToken);
+    }
+    this.scheduleNextRelease();
   }
 
   /**
@@ -385,7 +407,9 @@ export class RateLimiter {
    * - Queued requests are processed in FIFO order
    *
    * @param key - Endpoint identifier (e.g., 'products.create', 'orders.list')
+   * @param deadlineAt - Optional absolute deadline in Unix milliseconds
    * @returns Promise that resolves when a rate limit slot is available
+   * @throws {NetworkError} If a configured bucket cannot admit the request before the deadline
    *
    * @example
    * ```typescript
@@ -420,13 +444,24 @@ export class RateLimiter {
    * await Promise.all(promises);
    * ```
    */
-  async waitForSlot(key: string): Promise<void> {
+  async waitForSlot(key: string, deadlineAt?: number): Promise<void> {
     const bucket = this.getOrCreateBucket(key);
     if (!bucket) {
       return; // No rate limit configured for this endpoint
     }
 
-    await bucket.consume();
+    await bucket.consume(deadlineAt);
+  }
+
+  /**
+   * Defer admission for callers sharing a configured rate limit bucket.
+   * An existing cooldown can be extended by a new delay.
+   *
+   * @param key - Endpoint rate limit key
+   * @param delayMs - Minimum wait in milliseconds from now
+   */
+  applyCooldown(key: string, delayMs: number): void {
+    if (delayMs > 0) this.getOrCreateBucket(key)?.applyCooldown(delayMs);
   }
 
   /**
@@ -533,7 +568,7 @@ export class RateLimiter {
       return true; // No configuration = no limit
     }
 
-    return bucket.getAvailableTokens() >= 1;
+    return bucket.canConsume();
   }
 
   /**

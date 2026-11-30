@@ -14,6 +14,7 @@ import {
   NetworkError,
   MetaValidationFailError,
 } from '../errors';
+import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
 import type { OperationEffect } from './operation-effect';
 import { RedirectError } from '../errors/network-error';
 import { isOperationReadonly } from '../config/operation-metadata';
@@ -141,6 +142,9 @@ export interface RetryOptions {
   /** Prepares an attempt (for example, by acquiring a rate limit slot) before dispatch. */
   beforeAttempt?: () => Promise<void>;
 
+  /** Absolute deadline in Unix milliseconds for dispatch and retry scheduling. */
+  deadlineAt?: number;
+
   /**
    * Force retry even for write operations
    *
@@ -202,7 +206,7 @@ export interface RetryContext {
  * **Exponential Backoff:**
  * - Formula: `delay = retryDelay * 2^attempt * jitter`
  * - Jitter: Random ±10% to prevent thundering herd
- * - Max delay: Capped at 30 seconds
+ * - Local backoff is capped at 30 seconds. Retry-After can require a longer wait.
  *
  * @example
  * ```typescript
@@ -304,6 +308,7 @@ export class RetryHandler {
     options?: RetryOptions
   ): Promise<T> {
     let lastError: Error | undefined;
+    const deadlineAt = options?.deadlineAt;
     const isWrite = options?.operationEffect
       ? options.operationEffect === 'write'
       : Boolean(options?.operationKey && !isOperationReadonly(options.operationKey));
@@ -313,6 +318,7 @@ export class RetryHandler {
       let dispatched = false;
       try {
         if (options?.beforeAttempt) await options.beforeAttempt();
+        if (deadlineAt !== undefined && Date.now() >= deadlineAt) throw new RequestDeadlineError();
         dispatched = true;
         const result = await operation();
 
@@ -325,6 +331,11 @@ export class RetryHandler {
 
         return result;
       } catch (error) {
+        if (error instanceof RequestDeadlineError) {
+          // A later dispatch could have applied, so only preserve a prior 429
+          // when the deadline stopped the retry before it reached the transport.
+          throw !dispatched && lastError instanceof RateLimitError ? lastError : error;
+        }
         lastError = error as Error;
 
         // Check if we should retry this error
@@ -344,8 +355,15 @@ export class RetryHandler {
           throw error;
         }
 
-        // Calculate delay for next retry
-        const delay = this.calculateDelay(attempt);
+        const backoff = this.calculateDelay(attempt);
+        const delay =
+          error instanceof RateLimitError ? Math.max(backoff, error.retryAfter) : backoff;
+        if (
+          !Number.isFinite(delay) ||
+          (deadlineAt !== undefined && Date.now() + delay >= deadlineAt)
+        ) {
+          throw error;
+        }
 
         // Info-level: concise retry status for users
         this.log(
@@ -527,7 +545,11 @@ export class RetryHandler {
    * @private
    */
   private async sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+    while (ms > MAX_TIMER_DELAY_MS) {
+      await new Promise<void>((resolve) => setTimeout(resolve, MAX_TIMER_DELAY_MS));
+      ms -= MAX_TIMER_DELAY_MS;
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, Math.ceil(ms)));
   }
 
   /**

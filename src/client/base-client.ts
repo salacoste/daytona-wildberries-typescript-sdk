@@ -25,6 +25,12 @@ import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration
 import { RateLimiter } from './rate-limiter';
 import { RetryHandler } from './retry-handler';
 import { getOperationEffect, type HttpMethod } from './operation-effect';
+import {
+  MAX_TIMER_DELAY_MS,
+  startAttemptDeadline,
+  parseRetryAfter,
+  RequestDeadlineError,
+} from './request-timing';
 import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
 import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
 
@@ -87,6 +93,7 @@ export class BaseClient {
   private logLevel: 'debug' | 'info' | 'warn' | 'error';
   private rateLimiter: RateLimiter;
   private retryHandler: RetryHandler;
+  private readonly requestDeadlineMs: number;
 
   /**
    * Creates a new BaseClient instance
@@ -107,6 +114,11 @@ export class BaseClient {
   constructor(config: SDKConfig) {
     this.apiKey = config.apiKey;
     this.logLevel = config.logLevel ?? 'warn';
+    const deadlineMs = config.requestDeadlineMs ?? 0;
+    if (!Number.isInteger(deadlineMs) || deadlineMs < 0 || deadlineMs > MAX_TIMER_DELAY_MS) {
+      throw new RangeError('requestDeadlineMs must be an integer from 0 to 2147483647');
+    }
+    this.requestDeadlineMs = deadlineMs;
 
     // Initialize Axios instance with configuration
     this.axios = axios.create({
@@ -313,8 +325,11 @@ export class BaseClient {
   ): Promise<T> {
     const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
     const rateLimitKey = options?.rateLimitKey;
+    const deadlineAt = this.requestDeadlineMs ? Date.now() + this.requestDeadlineMs : undefined;
     return this.retryHandler.executeWithRetry(
       async () => {
+        const deadline = startAttemptDeadline(deadlineAt);
+
         try {
           this.log('debug', `${method} request`, { url: safeUrl });
           const response = await this.axios.request<T>({
@@ -323,19 +338,26 @@ export class BaseClient {
             data,
             headers: options?.headers,
             params: options?.params,
+            signal: deadline?.signal,
             ...(method === 'GET' && { responseType: options?.responseType }),
             ...(options?.timeout !== undefined && { timeout: options.timeout }),
           });
           this.log('debug', `${method} response`, { url: safeUrl, status: response.status });
           return response.data;
         } catch (error) {
-          this.transformError(error);
+          if (deadline?.signal.aborted) throw new RequestDeadlineError();
+          this.transformError(error, rateLimitKey);
+        } finally {
+          deadline?.dispose();
         }
       },
       `${method} ${safeUrl}`,
       {
         operationEffect: getOperationEffect(method, url, options),
-        beforeAttempt: rateLimitKey ? () => this.rateLimiter.waitForSlot(rateLimitKey) : undefined,
+        deadlineAt,
+        beforeAttempt: rateLimitKey
+          ? () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt)
+          : undefined,
       }
     );
   }
@@ -409,11 +431,12 @@ export class BaseClient {
    * the corresponding error-path tests across `orders-dbs` and `orders-fbw` modules in lockstep.
    *
    * @param error - Error from Axios request
+   * @param rateLimitKey - Limiter bucket for the request, if available
    * @throws Typed SDK error
    *
    * @private
    */
-  private transformError(error: unknown): never {
+  private transformError(error: unknown, rateLimitKey?: string): never {
     if (error instanceof RedirectError) throw error;
 
     // Type guard for Axios errors
@@ -428,9 +451,9 @@ export class BaseClient {
       AxiosHeaders.from(axiosError.config?.headers).toJSON(true)
     );
     const { config, response } = axiosError;
-    const requestId: unknown = Object.entries(response?.headers ?? {}).find(
-      ([name]) => name.toLowerCase() === 'x-request-id'
-    )?.[1];
+    const readHeader = (name: string): unknown =>
+      Object.entries(response?.headers ?? {}).find(([key]) => key.toLowerCase() === name)?.[1];
+    const requestId = readHeader('x-request-id');
     const diagnostics = {
       method: config?.method && redact(config.method.toUpperCase()),
       url: config?.url && diagnosticUrl(config.url, redact),
@@ -467,7 +490,7 @@ export class BaseClient {
     const responseData = diagnosticResponse(response.data, redact);
 
     // Detect RFC 7807 problem+json responses
-    const contentTypeHeader: unknown = response.headers['content-type'];
+    const contentTypeHeader = readHeader('content-type');
     const contentType = typeof contentTypeHeader === 'string' ? contentTypeHeader : '';
     const isProblemJson = contentType.includes('application/problem+json');
 
@@ -488,9 +511,11 @@ export class BaseClient {
     }
 
     if (status === 429) {
-      const retryAfter = this.parseRetryAfter(
-        response.headers['retry-after'] as string | undefined
-      );
+      const serverDelay = parseRetryAfter(readHeader('retry-after'));
+      if (rateLimitKey && serverDelay !== undefined) {
+        this.rateLimiter.applyCooldown(rateLimitKey, serverDelay);
+      }
+      const retryAfter = serverDelay ?? 5000;
       const message =
         pf.detail ?? pf.title ?? `Rate limit exceeded. Retry after ${retryAfter.toString()}ms`;
       throw new RateLimitError(
@@ -597,20 +622,6 @@ export class BaseClient {
       pf.origin,
       pf.timestamp
     );
-  }
-
-  /**
-   * Parse Retry-After header to milliseconds
-   *
-   * @param header - Retry-After header value (in seconds)
-   * @returns Retry delay in milliseconds
-   *
-   * @private
-   */
-  private parseRetryAfter(header?: string): number {
-    if (!header) return 5000; // Default 5 seconds
-    const seconds = parseInt(header, 10);
-    return isNaN(seconds) ? 5000 : seconds * 1000; // Convert to milliseconds
   }
 
   /**

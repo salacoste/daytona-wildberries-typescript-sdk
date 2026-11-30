@@ -70,7 +70,7 @@ export interface SDKConfig {
   baseUrls?: Partial<Record<string, string>>;
 
   /**
-   * Request timeout in milliseconds
+   * Timeout for each HTTP attempt in milliseconds
    *
    * @defaultValue 30000 (30 seconds)
    *
@@ -79,6 +79,17 @@ export interface SDKConfig {
    * Consider increasing this timeout for long-running operations.
    */
   timeout?: number;
+
+  /**
+   * Optional overall request deadline, in milliseconds from when the SDK call starts.
+   *
+   * Covers rate limit admission, retry delays and HTTP attempts. A 429 is
+   * returned immediately if its retry delay would reach the deadline.
+   * Use a whole number from 0 to 2147483647. Zero disables the overall deadline.
+   *
+   * @defaultValue 0
+   */
+  requestDeadlineMs?: number;
 
   /**
    * Retry configuration for failed requests

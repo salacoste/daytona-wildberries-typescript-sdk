@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **client**: add the optional `retryConfig.retryWrites` setting for callers who
   can safely repeat a dispatched write.
+- **client**: add an optional `requestDeadlineMs` for rate limit admission,
+  retry waits and HTTP attempts.
 
 ### Changed
 
@@ -24,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retaining safe diagnostics such as HTTP status and request ID.
 - **client**: reject redirects in the Node HTTP and Fetch transports without
   forwarding the request headers or body.
+- **client**: honor HTTP 429 `Retry-After` seconds and dates as a minimum retry
+  delay and apply server cooldowns to the configured rate limit bucket.
 
 ## [5.0.0] - 2026-10-29
 

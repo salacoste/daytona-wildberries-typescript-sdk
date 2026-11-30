@@ -4,9 +4,8 @@ import { WBAPIError } from './base-error';
  * Rate limit error thrown when API rate limits are exceeded.
  *
  * This error is thrown for 429 Too Many Requests responses.
- * The SDK's RetryHandler automatically retries rate-limited requests
- * after the specified delay, so consumers typically don't need to
- * handle this error manually.
+ * The SDK can retry a rate-limited request if the retry budget and
+ * overall request deadline allow the required delay.
  *
  * @example
  * ```typescript
@@ -16,8 +15,7 @@ import { WBAPIError } from './base-error';
  *   await sdk.products.createProduct(data);
  * } catch (error) {
  *   if (error instanceof RateLimitError) {
- *     console.log(`Rate limited. SDK will retry after ${error.retryAfter}ms`);
- *     // The SDK automatically retries, so you usually don't need to do anything
+ *     console.log(`Rate limited. Wait at least ${error.retryAfter}ms`);
  *   }
  * }
  * ```
@@ -39,7 +37,7 @@ export class RateLimitError extends WBAPIError {
    * @param timestamp - ISO 8601 timestamp from RFC 7807 responses
    */
   constructor(
-    message = 'Rate limit exceeded. The SDK will automatically retry this request.',
+    message = 'Rate limit exceeded.',
     retryAfter: number,
     response?: unknown,
     requestId?: string,
@@ -54,7 +52,7 @@ export class RateLimitError extends WBAPIError {
   /**
    * Returns user-friendly error message with retry timing information
    *
-   * @returns Error message with retry delay and automatic handling notice
+   * @returns Error message with the rate-limit delay
    */
   getUserMessage(): string {
     const baseMessage = super.getUserMessage();
@@ -62,7 +60,7 @@ export class RateLimitError extends WBAPIError {
     const retrySeconds = (this.retryAfter / 1000).toFixed(1);
     const guidance = [
       `\n\nRetry after: ${retrySeconds} seconds`,
-      '\nThe SDK will automatically retry this request.',
+      '\nAutomatic retries depend on the retry budget and request deadline.',
       '\nIf rate limiting occurs frequently, consider:',
       '1. Implementing request batching to reduce API call frequency',
       '2. Caching responses when appropriate',
