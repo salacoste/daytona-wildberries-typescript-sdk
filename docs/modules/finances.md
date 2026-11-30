@@ -268,8 +268,8 @@ const rows = await sdk.finances.getSalesReportsDetailedByReportId('9007199254740
 });
 ```
 
-::: info BigInt Precision
-For daily reports, `reportId` may exceed `Number.MAX_SAFE_INTEGER` (2^53). If you obtained the ID from `getSalesReportsList()` response, standard `JSON.parse` may have already truncated precision. For precision-safe handling, fetch the ID via a custom BigInt-aware parser and pass it as `bigint` or `string`.
+::: info Report ID precision
+The SDK decodes report IDs outside the safe integer range as decimal strings at runtime. Pass the ID from `getSalesReportsList()` directly to `getSalesReportsDetailedByReportId()`. The same applies to the acquiring report methods.
 :::
 
 ### getAcquiringReportsList() - NEW in v3.7.0

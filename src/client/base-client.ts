@@ -21,6 +21,7 @@ import {
 } from '../errors';
 import { MetaValidationFailError } from '../errors/meta-validation-fail-error';
 import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration-is-required-error';
+import { withExactJsonIntegers } from './exact-json';
 import { RateLimiter } from './rate-limiter';
 import { RetryHandler } from './retry-handler';
 import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
@@ -52,6 +53,10 @@ interface ProblemJsonFields {
  *
  * All API modules receive a BaseClient instance via dependency injection
  * to ensure consistent behavior across the SDK.
+ *
+ * JSON response integers outside the safe JavaScript number range are returned as exact
+ * decimal strings. Safe integers remain numbers. For an integer-valued request field,
+ * an already serialized JSON body can be passed to `post`, `put`, or `patch`.
  *
  * @example Basic usage
  * ```typescript
@@ -108,6 +113,7 @@ export class BaseClient {
     // Initialize Axios instance with configuration
     this.axios = axios.create({
       timeout: config.timeout ?? 30000,
+      transformResponse: withExactJsonIntegers(axios.defaults.transformResponse),
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'WildberriesSDK/0.1.0',

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **client**: preserve JSON integer literals outside JavaScript's safe integer
+  range as exact decimal strings, including campaign, report, supply, and stock
+  IDs. Safe integers still decode as numbers.
+
 ## [5.0.0] - 2026-10-29
 
 ### Removed
