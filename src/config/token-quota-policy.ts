@@ -1,7 +1,9 @@
 import type { RateLimitConfig } from '../client/rate-limiter';
 import { promotionRateLimits as generatedLimits } from './promotion-rate-limits';
 
-function quota(requests: number, seconds: number, burstLimit: number): RateLimitConfig {
+type PublishedQuota = RateLimitConfig & Required<Pick<RateLimitConfig, 'window'>>;
+
+function quota(requests: number, seconds: number, burstLimit: number): PublishedQuota {
   return {
     requestsPerMinute: (requests * 60) / seconds,
     window: { requests, seconds },
@@ -23,7 +25,7 @@ const calendar = quota(10, 6, 5);
 // WB Promotion OpenAPI snapshot 2026-11-30. Each entry gives the Personal/Service
 // quota and, where published, the number of requests per hour for Basic without secret.
 // The published Basic-with-secret rows use the Personal/Service quota.
-const promotionQuotas: Record<string, [RateLimitConfig, number?]> = {
+const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.getCampaignCount': [fivePerSecond, 4],
   'promotion.advertsV2': [fivePerSecond, 1],
   'promotion.bidsMinV1': [quota(20, 60, 5), 5],
@@ -75,7 +77,10 @@ const promotionQuotas: Record<string, [RateLimitConfig, number?]> = {
 export const promotionRateLimits: Record<string, RateLimitConfig> = {
   ...generatedLimits,
   ...Object.fromEntries(
-    Object.entries(promotionQuotas).map(([key, [standard]]) => [key, standard])
+    Object.entries(promotionQuotas).map(([key, [standard]]) => [
+      key,
+      { ...standard, window: { ...standard.window } },
+    ])
   ),
 };
 

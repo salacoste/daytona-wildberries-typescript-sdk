@@ -8,6 +8,7 @@
  * @module client/rate-limiter
  */
 
+import type { SDKConfig } from '../config/sdk-config';
 import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
 
 /**
@@ -127,6 +128,7 @@ export interface RateLimitConfig {
 export type EndpointLimits = Record<string, RateLimitConfig>;
 
 interface PendingRequest {
+  bucket: _TokenBucket | null;
   resolve: () => void;
   reject: (error: Error) => void;
   deadlineAt: number;
@@ -136,11 +138,9 @@ interface PendingRequest {
  * Internal token bucket implementation for rate limiting.
  *
  * Implements the token bucket algorithm where:
- * 1. A bucket holds up to `capacity` tokens
- * 2. Tokens refill at a steady `refillRate` over time
+ * 1. A bucket holds up to its burst limit
+ * 2. Tokens refill at a steady rate over time
  * 3. Each request consumes 1 token
- * 4. Requests queue when no tokens are available
- * 5. Queued requests are processed FIFO when tokens become available
  *
  * This class is used internally by RateLimiter and not exported.
  *
@@ -161,13 +161,7 @@ class _TokenBucket {
    */
   private lastRefill: number;
 
-  /**
-   * Queue of pending requests waiting for tokens to become available.
-   * Requests are processed in FIFO order and may expire before admission.
-   */
-  private queue: PendingRequest[] = [];
   private cooldownUntil = 0;
-  private releaseTimer?: ReturnType<typeof setTimeout>;
 
   /**
    * Creates a new token bucket with the specified rate limit configuration.
@@ -193,99 +187,27 @@ class _TokenBucket {
     this.lastRefill = now;
   }
 
-  /**
-   * Attempts to consume a token for a request.
-   *
-   * If tokens are available, consumes one immediately and resolves.
-   * If no tokens are available, queues the request and returns a Promise
-   * that will resolve when a token becomes available.
-   *
-   * Queued requests are processed in FIFO order.
-   *
-   * @returns Promise that resolves when a token has been consumed
-   *
-   * @example
-   * ```typescript
-   * const bucket = new TokenBucket({ requestsPerMinute: 6, burstLimit: 1 });
-   *
-   * // First request: immediate (token available)
-   * await bucket.consume(); // Resolves immediately
-   *
-   * // Second request: queued (no tokens)
-   * await bucket.consume(); // Waits ~10 seconds for token refill
-   * ```
-   */
-  async consume(deadlineAt = Infinity): Promise<void> {
-    const now = Date.now();
-    if (deadlineAt <= now) throw new RequestDeadlineError();
+  nextAvailableAt(now: number): number {
+    this.refill(now);
+    if (this.balance >= this.tokenCost) return Math.max(now, this.cooldownUntil);
+    if (!this.refills || this.capacity < this.tokenCost) return Infinity;
 
-    if (this.canConsume(now)) {
-      this.balance -= this.tokenCost;
-      return;
-    }
-
-    return new Promise<void>((resolve, reject) => {
-      this.queue.push({ resolve, reject, deadlineAt });
-      this.scheduleNextRelease();
-    });
+    const tokenReadyAt = Math.max(now, this.lastRefill) + (this.tokenCost - this.balance);
+    return Math.max(this.cooldownUntil, tokenReadyAt);
   }
 
-  canConsume(now = Date.now()): boolean {
-    this.refill(now);
-    return this.queue.length === 0 && this.balance >= this.tokenCost && now >= this.cooldownUntil;
+  consume(): void {
+    this.balance -= this.tokenCost;
   }
 
   applyCooldown(delayMs: number): void {
     this.cooldownUntil = Math.max(this.cooldownUntil, Date.now() + delayMs);
-    this.refill();
-    this.scheduleNextRelease();
   }
 
   chargeExtraTokens(tokens: number): void {
     this.refill();
     // Keep any debt so a conflict counts in full even with a small burst.
     this.balance -= tokens * this.tokenCost;
-    this.scheduleNextRelease();
-  }
-
-  private scheduleNextRelease(): void {
-    if (this.releaseTimer !== undefined) clearTimeout(this.releaseTimer);
-    if (this.queue.length === 0) return;
-
-    const now = Date.now();
-    const tokenDelay =
-      this.balance >= this.tokenCost ? 0 : this.refills ? this.tokenCost - this.balance : Infinity;
-    const releaseAt = Math.max(now + tokenDelay, this.cooldownUntil);
-    const nextWakeAt = this.queue.reduce(
-      (next, { deadlineAt }) => Math.min(next, deadlineAt),
-      releaseAt
-    );
-    if (!Number.isFinite(nextWakeAt)) return;
-
-    const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, Math.ceil(nextWakeAt - now)));
-    this.releaseTimer = setTimeout(() => {
-      this.releasePending();
-    }, delay);
-  }
-
-  private releasePending(): void {
-    const now = Date.now();
-    this.releaseTimer = undefined;
-    this.refill(now);
-
-    this.queue = this.queue.filter(({ deadlineAt, reject }) => {
-      if (deadlineAt > now) return true;
-      reject(new RequestDeadlineError());
-      return false;
-    });
-
-    if (now >= this.cooldownUntil) {
-      while (this.balance >= this.tokenCost && this.queue.length > 0) {
-        this.balance -= this.tokenCost;
-        this.queue.shift()?.resolve();
-      }
-    }
-    this.scheduleNextRelease();
   }
 
   /**
@@ -303,6 +225,58 @@ class _TokenBucket {
   }
 }
 
+interface RequestWindow {
+  limit: number;
+  periodMs: number;
+}
+
+function getRequestWindows(config?: SDKConfig['rateLimitConfig']): RequestWindow[] {
+  const windows: RequestWindow[] = [];
+  for (const [name, periodMs] of [
+    ['requestsPerSecond', 1000],
+    ['requestsPerMinute', 60_000],
+  ] as const) {
+    const limit = config?.[name];
+    if (limit === undefined) continue;
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError(`rateLimitConfig.${name} must be a positive safe integer`);
+    }
+    windows.push({ limit, periodMs });
+  }
+  return windows;
+}
+
+/** Each rolling window needs only the timestamps of its most recent limit attempts. */
+class _GlobalBudget {
+  private history: number[] = [];
+  private readonly maxHistory: number;
+
+  constructor(private readonly windows: RequestWindow[]) {
+    this.maxHistory = Math.max(...windows.map(({ limit }) => limit));
+  }
+
+  nextAvailableAt(now: number): number {
+    let readyAt = now;
+    for (const { limit, periodMs } of this.windows) {
+      const index = this.history.length - limit;
+      if (index >= 0) readyAt = Math.max(readyAt, this.history[index] + periodMs);
+    }
+    return readyAt;
+  }
+
+  consume(now: number): void {
+    const previous = this.history[this.history.length - 1] ?? now;
+    this.history.push(Math.max(previous, now));
+    if (this.history.length > this.maxHistory * 2) {
+      this.history = this.history.slice(-this.maxHistory);
+    }
+  }
+
+  reset(): void {
+    this.history = [];
+  }
+}
+
 /**
  * Rate limiter for API endpoints using the token bucket algorithm.
  *
@@ -312,8 +286,9 @@ class _TokenBucket {
  *
  * Features:
  * - Automatic request queueing when rate limit reached
- * - FIFO queue processing
+ * - FIFO admission among eligible requests
  * - Per-endpoint configuration
+ * - Optional global rolling request caps
  * - Dynamic configuration updates
  * - Zero external dependencies (in-memory state)
  *
@@ -337,7 +312,7 @@ class _TokenBucket {
  * await limiter.waitForSlot('products.create');
  * // Request proceeds when token available
  *
- * // Endpoints without configured limits are unlimited
+ * // With no global cap, endpoints without limits are unlimited
  * await limiter.waitForSlot('general.ping'); // Returns immediately
  * ```
  *
@@ -368,6 +343,10 @@ export class RateLimiter {
    */
   private readonly config: EndpointLimits;
 
+  private readonly globalBudget?: _GlobalBudget;
+  private readonly queue = new Set<PendingRequest>();
+  private releaseTimer?: ReturnType<typeof setTimeout>;
+
   /**
    * Creates a new RateLimiter instance.
    *
@@ -375,6 +354,7 @@ export class RateLimiter {
    *                 Can be empty and configured dynamically via configure().
    *                 Defaults to empty object (no limits).
    * @param aliases - Optional mapping from alternate keys to canonical quota keys.
+   * @param globalLimits - Optional rolling request caps shared by all endpoints.
    *
    * @example
    * ```typescript
@@ -389,9 +369,12 @@ export class RateLimiter {
    */
   constructor(
     config?: EndpointLimits,
-    private readonly aliases?: ReadonlyMap<string, string>
+    private readonly aliases?: ReadonlyMap<string, string>,
+    globalLimits?: SDKConfig['rateLimitConfig']
   ) {
     this.config = { ...config };
+    const windows = getRequestWindows(globalLimits);
+    if (windows.length > 0) this.globalBudget = new _GlobalBudget(windows);
   }
 
   /**
@@ -401,12 +384,10 @@ export class RateLimiter {
    * the request doesn't exceed the endpoint's rate limit.
    *
    * Behavior:
-   * - If no rate limit is configured for the endpoint key, returns immediately (unlimited)
-   * - If tokens are available, consumes one and returns immediately
-   * - If no tokens available, queues the request and waits until a token is available
-   * - Queued requests are processed in FIFO order
+   * - Admission requires a slot in each applicable budget.
+   * - Queued requests that can proceed are admitted in arrival order.
    *
-   * @param key - Endpoint identifier (e.g., 'products.create', 'orders.list')
+   * @param key - Endpoint identifier, or undefined for a request subject only to global limits
    * @param deadlineAt - Optional absolute deadline in Unix milliseconds
    * @returns Promise that resolves when a rate limit slot is available
    * @throws {NetworkError} If a configured bucket cannot admit the request before the deadline
@@ -444,13 +425,66 @@ export class RateLimiter {
    * await Promise.all(promises);
    * ```
    */
-  async waitForSlot(key: string, deadlineAt?: number): Promise<void> {
-    const bucket = this.getOrCreateBucket(key);
-    if (!bucket) {
-      return; // No rate limit configured for this endpoint
+  async waitForSlot(key: string | undefined, deadlineAt = Infinity): Promise<void> {
+    const now = Date.now();
+    if (deadlineAt <= now) throw new RequestDeadlineError();
+
+    const bucket = key === undefined ? null : this.getOrCreateBucket(key);
+    if (!bucket && !this.globalBudget) return;
+    if (this.queue.size === 0 && this.nextAvailableAt(bucket, now) <= now) {
+      this.consume(bucket, now);
+      return;
     }
 
-    await bucket.consume(deadlineAt);
+    return new Promise<void>((resolve, reject) => {
+      this.queue.add({ bucket, deadlineAt, resolve, reject });
+      this.releasePending();
+    });
+  }
+
+  private nextAvailableAt(bucket: _TokenBucket | null, now: number): number {
+    return Math.max(
+      bucket?.nextAvailableAt(now) ?? now,
+      this.globalBudget?.nextAvailableAt(now) ?? now
+    );
+  }
+
+  private consume(bucket: _TokenBucket | null, now: number): void {
+    bucket?.consume();
+    this.globalBudget?.consume(now);
+  }
+
+  private releasePending(): void {
+    if (this.releaseTimer !== undefined) {
+      clearTimeout(this.releaseTimer);
+      this.releaseTimer = undefined;
+    }
+
+    const now = Date.now();
+    let nextWakeAt = Infinity;
+    for (const request of this.queue) {
+      if (request.deadlineAt <= now) {
+        this.queue.delete(request);
+        request.reject(new RequestDeadlineError());
+        continue;
+      }
+
+      const readyAt = this.nextAvailableAt(request.bucket, now);
+      if (readyAt <= now) {
+        // Reserve both budgets synchronously before handing the slot to Axios.
+        this.consume(request.bucket, now);
+        this.queue.delete(request);
+        request.resolve();
+      } else {
+        nextWakeAt = Math.min(nextWakeAt, readyAt, request.deadlineAt);
+      }
+    }
+    if (Number.isFinite(nextWakeAt)) {
+      const delay = Math.min(MAX_TIMER_DELAY_MS, Math.ceil(nextWakeAt - now));
+      this.releaseTimer = setTimeout(() => {
+        this.releasePending();
+      }, delay);
+    }
   }
 
   /**
@@ -461,7 +495,13 @@ export class RateLimiter {
    * @param delayMs - Minimum wait in milliseconds from now
    */
   applyCooldown(key: string, delayMs: number): void {
-    if (delayMs > 0) this.getOrCreateBucket(key)?.applyCooldown(delayMs);
+    if (delayMs > 0) {
+      const bucket = this.getOrCreateBucket(key);
+      if (bucket) {
+        bucket.applyCooldown(delayMs);
+        this.releasePending();
+      }
+    }
   }
 
   /**
@@ -472,7 +512,10 @@ export class RateLimiter {
    */
   applyConflictPenalty(key: string): void {
     const weight = this.getConfiguration(key)?.penaltyMultiplier ?? 1;
-    if (weight > 1) this.getOrCreateBucket(key)?.chargeExtraTokens(weight - 1);
+    if (weight > 1) {
+      this.getOrCreateBucket(key)?.chargeExtraTokens(weight - 1);
+      this.releasePending();
+    }
   }
 
   /**
@@ -562,8 +605,8 @@ export class RateLimiter {
   /**
    * Check if a request can proceed immediately without queueing.
    *
-   * This is a non-blocking check useful for monitoring or debugging.
-   * Does NOT consume a token.
+   * This is a conservative, non-blocking check for monitoring. Earlier
+   * eligible requests may reserve available slots first.
    *
    * @param key - Endpoint identifier
    * @returns true if request can proceed immediately, false if would queue
@@ -581,13 +624,15 @@ export class RateLimiter {
    * ```
    */
   canProceed(key: string): boolean {
-    // Get or create bucket if configuration exists
     const bucket = this.getOrCreateBucket(key);
-    if (!bucket) {
-      return true; // No configuration = no limit
-    }
+    const now = Date.now();
+    if (this.nextAvailableAt(bucket, now) > now) return false;
 
-    return bucket.canConsume();
+    for (const request of this.queue) {
+      if (request.bucket === bucket) return false;
+      if (this.globalBudget && this.nextAvailableAt(request.bucket, now) <= now) return false;
+    }
+    return true;
   }
 
   /**
@@ -618,8 +663,8 @@ export class RateLimiter {
   /**
    * Reset rate limiting state for an endpoint or all endpoints.
    *
-   * Clears token buckets and queued requests. Use with caution as
-   * queued requests will never resolve (they'll hang indefinitely).
+   * Queued requests keep their original endpoint buckets. When called
+   * without a key, this also clears the shared global budget.
    *
    * This is primarily a testing utility.
    *
@@ -639,6 +684,8 @@ export class RateLimiter {
       this.buckets.delete(this.canonicalKey(key));
     } else {
       this.buckets.clear();
+      this.globalBudget?.reset();
+      this.releasePending();
     }
   }
 }

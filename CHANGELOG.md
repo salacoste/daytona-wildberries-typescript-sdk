@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   retry waits and HTTP attempts.
 - **client**: add the optional `basicTokenHasSecret` flag to select published
   quotas for secret-backed Basic tokens.
+- **client**: add an optional `RateLimitConfig.window` for exact quota periods.
 
 ### Changed
 
@@ -38,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   including four Budget v2 requests per hour for Basic tokens without secret.
 - **client**: charge the documented weight of HTTP 409 responses against the
   endpoint quota and delay queued requests until that quota refills.
+- **client**: enforce `rateLimitConfig` as shared rolling request caps across
+  endpoints and retries, alongside the endpoint quotas.
 
 ## [5.0.0] - 2026-10-29
 

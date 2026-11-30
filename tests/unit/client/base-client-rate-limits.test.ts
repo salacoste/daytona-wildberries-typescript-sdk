@@ -247,7 +247,14 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
     const { client, mock, limiter } = setup();
     mock
       .onPut(stockUrl)
-      .replyOnce(() => new Promise((resolve) => setTimeout(() => resolve([409, {}]), 50)))
+      .replyOnce(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              resolve([409, {}]);
+            }, 50);
+          })
+      )
       .onPut(stockUrl)
       .reply(204);
 
@@ -263,5 +270,114 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
       'rejected',
       ...Array.from({ length: 20 }, () => 'fulfilled'),
     ]);
+  });
+});
+
+describe('SDK-19 global admission', () => {
+  const firstUrl = 'https://api.example.test/first';
+  const secondUrl = 'https://api.example.test/second';
+  const firstKey = 'test.first';
+
+  it('shares a per-second limit across keyed and unkeyed endpoints', async () => {
+    const { client, mock, limiter } = setup({ rateLimitConfig: { requestsPerSecond: 1 } });
+    limiter.configure(firstKey, { requestsPerMinute: 60 });
+    mock.onGet().reply(200, {});
+    const first = client.get(firstUrl, { rateLimitKey: firstKey });
+    const second = client.get(secondUrl);
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(mock.history.get.map(({ url }) => url)).toEqual([firstUrl]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get.map(({ url }) => url)).toEqual([firstUrl, secondUrl]);
+    await Promise.all([first, second]);
+  });
+
+  it('enforces both rolling windows, including a permitted initial burst', async () => {
+    const { client, mock } = setup({
+      rateLimitConfig: { requestsPerSecond: 2, requestsPerMinute: 3 },
+    });
+    mock.onGet().reply(200, {});
+    const requests = Array.from({ length: 5 }, (_, index) =>
+      client.get(`${firstUrl}/${index.toString()}`)
+    );
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mock.history.get).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(mock.history.get).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(58_999);
+    expect(mock.history.get).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(5);
+    await Promise.all(requests);
+  });
+
+  it('spends endpoint and global slots together when an attempt is admitted', async () => {
+    const { client, mock, limiter } = setup({ rateLimitConfig: { requestsPerSecond: 2 } });
+    limiter.configure(firstKey, { requestsPerMinute: 300, burstLimit: 1 });
+    mock.onGet().reply(200, {});
+    await Promise.all([client.get(secondUrl), client.get(secondUrl)]);
+    const options = { rateLimitKey: firstKey };
+    const requests = [client.get(firstUrl, options), client.get(firstUrl, options)];
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(limiter.getRemainingTokens(firstKey)).toBe(1);
+    expect(mock.history.get.map(({ url }) => url)).toEqual([secondUrl, secondUrl]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(199);
+    expect(mock.history.get).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(4);
+    await Promise.all(requests);
+  });
+
+  it('allows a ready endpoint to use a slot while a different endpoint is blocked', async () => {
+    const { client, mock, limiter } = setup({ rateLimitConfig: { requestsPerSecond: 2 } });
+    limiter.configure(firstKey, { requestsPerMinute: 6, burstLimit: 1 });
+    mock.onGet().reply(200, {});
+    const options = { rateLimitKey: firstKey };
+    await client.get(firstUrl, options);
+    const blocked = client.get(firstUrl, options);
+    const ready = client.get(secondUrl);
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mock.history.get.map(({ url }) => url)).toEqual([firstUrl, secondUrl]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(mock.history.get.map(({ url }) => url)).toEqual([firstUrl, secondUrl, firstUrl]);
+    await Promise.all([blocked, ready]);
+  });
+
+  it('counts a retry against the global budget', async () => {
+    const { client, mock } = setup({
+      retryConfig: { maxRetries: 1, retryDelay: 10, exponentialBackoff: false },
+      rateLimitConfig: { requestsPerSecond: 1 },
+    });
+    mock.onGet(firstUrl).replyOnce(503).onGet(firstUrl).reply(200, { ok: true });
+    const result = client.get(firstUrl);
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(mock.history.get).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(2);
+    await expect(result).resolves.toEqual({ ok: true });
+  });
+
+  it('expires a queued unkeyed call at its existing request deadline', async () => {
+    const { client, mock } = setup({
+      rateLimitConfig: { requestsPerSecond: 1 },
+      requestDeadlineMs: 500,
+    });
+    mock.onGet().reply(200, {});
+    await client.get(firstUrl);
+    const rejected = expect(client.get(secondUrl)).rejects.toThrow(/deadline/i);
+
+    await vi.advanceTimersByTimeAsync(500);
+    await rejected;
+    expect(mock.history.get).toHaveLength(1);
+  });
+
+  it.each([0, -1, 0.5, NaN, Infinity])('rejects an invalid global limit of %s', (limit) => {
+    expect(() => setup({ rateLimitConfig: { requestsPerMinute: limit } })).toThrow(RangeError);
   });
 });

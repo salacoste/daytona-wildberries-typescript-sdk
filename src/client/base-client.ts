@@ -136,7 +136,11 @@ export class BaseClient {
     // Set up authentication and reject opaque redirects.
     this.setupInterceptors();
 
-    this.rateLimiter = new RateLimiter(getTokenRateLimits(config), RATE_LIMIT_ALIASES);
+    this.rateLimiter = new RateLimiter(
+      getTokenRateLimits(config),
+      RATE_LIMIT_ALIASES,
+      config.rateLimitConfig
+    );
 
     // Initialize retry handler with configuration and log level
     this.retryHandler = new RetryHandler(config.retryConfig, this.logLevel);
@@ -349,9 +353,7 @@ export class BaseClient {
       {
         operationEffect: getOperationEffect(method, url, options),
         deadlineAt,
-        beforeAttempt: rateLimitKey
-          ? () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt)
-          : undefined,
+        beforeAttempt: () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt),
       }
     );
   }
