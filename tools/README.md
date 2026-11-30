@@ -13,11 +13,15 @@ The Wildberries SDK code generator transforms OpenAPI/Swagger YAML files into Ty
 
 ## Usage
 
-### Generate all modules
+### Generate from the default OpenAPI inputs
 
 ```bash
 npm run generate
 ```
+
+The manifest in `generate-sdk.ts` selects the active top-level specifications
+and `99-supplemental.yaml`. The archived Analytics snapshot shares an output
+module with current Analytics. Shards are alternate layouts of the same inputs.
 
 ### Generate specific module
 
@@ -26,11 +30,22 @@ npm run generate:general
 npm run generate -- wildberries_api_doc/02-products.yaml
 ```
 
-### Generate types only (future)
+### Generate types only
 
 ```bash
 npm run generate:types
+npm run generate:types -- wildberries_api_doc/02-products.yaml
 ```
+
+### Check generated files
+
+```bash
+npm run generate -- --check
+npm run generate:types -- --check
+```
+
+The check compares the files emitted by the selected inputs with the checkout.
+It exits with a list of changed or missing files when the comparison fails.
 
 ## Architecture
 
@@ -58,12 +73,13 @@ npm run generate:types
 
 ## Output
 
-Generated files are written to `src/types/<module>.types.ts` with:
+The generator writes these files for each input where applicable:
 
-- File header with generation timestamp and warnings
-- JSDoc comments extracted from OpenAPI descriptions
-- Exported interfaces and type aliases
-- Optional property markers (`?`) based on `required` array
+- `src/types/<module>.types.ts` with source attribution, JSDoc, and exported types
+- `src/modules/<module>/index.ts` with the generated API client methods
+- `src/config/<module>-rate-limits.ts` with endpoint quotas
+
+The timestamp-free type headers allow repeated runs to produce identical bytes.
 
 ## Example
 
@@ -106,11 +122,15 @@ export interface ProductCard {
 
 ### No schemas found
 
-Some OpenAPI files (like `01-general.yaml`) contain only endpoint definitions without reusable schemas. This is expected - the generator will report `0 types` generated.
+An endpoint-only file such as `99-supplemental.yaml` can generate modules and
+rate limits. The default types-only run selects the schema-bearing inputs.
+An explicitly selected input that produces no files in the chosen mode fails
+with its filename and the reason, as do missing and malformed inputs.
 
 ### TypeScript compilation errors
 
-Generated types are automatically validated against TypeScript's strict mode. If errors occur:
+Run `npm run type-check` after generation to validate the resulting SDK.
+If errors occur:
 
 1. Check the OpenAPI schema for invalid structures
 2. Verify `$ref` references point to existing schemas
@@ -122,7 +142,5 @@ Generated files may contain non-ASCII characters from Russian API descriptions. 
 
 ## Future Enhancements
 
-- **Module method generation** - Generate API client methods from `paths`
-- **Rate limit extraction** - Parse rate limits from descriptions
 - **Request/response type pairs** - Generate types for each endpoint
 - **Validation schemas** - Optional runtime validation code generation

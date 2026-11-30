@@ -8,7 +8,7 @@
  */
 
 import { mkdirSync, writeFileSync } from 'fs';
-import { dirname } from 'path';
+import { dirname, join } from 'path';
 import type { EndpointLimits } from './rate-limit-parser.js';
 import { sanitizeIdentifier } from './type-mapper.js';
 
@@ -133,6 +133,7 @@ ${entries.join(',\n')}
  * @param limits - Endpoint limits mapping
  * @param moduleName - Module name (e.g., 'general')
  * @param yamlFileName - Source YAML file name (e.g., '01-general.yaml')
+ * @param outputRoot - Root directory for generated files (defaults to the working directory)
  *
  * @example
  * ```typescript
@@ -148,10 +149,11 @@ ${entries.join(',\n')}
 export function writeRateLimitConfig(
   limits: EndpointLimits,
   moduleName: string,
-  yamlFileName: string
+  yamlFileName: string,
+  outputRoot = '.'
 ): void {
   // Construct output path
-  const outputPath = `src/config/${moduleName}-rate-limits.ts`;
+  const outputPath = join(outputRoot, getRateLimitConfigFilePath(moduleName));
 
   // Ensure directory exists
   ensureDirectoryExists(outputPath);

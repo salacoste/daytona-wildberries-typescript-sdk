@@ -5,7 +5,7 @@
  */
 
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
-import { dirname } from 'path';
+import { dirname, join } from 'path';
 
 /**
  * Writes generated types to TypeScript file
@@ -16,6 +16,7 @@ import { dirname } from 'path';
  * @param moduleName - Module name (e.g., 'general', 'products')
  * @param interfaces - Array of interface/type definitions
  * @param sourceFile - Source OpenAPI file name (for header comment)
+ * @param outputRoot - Root directory for generated files (defaults to the working directory)
  *
  * @example
  * ```typescript
@@ -30,10 +31,11 @@ import { dirname } from 'path';
 export function writeTypesToFile(
   moduleName: string,
   interfaces: string[],
-  sourceFile: string
+  sourceFile: string,
+  outputRoot = '.'
 ): void {
   // Determine output path
-  const outputPath = `src/types/${moduleName}.types.ts`;
+  const outputPath = join(outputRoot, 'src/types', `${moduleName}.types.ts`);
 
   // Ensure directory exists
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
@@ -76,7 +78,5 @@ export function generateFileHeader(moduleName: string, sourceFile: string): stri
  * Generated from: wildberries_api_doc/${sourceFile}
  *
  * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
- *
- * Generated: ${new Date().toISOString()}
  */`;
 }

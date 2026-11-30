@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **SDK generator** — generate all default OpenAPI inputs or schema types only,
+  and exit with a file-specific error when a requested input cannot be generated.
+
+### Changed
+
+- **SDK generator** — emit stable type headers without generation timestamps.
+
+### Added
+
+- **SDK generator** — `--check` reports changed or missing generated files
+  without writing to the checkout.
+
 ## [5.0.0] - 2026-10-29
 
 ### Removed

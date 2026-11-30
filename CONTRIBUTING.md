@@ -8,6 +8,7 @@ First off, thank you for considering contributing to the Wildberries API TypeScr
 - [How Can I Contribute?](#how-can-i-contribute)
   - [Updating Project Status](#updating-project-status)
 - [Development Setup](#development-setup)
+  - [SDK Generation](#sdk-generation)
 - [Coding Standards](#coding-standards)
 - [Testing Requirements](#testing-requirements)
 - [Pull Request Process](#pull-request-process)
@@ -199,6 +200,25 @@ wb-api-sdk/
 ├── tools/                # Code generation and build tools
 └── docs/                 # Documentation
 ```
+
+### SDK Generation
+
+- `npm run generate` generates types, API modules, and rate-limit configs from the
+  default OpenAPI inputs in `tools/generate-sdk.ts`.
+- `npm run generate:types` generates only schema types. The default run skips the
+  supplemental spec, which contains endpoints only.
+- `npm run generate:general` selects General. To select other inputs, pass one or
+  more YAML paths, for example `npm run generate -- wildberries_api_doc/08-promotion.yaml`.
+- `npm run generate -- --check` compares the generated files byte for byte with the
+  checkout. It generates in a temporary directory and reports changed or missing
+  files with a nonzero exit status. You can combine it with explicit paths or run
+  `npm run generate:types -- --check` to check types only.
+
+Use a disposable checkout to regenerate the full SDK while the checked-in
+artifacts still differ from the generator output. Regular generation replaces
+the selected output files. Review each diff for maintained SDK behavior and run
+`npm run type-check` separately. CI reports drift on Node 20 without blocking on
+the existing differences.
 
 ---
 
