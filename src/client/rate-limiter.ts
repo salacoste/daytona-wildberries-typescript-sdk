@@ -241,6 +241,13 @@ class _TokenBucket {
     this.scheduleNextRelease();
   }
 
+  chargeExtraTokens(tokens: number): void {
+    this.refill();
+    // Keep any debt so a conflict counts in full even with a small burst.
+    this.balance -= tokens * this.tokenCost;
+    this.scheduleNextRelease();
+  }
+
   private scheduleNextRelease(): void {
     if (this.releaseTimer !== undefined) clearTimeout(this.releaseTimer);
     if (this.queue.length === 0) return;
@@ -292,7 +299,7 @@ class _TokenBucket {
    */
   getAvailableTokens(): number {
     this.refill();
-    return this.balance / this.tokenCost;
+    return Math.max(0, this.balance / this.tokenCost);
   }
 }
 
@@ -455,6 +462,17 @@ export class RateLimiter {
    */
   applyCooldown(key: string, delayMs: number): void {
     if (delayMs > 0) this.getOrCreateBucket(key)?.applyCooldown(delayMs);
+  }
+
+  /**
+   * Charge the remaining quota weight of an HTTP 409 response.
+   * The attempt already consumed one slot at admission.
+   *
+   * @param key - Endpoint rate limit key
+   */
+  applyConflictPenalty(key: string): void {
+    const weight = this.getConfiguration(key)?.penaltyMultiplier ?? 1;
+    if (weight > 1) this.getOrCreateBucket(key)?.chargeExtraTokens(weight - 1);
   }
 
   /**

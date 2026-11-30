@@ -523,6 +523,8 @@ export class BaseClient {
     }
 
     if (status === 409) {
+      if (rateLimitKey) this.rateLimiter.applyConflictPenalty(rateLimitKey);
+
       // WB FBS customs-declaration (ДТ) required — POST /api/v3/orders/stickers returns this
       // when at least one assembly order lacks a required DT number. Detected by an exact
       // match on the WB error code, so unrelated 409s (e.g. SupplyHasZeroOrders) fall through.

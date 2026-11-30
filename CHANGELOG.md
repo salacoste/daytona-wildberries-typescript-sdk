@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `intervalSeconds` as the minimum refill time for a spent token.
 - **client**: enforce published quota windows by endpoint and token class,
   including four Budget v2 requests per hour for Basic tokens without secret.
+- **client**: charge the documented weight of HTTP 409 responses against the
+  endpoint quota and delay queued requests until that quota refills.
 
 ## [5.0.0] - 2026-10-29
 

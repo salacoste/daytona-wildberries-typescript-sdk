@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BaseClient } from '../../../src/client/base-client';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
+import { MetaValidationFailError } from '../../../src/errors/meta-validation-fail-error';
+import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
+import { ProductsModule } from '../../../src/modules/products';
 import { PromotionModule } from '../../../src/modules/promotion';
 
 function setup(config: Partial<SDKConfig> = {}) {
@@ -207,5 +210,58 @@ describe('SDK-05 quotas by token class', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(mock.history.get).toHaveLength(2);
     await Promise.all([first, second]);
+  });
+});
+
+describe('SDK-08 weighted HTTP 409 responses', () => {
+  const marketplace = 'https://marketplace-api.wildberries.ru';
+  const stockUrl = marketplace + '/api/v3/stocks/1';
+  const stockKey = 'products.putStocks';
+  const updateStock = (client: BaseClient) =>
+    new ProductsModule(client).updateStock(1, { stocks: [] });
+
+  it('books ten stock slots for a single conflict', async () => {
+    const { client, mock, limiter } = setup();
+    mock.onPut(stockUrl).reply(409, {});
+
+    await expect(updateStock(client)).rejects.toMatchObject({ statusCode: 409 });
+    expect(mock.history.put).toHaveLength(1);
+    expect(limiter.getRemainingTokens(stockKey)).toBe(10);
+  });
+
+  it('books the delivery penalty before returning the typed FBS error', async () => {
+    const { client, mock, limiter } = setup();
+    const fbs = new OrdersFbsModule(client);
+    mock
+      .onPatch(marketplace + '/api/v3/supplies/WB-GI-1/deliver')
+      .reply(409, { code: 'MetaValidationFail', metaDetails: [] });
+
+    await expect(fbs.updateSuppliesDeliver('WB-GI-1')).rejects.toBeInstanceOf(
+      MetaValidationFailError
+    );
+    expect(mock.history.patch).toHaveLength(1);
+    expect(limiter.getRemainingTokens('orders-fbs.patchSuppliesDeliver')).toBe(10);
+  });
+
+  it('reschedules an already queued stock call until the conflict debt refills', async () => {
+    const { client, mock, limiter } = setup();
+    mock
+      .onPut(stockUrl)
+      .replyOnce(() => new Promise((resolve) => setTimeout(() => resolve([409, {}]), 50)))
+      .onPut(stockUrl)
+      .reply(204);
+
+    const requests = Promise.allSettled(Array.from({ length: 21 }, () => updateStock(client)));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(mock.history.put).toHaveLength(20);
+    expect(limiter.getRemainingTokens(stockKey)).toBe(0);
+    await vi.advanceTimersByTimeAsync(1949);
+    expect(mock.history.put).toHaveLength(20);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.put).toHaveLength(21);
+    expect((await requests).map(({ status }) => status)).toEqual([
+      'rejected',
+      ...Array.from({ length: 20 }, () => 'fulfilled'),
+    ]);
   });
 });
