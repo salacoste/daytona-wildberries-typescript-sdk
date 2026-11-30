@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **SDK generator** — generate all default OpenAPI inputs or schema types only,
   and exit with a file-specific error when a requested input cannot be generated.
+- **SDK generator** — require `--force` to overwrite, create, or remove files
+  when the temporary generation differs from the checkout.
 
 ### Changed
 
@@ -18,8 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **SDK generator** — `--check` reports changed or missing generated files
-  without writing to the checkout.
+- **SDK generator** — `--check` reports changed, missing, conflicting, and
+  obsolete files without writing to the checkout. Use `--verbose` for the full
+  list of differences.
 
 ## [5.0.0] - 2026-10-29
 

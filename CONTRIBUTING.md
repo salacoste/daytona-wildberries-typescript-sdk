@@ -209,16 +209,19 @@ wb-api-sdk/
   supplemental spec, which contains endpoints only.
 - `npm run generate:general` selects General. To select other inputs, pass one or
   more YAML paths, for example `npm run generate -- wildberries_api_doc/08-promotion.yaml`.
-- `npm run generate -- --check` compares the generated files byte for byte with the
-  checkout. It generates in a temporary directory and reports changed or missing
-  files with a nonzero exit status. You can combine it with explicit paths or run
-  `npm run generate:types -- --check` to check types only.
+- `npm run generate -- --check --verbose` compares the selected output byte for
+  byte with the checkout and lists all differences without applying them. Pass
+  explicit YAML paths to narrow the check or use `npm run generate:types -- --check`
+  for types only.
 
-Use a disposable checkout to regenerate the full SDK while the checked-in
-artifacts still differ from the generator output. Regular generation replaces
-the selected output files. Review each diff for maintained SDK behavior and run
-`npm run type-check` separately. CI reports drift on Node 20 without blocking on
-the existing differences.
+Regular generation stops without changing the checkout when the comparison finds
+differences. The checked-in SDK includes hand-maintained code that the generator
+does not reproduce. Start with `--check`, then run the same scope with `--force`
+in a disposable checkout and review `git diff` and any new files. After reviewing
+the diff, use `--force` in your working checkout to apply the intended changes.
+It can overwrite existing files, create missing ones, and delete obsolete output
+for the selected modules. Run `npm run type-check` after applying changes. CI
+reports drift on Node 20 without blocking on the existing differences.
 
 ---
 

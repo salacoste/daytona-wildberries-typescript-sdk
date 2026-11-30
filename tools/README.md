@@ -37,15 +37,30 @@ npm run generate:types
 npm run generate:types -- wildberries_api_doc/02-products.yaml
 ```
 
-### Check generated files
+### Review and apply generation changes
 
 ```bash
-npm run generate -- --check
+npm run generate -- --check --verbose
 npm run generate:types -- --check
 ```
 
-The check compares the files emitted by the selected inputs with the checkout.
-It exits with a list of changed or missing files when the comparison fails.
+The CLI generates into a temporary directory and compares the output byte for
+byte with the checkout. The summary counts changed files, missing files to
+create, conflicting paths such as directories or symlinks, and obsolete files.
+An obsolete file occupies an output path for a selected module but is no longer
+emitted in the selected mode. Types-only runs inspect type files only. The CLI
+shows up to 10 paths by default and lists every path with `--verbose`.
+
+`--check` always leaves the checkout untouched and exits with status 1 if the
+comparison finds differences. Regular generation also exits with status 1 and
+leaves the checkout untouched when it finds differences.
+
+The checked-in SDK contains maintained code beyond the generator output. Run the
+same generation command with `--force` in a disposable checkout and inspect
+`git diff` there. Once you have reviewed the diff, use `--force` to apply the
+intended changes in your working checkout. `--force` allows overwrites,
+additions, and removal of obsolete files. Resolve conflicting paths before
+applying. Combining `--check` and `--force` exits with status 2.
 
 ## Architecture
 

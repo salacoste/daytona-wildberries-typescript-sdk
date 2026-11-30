@@ -21,6 +21,9 @@ const tsxLoader =
     ? ['--import', resolve('tsx')]
     : ['--loader', resolve('tsx/esm')];
 const specDirectory = 'wildberries_api_doc';
+const typesPath = join('src', 'types', 'custom.types.ts');
+const modulePath = join('src', 'modules', 'custom', 'index.ts');
+const limitsPath = join('src', 'config', 'custom-rate-limits.ts');
 const moduleSpecs = [
   '01-general',
   '02-products',
@@ -40,7 +43,7 @@ describe('SDK generator CLI', () => {
   let workingDirectory: string;
   let tempDirectory: string;
 
-  function write(relativePath: string, contents: string): void {
+  function write(relativePath: string, contents: string | Buffer): void {
     const targetPath = join(workingDirectory, relativePath);
     mkdirSync(dirname(targetPath), { recursive: true });
     writeFileSync(targetPath, contents);
@@ -114,6 +117,10 @@ paths:
     return readFileSync(join(workingDirectory, path), 'utf8');
   }
 
+  function readBytes(path: string): Buffer {
+    return readFileSync(join(workingDirectory, path));
+  }
+
   beforeEach(() => {
     const fixtureRoot = process.platform === 'win32' ? tmpdir() : '/tmp';
     workingDirectory = mkdtempSync(join(fixtureRoot, 'sdk-generate-cli-'));
@@ -134,7 +141,7 @@ paths:
   it('generates every default input without replacing Analytics with the archived spec', () => {
     writeDefaultSpecs();
 
-    const result = run();
+    const result = run('--force');
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('from 13/13 files');
@@ -157,7 +164,7 @@ paths:
     write('src/modules/general/index.ts', '// existing module');
     write('src/config/general-rate-limits.ts', '// existing limits');
 
-    const result = run('--types-only');
+    const result = run('--types-only', '--force');
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('from 12/12 files');
@@ -172,14 +179,14 @@ paths:
     writeSpec('custom.yaml', 'custom');
     writeSpec('other.yaml', 'other');
 
-    const full = run('custom.yaml');
+    const full = run('custom.yaml', '--force');
     expect(full.status).toBe(0);
     expect(pathExists('src/types/custom.types.ts')).toBe(true);
     expect(pathExists('src/modules/custom/index.ts')).toBe(true);
     expect(pathExists('src/config/custom-rate-limits.ts')).toBe(true);
     expect(pathExists('src/types/other.types.ts')).toBe(false);
 
-    const types = run('other.yaml', '--types-only');
+    const types = run('other.yaml', '--types-only', '--force');
     expect(types.status).toBe(0);
     expect(pathExists('src/types/other.types.ts')).toBe(true);
     expect(pathExists('src/modules/other/index.ts')).toBe(false);
@@ -211,7 +218,7 @@ paths:
     write('malformed.yaml', 'openapi: [');
     write('empty.yaml', 'openapi: 3.0.1\ninfo: { title: Empty, version: "1.0.0" }\npaths: {}\n');
 
-    const result = run('valid.yaml', file);
+    const result = run('valid.yaml', file, '--force');
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(file);
@@ -223,7 +230,7 @@ paths:
     writeSpec('first.yaml', 'shared');
     writeSpec('second.yaml', 'shared');
 
-    const result = run('first.yaml', 'second.yaml');
+    const result = run('first.yaml', 'second.yaml', '--force');
 
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/second.yaml.+already generated from first.yaml/);
@@ -233,11 +240,8 @@ paths:
   it('checks a matching snapshot and reports changed and missing files without writing them', () => {
     writeSpec('custom.yaml', 'custom');
 
-    const generation = run('custom.yaml');
+    const generation = run('custom.yaml', '--force');
     expect(generation.status).toBe(0);
-    const typesPath = join('src', 'types', 'custom.types.ts');
-    const modulePath = join('src', 'modules', 'custom', 'index.ts');
-    const limitsPath = join('src', 'config', 'custom-rate-limits.ts');
     const originalTypes = read(typesPath);
 
     const clean = run('--check', 'custom.yaml');
@@ -261,14 +265,113 @@ paths:
     expect(pathExists(modulePath)).toBe(false);
   });
 
-  it('produces byte-identical types on separate runs', () => {
+  it('rejects changed output without touching any file bytes', () => {
+    writeSpec('custom.yaml', 'custom');
+    expect(run('custom.yaml', '--force').status).toBe(0);
+    const localTypes = Buffer.from([0xff, 0x0d, 0x0a]);
+    write(typesPath, localTypes);
+    const originalModule = readBytes(modulePath);
+    const originalLimits = readBytes(limitsPath);
+
+    const result = run('custom.yaml');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('1 changed, 0 missing, 0 conflicting, 0 obsolete');
+    expect(result.stderr).toContain(`changed: ${typesPath}`);
+    expect(result.stderr).toMatch(/No files written.+--force/);
+    expect(readBytes(typesPath)).toEqual(localTypes);
+    expect(readBytes(modulePath)).toEqual(originalModule);
+    expect(readBytes(limitsPath)).toEqual(originalLimits);
+  });
+
+  it('reports and applies changed and new files with --force', () => {
+    writeSpec('custom.yaml', 'custom');
+    expect(run('custom.yaml', '--force').status).toBe(0);
+    const originalTypes = readBytes(typesPath);
+    const originalModule = readBytes(modulePath);
+    write(typesPath, '// local content');
+    rmSync(join(workingDirectory, modulePath));
+
+    const result = run('custom.yaml', '--force');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('1 changed, 1 missing, 0 conflicting, 0 obsolete');
+    expect(result.stderr).toContain('Applying generated files with --force.');
+    expect(readBytes(typesPath)).toEqual(originalTypes);
+    expect(readBytes(modulePath)).toEqual(originalModule);
+  });
+
+  it('succeeds without --force when all output files match byte for byte', () => {
+    writeSpec('custom.yaml', 'custom');
+    expect(run('custom.yaml', '--force').status).toBe(0);
+    const paths = [typesPath, modulePath, limitsPath];
+    const firstRun = paths.map(readBytes);
+
+    expect(run('custom.yaml').status).toBe(0);
+    expect(paths.map(readBytes)).toEqual(firstRun);
+  });
+
+  it('requires --force to create a missing output even in types-only mode', () => {
     writeSpec('custom.yaml', 'custom');
 
-    expect(run('custom.yaml').status).toBe(0);
-    const typesPath = 'src/types/custom.types.ts';
-    const firstRun = read(typesPath);
+    const result = run('custom.yaml', '--types-only');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('0 changed, 1 missing, 0 conflicting, 0 obsolete');
+    expect(result.stderr).toContain(`missing: ${typesPath}`);
+    expect(pathExists('src')).toBe(false);
+  });
 
-    expect(run('custom.yaml').status).toBe(0);
-    expect(read(typesPath)).toBe(firstRun);
+  it('reports obsolete output without removing it until --force is given', () => {
+    writeSpec('custom.yaml', 'custom');
+    expect(run('custom.yaml', '--force').status).toBe(0);
+    const originalTypes = readBytes(typesPath);
+    write('custom.yaml', read('custom.yaml').split('components:')[0]);
+    write('src/types/other.types.ts', '// other module');
+
+    for (const args of [[], ['--check']]) {
+      const result = run('custom.yaml', ...args);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('1 obsolete');
+      expect(result.stderr).toContain(`obsolete: ${typesPath}`);
+      expect(readBytes(typesPath)).toEqual(originalTypes);
+    }
+
+    expect(run('custom.yaml', '--force').status).toBe(0);
+    expect(pathExists(typesPath)).toBe(false);
+    expect(read('src/types/other.types.ts')).toBe('// other module');
+    expect(pathExists(modulePath)).toBe(true);
+    expect(run('custom.yaml', '--check').status).toBe(0);
+  });
+
+  it('rejects --check with --force before processing inputs', () => {
+    const result = run('--check', '--force', 'missing.yaml');
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('--check and --force cannot be used together');
+    expect(result.stderr).not.toContain('missing.yaml');
+    expect(pathExists('src')).toBe(false);
+  });
+
+  it('shows the full list of differences with --verbose', () => {
+    writeDefaultSpecs();
+    const preview = run();
+    const verbose = run('--verbose');
+    expect(preview.status).toBe(1);
+    expect(verbose.status).toBe(1);
+    expect(preview.stderr.match(/^ {2}missing: /gm)).toHaveLength(10);
+    expect(preview.stderr).toContain('28 more; use --verbose to list all');
+    expect(verbose.stderr.match(/^ {2}missing: /gm)).toHaveLength(38);
+    expect(verbose.stderr).not.toContain('more;');
+    expect(pathExists('src')).toBe(false);
+  });
+
+  it('refuses a conflicting path before applying any changes, even with --force', () => {
+    writeSpec('custom.yaml', 'custom');
+    write(join(typesPath, 'keep.txt'), 'existing directory contents');
+
+    const result = run('custom.yaml', '--force');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('0 changed, 2 missing, 1 conflicting, 0 obsolete');
+    expect(result.stderr).toContain(`conflicting: ${typesPath}`);
+    expect(read(join(typesPath, 'keep.txt'))).toBe('existing directory contents');
+    expect(pathExists(modulePath)).toBe(false);
+    expect(pathExists(limitsPath)).toBe(false);
   });
 });

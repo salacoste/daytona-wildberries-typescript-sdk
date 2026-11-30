@@ -2,12 +2,21 @@
 /**
  * Wildberries SDK Code Generator
  *
- * Usage: npm run generate -- [--types-only] [--check] [spec.yaml ...]
+ * Usage: npm run generate -- [--types-only] [--check | --force] [--verbose] [spec.yaml ...]
  */
 
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, normalize, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parseOpenAPISpec, extractSchemas, getModuleName } from './generators/yaml-parser.js';
@@ -16,9 +25,16 @@ import { generateTypeScriptInterface } from './generators/schema-to-interface.js
 import { writeTypesToFile } from './generators/file-writer.js';
 import { parsePaths } from './generators/path-parser.js';
 import { generateModuleClass } from './generators/module-class-generator.js';
-import { writeGeneratedModule } from './generators/module-file-writer.js';
+import { getModuleFilePath, writeGeneratedModule } from './generators/module-file-writer.js';
 import { generateRateLimitMap } from './generators/rate-limit-parser.js';
-import { writeRateLimitConfig } from './generators/rate-limit-file-writer.js';
+import {
+  getRateLimitConfigFilePath,
+  writeRateLimitConfig,
+} from './generators/rate-limit-file-writer.js';
+
+const USAGE =
+  'Usage: npm run generate -- [--types-only] [--check | --force] [--verbose] [spec.yaml ...]';
+const PREVIEW_LIMIT = 10;
 
 const DEFAULT_SCHEMA_FILES = [
   'wildberries_api_doc/01-general.yaml',
@@ -210,8 +226,8 @@ function generateRateLimits(
 
     // Generate method name using same logic as module generator
     // For now, use operationId or generate from path
-    const methodName = operation.operationId ??
-      generateMethodNameFromPath(operation.path, operation.method);
+    const methodName =
+      operation.operationId ?? generateMethodNameFromPath(operation.path, operation.method);
 
     methodNames.set(operationKey, methodName);
   }
@@ -265,25 +281,78 @@ function listGeneratedFiles(directory: string): string[] {
   });
 }
 
-function compareGeneratedFiles(outputRoot: string, files: string[]): boolean {
-  const differences: string[] = [];
+type DifferenceKind = 'changed' | 'missing' | 'conflicting' | 'obsolete';
+
+interface FileDifference {
+  kind: DifferenceKind;
+  path: string;
+}
+
+function selectedOutputPaths(modules: Iterable<string>, typesOnly: boolean): string[] {
+  const paths: string[] = [];
+  for (const moduleName of modules) {
+    paths.push(join('src', 'types', `${moduleName}.types.ts`));
+    if (!typesOnly) {
+      paths.push(normalize(getModuleFilePath(moduleName)));
+      paths.push(normalize(getRateLimitConfigFilePath(moduleName)));
+    }
+  }
+  return paths;
+}
+
+function checkoutPathKind(path: string, directory = false): 'present' | 'missing' | 'conflicting' {
+  const parent = dirname(path);
+  if (parent !== '.') {
+    const parentKind = checkoutPathKind(parent, true);
+    if (parentKind !== 'present') return parentKind;
+  }
+
+  const entry = lstatSync(path, { throwIfNoEntry: false });
+  if (!entry) return 'missing';
+  return (directory ? entry.isDirectory() : entry.isFile()) ? 'present' : 'conflicting';
+}
+
+function compareGeneratedFiles(
+  outputRoot: string,
+  files: string[],
+  selectedPaths: string[]
+): FileDifference[] {
+  const differences: FileDifference[] = [];
   for (const file of files) {
-    const generated = readFileSync(join(outputRoot, file));
-    try {
-      if (!generated.equals(readFileSync(file))) differences.push(`changed: ${file}`);
-    } catch (error: unknown) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      differences.push(`missing: ${file}`);
+    const kind = checkoutPathKind(file);
+    if (kind !== 'present') {
+      differences.push({ kind, path: file });
+    } else if (!readFileSync(join(outputRoot, file)).equals(readFileSync(file))) {
+      differences.push({ kind: 'changed', path: file });
     }
   }
 
-  if (differences.length > 0) {
-    process.stderr.write(`Generated files differ:\n  ${differences.join('\n  ')}\n`);
-    return false;
+  const generatedPaths = new Set(files);
+  for (const path of selectedPaths) {
+    if (generatedPaths.has(path)) continue;
+    const kind = checkoutPathKind(path);
+    if (kind !== 'missing') {
+      differences.push({ kind: kind === 'present' ? 'obsolete' : kind, path });
+    }
   }
+  return differences;
+}
 
-  process.stdout.write('Generated files match.\n');
-  return true;
+function reportDifferences(differences: FileDifference[], verbose: boolean): void {
+  const counts = { changed: 0, missing: 0, conflicting: 0, obsolete: 0 };
+  for (const { kind } of differences) counts[kind]++;
+
+  const summary = Object.entries(counts).map(([kind, count]) => `${count} ${kind}`);
+  process.stderr.write(
+    `Generated file comparison (${differences.length} total): ${summary.join(', ')}.\n`
+  );
+  const shown = verbose ? differences : differences.slice(0, PREVIEW_LIMIT);
+  for (const { kind, path } of shown) process.stderr.write(`  ${kind}: ${path}\n`);
+  if (shown.length < differences.length) {
+    process.stderr.write(
+      `  … ${differences.length - shown.length} more; use --verbose to list all.\n`
+    );
+  }
 }
 
 function main(args: string[]): number {
@@ -293,8 +362,14 @@ function main(args: string[]): number {
     options: {
       'types-only': { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
+      verbose: { type: 'boolean', default: false },
     },
   });
+  if (values.check && values.force) {
+    process.stderr.write('--check and --force cannot be used together.\n');
+    return 2;
+  }
   const typesOnly = values['types-only'];
   const invalidPath = positionals.find((file) => !/\.ya?ml$/i.test(file));
   if (invalidPath !== undefined) {
@@ -336,12 +411,33 @@ function main(args: string[]): number {
       .map((file) => relative(outputRoot, file))
       .sort();
 
+    const selectedPaths = selectedOutputPaths(options.sourceByModule.keys(), typesOnly);
+    const differences = compareGeneratedFiles(outputRoot, files, selectedPaths);
+    if (values.force || differences.length > 0) reportDifferences(differences, values.verbose);
+
     if (values.check) {
-      if (!compareGeneratedFiles(outputRoot, files)) return 1;
+      if (differences.length > 0) return 1;
+      process.stdout.write('Generated files match.\n');
     } else {
+      if (differences.some(({ kind }) => kind === 'conflicting')) {
+        process.stderr.write(
+          'No files written. Resolve conflicting paths and rerun the generator.\n'
+        );
+        return 1;
+      }
+      if (differences.length > 0 && !values.force) {
+        process.stderr.write(
+          'No files written. Review the generated differences in a disposable checkout, then rerun with --force to apply them.\n'
+        );
+        return 1;
+      }
+      if (values.force) process.stderr.write('Applying generated files with --force.\n');
       for (const file of files) {
         mkdirSync(dirname(file), { recursive: true });
         copyFileSync(join(outputRoot, file), file);
+      }
+      for (const { kind, path } of differences) {
+        if (kind === 'obsolete') unlinkSync(path);
       }
     }
 
@@ -359,7 +455,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = main(process.argv.slice(2));
   } catch (error: unknown) {
     process.stderr.write(`${errorMessage(error)}\n`);
-    process.stderr.write('Usage: npm run generate -- [--types-only] [--check] [spec.yaml ...]\n');
+    process.stderr.write(`${USAGE}\n`);
     process.exitCode = 1;
   }
 }
