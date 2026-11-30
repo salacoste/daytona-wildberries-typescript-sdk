@@ -32,7 +32,7 @@ import { WBAPIError } from './base-error';
  */
 export class NetworkError extends WBAPIError {
   /**
-   * Original error from the HTTP client
+   * Underlying error with sanitized diagnostics when produced by the SDK
    */
   public readonly cause?: Error;
 
@@ -47,7 +47,7 @@ export class NetworkError extends WBAPIError {
    * @param message - Error message describing the network failure
    * @param isTimeout - Whether this error was caused by a timeout
    * @param statusCode - HTTP status code (0 for network failures, 5xx for server errors)
-   * @param cause - Original error from the HTTP client
+   * @param cause - Underlying error, if available
    * @param response - API response body if available
    * @param requestId - Correlation ID for debugging
    */

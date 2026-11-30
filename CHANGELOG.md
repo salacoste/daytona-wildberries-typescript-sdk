@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **client**: strip credentials from public transport errors and debug logs while
+  retaining safe diagnostics such as HTTP status and request ID.
+
 ## [5.0.0] - 2026-10-29
 
 ### Removed
