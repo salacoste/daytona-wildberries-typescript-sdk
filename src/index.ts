@@ -698,6 +698,7 @@ export { PromotionModule } from './modules/promotion';
 export type {
   V0DeleteNormQueryBidsRequest,
   V0DeleteNormQueryBidsRequestItem,
+  V0GetNormQueryBidsResponse,
 } from './types/promotion-normquery.types';
 export { TariffsModule } from './modules/tariffs';
 export { InStorePickupModule } from './modules/in-store-pickup';

@@ -1,8 +1,14 @@
 import type { BaseClient } from '../client/base-client';
-import type { V0DeleteNormQueryBidsRequestItem } from '../types/promotion-normquery.types';
-import type { V0SetNormQueryBidsRequest } from '../types/promotion.types';
+import type {
+  V0DeleteNormQueryBidsRequestItem,
+  V0GetNormQueryBidsResponse,
+} from '../types/promotion-normquery.types';
+import type {
+  V0GetNormQueryBidsRequest,
+  V0SetNormQueryBidsRequest,
+} from '../types/promotion.types';
 import { PromotionModule as GeneratedPromotionModule } from './promotion/index';
-import { validateNormqueryBids } from './promotion/normquery-contract';
+import { decodeNormqueryBids, validateNormqueryBids } from './promotion/normquery-contract';
 
 type WholeRubles<Bid extends number> = number extends Bid
   ? Bid
@@ -14,6 +20,19 @@ type WholeRubles<Bid extends number> = number extends Bid
 export class PromotionModule extends GeneratedPromotionModule {
   constructor(private readonly promotionClient: BaseClient) {
     super(promotionClient);
+  }
+
+  /**
+   * Read cluster bids for the requested campaigns and products.
+   *
+   * @param data - Campaign and product keys to read
+   * @returns Cluster bids in `items`, with whole rubles in `bid` and minor units in `bid_kopecks`
+   * @throws {WBAPIError} When the response payload or its monetary fields are invalid
+   */
+  override async getNormqueryBids(
+    data: V0GetNormQueryBidsRequest
+  ): Promise<V0GetNormQueryBidsResponse> {
+    return decodeNormqueryBids(await super.getNormqueryBids(data));
   }
 
   /**

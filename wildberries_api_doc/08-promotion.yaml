@@ -3329,14 +3329,20 @@ paths:
                 bids:
                   - advert_id: 1825035
                     bid: 700
+                    bid_kopecks: 70000
+                    currency: RUB
                     nm_id: 983512347
                     norm_query: Фраза 1
                   - advert_id: 1825035
                     bid: 9000
+                    bid_kopecks: 25000
+                    currency: RUB
                     nm_id: 983512347
                     norm_query: Фраза 2
                   - advert_id: 1825035
                     bid: 9999
+                    bid_kopecks: 25000
+                    currency: RUB
                     nm_id: 983512347
                     norm_query: Фраза 3
         '400':
@@ -5509,6 +5515,8 @@ components:
         - nm_id
         - bid
         - norm_query
+        - bid_kopecks
+        - currency
       properties:
         advert_id:
           type: integer
@@ -5521,7 +5529,14 @@ components:
           description: Поисковый кластер
         bid:
           type: integer
-          description: Текущая ставка за тысячу показов, ₽
+          description: Текущая ставка в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов
+        bid_kopecks:
+          type: integer
+          description: Текущая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов
+        currency:
+          type: string
+          description: Валюта [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+          format: ISO 4217
     V0GetNormQueryBidsResponse:
       type: object
       required:

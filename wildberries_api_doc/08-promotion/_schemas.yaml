@@ -229,6 +229,8 @@ components:
         - nm_id
         - bid
         - norm_query
+        - bid_kopecks
+        - currency
       properties:
         advert_id:
           type: integer
@@ -241,7 +243,14 @@ components:
           description: Поисковый кластер
         bid:
           type: integer
-          description: Текущая ставка за тысячу показов, ₽
+          description: Текущая ставка в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов
+        bid_kopecks:
+          type: integer
+          description: Текущая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов
+        currency:
+          type: string
+          description: Валюта [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+          format: ISO 4217
     V0GetNormQueryBidsResponse:
       type: object
       required:

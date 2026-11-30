@@ -5,6 +5,7 @@ import type { V0SetNormQueryBidsRequest } from '../../../src/types/promotion.typ
 
 const phrase = { advert_id: 123, nm_id: 456, norm_query: 'Фраза 1' };
 const bid = { ...phrase, bid: 898 };
+const getBidsRequest = { items: [{ advert_id: 123, nm_id: 456 }] };
 
 describe('Promotion cluster bids contract', () => {
   const post = vi.fn<() => Promise<unknown>>();
@@ -95,6 +96,68 @@ describe('Promotion cluster bids contract', () => {
         fieldErrors: { 'bids[0].norm_query': expect.any(String) },
       });
       expect(remove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('SDK-11', () => {
+    it('exposes the observed items and keeps the old bids property usable', async () => {
+      const items = [{ ...phrase, bid: 700, bid_kopecks: 70000 }];
+      post.mockResolvedValue({ items });
+
+      const result = await promotion.getNormqueryBids(getBidsRequest);
+
+      expect(result).toEqual({ items, bids: items });
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- verify the compatibility alias
+      expect(result.bids[0].bid).toBe(700);
+    });
+
+    it.each(['bid', 'bid_kopecks'])('rejects a fractional value in %s', async (field) => {
+      post.mockResolvedValue({ items: [{ ...bid, bid_kopecks: 89800, [field]: 0.5 }] });
+
+      await expect(promotion.getNormqueryBids(getBidsRequest)).rejects.toThrow(field);
+    });
+
+    it('accepts the documented bids envelope without reconciling two independent units', async () => {
+      const bids = [{ ...phrase, bid: 9000, bid_kopecks: 25000, currency: 'RUB' }];
+      post.mockResolvedValue({ bids });
+
+      const result = await promotion.getNormqueryBids(getBidsRequest);
+
+      expect(result.items).toEqual(bids);
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- verify the compatibility alias
+      expect(result.bids).toBe(result.items);
+    });
+
+    it('does not synthesize minor units for an older bids row', async () => {
+      post.mockResolvedValue({ bids: [bid] });
+
+      await expect(promotion.getNormqueryBids(getBidsRequest)).resolves.toEqual({
+        items: [bid],
+        bids: [bid],
+      });
+    });
+
+    it('preserves an empty list of bids', async () => {
+      post.mockResolvedValue({ items: [] });
+
+      await expect(promotion.getNormqueryBids(getBidsRequest)).resolves.toEqual({
+        items: [],
+        bids: [],
+      });
+    });
+
+    it.each([
+      [null, 'items'],
+      [{ items: null, bids: [] }, 'items'],
+      [{ items: [null] }, 'items[0]'],
+      [{ items: [{ ...bid }] }, 'bid_kopecks'],
+      [{ bids: [{ ...bid, bid_kopecks: '89800' }] }, 'bid_kopecks'],
+      [{ bids: [{ ...bid, currency: 42 }] }, 'currency'],
+      [{ bids: [{ ...bid, id_kopecks: '42' }] }, 'id_kopecks'],
+    ])('rejects a malformed response %#', async (body, field) => {
+      post.mockResolvedValue(body);
+
+      await expect(promotion.getNormqueryBids(getBidsRequest)).rejects.toThrow(field);
     });
   });
 });

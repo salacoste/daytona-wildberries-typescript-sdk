@@ -51,14 +51,20 @@ paths:
                 bids:
                   - advert_id: 1825035
                     bid: 700
+                    bid_kopecks: 70000
+                    currency: RUB
                     nm_id: 983512347
                     norm_query: Фраза 1
                   - advert_id: 1825035
                     bid: 9000
+                    bid_kopecks: 25000
+                    currency: RUB
                     nm_id: 983512347
                     norm_query: Фраза 2
                   - advert_id: 1825035
                     bid: 9999
+                    bid_kopecks: 25000
+                    currency: RUB
                     nm_id: 983512347
                     norm_query: Фраза 3
         "400":

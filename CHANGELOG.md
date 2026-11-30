@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fields, and positive whole-ruble bids before sending a request.
 - **promotion: `deleteNormqueryBids()`** accepts cluster keys and sends only
   the campaign ID, product ID, and search phrase for each deletion.
+- **promotion: `getNormqueryBids()`** accepts both `items` and `bids` responses,
+  validates ruble and minor-unit amounts independently, and exposes the list
+  as `items` with a deprecated `bids` alias.
 
 ## [5.0.0] - 2026-10-29
 
