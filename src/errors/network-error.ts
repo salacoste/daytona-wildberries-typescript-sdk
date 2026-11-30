@@ -8,9 +8,8 @@ import { WBAPIError } from './base-error';
  * - Request timeouts (exceeding configured timeout)
  * - 500-level server errors (500, 502, 503, 504)
  *
- * The SDK's RetryHandler automatically retries network errors with
- * exponential backoff (max 3 attempts), so transient failures are
- * handled automatically.
+ * Read-only requests can retry transient failures. A dispatched write may have
+ * taken effect even when the client receives this error.
  *
  * @example
  * ```typescript
@@ -25,7 +24,6 @@ import { WBAPIError } from './base-error';
  *     } else {
  *       console.error('Network error:', error.getUserMessage());
  *     }
- *     // The SDK already attempted 3 retries automatically
  *   }
  * }
  * ```
@@ -77,8 +75,8 @@ export class NetworkError extends WBAPIError {
 
     if (this.isTimeout) {
       guidance = [
-        '\n\nThis request timed out after 30 seconds.',
-        'The SDK automatically retried this request 3 times.',
+        '\n\nThis request timed out.',
+        'Check the operation outcome before retrying a write.',
         '\nTo resolve timeout issues:',
         '1. Check if the Wildberries API is experiencing high latency',
         '2. Consider increasing the timeout configuration',
@@ -88,7 +86,7 @@ export class NetworkError extends WBAPIError {
     } else if (this.statusCode && this.statusCode >= 500) {
       guidance = [
         '\n\nThe Wildberries API server encountered an error.',
-        'The SDK automatically retried this request 3 times.',
+        'Check the operation outcome before retrying a write.',
         '\nTo resolve server errors:',
         '1. Wait a few moments and try again',
         '2. Check the Wildberries API status page for known issues',
@@ -97,7 +95,7 @@ export class NetworkError extends WBAPIError {
     } else {
       guidance = [
         '\n\nNetwork connection failed.',
-        'The SDK automatically retried this request 3 times.',
+        'Check the operation outcome before retrying a write.',
         '\nTo resolve connection issues:',
         '1. Check your internet connection',
         '2. Verify network firewalls allow HTTPS connections',

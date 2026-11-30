@@ -135,8 +135,8 @@ describe('NetworkError', () => {
       const userMessage = error.getUserMessage();
 
       expect(userMessage).toContain('Request timed out');
-      expect(userMessage).toContain('This request timed out after 30 seconds');
-      expect(userMessage).toContain('The SDK automatically retried this request 3 times');
+      expect(userMessage).toContain('This request timed out');
+      expect(userMessage).toContain('Check the operation outcome before retrying a write');
       expect(userMessage).toContain('To resolve timeout issues:');
       expect(userMessage).toContain('Check if the Wildberries API is experiencing high latency');
       expect(userMessage).toContain('Consider increasing the timeout configuration');
@@ -150,7 +150,7 @@ describe('NetworkError', () => {
 
       expect(userMessage).toContain('Internal server error (Status: 500)');
       expect(userMessage).toContain('The Wildberries API server encountered an error');
-      expect(userMessage).toContain('The SDK automatically retried this request 3 times');
+      expect(userMessage).toContain('Check the operation outcome before retrying a write');
       expect(userMessage).toContain('To resolve server errors:');
       expect(userMessage).toContain('Wait a few moments and try again');
       expect(userMessage).toContain('Check the Wildberries API status page');
@@ -163,7 +163,7 @@ describe('NetworkError', () => {
 
       expect(userMessage).toContain('Connection refused');
       expect(userMessage).toContain('Network connection failed');
-      expect(userMessage).toContain('The SDK automatically retried this request 3 times');
+      expect(userMessage).toContain('Check the operation outcome before retrying a write');
       expect(userMessage).toContain('To resolve connection issues:');
       expect(userMessage).toContain('Check your internet connection');
       expect(userMessage).toContain('Verify network firewalls allow HTTPS connections');
@@ -228,7 +228,7 @@ describe('NetworkError', () => {
 
       expect(error.isTimeout).toBe(true);
       expect(error.statusCode).toBe(0);
-      expect(error.getUserMessage()).toContain('timed out after 30 seconds');
+      expect(error.getUserMessage()).toContain('request timed out');
     });
 
     it('should represent connection refused', () => {
@@ -287,25 +287,25 @@ describe('NetworkError', () => {
   });
 
   describe('retry information', () => {
-    it('should mention automatic retries in timeout errors', () => {
+    it('should avoid claiming retries were attempted in timeout errors', () => {
       const error = new NetworkError('Timeout', true);
       const userMessage = error.getUserMessage();
 
-      expect(userMessage).toContain('automatically retried this request 3 times');
+      expect(userMessage).not.toContain('automatically retried');
     });
 
-    it('should mention automatic retries in server errors', () => {
+    it('should avoid claiming retries were attempted in server errors', () => {
       const error = new NetworkError('Server error', false, 500);
       const userMessage = error.getUserMessage();
 
-      expect(userMessage).toContain('automatically retried this request 3 times');
+      expect(userMessage).not.toContain('automatically retried');
     });
 
-    it('should mention automatic retries in connection errors', () => {
+    it('should avoid claiming retries were attempted in connection errors', () => {
       const error = new NetworkError('Connection failed', false);
       const userMessage = error.getUserMessage();
 
-      expect(userMessage).toContain('automatically retried this request 3 times');
+      expect(userMessage).not.toContain('automatically retried');
     });
   });
 

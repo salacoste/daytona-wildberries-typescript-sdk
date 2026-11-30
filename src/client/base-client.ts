@@ -24,6 +24,7 @@ import { MetaValidationFailError } from '../errors/meta-validation-fail-error';
 import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration-is-required-error';
 import { RateLimiter } from './rate-limiter';
 import { RetryHandler } from './retry-handler';
+import { getOperationEffect, type HttpMethod } from './operation-effect';
 import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
 import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
 
@@ -136,9 +137,10 @@ export class BaseClient {
   }
 
   /**
-   * Make a GET request with automatic retry on transient failures
+   * Make a GET request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Read-only operations retry transient failures. Known state-changing GET
+   * operations only retry after 429 unless `retryConfig.retryWrites` is enabled.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -165,39 +167,14 @@ export class BaseClient {
    * ```
    */
   async get<T>(url: string, options?: RequestOptions): Promise<T> {
-    const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
-      }
-
-      try {
-        this.log('debug', 'GET request', { url: safeUrl });
-
-        const response = await this.axios.get<T>(url, {
-          headers: options?.headers,
-          params: options?.params,
-          responseType: options?.responseType,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'GET response', {
-          url: safeUrl,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `GET ${safeUrl}`);
+    return this.request<T>('GET', url, undefined, options);
   }
 
   /**
-   * Make a POST request with automatic retry on transient failures
+   * Make a POST request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -229,42 +206,14 @@ export class BaseClient {
    * ```
    */
   async post<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
-    return this.retryHandler.executeWithRetry(
-      async () => {
-        // Apply rate limiting if rateLimitKey provided
-        if (options?.rateLimitKey) {
-          await this.rateLimiter.waitForSlot(options.rateLimitKey);
-        }
-
-        try {
-          this.log('debug', 'POST request', { url: safeUrl });
-
-          const response = await this.axios.post<T>(url, data, {
-            headers: options?.headers,
-            params: options?.params,
-            ...(options?.timeout !== undefined && { timeout: options.timeout }),
-          });
-
-          this.log('debug', 'POST response', {
-            url: safeUrl,
-            status: response.status,
-          });
-
-          return response.data;
-        } catch (error) {
-          this.transformError(error);
-        }
-      },
-      `POST ${safeUrl}`,
-      { operationKey: options?.operationKey }
-    );
+    return this.request<T>('POST', url, data, options);
   }
 
   /**
-   * Make a PUT request with automatic retry on transient failures
+   * Make a PUT request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -287,38 +236,14 @@ export class BaseClient {
    * ```
    */
   async put<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
-      }
-
-      try {
-        this.log('debug', 'PUT request', { url: safeUrl });
-
-        const response = await this.axios.put<T>(url, data, {
-          headers: options?.headers,
-          params: options?.params,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'PUT response', {
-          url: safeUrl,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `PUT ${safeUrl}`);
+    return this.request<T>('PUT', url, data, options);
   }
 
   /**
-   * Make a PATCH request with automatic retry on transient failures
+   * Make a PATCH request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -341,38 +266,14 @@ export class BaseClient {
    * ```
    */
   async patch<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
-      }
-
-      try {
-        this.log('debug', 'PATCH request', { url: safeUrl });
-
-        const response = await this.axios.patch<T>(url, data, {
-          headers: options?.headers,
-          params: options?.params,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'PATCH response', {
-          url: safeUrl,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `PATCH ${safeUrl}`);
+    return this.request<T>('PATCH', url, data, options);
   }
 
   /**
-   * Make a DELETE request with automatic retry on transient failures
+   * Make a DELETE request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -401,33 +302,42 @@ export class BaseClient {
    * ```
    */
   async delete<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
+    return this.request<T>('DELETE', url, data, options);
+  }
+
+  private request<T>(
+    method: HttpMethod,
+    url: string,
+    data: unknown,
+    options?: RequestOptions
+  ): Promise<T> {
     const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
+    const rateLimitKey = options?.rateLimitKey;
+    return this.retryHandler.executeWithRetry(
+      async () => {
+        try {
+          this.log('debug', `${method} request`, { url: safeUrl });
+          const response = await this.axios.request<T>({
+            method,
+            url,
+            data,
+            headers: options?.headers,
+            params: options?.params,
+            ...(method === 'GET' && { responseType: options?.responseType }),
+            ...(options?.timeout !== undefined && { timeout: options.timeout }),
+          });
+          this.log('debug', `${method} response`, { url: safeUrl, status: response.status });
+          return response.data;
+        } catch (error) {
+          this.transformError(error);
+        }
+      },
+      `${method} ${safeUrl}`,
+      {
+        operationEffect: getOperationEffect(method, url, options),
+        beforeAttempt: rateLimitKey ? () => this.rateLimiter.waitForSlot(rateLimitKey) : undefined,
       }
-
-      try {
-        this.log('debug', 'DELETE request', { url: safeUrl, hasBody: !!data });
-
-        const response = await this.axios.delete<T>(url, {
-          headers: options?.headers,
-          params: options?.params,
-          data,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'DELETE response', {
-          url: safeUrl,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `DELETE ${safeUrl}`);
+    );
   }
 
   /**

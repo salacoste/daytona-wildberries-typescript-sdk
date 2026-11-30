@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **client**: add the optional `retryConfig.retryWrites` setting for callers who
+  can safely repeat a dispatched write.
+
+### Changed
+
+- **client**: dispatched writes, including campaign-management GET requests,
+  are single-attempt on ambiguous transport failures by default. HTTP 429 remains
+  eligible for retry.
+
 ### Fixed
 
 - **client**: strip credentials from public transport errors and debug logs while
