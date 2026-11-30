@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 
-import axios, { type AxiosInstance, type AxiosError } from 'axios';
+import axios, { type AxiosInstance, type AxiosError, type AxiosResponseTransformer } from 'axios';
 import type { SDKConfig, RequestOptions } from '../config';
 import {
   WBAPIError,
@@ -24,6 +24,24 @@ import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration
 import { RateLimiter } from './rate-limiter';
 import { RetryHandler } from './retry-handler';
 import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
+
+const preserveSuccessfulResponse: AxiosResponseTransformer = function (
+  body: unknown,
+  headers,
+  status
+): unknown {
+  if (status !== undefined && status >= 200 && status < 300) {
+    return body;
+  }
+
+  const defaults = axios.defaults.transformResponse;
+  const transforms = Array.isArray(defaults) ? defaults : [defaults];
+  return transforms.reduce<unknown>(
+    (data, transform) =>
+      transform ? (transform.call(this, data, headers, status) as unknown) : data,
+    body
+  );
+};
 
 /**
  * Parsed fields from an RFC 7807 problem+json error response.
@@ -172,6 +190,7 @@ export class BaseClient {
           headers: options?.headers,
           params: options?.params,
           responseType: options?.responseType,
+          transformResponse: options?.preserveSuccessBody ? preserveSuccessfulResponse : undefined,
           ...(options?.timeout !== undefined && { timeout: options.timeout }),
         });
 
@@ -235,6 +254,9 @@ export class BaseClient {
           const response = await this.axios.post<T>(url, data, {
             headers: options?.headers,
             params: options?.params,
+            transformResponse: options?.preserveSuccessBody
+              ? preserveSuccessfulResponse
+              : undefined,
             ...(options?.timeout !== undefined && { timeout: options.timeout }),
           });
 
@@ -291,6 +313,7 @@ export class BaseClient {
         const response = await this.axios.put<T>(url, data, {
           headers: options?.headers,
           params: options?.params,
+          transformResponse: options?.preserveSuccessBody ? preserveSuccessfulResponse : undefined,
           ...(options?.timeout !== undefined && { timeout: options.timeout }),
         });
 
@@ -404,6 +427,7 @@ export class BaseClient {
           headers: options?.headers,
           params: options?.params,
           data,
+          transformResponse: options?.preserveSuccessBody ? preserveSuccessfulResponse : undefined,
           ...(options?.timeout !== undefined && { timeout: options.timeout }),
         });
 

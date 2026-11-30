@@ -826,6 +826,11 @@ export { AuthenticationError } from './errors/auth-error';
 export { RateLimitError } from './errors/rate-limit-error';
 export { ValidationError } from './errors/validation-error';
 export { NetworkError } from './errors/network-error';
+export { PromotionMutationError } from './errors/promotion-mutation-error';
+export type {
+  PromotionClusterKey,
+  PromotionMutationFailure,
+} from './errors/promotion-mutation-error';
 export {
   CampaignNotFoundError,
   InvalidBidError,

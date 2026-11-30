@@ -49,7 +49,7 @@ describe('Promotion cluster bids contract', () => {
       expect(post).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/normquery/bids',
         data,
-        { rateLimitKey: 'promotion.normquerySetBids' }
+        { rateLimitKey: 'promotion.normquerySetBids', preserveSuccessBody: true }
       );
     });
 
@@ -77,7 +77,7 @@ describe('Promotion cluster bids contract', () => {
       expect(remove).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/normquery/bids',
         { bids: [phrase] },
-        { rateLimitKey: 'promotion.normqueryDeleteBids' }
+        { rateLimitKey: 'promotion.normqueryDeleteBids', preserveSuccessBody: true }
       );
     });
 

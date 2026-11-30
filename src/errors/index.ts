@@ -118,6 +118,8 @@ export { ValidationError } from './validation-error';
 export { NetworkError } from './network-error';
 
 // Promotion-specific errors
+export { PromotionMutationError } from './promotion-mutation-error';
+export type { PromotionClusterKey, PromotionMutationFailure } from './promotion-mutation-error';
 export {
   CampaignNotFoundError,
   InvalidBidError,

@@ -284,4 +284,11 @@ export interface RequestOptions {
    * ```
    */
   responseType?: 'json' | 'blob' | 'text' | 'arraybuffer' | 'document' | 'stream';
+
+  /**
+   * Keep successful response bodies unparsed for endpoint-specific validation.
+   * HTTP error responses retain Axios JSON decoding.
+   * @internal
+   */
+  preserveSuccessBody?: boolean;
 }

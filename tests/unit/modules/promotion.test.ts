@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PromotionModule } from '../../../src/modules/promotion';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
+import { PromotionMutationError } from '../../../src/errors/promotion-mutation-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
@@ -48,6 +49,7 @@ describe('PromotionModule', () => {
 
   describe('Campaign Management Methods', () => {
     it('getAdvDelete - should delete campaign', async () => {
+      mockClient.get.mockResolvedValue(undefined);
       await module.getAdvDelete({ id: 12345 });
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/delete',
@@ -56,6 +58,7 @@ describe('PromotionModule', () => {
     });
 
     it('createAdvRename - should rename campaign', async () => {
+      mockClient.post.mockResolvedValue(undefined);
       await module.createAdvRename({ advertId: 123, name: 'New Name' });
       expect(mockClient.post).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/rename',
@@ -65,6 +68,7 @@ describe('PromotionModule', () => {
     });
 
     it('getAdvStop - should stop campaign', async () => {
+      mockClient.get.mockResolvedValue(undefined);
       await module.getAdvStop({ id: 12345 });
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/stop',
@@ -73,6 +77,7 @@ describe('PromotionModule', () => {
     });
 
     it('updateAuctionPlacement - should update placements', async () => {
+      mockClient.put.mockResolvedValue(undefined);
       const data = {
         placements: [{ advert_id: 123, placements: { search: true, recommendations: false } }],
       };
@@ -346,6 +351,7 @@ describe('PromotionModule', () => {
     });
 
     it('setNormqueryBids - should set search cluster bids', async () => {
+      mockClient.post.mockResolvedValue(undefined);
       await module.setNormqueryBids({
         bids: [{ advert_id: 123, nm_id: 456, norm_query: 'test', bid: 100 }],
       });
@@ -357,6 +363,7 @@ describe('PromotionModule', () => {
     });
 
     it('deleteNormqueryBids - should delete search cluster bids', async () => {
+      mockClient.delete.mockResolvedValue(undefined);
       await module.deleteNormqueryBids({
         bids: [{ advert_id: 123, nm_id: 456, norm_query: 'test', bid: 100 }],
       });
@@ -378,6 +385,7 @@ describe('PromotionModule', () => {
     });
 
     it('setNormqueryMinus - should set minus phrases', async () => {
+      mockClient.post.mockResolvedValue(undefined);
       await module.setNormqueryMinus({
         advert_id: 123,
         nm_id: 456,
@@ -811,6 +819,7 @@ describe('PromotionModule', () => {
         {
           params: { id: 1234 },
           rateLimitKey: 'promotion.startCampaign',
+          preserveSuccessBody: true,
         }
       );
     });
@@ -833,6 +842,7 @@ describe('PromotionModule', () => {
         {
           params: { id: 1234 },
           rateLimitKey: 'promotion.pauseCampaign',
+          preserveSuccessBody: true,
         }
       );
     });
@@ -884,7 +894,7 @@ describe('PromotionModule', () => {
       );
     });
 
-    it('setRecommendations - should surface partial-success errors array on HTTP 200', async () => {
+    it('setRecommendations - should reject a partial success with WB item errors on HTTP 200', async () => {
       const resp = {
         data: null,
         errors: [{ nmID: 12345678, error: 'Товар не найден' }],
@@ -892,11 +902,13 @@ describe('PromotionModule', () => {
       };
       mockClient.post.mockResolvedValue(resp);
 
-      const result = await module.setRecommendations([{ nmID: 12345678, tagsIDs: [11111111] }]);
+      const result = module.setRecommendations([{ nmID: 12345678, tagsIDs: [11111111] }]);
 
-      expect(result.data).toBeNull();
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors[0]).toEqual({ nmID: 12345678, error: 'Товар не найден' });
+      await expect(result).rejects.toBeInstanceOf(PromotionMutationError);
+      await expect(result).rejects.toMatchObject({
+        response: resp,
+        failed: [{ reason: 'Товар не найден', details: resp.errors[0] }],
+      });
     });
   });
 

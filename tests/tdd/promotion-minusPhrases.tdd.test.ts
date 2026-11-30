@@ -31,7 +31,9 @@ describe('Task-54: Minus Phrases Methods (EPIC: Search Clusters)', () => {
   beforeEach(() => {
     mockClient = {
       get: vi.fn().mockResolvedValue({ items: [] }),
-      post: vi.fn().mockResolvedValue({ items: [] }),
+      post: vi.fn((url: string) =>
+        Promise.resolve(url.endsWith('/set-minus') ? undefined : { items: [] })
+      ),
       put: vi.fn().mockResolvedValue({}),
       patch: vi.fn().mockResolvedValue({}),
       delete: vi.fn().mockResolvedValue({}),

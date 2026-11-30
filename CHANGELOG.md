@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **promotion: `getNormqueryBids()`** accepts both `items` and `bids` responses,
   validates ruble and minor-unit amounts independently, and exposes the list
   as `items` with a deprecated `bids` alias.
+- **promotion: mutation responses** now reject application errors and incomplete
+  cluster acknowledgements, including on HTTP 200. `PromotionMutationError`
+  reports rejected items and cluster keys whose outcomes are unknown. Partial
+  failures from `postV1NormqueryBids()` and `setRecommendations()` are available
+  on the error's `failed` property.
+
+### Added
+
+- **client:** An internal request option preserves successful response bodies
+  for endpoints that distinguish an empty HTTP body from a JSON scalar.
 
 ## [5.0.0] - 2026-10-29
 
