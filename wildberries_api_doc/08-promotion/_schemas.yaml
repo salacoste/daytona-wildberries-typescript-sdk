@@ -134,7 +134,7 @@ components:
           description: Поисковый кластер
         bid:
           type: integer
-          description: Ставка за тысячу показов, ₽
+          description: Ставка за тысячу показов в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
     V0SetNormQueryBidsRequest:
       type: object
       required:
