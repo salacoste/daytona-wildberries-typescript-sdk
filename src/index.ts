@@ -695,6 +695,10 @@ export { AnalyticsModule } from './modules/analytics';
 export { CommunicationsModule, COMMUNICATIONS_LIMITS } from './modules/communications';
 export { ReportsModule } from './modules/reports';
 export { PromotionModule } from './modules/promotion';
+export type {
+  V0DeleteNormQueryBidsRequest,
+  V0DeleteNormQueryBidsRequestItem,
+} from './types/promotion-normquery.types';
 export { TariffsModule } from './modules/tariffs';
 export { InStorePickupModule } from './modules/in-store-pickup';
 export { OrdersDbsModule } from './modules/orders-dbs';

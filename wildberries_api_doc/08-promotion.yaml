@@ -3440,13 +3440,12 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/V0SetNormQueryBidsRequest'
+              $ref: '#/components/schemas/V0DeleteNormQueryBidsRequest'
             example:
               bids:
                 - advert_id: 1825035
                   nm_id: 983512347
                   norm_query: Фраза 1
-                  bid: 1000
       responses:
         '200':
           description: Успешно
@@ -5436,6 +5435,32 @@ components:
           maxItems: 100
           items:
             $ref: '#/components/schemas/V0SetNormQueryBidsRequestItem'
+    V0DeleteNormQueryBidsRequestItem:
+      type: object
+      required:
+        - advert_id
+        - nm_id
+        - norm_query
+      properties:
+        advert_id:
+          type: integer
+          description: ID кампании
+        nm_id:
+          type: integer
+          description: Артикул WB
+        norm_query:
+          type: string
+          description: Поисковый кластер
+    V0DeleteNormQueryBidsRequest:
+      type: object
+      required:
+        - bids
+      properties:
+        bids:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/V0DeleteNormQueryBidsRequestItem'
     V0SetMinusNormQueryRequest:
       type: object
       required:

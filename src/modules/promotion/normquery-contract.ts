@@ -8,7 +8,7 @@ function invalid(field: string, reason: string): never {
   throw new ValidationError(`${field} ${reason}`, { [field]: reason });
 }
 
-export function validateNormqueryBids(data: unknown): void {
+export function validateNormqueryBids(data: unknown, requireBid = true): void {
   if (!isRecord(data) || !Array.isArray(data.bids) || data.bids.length > 100) {
     invalid('bids', 'must be an array of at most 100 items');
   }
@@ -27,7 +27,10 @@ export function validateNormqueryBids(data: unknown): void {
     if (typeof item.norm_query !== 'string' || item.norm_query.trim() === '') {
       invalid(`${path}.norm_query`, 'must be a non-empty search phrase');
     }
-    if (typeof item.bid !== 'number' || !Number.isSafeInteger(item.bid) || item.bid <= 0) {
+    if (
+      requireBid &&
+      (typeof item.bid !== 'number' || !Number.isSafeInteger(item.bid) || item.bid <= 0)
+    ) {
       invalid(`${path}.bid`, 'must be a positive safe integer in whole rubles');
     }
   }

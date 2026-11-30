@@ -8,10 +8,12 @@ const bid = { ...phrase, bid: 898 };
 
 describe('Promotion cluster bids contract', () => {
   const post = vi.fn<() => Promise<unknown>>();
-  const promotion = new PromotionModule({ post } as unknown as BaseClient);
+  const remove = vi.fn<() => Promise<unknown>>();
+  const promotion = new PromotionModule({ post, delete: remove } as unknown as BaseClient);
 
   beforeEach(() => {
     post.mockReset().mockResolvedValue(undefined);
+    remove.mockReset().mockResolvedValue(undefined);
   });
 
   describe('SDK-09', () => {
@@ -56,6 +58,43 @@ describe('Promotion cluster bids contract', () => {
 
       await expect(result).rejects.toBeInstanceOf(ValidationError);
       expect(post).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('SDK-15', () => {
+    it('accepts a batch of 100 deletion items without a bid field', async () => {
+      const data = { bids: Array.from({ length: 100 }, () => phrase) };
+
+      await expect(promotion.deleteNormqueryBids(data)).resolves.toBeUndefined();
+      expect(remove).toHaveBeenCalledWith(expect.any(String), data, expect.any(Object));
+    });
+
+    it('sends only deletion keys when a legacy caller provides a bid', async () => {
+      const legacyData = { bids: [{ ...bid, extra: true }] };
+
+      await expect(promotion.deleteNormqueryBids(legacyData)).resolves.toBeUndefined();
+      expect(remove).toHaveBeenCalledWith(
+        'https://advert-api.wildberries.ru/adv/v0/normquery/bids',
+        { bids: [phrase] },
+        { rateLimitKey: 'promotion.normqueryDeleteBids' }
+      );
+    });
+
+    it('rejects 101 deletions before transport', async () => {
+      const data = { bids: Array.from({ length: 101 }, () => bid) };
+
+      await expect(promotion.deleteNormqueryBids(data)).rejects.toBeInstanceOf(ValidationError);
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing search phrase before transport', async () => {
+      // @ts-expect-error The cluster phrase is required for deletion.
+      const result = promotion.deleteNormqueryBids({ bids: [{ advert_id: 123, nm_id: 456 }] });
+
+      await expect(result).rejects.toMatchObject({
+        fieldErrors: { 'bids[0].norm_query': expect.any(String) },
+      });
+      expect(remove).not.toHaveBeenCalled();
     });
   });
 });
