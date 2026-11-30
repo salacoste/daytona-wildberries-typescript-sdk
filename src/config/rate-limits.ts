@@ -102,6 +102,13 @@ export const ALL_RATE_LIMITS = {
  */
 export type EndpointKey = keyof typeof ALL_RATE_LIMITS;
 
+/** @internal Promotion methods that use the same HTTP operation and quota. */
+export const RATE_LIMIT_ALIASES: ReadonlyMap<string, string> = new Map([
+  ['promotion.getMinusPhrases', 'promotion.normqueryGetMinus'],
+  ['promotion.setMinusPhrases', 'promotion.normquerySetMinus'],
+  ['promotion.getSearchClusterStats', 'promotion.normqueryStats'],
+]);
+
 /**
  * Category-level rate limit multipliers for Basic/Test tokens.
  *

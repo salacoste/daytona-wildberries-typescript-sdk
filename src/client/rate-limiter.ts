@@ -378,6 +378,7 @@ export class RateLimiter {
    * @param config - Optional initial rate limit configuration.
    *                 Can be empty and configured dynamically via configure().
    *                 Defaults to empty object (no limits).
+   * @param aliases - Optional mapping from alternate keys to canonical quota keys.
    *
    * @example
    * ```typescript
@@ -390,8 +391,11 @@ export class RateLimiter {
    * const limiter = new RateLimiter();
    * ```
    */
-  constructor(config?: EndpointLimits) {
-    this.config = config ?? {};
+  constructor(
+    config?: EndpointLimits,
+    private readonly aliases?: ReadonlyMap<string, string>
+  ) {
+    this.config = { ...config };
   }
 
   /**
@@ -475,18 +479,22 @@ export class RateLimiter {
    * @private
    */
   private getOrCreateBucket(key: string): _TokenBucket | null {
-    if (this.buckets.has(key)) {
-      return this.buckets.get(key) ?? null;
-    }
+    const canonicalKey = this.canonicalKey(key);
+    const existing = this.buckets.get(canonicalKey);
+    if (existing) return existing;
 
-    if (!(key in this.config)) {
+    const config = this.getConfiguration(canonicalKey);
+    if (!config) {
       return null; // No rate limit for this endpoint
     }
 
-    const config = this.config[key];
     const bucket = new _TokenBucket(config);
-    this.buckets.set(key, bucket);
+    this.buckets.set(canonicalKey, bucket);
     return bucket;
+  }
+
+  private canonicalKey(key: string): string {
+    return this.aliases?.get(key) ?? key;
   }
 
   /**
@@ -517,9 +525,10 @@ export class RateLimiter {
    * ```
    */
   configure(key: string, config: RateLimitConfig): void {
-    this.config[key] = config;
+    const canonicalKey = this.canonicalKey(key);
+    this.config[canonicalKey] = config;
     // Reset bucket if it exists to apply new config
-    this.buckets.delete(key);
+    this.buckets.delete(canonicalKey);
   }
 
   /**
@@ -537,7 +546,10 @@ export class RateLimiter {
    * ```
    */
   getConfiguration(key: string): RateLimitConfig | undefined {
-    return key in this.config ? this.config[key] : undefined;
+    const canonicalKey = this.canonicalKey(key);
+    return Object.prototype.hasOwnProperty.call(this.config, canonicalKey)
+      ? this.config[canonicalKey]
+      : undefined;
   }
 
   /**
@@ -617,7 +629,7 @@ export class RateLimiter {
    */
   reset(key?: string): void {
     if (key) {
-      this.buckets.delete(key);
+      this.buckets.delete(this.canonicalKey(key));
     } else {
       this.buckets.clear();
     }
