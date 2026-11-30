@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can safely repeat a dispatched write.
 - **client**: add an optional `requestDeadlineMs` for rate limit admission,
   retry waits and HTTP attempts.
+- **client**: add the optional `basicTokenHasSecret` flag to select published
+  quotas for secret-backed Basic tokens.
 
 ### Changed
 
@@ -32,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and v0 search-cluster statistics methods and their aliases.
 - **client**: cap bid updates at the published burst of five and honor
   `intervalSeconds` as the minimum refill time for a spent token.
+- **client**: enforce published quota windows by endpoint and token class,
+  including four Budget v2 requests per hour for Basic tokens without secret.
 
 ## [5.0.0] - 2026-10-29
 

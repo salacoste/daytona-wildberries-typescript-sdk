@@ -386,20 +386,13 @@ describe('applyBasicTokenMultipliers', () => {
     'promotion.getCampaigns': { requestsPerMinute: 5, intervalSeconds: 12, burstLimit: 5 },
   };
 
-  it('should reduce requestsPerMinute by category multiplier', () => {
+  it('should reduce requestsPerMinute by category multiplier without rounding up', () => {
     const result = applyBasicTokenMultipliers(sampleLimits);
 
-    // general: 6 * 0.001 = 0.006 → ceil → 1 (min 1)
-    expect(result['general.ping'].requestsPerMinute).toBe(1);
-
-    // orders-fbs: 300 * 0.003 = 0.9 → ceil → 1
-    expect(result['orders-fbs.getOrders'].requestsPerMinute).toBe(1);
-
-    // analytics: 3 * 0.05 = 0.15 → ceil → 1
-    expect(result['analytics.postReport'].requestsPerMinute).toBe(1);
-
-    // promotion: 5 * 0.02 = 0.1 → ceil → 1
-    expect(result['promotion.getCampaigns'].requestsPerMinute).toBe(1);
+    expect(result['general.ping'].requestsPerMinute).toBeCloseTo(0.006);
+    expect(result['orders-fbs.getOrders'].requestsPerMinute).toBeCloseTo(0.9);
+    expect(result['analytics.postReport'].requestsPerMinute).toBeCloseTo(0.15);
+    expect(result['promotion.getCampaigns'].requestsPerMinute).toBeCloseTo(0.1);
   });
 
   it('should set burst limit to 1 for all endpoints', () => {
@@ -445,13 +438,13 @@ describe('applyBasicTokenMultipliers', () => {
     expect(original['general.ping'].burstLimit).toBe(3);
   });
 
-  it('should guarantee minimum 1 requestsPerMinute', () => {
+  it('should keep rates below one request per minute and start with one slot', () => {
     const tinyLimits = {
       'general.sellerInfo': { requestsPerMinute: 1, burstLimit: 10 },
     };
     const result = applyBasicTokenMultipliers(tinyLimits);
 
-    // 1 * 0.001 = 0.001 → ceil → 1 (Math.max(1, ...))
-    expect(result['general.sellerInfo'].requestsPerMinute).toBe(1);
+    expect(result['general.sellerInfo'].requestsPerMinute).toBe(0.001);
+    expect(result['general.sellerInfo'].burstLimit).toBe(1);
   });
 });

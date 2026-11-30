@@ -32,11 +32,7 @@ import {
   RequestDeadlineError,
 } from './request-timing';
 import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
-import {
-  ALL_RATE_LIMITS,
-  applyBasicTokenMultipliers,
-  RATE_LIMIT_ALIASES,
-} from '../config/rate-limits';
+import { getTokenRateLimits, RATE_LIMIT_ALIASES } from '../config/rate-limits';
 
 /**
  * Parsed fields from an RFC 7807 problem+json error response.
@@ -140,13 +136,7 @@ export class BaseClient {
     // Set up authentication and reject opaque redirects.
     this.setupInterceptors();
 
-    // Initialize rate limiter with predefined limits, adjusted for token type
-    const tokenType = config.tokenType ?? 'personal';
-    const effectiveLimits =
-      tokenType === 'basic' || tokenType === 'test'
-        ? applyBasicTokenMultipliers(ALL_RATE_LIMITS)
-        : ALL_RATE_LIMITS;
-    this.rateLimiter = new RateLimiter(effectiveLimits, RATE_LIMIT_ALIASES);
+    this.rateLimiter = new RateLimiter(getTokenRateLimits(config), RATE_LIMIT_ALIASES);
 
     // Initialize retry handler with configuration and log level
     this.retryHandler = new RetryHandler(config.retryConfig, this.logLevel);

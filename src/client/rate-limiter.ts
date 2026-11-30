@@ -15,7 +15,7 @@ import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
  *
  * Rate limits follow the token bucket algorithm where:
  * - Each request consumes 1 token from the bucket
- * - Tokens refill at a steady rate based on `requestsPerMinute` and `intervalSeconds`
+ * - Tokens refill at a steady rate based on the quota window and refill interval
  * - The bucket can hold up to `burstLimit` tokens maximum
  * - Requests wait in queue when no tokens are available
  *
@@ -42,24 +42,38 @@ import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
  */
 export interface RateLimitConfig {
   /**
-   * Maximum number of requests allowed per 1-minute window.
+   * Sustained request rate per minute. Used when there is no explicit `window`.
    *
    * This determines the token refill rate:
    * - refillRate = requestsPerMinute / 60000 (tokens per millisecond)
    *
    * @example 6 // Allows 6 requests per minute (1 request every 10 seconds)
-   * @example 20 // Allows 20 requests per minute (3 requests every second)
+   * @example 20 // Allows 20 requests per minute (1 request every 3 seconds)
    */
   requestsPerMinute: number;
 
   /**
+   * Optional exact quota used to compute the sustained refill rate.
+   * The bucket replenishes one token per `seconds / requests` seconds, subject
+   * to `intervalSeconds`. The initial burst is governed by `burstLimit`.
+   * @example { requests: 4, seconds: 3600 }
+   * @defaultValue undefined (use `requestsPerMinute` over 60 seconds)
+   */
+  window?: {
+    /** Positive number of requests per quota period. */
+    requests: number;
+    /** Positive length of the quota period in seconds. */
+    seconds: number;
+  };
+
+  /**
    * Optional minimum time in seconds to replenish one spent token.
    *
-   * The refill interval is the slower of this value and the per-minute rate.
+   * The refill interval is the slower of this value and the configured quota rate.
    * Requests can still execute together while the bucket has enough tokens.
    *
    * @example 10 // Replenishes at most one spent token every 10 seconds
-   * @defaultValue undefined (use only the per-minute rate)
+   * @defaultValue undefined (use only the quota rate)
    */
   intervalSeconds?: number;
 
@@ -67,10 +81,8 @@ export interface RateLimitConfig {
    * Optional maximum number of tokens the bucket can hold (burst capacity).
    *
    * Allows sending multiple requests rapidly up to this limit before rate limiting kicks in.
-   * After consuming all burst tokens, requests are throttled to the `requestsPerMinute` rate.
-   *
-   * @example 10 // Can send 10 rapid requests, then limited to requestsPerMinute
-   * @default requestsPerMinute // Burst limit equals per-minute limit
+   * @example 10 // Can send 10 rapid requests, then wait for the next token
+   * @defaultValue Quota request count, with at least one token for a positive rate.
    */
   burstLimit?: number;
 
@@ -136,28 +148,12 @@ interface PendingRequest {
  * @see {@link https://en.wikipedia.org/wiki/Token_bucket Token Bucket Algorithm}
  */
 class _TokenBucket {
-  /**
-   * Current number of tokens available in the bucket.
-   * Starts at `capacity` and decreases with each request.
-   * Refills over time based on `refillRate`.
-   */
-  private tokens: number;
-
-  /**
-   * Maximum number of tokens the bucket can hold (burst capacity).
-   * Derived from config.burstLimit or config.requestsPerMinute.
-   */
+  // Track time credit so integer refill intervals release at the exact
+  // millisecond, even for rates such as four per hour.
+  private balance: number;
   private readonly capacity: number;
-
-  /**
-   * Rate at which tokens are added to the bucket (tokens per millisecond).
-   * Derived from the per-minute rate and the optional minimum refill interval.
-   *
-   * @example
-   * // For 6 requests/minute:
-   * refillRate = 6 / 60000 = 0.0001 tokens/ms = 1 token/10000ms
-   */
-  private readonly refillRate: number;
+  private readonly tokenCost: number;
+  private readonly refills: boolean;
 
   /**
    * Timestamp (milliseconds since epoch) of the last token refill operation.
@@ -179,31 +175,21 @@ class _TokenBucket {
    * @param config - Rate limit configuration for this bucket
    */
   constructor(config: RateLimitConfig) {
-    this.capacity = config.burstLimit ?? config.requestsPerMinute;
-    this.tokens = this.capacity; // Start with full bucket
-    const rateIntervalMs = config.requestsPerMinute > 0 ? 60_000 / config.requestsPerMinute : 0;
+    const requests = config.window?.requests ?? config.requestsPerMinute;
+    const seconds = config.window?.seconds ?? 60;
+    const rateIntervalMs = requests > 0 ? (seconds * 1000) / requests : 0;
     const refillIntervalMs = Math.max(rateIntervalMs, (config.intervalSeconds ?? 0) * 1000);
-    this.refillRate = refillIntervalMs > 0 ? 1 / refillIntervalMs : 0;
+    this.refills = refillIntervalMs > 0;
+    this.tokenCost = refillIntervalMs || 1;
+    const burst = config.burstLimit ?? (this.refills ? Math.max(1, requests) : requests);
+    this.capacity = burst * this.tokenCost;
+    this.balance = this.capacity;
     this.lastRefill = Date.now();
   }
 
-  /**
-   * Refills tokens based on elapsed time since last refill.
-   *
-   * Tokens are added at the configured `refillRate` but never exceed `capacity`.
-   * This method is called before each token consumption attempt.
-   *
-   * @example
-   * // If refillRate is 0.0001 tokens/ms and 10000ms have elapsed:
-   * // tokensToAdd = 10000 * 0.0001 = 1 token
-   * // tokens = Math.min(capacity, currentTokens + 1)
-   */
-  private refill(): void {
-    const now = Date.now();
-    const elapsed = now - this.lastRefill;
-    const tokensToAdd = elapsed * this.refillRate;
-
-    this.tokens = Math.min(this.capacity, this.tokens + tokensToAdd);
+  private refill(now = Date.now()): void {
+    if (!this.refills || now <= this.lastRefill) return;
+    this.balance = Math.min(this.capacity, this.balance + (now - this.lastRefill));
     this.lastRefill = now;
   }
 
@@ -234,7 +220,7 @@ class _TokenBucket {
     if (deadlineAt <= now) throw new RequestDeadlineError();
 
     if (this.canConsume(now)) {
-      this.tokens -= 1;
+      this.balance -= this.tokenCost;
       return;
     }
 
@@ -245,8 +231,8 @@ class _TokenBucket {
   }
 
   canConsume(now = Date.now()): boolean {
-    this.refill();
-    return this.queue.length === 0 && this.tokens >= 1 && now >= this.cooldownUntil;
+    this.refill(now);
+    return this.queue.length === 0 && this.balance >= this.tokenCost && now >= this.cooldownUntil;
   }
 
   applyCooldown(delayMs: number): void {
@@ -260,7 +246,8 @@ class _TokenBucket {
     if (this.queue.length === 0) return;
 
     const now = Date.now();
-    const tokenDelay = this.tokens >= 1 ? 0 : (1 - this.tokens) / this.refillRate;
+    const tokenDelay =
+      this.balance >= this.tokenCost ? 0 : this.refills ? this.tokenCost - this.balance : Infinity;
     const releaseAt = Math.max(now + tokenDelay, this.cooldownUntil);
     const nextWakeAt = this.queue.reduce(
       (next, { deadlineAt }) => Math.min(next, deadlineAt),
@@ -277,7 +264,7 @@ class _TokenBucket {
   private releasePending(): void {
     const now = Date.now();
     this.releaseTimer = undefined;
-    this.refill();
+    this.refill(now);
 
     this.queue = this.queue.filter(({ deadlineAt, reject }) => {
       if (deadlineAt > now) return true;
@@ -286,8 +273,8 @@ class _TokenBucket {
     });
 
     if (now >= this.cooldownUntil) {
-      while (this.tokens >= 1 && this.queue.length > 0) {
-        this.tokens -= 1;
+      while (this.balance >= this.tokenCost && this.queue.length > 0) {
+        this.balance -= this.tokenCost;
         this.queue.shift()?.resolve();
       }
     }
@@ -305,7 +292,7 @@ class _TokenBucket {
    */
   getAvailableTokens(): number {
     this.refill();
-    return this.tokens;
+    return this.balance / this.tokenCost;
   }
 }
 

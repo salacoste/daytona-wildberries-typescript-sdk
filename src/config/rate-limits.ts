@@ -26,7 +26,8 @@ import { ordersFbwRateLimits } from './orders-fbw-rate-limits';
 import { ordersDbsRateLimits } from './orders-dbs-rate-limits';
 import { userManagementRateLimits } from './user-management-rate-limits';
 import { financesRateLimits } from './finances-rate-limits';
-import { promotionRateLimits } from './promotion-quota-policy';
+import { basicRateLimits, mirroredRateLimits, promotionRateLimits } from './token-quota-policy';
+import type { SDKConfig } from './sdk-config';
 import { tariffsRateLimits } from './tariffs-rate-limits';
 import { inStorePickupRateLimits } from './in-store-pickup-rate-limits';
 import { analyticsRateLimits } from './analytics-rate-limits';
@@ -86,6 +87,7 @@ export const ALL_RATE_LIMITS = {
   ...reportsRateLimits,
   ...communicationsRateLimits,
   ...sandboxDbsRateLimits,
+  ...mirroredRateLimits,
 };
 
 /**
@@ -102,11 +104,15 @@ export const ALL_RATE_LIMITS = {
  */
 export type EndpointKey = keyof typeof ALL_RATE_LIMITS;
 
-/** @internal Promotion methods that use the same HTTP operation and quota. */
+/** @internal Promotion keys that share an HTTP operation or a published group quota. */
 export const RATE_LIMIT_ALIASES: ReadonlyMap<string, string> = new Map([
   ['promotion.getMinusPhrases', 'promotion.normqueryGetMinus'],
   ['promotion.setMinusPhrases', 'promotion.normquerySetMinus'],
   ['promotion.getSearchClusterStats', 'promotion.normqueryStats'],
+  ['promotion.updateCampaignProducts', 'promotion.patchAdvAuctionNms'],
+  ['promotion.calendarPromotionsDetails', 'promotion.calendarPromotions'],
+  ['promotion.calendarPromotionsNomenclatures', 'promotion.calendarPromotions'],
+  ['promotion.postCalendarPromotionsUpload', 'promotion.calendarPromotions'],
 ]);
 
 /**
@@ -144,11 +150,12 @@ const BASIC_TOKEN_CATEGORY_MULTIPLIERS: Record<string, number> = {
 const DEFAULT_BASIC_MULTIPLIER = 0.01;
 
 /**
- * Applies Basic/Test token rate limit multipliers to all endpoint configs.
+ * Estimates reduced limits for Basic/Test requests without a published quota.
  *
  * For each endpoint, determines its category from the rateLimitKey prefix
  * (e.g., 'orders-fbs.xxx' → 'orders-fbs') and reduces requestsPerMinute
- * accordingly. Burst limit is set to 1 for all endpoints.
+ * accordingly without rounding up to a whole request per minute. Reduced
+ * budgets start with one token.
  *
  * @param limits - Original rate limit configs (for Personal/Service tokens)
  * @returns New config object with reduced limits for Basic/Test tokens
@@ -162,13 +169,27 @@ export function applyBasicTokenMultipliers(
   for (const [key, config] of Object.entries(limits)) {
     const category = key.split('.')[0];
     const multiplier = BASIC_TOKEN_CATEGORY_MULTIPLIERS[category] ?? DEFAULT_BASIC_MULTIPLIER;
+    const { window, ...legacy } = config;
+    const rpm = window ? (window.requests * 60) / window.seconds : config.requestsPerMinute;
 
     result[key] = {
-      ...config,
-      requestsPerMinute: Math.max(1, Math.ceil(config.requestsPerMinute * multiplier)),
+      ...legacy,
+      requestsPerMinute: rpm * multiplier,
       burstLimit: 1,
     };
   }
 
   return result;
+}
+
+/** @internal Select published quotas before falling back to a reduced estimate. */
+export function getTokenRateLimits(config: SDKConfig): Record<string, RateLimitConfig> {
+  if (config.tokenType !== 'basic' && config.tokenType !== 'test') return ALL_RATE_LIMITS;
+
+  const limits = applyBasicTokenMultipliers(ALL_RATE_LIMITS);
+  const withSecret = config.tokenType === 'basic' && config.basicTokenHasSecret === true;
+  for (const [key, [basic, basicWithSecret]] of basicRateLimits) {
+    limits[key] = withSecret ? basicWithSecret : basic;
+  }
+  return limits;
 }

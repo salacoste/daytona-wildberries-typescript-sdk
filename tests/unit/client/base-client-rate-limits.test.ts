@@ -140,3 +140,72 @@ describe('SDK-07 burst and refill interval', () => {
     }
   );
 });
+
+describe('SDK-05 quotas by token class', () => {
+  it.each(['basic', 'test'] as const)(
+    'admits exactly four Budget v2 calls in the first hour with a %s token',
+    async (tokenType) => {
+      const { mock, promotion } = setup({ tokenType });
+      mock.onPost(advert + '/api/advert/v2/budget').reply(200, { adverts: [] });
+      const requests = Array.from({ length: 5 }, () => promotion.postV2Budget({ advertIds: [1] }));
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(mock.history.post).toHaveLength(1);
+      for (let count = 2; count <= 5; count++) {
+        await vi.advanceTimersByTimeAsync(899_999);
+        expect(mock.history.post).toHaveLength(count - 1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(mock.history.post).toHaveLength(count);
+      }
+      await Promise.all(requests);
+    }
+  );
+
+  it.each([
+    { tokenType: 'personal' } as const,
+    { tokenType: 'service' } as const,
+    { tokenType: 'basic', basicTokenHasSecret: true } as const,
+  ])('uses the published high-rate Budget v2 burst for %j', async (config) => {
+    const { mock, promotion } = setup(config);
+    mock.onPost(advert + '/api/advert/v2/budget').reply(200, { adverts: [] });
+    const requests = Array.from({ length: 6 }, () => promotion.postV2Budget({ advertIds: [1] }));
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mock.history.post).toHaveLength(4);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(mock.history.post).toHaveLength(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.post).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(mock.history.post).toHaveLength(6);
+    await Promise.all(requests);
+  });
+
+  it('uses the mirrored order-feed limit of one Basic request in three hours', async () => {
+    const { client, mock } = setup({ tokenType: 'basic' });
+    const url = 'https://seller-analytics-api.wildberries.ru/api/analytics/v1/order-feed';
+    mock.onPost(url).reply(200, {});
+    const options = { rateLimitKey: 'analytics.postV1OrderFeed' };
+    await client.post(url, {}, options);
+    const second = client.post(url, {}, options);
+
+    await vi.advanceTimersByTimeAsync(10_799_999);
+    expect(mock.history.post).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.post).toHaveLength(2);
+    await second;
+  });
+
+  it('shares the WB Calendar quota across paths', async () => {
+    const { promotion, mock } = setup({ tokenType: 'basic' });
+    mock.onGet().reply(200, {});
+    const first = promotion.getCalendarPromotions();
+    const second = promotion.getPromotionsNomenclatures();
+
+    await vi.advanceTimersByTimeAsync(3_599_999);
+    expect(mock.history.get).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(2);
+    await Promise.all([first, second]);
+  });
+});

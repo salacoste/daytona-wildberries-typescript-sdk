@@ -173,15 +173,16 @@ export interface SDKConfig {
   logLevel?: 'debug' | 'info' | 'warn' | 'error';
 
   /**
-   * Wildberries API token type
+   * Wildberries API token type, supplied by the caller.
    *
    * Different token types have different rate limits.
-   * Personal and Service tokens have full rate limits.
-   * Basic and Test tokens have significantly reduced rate limits (enforced since March 30, 2026).
+   * Personal and Service use their published quotas. Basic uses published
+   * Basic quotas where available. Test uses the documented sandbox quotas and
+   * the conservative Basic policy for other endpoints.
    *
    * - `'personal'` — For proprietary software, on-premise solutions. Full limits.
    * - `'service'` — For third-party SaaS services from WB Catalog. Full limits.
-   * - `'basic'` — Auxiliary token. Reduced rate limits.
+   * - `'basic'` — Auxiliary token. See `basicTokenHasSecret` for the secret-backed class.
    * - `'test'` — For testing. Reduced rate limits.
    *
    * @defaultValue 'personal'
@@ -189,6 +190,14 @@ export interface SDKConfig {
    * @see {@link https://dev.wildberries.ru/news/281 WB API Rate Limits by Token Type}
    */
   tokenType?: 'personal' | 'service' | 'basic' | 'test';
+
+  /**
+   * Select the published Basic-with-secret quotas for a Basic token.
+   * Set this only for a secret-backed Basic token. This flag describes the
+   * token class and takes effect only when `tokenType` is `'basic'`.
+   * @defaultValue false (Basic without secret)
+   */
+  basicTokenHasSecret?: boolean;
 }
 
 /**
