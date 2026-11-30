@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   delay and apply server cooldowns to the configured rate limit bucket.
 - **client**: share Promotion quotas and cooldowns between the minus-phrase
   and v0 search-cluster statistics methods and their aliases.
+- **client**: cap bid updates at the published burst of five and honor
+  `intervalSeconds` as the minimum refill time for a spent token.
 
 ## [5.0.0] - 2026-10-29
 

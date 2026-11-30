@@ -26,7 +26,7 @@ import { ordersFbwRateLimits } from './orders-fbw-rate-limits';
 import { ordersDbsRateLimits } from './orders-dbs-rate-limits';
 import { userManagementRateLimits } from './user-management-rate-limits';
 import { financesRateLimits } from './finances-rate-limits';
-import { promotionRateLimits } from './promotion-rate-limits';
+import { promotionRateLimits } from './promotion-quota-policy';
 import { tariffsRateLimits } from './tariffs-rate-limits';
 import { inStorePickupRateLimits } from './in-store-pickup-rate-limits';
 import { analyticsRateLimits } from './analytics-rate-limits';

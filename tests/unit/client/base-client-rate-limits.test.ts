@@ -91,3 +91,52 @@ describe('SDK-06 Promotion quota aliases', () => {
     expect(mock.history.post).toHaveLength(2);
   });
 });
+
+describe('SDK-07 burst and refill interval', () => {
+  it('admits five bid updates immediately and the sixth after 200 ms', async () => {
+    const { mock, promotion } = setup();
+    mock.onPatch(advert + '/api/advert/v1/bids').reply(200, {});
+    const requests = Array.from({ length: 6 }, () => promotion.updateBids({ bids: [] }));
+
+    await vi.advanceTimersByTimeAsync(199);
+    expect(mock.history.patch).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.patch).toHaveLength(6);
+    await Promise.all(requests);
+  });
+
+  it('allows simultaneous daily-limit reads within the documented burst', async () => {
+    const { mock, promotion } = setup();
+    mock.onGet(advert + '/api/advert/v0/daily-limits').reply(200, { adverts: [] });
+    const requests = Array.from({ length: 6 }, () => promotion.getV0DailyLimits([1]));
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mock.history.get).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(11_999);
+    expect(mock.history.get).toHaveLength(5);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(6);
+    await Promise.all(requests);
+  });
+
+  it.each([
+    { intervalSeconds: 5, releaseAfterMs: 5000 },
+    { intervalSeconds: 0.5, releaseAfterMs: 1000 },
+  ])(
+    'honors the slower refill rate with an interval of $intervalSeconds seconds',
+    async ({ intervalSeconds, releaseAfterMs }) => {
+      const { client, mock, limiter } = setup();
+      const rateLimitKey = 'example.interval';
+      const url = 'https://api.example.test/interval';
+      limiter.configure(rateLimitKey, { requestsPerMinute: 60, intervalSeconds, burstLimit: 2 });
+      mock.onGet(url).reply(200, {});
+      const requests = Array.from({ length: 3 }, () => client.get(url, { rateLimitKey }));
+
+      await vi.advanceTimersByTimeAsync(releaseAfterMs - 1);
+      expect(mock.history.get).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(mock.history.get).toHaveLength(3);
+      await Promise.all(requests);
+    }
+  );
+});

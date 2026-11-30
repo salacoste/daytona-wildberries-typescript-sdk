@@ -15,7 +15,7 @@ import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
  *
  * Rate limits follow the token bucket algorithm where:
  * - Each request consumes 1 token from the bucket
- * - Tokens refill at a steady rate based on `requestsPerMinute`
+ * - Tokens refill at a steady rate based on `requestsPerMinute` and `intervalSeconds`
  * - The bucket can hold up to `burstLimit` tokens maximum
  * - Requests wait in queue when no tokens are available
  *
@@ -24,7 +24,7 @@ import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
  * // Strict limit: 1 request every 10 seconds
  * const strictLimit: RateLimitConfig = {
  *   requestsPerMinute: 6,      // 60s / 10s = 6 requests/minute
- *   intervalSeconds: 10,       // Minimum 10s between requests
+ *   intervalSeconds: 10,       // At least 10s to replenish a spent token
  *   burstLimit: 1              // Cannot burst multiple requests
  * };
  *
@@ -53,13 +53,13 @@ export interface RateLimitConfig {
   requestsPerMinute: number;
 
   /**
-   * Optional minimum interval in seconds between requests.
+   * Optional minimum time in seconds to replenish one spent token.
    *
-   * When specified, enforces a strict minimum time gap between consecutive requests.
-   * This is useful for endpoints with explicit interval requirements (e.g., "20 seconds between requests").
+   * The refill interval is the slower of this value and the per-minute rate.
+   * Requests can still execute together while the bucket has enough tokens.
    *
-   * @example 10 // Enforces 10-second minimum interval between requests
-   * @default undefined // No interval enforcement, only per-minute limit
+   * @example 10 // Replenishes at most one spent token every 10 seconds
+   * @defaultValue undefined (use only the per-minute rate)
    */
   intervalSeconds?: number;
 
@@ -151,7 +151,7 @@ class _TokenBucket {
 
   /**
    * Rate at which tokens are added to the bucket (tokens per millisecond).
-   * Calculated as: requestsPerMinute / 60000
+   * Derived from the per-minute rate and the optional minimum refill interval.
    *
    * @example
    * // For 6 requests/minute:
@@ -181,7 +181,9 @@ class _TokenBucket {
   constructor(config: RateLimitConfig) {
     this.capacity = config.burstLimit ?? config.requestsPerMinute;
     this.tokens = this.capacity; // Start with full bucket
-    this.refillRate = config.requestsPerMinute / 60000; // tokens per millisecond
+    const rateIntervalMs = config.requestsPerMinute > 0 ? 60_000 / config.requestsPerMinute : 0;
+    const refillIntervalMs = Math.max(rateIntervalMs, (config.intervalSeconds ?? 0) * 1000);
+    this.refillRate = refillIntervalMs > 0 ? 1 / refillIntervalMs : 0;
     this.lastRefill = Date.now();
   }
 
