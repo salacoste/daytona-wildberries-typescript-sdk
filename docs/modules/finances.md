@@ -98,19 +98,19 @@ The v1 finance endpoints return all money amounts as **strings** to preserve pre
 import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
 
 // Valid numeric string → number
-parseMoneyAmount("367.99");    // → 367.99
+parseMoneyAmount('367.99');    // → 367.99
+parseMoneyAmount('1.349');     // → 1.349
 
-// null / undefined / empty → 0
+// Missing amount → 0
 parseMoneyAmount(null);        // → 0
-parseMoneyAmount(undefined);   // → 0
-parseMoneyAmount("");          // → 0
-
-// Non-numeric → 0
-parseMoneyAmount("abc");       // → 0
-```
+parseMoneyAmount('');          // → 0
+// Invalid amount → NaN
+parseMoneyAmount('12.invalid'); // → NaN
+parseMoneyAmount('Infinity');  // → NaN
+The helper validates the whole string: an optional sign, digits with an optional `.` decimal part or scientific notation. Spaces and grouping separators are invalid.
 
 ::: warning Precision
-For amounts with more than 15 significant digits (extremely rare in WB reports), use a dedicated decimal library (`decimal.js`, `big.js`) instead of `parseMoneyAmount()`. For all typical seller amounts, `parseFloat` is safe.
+For exact arithmetic, use a decimal library (`decimal.js`, `big.js`) with the original amount string.
 :::
 
 ---
@@ -268,8 +268,8 @@ const rows = await sdk.finances.getSalesReportsDetailedByReportId('9007199254740
 });
 ```
 
-::: info BigInt Precision
-For daily reports, `reportId` may exceed `Number.MAX_SAFE_INTEGER` (2^53). If you obtained the ID from `getSalesReportsList()` response, standard `JSON.parse` may have already truncated precision. For precision-safe handling, fetch the ID via a custom BigInt-aware parser and pass it as `bigint` or `string`.
+::: info Report ID precision
+The SDK decodes report IDs outside the safe integer range as decimal strings at runtime. Pass the ID from `getSalesReportsList()` directly to `getSalesReportsDetailedByReportId()`. The same applies to the acquiring report methods.
 :::
 
 ### getAcquiringReportsList() - NEW in v3.7.0
