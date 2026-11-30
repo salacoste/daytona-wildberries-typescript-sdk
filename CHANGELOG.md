@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **client**: strip credentials from public transport errors and debug logs while
   retaining safe diagnostics such as HTTP status and request ID.
+- **client**: reject redirects in the Node HTTP and Fetch transports without
+  forwarding the request headers or body.
 
 ## [5.0.0] - 2026-10-29
 

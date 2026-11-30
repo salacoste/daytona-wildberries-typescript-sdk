@@ -131,3 +131,11 @@ export class NetworkError extends WBAPIError {
     };
   }
 }
+
+/** @internal A redirect refused by the SDK transport, including an opaque browser redirect. */
+export class RedirectError extends NetworkError {
+  /** Returns the redirect failure message. */
+  override getUserMessage(): string {
+    return this.message;
+  }
+}

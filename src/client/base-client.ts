@@ -19,6 +19,7 @@ import {
   WarehouseStocksUpdateBlockError,
   parseBidOutOfRangeDetail,
 } from '../errors';
+import { RedirectError } from '../errors/network-error';
 import { MetaValidationFailError } from '../errors/meta-validation-fail-error';
 import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration-is-required-error';
 import { RateLimiter } from './rate-limiter';
@@ -109,14 +110,18 @@ export class BaseClient {
     // Initialize Axios instance with configuration
     this.axios = axios.create({
       timeout: config.timeout ?? 30000,
+      // Node HTTP and Fetch both support suppressing redirects. XHR does not.
+      adapter: ['http', 'fetch'],
+      maxRedirects: 0,
+      fetchOptions: { redirect: 'manual' },
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'WildberriesSDK/0.1.0',
       },
     });
 
-    // Set up request interceptor for authentication
-    this.setupRequestInterceptor();
+    // Set up authentication and reject opaque redirects.
+    this.setupInterceptors();
 
     // Initialize rate limiter with predefined limits, adjusted for token type
     const tokenType = config.tokenType ?? 'personal';
@@ -426,14 +431,14 @@ export class BaseClient {
   }
 
   /**
-   * Set up Axios request interceptor for authentication
+   * Set up Axios interceptors for authentication and redirect handling
    *
    * Automatically injects the Authorization header on all requests
    * and logs request details in debug mode.
    *
    * @private
    */
-  private setupRequestInterceptor(): void {
+  private setupInterceptors(): void {
     this.axios.interceptors.request.use((config) => {
       // Inject authentication header
       config.headers.Authorization = `Bearer ${this.apiKey}`;
@@ -450,12 +455,21 @@ export class BaseClient {
 
       return config;
     });
+
+    this.axios.interceptors.response.use((response) => {
+      // Browsers hide the status and headers of a manual redirect.
+      if (response.status === 0) {
+        throw new RedirectError('HTTP redirect blocked (status unavailable)', false, 0);
+      }
+      return response;
+    });
   }
 
   /**
    * Transform Axios errors to typed SDK errors
    *
    * Maps HTTP status codes and network errors to appropriate error classes:
+   * - 3xx → NetworkError (redirect blocked)
    * - 401/403 → AuthenticationError
    * - 429 → RateLimitError
    * - 400/422 → ValidationError
@@ -490,6 +504,8 @@ export class BaseClient {
    * @private
    */
   private transformError(error: unknown): never {
+    if (error instanceof RedirectError) throw error;
+
     // Type guard for Axios errors
     if (!axios.isAxiosError(error)) {
       this.log('error', 'Unknown error occurred');
@@ -515,21 +531,27 @@ export class BaseClient {
 
     // Axios errors retain request configuration and low-level transport objects.
     // Only attach a fresh Error containing the allowlisted diagnostic fields.
-    const networkError = (message: string, isTimeout: boolean, status: number): NetworkError =>
-      new NetworkError(message, isTimeout, status, Object.assign(new Error(message), diagnostics));
+    const diagnosticCause = (message: string): Error =>
+      Object.assign(new Error(message), diagnostics);
 
     if (!response) {
       const isTimeout = axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT';
       const message = isTimeout ? 'Request timed out' : 'Network error occurred';
       this.log(isTimeout ? 'warn' : 'error', message, diagnostics);
-      throw networkError(message, isTimeout, 0);
+      throw new NetworkError(message, isTimeout, 0, diagnosticCause(message));
     }
 
     const status = response.status;
     this.log('warn', 'HTTP error response', diagnostics);
 
+    if (status >= 300 && status < 400) {
+      const message = `HTTP redirect blocked (status ${status.toString()})`;
+      throw new RedirectError(message, false, status, diagnosticCause(message));
+    }
+
     if (status >= 500) {
-      throw networkError(`Server error: ${status.toString()}`, false, status);
+      const message = `Server error: ${status.toString()}`;
+      throw new NetworkError(message, false, status, diagnosticCause(message));
     }
 
     const responseData = diagnosticResponse(response.data, redact);

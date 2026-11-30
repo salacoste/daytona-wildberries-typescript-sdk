@@ -14,6 +14,7 @@ import {
   NetworkError,
   MetaValidationFailError,
 } from '../errors';
+import { RedirectError } from '../errors/network-error';
 import { isOperationReadonly } from '../config/operation-metadata';
 
 /**
@@ -394,6 +395,8 @@ export class RetryHandler {
     if (attempt >= this.config.maxRetries) {
       return false;
     }
+
+    if (error instanceof RedirectError) return false;
 
     // Type-safe error checking using instanceof
     if (error instanceof AuthenticationError) {
