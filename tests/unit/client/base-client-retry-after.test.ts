@@ -3,6 +3,7 @@ import MockAdapter from 'axios-mock-adapter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BaseClient } from '../../../src/client/base-client';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
+import { MAX_RETRY_AFTER_MS } from '../../../src/client/request-timing';
 import type { SDKConfig } from '../../../src/config';
 import { NetworkError, RateLimitError } from '../../../src/errors';
 
@@ -42,7 +43,7 @@ describe('SDK-04 Retry-After scheduling', () => {
   it.each([
     ['delta seconds take priority over conflicting WB headers', '60', 60_000],
     ['HTTP-date', 'Mon, 30 Nov 2026 05:00:18 GMT', 18_000],
-    ['delay beyond the native timer range', '2147484', 2_147_484_000],
+    ['a delay above the 5-minute cap', '2147484', MAX_RETRY_AFTER_MS],
   ])('honors %s as a lower bound', async (_case, value, delay) => {
     const { client, mock } = setup();
     mock

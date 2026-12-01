@@ -193,6 +193,15 @@ export interface RetryContext {
   operation: string;
 }
 
+// Connection setup failures happen before any request bytes are sent, so a write
+// cannot have reached the server and is safe to repeat.
+const PRE_CONNECT_ERROR_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
+
+function isPreConnectFailure(error: NetworkError): boolean {
+  const code = (error.cause as { code?: unknown } | undefined)?.code;
+  return !error.statusCode && typeof code === 'string' && PRE_CONNECT_ERROR_CODES.has(code);
+}
+
 /**
  * RetryHandler - Automatic retry with exponential backoff
  *
@@ -459,7 +468,7 @@ export class RetryHandler {
     }
 
     if (error instanceof NetworkError) {
-      if (protectWrite) return false;
+      if (protectWrite && !isPreConnectFailure(error)) return false;
 
       // Retry on 5xx, timeouts, and network failures
       const status = error.statusCode;

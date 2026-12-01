@@ -10,7 +10,16 @@ export class RequestDeadlineError extends NetworkError {
   }
 }
 
+// Upper bound for a server-requested Retry-After delay. A bogus or hostile header
+// (e.g. one day) would otherwise stall the request and its shared rate limit bucket.
+export const MAX_RETRY_AFTER_MS = 5 * 60 * 1000;
+
 export function parseRetryAfter(header: unknown): number | undefined {
+  const delay = parseRetryAfterHeader(header);
+  return delay === undefined ? undefined : Math.min(delay, MAX_RETRY_AFTER_MS);
+}
+
+function parseRetryAfterHeader(header: unknown): number | undefined {
   if (typeof header !== 'string') return undefined;
 
   const value = header.trim();

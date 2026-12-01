@@ -54,10 +54,13 @@ export interface SDKConfig {
   apiKey: string;
 
   /**
-   * Optional base URL overrides per API module
+   * Optional origin overrides per API category
    *
-   * By default, each module uses its standard production base URL.
-   * Use this option to override specific module base URLs (e.g., for testing environments).
+   * Applies to requests for the category's default API host, including when it
+   * is shared by several modules. Use an absolute HTTP or HTTPS origin with an
+   * optional port and trailing slash. Credentials, paths, queries, and fragments
+   * are invalid and cause a TypeError during client construction.
+   * See the Configuration Guide for category keys and aliases.
    *
    * @example
    * ```typescript

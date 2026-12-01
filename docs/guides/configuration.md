@@ -12,6 +12,7 @@ Comprehensive guide to configuring the Wildberries TypeScript SDK for different 
 
 - [Overview](#overview)
 - [Basic Configuration](#basic-configuration)
+- [API Origin Overrides](#api-origin-overrides)
 - [Token Types and Rate Limits](#token-types-and-rate-limits)
 - [Environment-Specific Configuration](#environment-specific-configuration)
 - [Advanced Configuration](#advanced-configuration)
@@ -96,6 +97,49 @@ const sdk = new WildberriesSDK({
   logLevel: process.env.NODE_ENV === 'production' ? 'warn' : 'debug',
 });
 ```
+
+## API Origin Overrides
+
+Set `baseUrls` to replace the default origin for selected API categories. An
+origin is an absolute HTTP or HTTPS URL with an optional port and trailing
+slash. The SDK rejects entries with credentials, a path, a query, or a fragment
+when creating the client. Requests keep their original paths, parameters, and
+bodies. An entry set to `undefined` is ignored.
+
+```typescript
+const sdk = new WildberriesSDK({
+  apiKey: 'synthetic-test-key',
+  baseUrls: {
+    promotion: 'https://advert.example.invalid',
+    analytics: 'https://analytics.example.invalid:8443',
+  },
+});
+```
+
+An override applies to every SDK request to that category's default host. The
+SDK sends the configured API key to the replacement origin. If both a category
+key and its alias are set, the category key takes precedence.
+
+| Category key        | Alias            | Default host                          |
+| ------------------- | ---------------- | ------------------------------------- |
+| `analytics`         |                  | `seller-analytics-api.wildberries.ru` |
+| `buyerChat`         |                  | `buyer-chat-api.wildberries.ru`       |
+| `common`            | `general`        | `common-api.wildberries.ru`           |
+| `documents`         |                  | `documents-api.wildberries.ru`        |
+| `feedbacks`         | `communications` | `feedbacks-api.wildberries.ru`        |
+| `finances`          |                  | `finance-api.wildberries.ru`          |
+| `marketplace`       | `orders`         | `marketplace-api.wildberries.ru`      |
+| `prices`            |                  | `discounts-prices-api.wildberries.ru` |
+| `products`          |                  | `content-api.wildberries.ru`          |
+| `promotion`         |                  | `advert-api.wildberries.ru`           |
+| `promotionCalendar` |                  | `dp-calendar-api.wildberries.ru`      |
+| `promotionMedia`    |                  | `advert-media-api.wildberries.ru`     |
+| `returns`           |                  | `returns-api.wildberries.ru`          |
+| `statistics`        | `reports`        | `statistics-api.wildberries.ru`       |
+| `supplies`          | `ordersFBW`      | `supplies-api.wildberries.ru`         |
+| `userManagement`    |                  | `user-management-api.wildberries.ru`  |
+
+The `ordersDBS.createTestOrders()` operation uses its dedicated sandbox host.
 
 ## Token Types and Rate Limits
 
