@@ -386,13 +386,16 @@ describe('applyBasicTokenMultipliers', () => {
     'promotion.getCampaigns': { requestsPerMinute: 5, intervalSeconds: 12, burstLimit: 5 },
   };
 
-  it('should reduce requestsPerMinute by category multiplier without rounding up', () => {
-    const result = applyBasicTokenMultipliers(sampleLimits);
+  it('should reduce requestsPerMinute by category multiplier with a floor of one per minute', () => {
+    const result = applyBasicTokenMultipliers({
+      ...sampleLimits,
+      'orders-fbs.getOrders': { requestsPerMinute: 1000, intervalSeconds: 0.06, burstLimit: 20 },
+    });
 
-    expect(result['general.ping'].requestsPerMinute).toBeCloseTo(0.006);
-    expect(result['orders-fbs.getOrders'].requestsPerMinute).toBeCloseTo(0.9);
-    expect(result['analytics.postReport'].requestsPerMinute).toBeCloseTo(0.15);
-    expect(result['promotion.getCampaigns'].requestsPerMinute).toBeCloseTo(0.1);
+    expect(result['general.ping'].requestsPerMinute).toBe(1);
+    expect(result['orders-fbs.getOrders'].requestsPerMinute).toBeCloseTo(3);
+    expect(result['analytics.postReport'].requestsPerMinute).toBe(1);
+    expect(result['promotion.getCampaigns'].requestsPerMinute).toBe(1);
   });
 
   it('should set burst limit to 1 for all endpoints', () => {
@@ -438,13 +441,21 @@ describe('applyBasicTokenMultipliers', () => {
     expect(original['general.ping'].burstLimit).toBe(3);
   });
 
-  it('should keep rates below one request per minute and start with one slot', () => {
+  it('should not estimate below one request per minute and start with one slot', () => {
     const tinyLimits = {
       'general.sellerInfo': { requestsPerMinute: 1, burstLimit: 10 },
     };
     const result = applyBasicTokenMultipliers(tinyLimits);
 
-    expect(result['general.sellerInfo'].requestsPerMinute).toBe(0.001);
+    expect(result['general.sellerInfo'].requestsPerMinute).toBe(1);
     expect(result['general.sellerInfo'].burstLimit).toBe(1);
+  });
+
+  it('should keep an endpoint quota that is already below one request per minute', () => {
+    const result = applyBasicTokenMultipliers({
+      'finances.createDownloadAll': { requestsPerMinute: 0.2, burstLimit: 5 },
+    });
+
+    expect(result['finances.createDownloadAll'].requestsPerMinute).toBe(0.2);
   });
 });

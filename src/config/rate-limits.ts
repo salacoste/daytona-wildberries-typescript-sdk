@@ -154,8 +154,8 @@ const DEFAULT_BASIC_MULTIPLIER = 0.01;
  *
  * For each endpoint, determines its category from the rateLimitKey prefix
  * (e.g., 'orders-fbs.xxx' → 'orders-fbs') and reduces requestsPerMinute
- * accordingly without rounding up to a whole request per minute. Reduced
- * budgets start with one token.
+ * accordingly, with a floor of one request per minute (or the endpoint's own
+ * rate, if lower). Reduced budgets start with one token.
  *
  * @param limits - Original rate limit configs (for Personal/Service tokens)
  * @returns New config object with reduced limits for Basic/Test tokens
@@ -174,7 +174,10 @@ export function applyBasicTokenMultipliers(
 
     result[key] = {
       ...legacy,
-      requestsPerMinute: rpm * multiplier,
+      // Estimates never drop below one request per minute (or the endpoint's own
+      // rate, if lower): only published Basic quotas may be stricter. Without the
+      // floor, a 0.01 multiplier turns 1 req/min into one request every ~17 hours.
+      requestsPerMinute: Math.min(rpm, Math.max(1, rpm * multiplier)),
       burstLimit: 1,
     };
   }

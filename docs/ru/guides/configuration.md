@@ -34,6 +34,8 @@ interface SDKConfig {
   // Опциональные переопределения
   baseUrls?: Partial<Record<string, string>>;
   timeout?: number;
+  tokenType?: 'personal' | 'service' | 'basic' | 'test';
+  basicTokenHasSecret?: boolean;
   retryConfig?: RetryConfig;
   rateLimitConfig?: { requestsPerSecond?: number; requestsPerMinute?: number };
   logLevel?: 'debug' | 'info' | 'warn' | 'error';
@@ -339,6 +341,35 @@ const sdk = new WildberriesSDK({
 SDK предоставляет гибкую конфигурацию лимита запросов для предотвращения исчерпания квот API и обеспечения надежной работы.
 
 **Справочник API:** См. [RateLimitConfig](/api/interfaces/RateLimitConfig) для полных опций конфигурации лимита запросов.
+
+### Типы токенов и квоты
+
+WB публикует квоты эндпоинтов отдельно для разных классов токенов. SDK использует квоту выбранного класса, если для эндпоинта есть опубликованная строка.
+
+| `tokenType` | Назначение | Лимиты |
+|-------------|------------|--------|
+| `'personal'` (по умолчанию) | Собственное ПО, on-premise | Полные |
+| `'service'` | Сторонние сервисы из каталога WB | Полные |
+| `'basic'` | Вспомогательный токен | Квота Basic; для токена с секретом — отдельный класс |
+| `'test'` | Тестирование | Квоты песочницы, где они опубликованы, иначе политика Basic |
+
+```typescript
+// Basic-токен без секрета
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_BASIC_TOKEN!, tokenType: 'basic' });
+
+// Basic-токен с секретом
+const sdkWithSecret = new WildberriesSDK({
+  apiKey: process.env.WB_BASIC_TOKEN!,
+  tokenType: 'basic',
+  basicTokenHasSecret: true, // по умолчанию false
+});
+```
+
+`basicTokenHasSecret` действует только при `tokenType: 'basic'`.
+
+Если для эндпоинта нет опубликованной квоты Basic, SDK оценивает её, умножая стандартный лимит на коэффициент категории (например, `general` — 0.001, `products` — 0.01, `promotion` — 0.02, `analytics` — 0.05; остальные категории — 0.01). Burst при этом равен 1, а оценка не опускается ниже одного запроса в минуту; если собственная квота эндпоинта ещё ниже, сохраняется она.
+
+**Пополнение и burst.** Окно квоты задаёт устойчивую скорость. Израсходованный слот восстанавливается за большее из двух значений: время пополнения по квоте или `intervalSeconds`. Полный bucket позволяет сразу выполнить запросы в пределах burst. Например, Budget v2 для Basic без секрета начинается с одного слота и пополняет его раз в 15 минут; для Personal, Service и Basic с секретом — четыре слота и пополнение раз в три секунды.
 
 ### Глобальные лимиты запросов
 

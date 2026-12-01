@@ -199,7 +199,7 @@ This is informational only and does not affect functionality.
 
 ### Category-Level Rate Limit Multipliers
 
-Test tokens use documented sandbox quotas where available and the Basic policy elsewhere. When the SDK has no published quota for the selected class, it estimates the reduced rate by category. It keeps a burst of one and preserves fractional rates below one request per minute.
+Test tokens use documented sandbox quotas where available and the Basic policy elsewhere. When the SDK has no published quota for the selected class, it estimates the reduced rate by category. It keeps a burst of one and never estimates below one request per minute; an endpoint whose own quota is already slower keeps that quota.
 
 | Category | Multiplier |
 |----------|------------|
