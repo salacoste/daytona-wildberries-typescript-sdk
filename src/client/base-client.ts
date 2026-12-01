@@ -22,6 +22,7 @@ import {
 import { RedirectError } from '../errors/network-error';
 import { MetaValidationFailError } from '../errors/meta-validation-fail-error';
 import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration-is-required-error';
+import { withExactJsonIntegers } from './exact-json';
 import { RateLimiter } from './rate-limiter';
 import { RetryHandler } from './retry-handler';
 import { getOperationEffect, type HttpMethod } from './operation-effect';
@@ -33,6 +34,41 @@ import {
 } from './request-timing';
 import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
 import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
+
+// Map default API hosts to config keys in order of precedence. Several modules
+// share a host, while others call more than one API. The DBS sandbox has a fixed host.
+const BASE_URL_CATEGORIES: Record<string, readonly string[]> = {
+  'advert-api': ['promotion'],
+  'advert-media-api': ['promotionMedia'],
+  'buyer-chat-api': ['buyerChat'],
+  'common-api': ['common', 'general'],
+  'content-api': ['products'],
+  'discounts-prices-api': ['prices'],
+  'documents-api': ['documents'],
+  'dp-calendar-api': ['promotionCalendar'],
+  'feedbacks-api': ['feedbacks', 'communications'],
+  'finance-api': ['finances'],
+  'marketplace-api': ['marketplace', 'orders'],
+  'returns-api': ['returns'],
+  'seller-analytics-api': ['analytics'],
+  'statistics-api': ['statistics', 'reports'],
+  'supplies-api': ['supplies', 'ordersFBW'],
+  'user-management-api': ['userManagement'],
+};
+
+function parseBaseUrl(category: string, value: string | undefined): string {
+  // Validate the origin form before URL parsing, which normalizes inputs such
+  // as extra slashes and dot segments.
+  if (typeof value === 'string' && /^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value)) {
+    try {
+      return new URL(value).origin;
+    } catch {
+      // Report the invalid config key without echoing its value.
+    }
+  }
+
+  throw new TypeError(`Invalid baseUrls.${category}: expected an absolute HTTP or HTTPS origin`);
+}
 
 /**
  * Parsed fields from an RFC 7807 problem+json error response.
@@ -61,6 +97,10 @@ interface ProblemJsonFields {
  *
  * All API modules receive a BaseClient instance via dependency injection
  * to ensure consistent behavior across the SDK.
+ *
+ * JSON response integers outside the safe JavaScript number range are returned as exact
+ * decimal strings. Safe integers remain numbers. For an integer-valued request field,
+ * an already serialized JSON body can be passed to `post`, `put`, or `patch`.
  *
  * @example Basic usage
  * ```typescript
@@ -94,6 +134,7 @@ export class BaseClient {
   private rateLimiter: RateLimiter;
   private retryHandler: RetryHandler;
   private readonly requestDeadlineMs: number;
+  private readonly originOverrides = new Map<string, string>();
 
   /**
    * Creates a new BaseClient instance
@@ -101,6 +142,7 @@ export class BaseClient {
    * @param config - SDK configuration object
    *
    * @throws {Error} If apiKey is not provided or invalid
+   * @throws {TypeError} If a baseUrls entry is not a valid HTTP or HTTPS origin
    *
    * @example
    * ```typescript
@@ -120,6 +162,22 @@ export class BaseClient {
     }
     this.requestDeadlineMs = deadlineMs;
 
+    // Entries set to undefined (e.g. an unset environment variable) mean "no override".
+    const baseUrls = new Map(
+      Object.entries(config.baseUrls ?? {})
+        .filter(([, url]) => url !== undefined)
+        .map(([category, url]) => [category, parseBaseUrl(category, url)])
+    );
+    for (const [host, categories] of Object.entries(BASE_URL_CATEGORIES)) {
+      for (const category of categories) {
+        const override = baseUrls.get(category);
+        if (override !== undefined) {
+          this.originOverrides.set(`https://${host}.wildberries.ru`, override);
+          break;
+        }
+      }
+    }
+
     // Initialize Axios instance with configuration
     this.axios = axios.create({
       timeout: config.timeout ?? 30000,
@@ -127,13 +185,14 @@ export class BaseClient {
       adapter: ['http', 'fetch'],
       maxRedirects: 0,
       fetchOptions: { redirect: 'manual' },
+      transformResponse: withExactJsonIntegers(axios.defaults.transformResponse),
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'WildberriesSDK/0.1.0',
       },
     });
 
-    // Set up authentication and reject opaque redirects.
+    // Set up routing, authentication, and rejection of opaque redirects.
     this.setupInterceptors();
 
     // Initialize rate limiter with predefined limits, adjusted for token type
@@ -363,7 +422,7 @@ export class BaseClient {
   }
 
   /**
-   * Set up Axios interceptors for authentication and redirect handling
+   * Set up Axios interceptors for routing, authentication, and redirect handling
    *
    * Automatically injects the Authorization header on all requests
    * and logs request details in debug mode.
@@ -372,6 +431,11 @@ export class BaseClient {
    */
   private setupInterceptors(): void {
     this.axios.interceptors.request.use((config) => {
+      config.url = config.url?.replace(
+        /^https:\/\/[^/?#]+/,
+        (origin) => this.originOverrides.get(origin) ?? origin
+      );
+
       // Inject authentication header
       config.headers.Authorization = `Bearer ${this.apiKey}`;
 
