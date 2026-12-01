@@ -1137,6 +1137,26 @@ export interface V0GetNormQueryBidsRequestItem {
 export interface V0GetNormQueryBidsResponse {
   /** Массив ставок */
   bids: V0GetNormQueryBidsItem[];
+  /**
+   * Те же строки, что и в `bids` (SDK заполняет оба поля, если WB вернул любое из них).
+   */
+  items?: V0GetNormQueryBidsItem[];
+}
+
+/** Ключ поискового кластера для удаления ставки v0 */
+export interface V0DeleteNormQueryBidsRequestItem {
+  /** ID кампании */
+  advert_id: number;
+  /** Артикул WB */
+  nm_id: number;
+  /** Поисковый кластер */
+  norm_query: string;
+}
+
+/** Запрос на удаление ставок поисковых кластеров v0 (до 100 элементов) */
+export interface V0DeleteNormQueryBidsRequest {
+  /** Кластеры, ставки которых удаляются */
+  bids: V0DeleteNormQueryBidsRequestItem[];
 }
 
 /**

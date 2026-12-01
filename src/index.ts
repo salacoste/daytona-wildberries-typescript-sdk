@@ -696,6 +696,11 @@ export { AnalyticsModule } from './modules/analytics';
 export { CommunicationsModule, COMMUNICATIONS_LIMITS } from './modules/communications';
 export { ReportsModule } from './modules/reports';
 export { PromotionModule } from './modules/promotion';
+export type {
+  V0DeleteNormQueryBidsRequest,
+  V0DeleteNormQueryBidsRequestItem,
+  V0GetNormQueryBidsResponse,
+} from './types/promotion.types';
 export { TariffsModule } from './modules/tariffs';
 export { InStorePickupModule } from './modules/in-store-pickup';
 export { OrdersDbsModule } from './modules/orders-dbs';
@@ -822,6 +827,11 @@ export { AuthenticationError } from './errors/auth-error';
 export { RateLimitError } from './errors/rate-limit-error';
 export { ValidationError } from './errors/validation-error';
 export { NetworkError } from './errors/network-error';
+export { PromotionMutationError } from './errors/promotion-mutation-error';
+export type {
+  PromotionClusterKey,
+  PromotionMutationFailure,
+} from './errors/promotion-mutation-error';
 export {
   CampaignNotFoundError,
   InvalidBidError,

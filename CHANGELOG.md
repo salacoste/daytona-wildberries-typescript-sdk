@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **client**: add the optional `basicTokenHasSecret` flag to select published
   quotas for secret-backed Basic tokens.
 - **client**: add an optional `RateLimitConfig.window` for exact quota periods.
+- **client:** An internal request option preserves successful response bodies
+  for endpoints that distinguish an empty HTTP body from a JSON scalar.
 
 ### Changed
 
@@ -72,6 +74,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   endpoint quota and delay queued requests until that quota refills.
 - **client**: enforce `rateLimitConfig` as shared rolling request caps across
   endpoints and retries, alongside the endpoint quotas.
+- **promotion: `setNormqueryBids()`** now validates the 100-item limit, required
+  fields, and positive whole-ruble bids before sending a request.
+- **promotion: `deleteNormqueryBids()`** accepts cluster keys and sends only
+  the campaign ID, product ID, and search phrase for each deletion.
+- **promotion: `getNormqueryBids()`** fills both `bids` (documented) and `items`
+  from whichever array WB returns. Rows pass through unchanged; `bid_kopecks`,
+  `id_kopecks` and `currency` stay optional.
+- **promotion: void mutations** (`setNormqueryBids`, `deleteNormqueryBids`,
+  `setNormqueryMinus`, `setMinusPhrases`, start/pause/stop/delete/rename and
+  placement changes) now throw `PromotionMutationError` when a 2xx body
+  explicitly reports rejected items in a non-empty `failed` or `errors` field.
+  Any other 2xx body (empty, `{}`, plain text, acknowledgement without failures)
+  is still treated as success. Methods that return WB results
+  (`setRecommendations`, `postV1NormqueryBids`, `updateBids`,
+  `createBudgetDeposit`, …) keep returning them unchanged.
 
 ## [5.0.0] - 2026-10-29
 

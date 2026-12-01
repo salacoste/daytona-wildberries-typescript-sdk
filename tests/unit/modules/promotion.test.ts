@@ -362,7 +362,7 @@ describe('PromotionModule', () => {
       });
       expect(mockClient.delete).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/normquery/bids',
-        { bids: [{ advert_id: 123, nm_id: 456, norm_query: 'test', bid: 100 }] },
+        { bids: [{ advert_id: 123, nm_id: 456, norm_query: 'test' }] },
         expect.objectContaining({ rateLimitKey: 'promotion.normqueryDeleteBids' })
       );
     });
