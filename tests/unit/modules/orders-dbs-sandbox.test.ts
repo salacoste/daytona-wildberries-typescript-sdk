@@ -11,6 +11,7 @@ import type { RateLimitConfig } from '../../../src/client/rate-limiter';
 import { NetworkError, ValidationError } from '../../../src/errors';
 
 const SANDBOX_URL = 'https://marketplace-api-sandbox.wildberries.ru/api/v3/test/dbs/orders/make';
+const MARKETPLACE_OVERRIDE = 'https://marketplace.example.invalid';
 
 interface BaseClientInternals {
   axios: AxiosInstance;
@@ -26,7 +27,7 @@ describe('ordersDBS.createTestOrders()', () => {
     sdk = new WildberriesSDK({
       apiKey: 'synthetic-test-token',
       tokenType: 'test',
-      baseUrls: { orders: 'https://example.invalid/production-override' },
+      baseUrls: { orders: MARKETPLACE_OVERRIDE },
       retryConfig: { maxRetries: 2, retryDelay: 0 },
     });
     client = (sdk as unknown as { client: BaseClientInternals }).client;
@@ -35,6 +36,15 @@ describe('ordersDBS.createTestOrders()', () => {
 
   afterEach(() => {
     mockAxios.restore();
+  });
+
+  it('applies the orders override to the production marketplace route', async () => {
+    const url = `${MARKETPLACE_OVERRIDE}/api/v3/dbs/orders/new`;
+    mockAxios.onGet(url).reply(200, { orders: [] });
+
+    await expect(sdk.ordersDBS.getNewOrders()).resolves.toEqual({ orders: [] });
+    expect(mockAxios.history.get).toHaveLength(1);
+    expect(mockAxios.history.get[0].url).toBe(url);
   });
 
   it.each<DbsTestDeliveryType>(['dbs', 'dbsPickupPoint', 'edbs'])(
