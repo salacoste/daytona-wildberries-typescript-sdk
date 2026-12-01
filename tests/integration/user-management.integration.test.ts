@@ -387,7 +387,7 @@ describe('UserManagementModule Integration Tests', () => {
 
       // Act & Assert
       await expect(userManagementModule.getUsers()).rejects.toThrow(RateLimitError);
-    });
+    }, 65_000);
 
     it('should throw NetworkError on 503 response', async () => {
       // Arrange
@@ -518,7 +518,7 @@ describe('UserManagementModule Integration Tests', () => {
           usersAccesses: [{ userId: 1001, access: [{ code: 'balance', disabled: false }] }],
         })
       ).rejects.toThrow(RateLimitError);
-    });
+    }, 35_000);
 
     it('should throw NetworkError on 500 response', async () => {
       // Arrange

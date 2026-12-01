@@ -8,7 +8,7 @@
  */
 
 import { mkdirSync, writeFileSync } from 'fs';
-import { dirname } from 'path';
+import { dirname, join } from 'path';
 import type { GeneratedModule } from './module-class-generator.js';
 
 /**
@@ -23,6 +23,7 @@ import type { GeneratedModule } from './module-class-generator.js';
  * @param moduleName - Module name (e.g., 'general')
  * @param moduleCode - Generated module code
  * @param methodCount - Number of generated methods
+ * @param outputRoot - Root directory for generated files (defaults to the working directory)
  *
  * @example
  * ```typescript
@@ -34,10 +35,11 @@ import type { GeneratedModule } from './module-class-generator.js';
 export function writeModuleToFile(
   moduleName: string,
   moduleCode: string,
-  methodCount: number
+  methodCount: number,
+  outputRoot = '.'
 ): void {
   // Construct output path
-  const outputPath = `src/modules/${moduleName}/index.ts`;
+  const outputPath = join(outputRoot, getModuleFilePath(moduleName));
 
   // Ensure directory exists
   ensureDirectoryExists(outputPath);
@@ -60,6 +62,7 @@ export function writeModuleToFile(
  * Convenience wrapper that extracts code and method count from GeneratedModule.
  *
  * @param module - Generated module object
+ * @param outputRoot - Root directory for generated files (defaults to the working directory)
  *
  * @example
  * ```typescript
@@ -67,8 +70,8 @@ export function writeModuleToFile(
  * writeGeneratedModule(module);
  * ```
  */
-export function writeGeneratedModule(module: GeneratedModule): void {
-  writeModuleToFile(module.moduleName, module.code, module.methods.length);
+export function writeGeneratedModule(module: GeneratedModule, outputRoot = '.'): void {
+  writeModuleToFile(module.moduleName, module.code, module.methods.length, outputRoot);
 }
 
 /**

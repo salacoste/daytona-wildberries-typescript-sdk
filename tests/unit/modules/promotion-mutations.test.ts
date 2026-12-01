@@ -17,7 +17,11 @@ describe('SDK-10 promotion mutation responses', () => {
   let promotion: PromotionModule;
 
   beforeEach(() => {
-    const client = new BaseClient({ apiKey: 'synthetic-test-key', logLevel: 'error' });
+    const client = new BaseClient({
+      apiKey: 'synthetic-test-key',
+      logLevel: 'error',
+      retryConfig: { maxRetries: 0 },
+    });
     axios = new MockAdapter((client as unknown as { axios: AxiosInstance }).axios, {
       onNoMatch: 'throwException',
     });
@@ -28,285 +32,171 @@ describe('SDK-10 promotion mutation responses', () => {
     axios.restore();
   });
 
-  it('rejects a HTTP 200 application error from set-bids', async () => {
-    axios.onPost(bidsUrl).reply(200, JSON.stringify({ error: true }));
+  describe('explicit rejections reported in a 2xx body', () => {
+    it('rejects set-bids with the reported failed clusters', async () => {
+      const denied = { ...cluster, reason: 'Rate outside allowed range' };
+      axios.onPost(bidsUrl).reply(200, { failed: [denied], success: [] });
 
-    const result = promotion.setNormqueryBids(setRequest);
+      const result = promotion.setNormqueryBids(setRequest);
 
-    await expect(result).rejects.toBeInstanceOf(PromotionMutationError);
-    await expect(result).rejects.toMatchObject({
-      unknown: [clusterKey],
-    });
-    expect(axios.history.post).toHaveLength(1);
-  });
-
-  it('rejects a HTTP 200 application error from set-minus', async () => {
-    axios.onPost(minusUrl).reply(200, JSON.stringify({ errors: ['Cannot set minus phrases'] }));
-
-    await expect(promotion.setNormqueryMinus(minusRequest)).rejects.toMatchObject({
-      name: 'PromotionMutationError',
-      failed: [{ reason: 'Cannot set minus phrases' }],
-    });
-  });
-
-  it('rejects a HTTP 200 application error from delete-bids', async () => {
-    axios.onDelete(bidsUrl).reply(200, JSON.stringify({ title: 'Invalid payload' }));
-
-    await expect(promotion.deleteNormqueryBids({ bids: [cluster] })).rejects.toMatchObject({
-      name: 'PromotionMutationError',
-      failed: [{ reason: 'Invalid payload' }],
-    });
-  });
-
-  it('requires each requested cluster to appear in a successful per-phrase reply', async () => {
-    axios.onPost(bidsUrl).reply(200, JSON.stringify({ failed: [], success: [] }));
-
-    await expect(promotion.setNormqueryBids(setRequest)).rejects.toMatchObject({
-      name: 'PromotionMutationError',
-      failed: [],
-      unknown: [{ advertId: 123, nmId: 456, normQuery: 'Фраза 1' }],
-    });
-  });
-
-  it('rejects an application error from a campaign mutation with a void return', async () => {
-    axios.onGet(`${advert}/adv/v0/start`).reply(200, JSON.stringify({ message: 'Cannot start' }));
-
-    await expect(promotion.startCampaign(123)).rejects.toMatchObject({
-      name: 'PromotionMutationError',
-      failed: [{ reason: 'Cannot start' }],
-    });
-  });
-
-  it('accepts the observed v0 acknowledgement with a whole-ruble request', async () => {
-    const request = { bids: [{ ...setRequest.bids[0], bidMinorUnits: 89800 }] };
-    axios.onPost(bidsUrl).reply((config) => {
-      expect(JSON.parse(config.data as string)).toEqual(setRequest);
-      return [200, JSON.stringify({ failed: [], success: [cluster] })];
+      await expect(result).rejects.toBeInstanceOf(PromotionMutationError);
+      await expect(result).rejects.toMatchObject({
+        failed: [{ reason: 'Rate outside allowed range', cluster: clusterKey, details: denied }],
+      });
+      expect(axios.history.post).toHaveLength(1);
     });
 
-    await expect(promotion.setNormqueryBids(request)).resolves.toBeUndefined();
-  });
+    it('rejects set-minus with a non-empty errors array', async () => {
+      axios.onPost(minusUrl).reply(200, { errors: ['Cannot set minus phrases'] });
 
-  it('accepts empty 200 and 204 bodies and sends only deletion keys', async () => {
-    axios.onPost(bidsUrl).reply(200, '');
-    axios.onDelete(bidsUrl).reply((config) => {
-      expect(JSON.parse(config.data as string)).toEqual({ bids: [cluster] });
-      return [204];
+      await expect(promotion.setNormqueryMinus(minusRequest)).rejects.toMatchObject({
+        name: 'PromotionMutationError',
+        failed: [{ reason: 'Cannot set minus phrases' }],
+      });
     });
 
-    await expect(promotion.setNormqueryBids(setRequest)).resolves.toBeUndefined();
-    await expect(promotion.deleteNormqueryBids(setRequest)).resolves.toBeUndefined();
+    it('rejects delete-bids with a reported failure', async () => {
+      axios.onDelete(bidsUrl).reply(200, { failed: [{ ...cluster, error: 'Not found' }] });
+
+      await expect(promotion.deleteNormqueryBids({ bids: [cluster] })).rejects.toMatchObject({
+        name: 'PromotionMutationError',
+        failed: [{ reason: 'Not found', cluster: clusterKey }],
+      });
+    });
+
+    it('rejects a campaign mutation with a void return on reported errors', async () => {
+      axios.onGet(`${advert}/adv/v0/start`).reply(200, { errors: { 123: 'Cannot start' } });
+
+      await expect(promotion.startCampaign(123)).rejects.toMatchObject({
+        name: 'PromotionMutationError',
+        failed: [{ reason: 'Cannot start' }],
+      });
+    });
+
+    it('lists requested clusters missing from a partial acknowledgement as unknown', async () => {
+      const rejected = { ...clusterKey, normQuery: 'Denied' };
+      const unconfirmed = { ...clusterKey, nmId: 457 };
+      axios.onPost(bidsUrl).reply(200, {
+        success: [cluster],
+        failed: [{ ...rejected, reason: 'Rate outside allowed range' }],
+      });
+
+      await expect(
+        promotion.setNormqueryBids({
+          bids: [
+            { ...cluster, bid: 898 },
+            { ...cluster, norm_query: 'Denied', bid: 898 },
+            { ...cluster, nm_id: 457, bid: 898 },
+          ],
+        })
+      ).rejects.toMatchObject({
+        failed: [{ reason: 'Rate outside allowed range', cluster: rejected }],
+        unknown: [{ advertId: 123, nmId: 457, normQuery: unconfirmed.normQuery }],
+      });
+    });
   });
 
-  it('accepts snake-case and camel-case acknowledgement keys for minus phrases', async () => {
-    axios.onPost(minusUrl).reply(
-      200,
-      JSON.stringify({
+  describe('successful responses without explicit rejections', () => {
+    it.each([
+      ['an empty 200 body', 200, ''],
+      ['a 204 response', 204, undefined],
+      ['an empty object', 200, {}],
+      ['plain text', 200, 'OK'],
+      ['whitespace', 200, '\n'],
+      ['null', 200, null],
+      ['an informational message', 200, { message: 'Ставки обновлены' }],
+      ['an acknowledgement without failures', 200, { failed: [], success: [cluster] }],
+      ['an empty acknowledgement', 200, { failed: [], success: [] }],
+    ])('treats %s as success for set-bids', async (_case, status, body) => {
+      axios.onPost(bidsUrl).reply(status, body);
+
+      await expect(promotion.setNormqueryBids(setRequest)).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['start', () => promotion.startCampaign(123), `${advert}/adv/v0/start`, 'onGet'],
+      ['pause', () => promotion.pauseCampaign(123), `${advert}/adv/v0/pause`, 'onGet'],
+      ['stop', () => promotion.getAdvStop({ id: 123 }), `${advert}/adv/v0/stop`, 'onGet'],
+      ['delete', () => promotion.getAdvDelete({ id: 123 }), `${advert}/adv/v0/delete`, 'onGet'],
+      [
+        'rename',
+        () => promotion.createAdvRename({ advertId: 123, name: 'New' }),
+        `${advert}/adv/v0/rename`,
+        'onPost',
+      ],
+      [
+        'placements',
+        () =>
+          promotion.updateAuctionPlacement({
+            placements: [{ advert_id: 123, placements: { search: true, recommendations: false } }],
+          }),
+        `${advert}/adv/v0/auction/placements`,
+        'onPut',
+      ],
+    ] as const)('accepts an unrecognised 200 body from %s', async (_name, call, url, method) => {
+      axios[method](url).reply(200, 'OK');
+
+      await expect(call()).resolves.toBeUndefined();
+    });
+
+    it('sends only deletion keys and accepts a 204', async () => {
+      axios.onDelete(bidsUrl).reply((config) => {
+        expect(JSON.parse(config.data as string)).toEqual({ bids: [cluster] });
+        return [204];
+      });
+
+      await expect(promotion.deleteNormqueryBids(setRequest)).resolves.toBeUndefined();
+    });
+
+    it('strips extra fields from set-bids items before sending', async () => {
+      axios.onPost(bidsUrl).reply((config) => {
+        expect(JSON.parse(config.data as string)).toEqual(setRequest);
+        return [200, ''];
+      });
+
+      await expect(
+        promotion.setNormqueryBids({ bids: [{ ...setRequest.bids[0], extra: true }] } as never)
+      ).resolves.toBeUndefined();
+    });
+
+    it('accepts snake-case and camel-case acknowledgement keys for minus phrases', async () => {
+      axios.onPost(minusUrl).reply(200, {
         failed: [],
         success: [cluster, { ...clusterKey, normQuery: 'Фраза 2' }],
         errors: [],
-      })
-    );
-
-    await expect(
-      promotion.setMinusPhrases({
-        ...minusRequest,
-        norm_queries: ['Фраза 1', 'Фраза 2'],
-      })
-    ).resolves.toBeUndefined();
-  });
-
-  it('accepts an empty acknowledgement when clearing all minus phrases', async () => {
-    axios.onPost(minusUrl).reply(200, JSON.stringify({ failed: [], success: [] }));
-
-    await expect(
-      promotion.setNormqueryMinus({ ...minusRequest, norm_queries: [] })
-    ).resolves.toBeUndefined();
-  });
-
-  it('separates reported failures from unconfirmed clusters using the full key', async () => {
-    const rejected = { ...clusterKey, normQuery: 'Denied' };
-    const denied = { ...rejected, reason: 'Rate outside allowed range' };
-    const unconfirmed = { ...clusterKey, nmId: 457 };
-    axios.onPost(bidsUrl).reply(
-      200,
-      JSON.stringify({
-        failed: [denied],
-        success: [cluster, { ...cluster, advert_id: 124 }, { ...cluster, norm_query: 'Фраза 1 ' }],
-      })
-    );
-
-    const result = promotion.setNormqueryBids({
-      bids: [
-        setRequest.bids[0],
-        { ...setRequest.bids[0], norm_query: denied.normQuery },
-        { ...setRequest.bids[0], nm_id: unconfirmed.nmId },
-      ],
-    });
-
-    await expect(result).rejects.toMatchObject({
-      failed: [{ cluster: rejected, reason: denied.reason, details: denied }],
-      unknown: [unconfirmed],
-    });
-    await result.catch((error: unknown) => {
-      expect(error).toBeInstanceOf(PromotionMutationError);
-      expect((error as PromotionMutationError).toJSON()).toMatchObject({
-        failed: [{ reason: denied.reason }],
-        unknown: [unconfirmed],
       });
-    });
-    expect(axios.history.post).toHaveLength(1);
-  });
 
-  it.each([
-    [{ detail: 'Invalid campaign' }, 'Invalid campaign'],
-    [{ statusText: 'Bad Request' }, 'Bad Request'],
-    [{ code: 'BID_OUT_OF_RANGE', errorMessage: 'Invalid bid' }, 'Invalid bid'],
-    [{ data: { errors: [{ error: 'Nested failure' }] } }, 'Nested failure'],
-    [{ errors: 'Some items failed' }, 'Some items failed'],
-    [{ errors: { bid: 'Invalid bid' } }, 'Invalid bid'],
-    [{ failed: [{ ...cluster, reason: 'Denied' }] }, 'Denied'],
-    [{ error: false, failed: [], success: [cluster] }, 'Wildberries reported an error'],
-  ])('rejects the error envelope %#', async (body, reason) => {
-    axios.onPost(bidsUrl).reply(200, JSON.stringify(body));
-
-    await expect(promotion.setNormqueryBids(setRequest)).rejects.toMatchObject({
-      failed: [{ reason }],
+      await expect(
+        promotion.setMinusPhrases({ ...minusRequest, norm_queries: ['Фраза 1', 'Фраза 2'] })
+      ).resolves.toBeUndefined();
     });
   });
 
-  it.each([
-    '<html>gateway</html>',
-    ' ',
-    'null',
-    '0',
-    'true',
-    '""',
-    '"accepted"',
-    '[]',
-    '{}',
-    '{"failed":[]}',
-    '{"failed":null,"success":[]}',
-  ])('rejects an unexpected payload %s', async (body) => {
-    axios.onPost(bidsUrl).reply(200, body);
+  describe('methods that return WB results keep returning them', () => {
+    it('returns a setRecommendations partial success instead of throwing', async () => {
+      const resp = { data: null, errors: [{ nmID: 1, error: 'Товар не найден' }] };
+      axios
+        .onPost('https://content-api.wildberries.ru/api/content/v1/recommendations/set')
+        .reply(200, resp);
 
-    await expect(promotion.setNormqueryBids(setRequest)).rejects.toMatchObject({
-      message: 'Unexpected Wildberries promotion response',
-      failed: [],
-      unknown: [clusterKey],
+      await expect(promotion.setRecommendations([{ nmID: 1, tagsIDs: [2] }])).resolves.toEqual(
+        resp
+      );
+    });
+
+    it('returns a budget deposit body that contains a message field', async () => {
+      const resp = { total: 1000, message: 'ok' };
+      axios.onPost(`${advert}/adv/v1/budget/deposit`).reply(200, resp);
+
+      await expect(
+        promotion.createBudgetDeposit({ sum: 1000, type: 0, return: true }, { id: 123 })
+      ).resolves.toEqual(resp);
     });
   });
 
-  it('requires V1 acknowledgements while passing through account-currency success data', async () => {
-    const response = {
-      successful: { failed: [], success: [{ ...clusterKey, currency: 'UZS' }] },
-      incomplete: { failed: [], success: [] },
-    };
-    const request = { bids: [{ ...clusterKey, bidMinorUnits: 89800 }] };
-    const v1Url = `${advert}/api/advert/v1/normquery/bids`;
-    axios.onPost(v1Url).replyOnce((config) => {
-      expect(JSON.parse(config.data as string)).toEqual(request);
-      return [200, JSON.stringify(response.successful)];
-    });
-    axios.onPost(v1Url).reply(200, JSON.stringify(response.incomplete));
+  it('keeps HTTP validation errors as ValidationError', async () => {
+    axios.onPost(bidsUrl).reply(400, { detail: 'bid is too low' });
 
-    await expect(promotion.postV1NormqueryBids(request)).resolves.toEqual(response.successful);
-    await expect(promotion.postV1NormqueryBids(request)).rejects.toMatchObject({
-      failed: [],
-      unknown: [clusterKey],
-    });
-  });
-
-  it('preserves the status and reasons for an HTTP validation error', async () => {
-    axios
-      .onPost(bidsUrl)
-      .reply(400, JSON.stringify({ title: 'Bad Request', detail: 'Rejected bid' }));
-
-    const result = promotion.setNormqueryBids(setRequest);
-
-    await expect(result).rejects.toBeInstanceOf(ValidationError);
-    await expect(result).rejects.toMatchObject({ message: 'Rejected bid', statusCode: 400 });
-    expect(axios.history.post).toHaveLength(1);
-  });
-
-  it.each([
-    ['', ''],
-    ['{"total":1000,"currency":"RUB"}', { total: 1000, currency: 'RUB' }],
-  ])('preserves a documented budget deposit response %#', async (raw, result) => {
-    axios.onPost(`${advert}/adv/v1/budget/deposit`).reply(200, raw);
-
-    await expect(promotion.createBudgetDeposit({ sum: 1000 }, { id: 123 })).resolves.toEqual(
-      result
-    );
-  });
-
-  it('rejects a JSON empty string as a budget deposit response', async () => {
-    axios.onPost(`${advert}/adv/v1/budget/deposit`).reply(200, '""');
-
-    await expect(promotion.createBudgetDeposit({ sum: 1000 }, { id: 123 })).rejects.toBeInstanceOf(
-      PromotionMutationError
-    );
-  });
-
-  it.each([
-    [
-      'getAdvDelete',
-      `${advert}/adv/v0/delete`,
-      (sdk: PromotionModule) => sdk.getAdvDelete({ id: 123 }),
-    ],
-    ['getAdvStop', `${advert}/adv/v0/stop`, (sdk: PromotionModule) => sdk.getAdvStop({ id: 123 })],
-    ['pauseCampaign', `${advert}/adv/v0/pause`, (sdk: PromotionModule) => sdk.pauseCampaign(123)],
-    [
-      'createAdvRename',
-      `${advert}/adv/v0/rename`,
-      (sdk: PromotionModule) => sdk.createAdvRename({ advertId: 123, name: 'Sample' }),
-    ],
-    [
-      'updateAuctionPlacement',
-      `${advert}/adv/v0/auction/placements`,
-      (sdk: PromotionModule) => sdk.updateAuctionPlacement({ placements: [] }),
-    ],
-    [
-      'createBudgetDeposit',
-      `${advert}/adv/v1/budget/deposit`,
-      (sdk: PromotionModule) => sdk.createBudgetDeposit({ sum: 1000 }, { id: 123 }),
-    ],
-    [
-      'createCampaign',
-      `${advert}/adv/v2/seacat/save-ad`,
-      (sdk: PromotionModule) => sdk.createCampaign({ name: 'Sample', nms: [456] }),
-    ],
-    [
-      'updateAuctionNm',
-      `${advert}/adv/v0/auction/nms`,
-      (sdk: PromotionModule) => sdk.updateAuctionNm({ nms: [] }),
-    ],
-    [
-      'updateCampaignProducts',
-      `${advert}/adv/v0/auction/nms`,
-      (sdk: PromotionModule) => sdk.updateCampaignProducts({ campaigns: [] }),
-    ],
-    [
-      'updateBids',
-      `${advert}/api/advert/v1/bids`,
-      (sdk: PromotionModule) => sdk.updateBids({ bids: [] }),
-    ],
-    [
-      'putV0DailyLimits',
-      `${advert}/api/advert/v0/daily-limits`,
-      (sdk: PromotionModule) => sdk.putV0DailyLimits({ advertIds: [123], enabled: false }),
-    ],
-    [
-      'createPromotionsUpload',
-      'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload',
-      (sdk: PromotionModule) => sdk.createPromotionsUpload(),
-    ],
-  ])('%s rejects an application-level error on another 2xx status', async (_method, url, write) => {
-    axios.onAny(url).reply(201, JSON.stringify({ error: true, message: 'Rejected' }));
-
-    await expect(write(promotion)).rejects.toMatchObject({
-      name: 'PromotionMutationError',
-      failed: [{ reason: 'Rejected' }],
-    });
+    await expect(promotion.setNormqueryBids(setRequest)).rejects.toBeInstanceOf(ValidationError);
   });
 });

@@ -1,6 +1,6 @@
 # Wildberries API TypeScript SDK
 
-[![CI](https://github.com/salacoste/daytona-wildberries-typescript-sdk/workflows/CI/badge.svg)](https://github.com/salacoste/daytona-wildberries-typescript-sdk/actions)
+[![CI](https://github.com/salacoste/daytona-wildberries-typescript-sdk/actions/workflows/main.yml/badge.svg)](https://github.com/salacoste/daytona-wildberries-typescript-sdk/actions)
 [![npm version](https://badge.fury.io/js/daytona-wildberries-typescript-sdk.svg)](https://www.npmjs.com/package/daytona-wildberries-typescript-sdk)
 [![Coverage](https://img.shields.io/codecov/c/github/salacoste/daytona-wildberries-typescript-sdk)](https://codecov.io/gh/salacoste/daytona-wildberries-typescript-sdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)

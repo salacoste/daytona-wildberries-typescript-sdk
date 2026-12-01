@@ -8,12 +8,15 @@
  * @module client/rate-limiter
  */
 
+import type { SDKConfig } from '../config/sdk-config';
+import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
+
 /**
  * Configuration for rate limiting a specific endpoint.
  *
  * Rate limits follow the token bucket algorithm where:
  * - Each request consumes 1 token from the bucket
- * - Tokens refill at a steady rate based on `requestsPerMinute`
+ * - Tokens refill at a steady rate based on the quota window and refill interval
  * - The bucket can hold up to `burstLimit` tokens maximum
  * - Requests wait in queue when no tokens are available
  *
@@ -22,7 +25,7 @@
  * // Strict limit: 1 request every 10 seconds
  * const strictLimit: RateLimitConfig = {
  *   requestsPerMinute: 6,      // 60s / 10s = 6 requests/minute
- *   intervalSeconds: 10,       // Minimum 10s between requests
+ *   intervalSeconds: 10,       // At least 10s to replenish a spent token
  *   burstLimit: 1              // Cannot burst multiple requests
  * };
  *
@@ -40,24 +43,38 @@
  */
 export interface RateLimitConfig {
   /**
-   * Maximum number of requests allowed per 1-minute window.
+   * Sustained request rate per minute. Used when there is no explicit `window`.
    *
    * This determines the token refill rate:
    * - refillRate = requestsPerMinute / 60000 (tokens per millisecond)
    *
    * @example 6 // Allows 6 requests per minute (1 request every 10 seconds)
-   * @example 20 // Allows 20 requests per minute (3 requests every second)
+   * @example 20 // Allows 20 requests per minute (1 request every 3 seconds)
    */
   requestsPerMinute: number;
 
   /**
-   * Optional minimum interval in seconds between requests.
+   * Optional exact quota used to compute the sustained refill rate.
+   * The bucket replenishes one token per `seconds / requests` seconds, subject
+   * to `intervalSeconds`. The initial burst is governed by `burstLimit`.
+   * @example { requests: 4, seconds: 3600 }
+   * @defaultValue undefined (use `requestsPerMinute` over 60 seconds)
+   */
+  window?: {
+    /** Positive number of requests per quota period. */
+    requests: number;
+    /** Positive length of the quota period in seconds. */
+    seconds: number;
+  };
+
+  /**
+   * Optional minimum time in seconds to replenish one spent token.
    *
-   * When specified, enforces a strict minimum time gap between consecutive requests.
-   * This is useful for endpoints with explicit interval requirements (e.g., "20 seconds between requests").
+   * The refill interval is the slower of this value and the configured quota rate.
+   * Requests can still execute together while the bucket has enough tokens.
    *
-   * @example 10 // Enforces 10-second minimum interval between requests
-   * @default undefined // No interval enforcement, only per-minute limit
+   * @example 10 // Replenishes at most one spent token every 10 seconds
+   * @defaultValue undefined (use only the quota rate)
    */
   intervalSeconds?: number;
 
@@ -65,10 +82,8 @@ export interface RateLimitConfig {
    * Optional maximum number of tokens the bucket can hold (burst capacity).
    *
    * Allows sending multiple requests rapidly up to this limit before rate limiting kicks in.
-   * After consuming all burst tokens, requests are throttled to the `requestsPerMinute` rate.
-   *
-   * @example 10 // Can send 10 rapid requests, then limited to requestsPerMinute
-   * @default requestsPerMinute // Burst limit equals per-minute limit
+   * @example 10 // Can send 10 rapid requests, then wait for the next token
+   * @defaultValue Quota request count, with at least one token for a positive rate.
    */
   burstLimit?: number;
 
@@ -112,15 +127,20 @@ export interface RateLimitConfig {
  */
 export type EndpointLimits = Record<string, RateLimitConfig>;
 
+interface PendingRequest {
+  bucket: _TokenBucket | null;
+  resolve: () => void;
+  reject: (error: Error) => void;
+  deadlineAt: number;
+}
+
 /**
  * Internal token bucket implementation for rate limiting.
  *
  * Implements the token bucket algorithm where:
- * 1. A bucket holds up to `capacity` tokens
- * 2. Tokens refill at a steady `refillRate` over time
+ * 1. A bucket holds up to its burst limit
+ * 2. Tokens refill at a steady rate over time
  * 3. Each request consumes 1 token
- * 4. Requests queue when no tokens are available
- * 5. Queued requests are processed FIFO when tokens become available
  *
  * This class is used internally by RateLimiter and not exported.
  *
@@ -128,28 +148,12 @@ export type EndpointLimits = Record<string, RateLimitConfig>;
  * @see {@link https://en.wikipedia.org/wiki/Token_bucket Token Bucket Algorithm}
  */
 class _TokenBucket {
-  /**
-   * Current number of tokens available in the bucket.
-   * Starts at `capacity` and decreases with each request.
-   * Refills over time based on `refillRate`.
-   */
-  private tokens: number;
-
-  /**
-   * Maximum number of tokens the bucket can hold (burst capacity).
-   * Derived from config.burstLimit or config.requestsPerMinute.
-   */
+  // Track time credit so integer refill intervals release at the exact
+  // millisecond, even for rates such as four per hour.
+  private balance: number;
   private readonly capacity: number;
-
-  /**
-   * Rate at which tokens are added to the bucket (tokens per millisecond).
-   * Calculated as: requestsPerMinute / 60000
-   *
-   * @example
-   * // For 6 requests/minute:
-   * refillRate = 6 / 60000 = 0.0001 tokens/ms = 1 token/10000ms
-   */
-  private readonly refillRate: number;
+  private readonly tokenCost: number;
+  private readonly refills: boolean;
 
   /**
    * Timestamp (milliseconds since epoch) of the last token refill operation.
@@ -157,14 +161,7 @@ class _TokenBucket {
    */
   private lastRefill: number;
 
-  /**
-   * Queue of pending requests waiting for tokens to become available.
-   * Each item is a Promise resolve function that will be called when
-   * a token becomes available for that request.
-   *
-   * Requests are processed in FIFO order.
-   */
-  private readonly queue: (() => void)[];
+  private cooldownUntil = 0;
 
   /**
    * Creates a new token bucket with the specified rate limit configuration.
@@ -172,102 +169,45 @@ class _TokenBucket {
    * @param config - Rate limit configuration for this bucket
    */
   constructor(config: RateLimitConfig) {
-    this.capacity = config.burstLimit ?? config.requestsPerMinute;
-    this.tokens = this.capacity; // Start with full bucket
-    this.refillRate = config.requestsPerMinute / 60000; // tokens per millisecond
+    const requests = config.window?.requests ?? config.requestsPerMinute;
+    const seconds = config.window?.seconds ?? 60;
+    const rateIntervalMs = requests > 0 ? (seconds * 1000) / requests : 0;
+    const refillIntervalMs = Math.max(rateIntervalMs, (config.intervalSeconds ?? 0) * 1000);
+    this.refills = refillIntervalMs > 0;
+    this.tokenCost = refillIntervalMs || 1;
+    const burst = config.burstLimit ?? (this.refills ? Math.max(1, requests) : requests);
+    this.capacity = burst * this.tokenCost;
+    this.balance = this.capacity;
     this.lastRefill = Date.now();
-    this.queue = [];
   }
 
-  /**
-   * Refills tokens based on elapsed time since last refill.
-   *
-   * Tokens are added at the configured `refillRate` but never exceed `capacity`.
-   * This method is called before each token consumption attempt.
-   *
-   * @example
-   * // If refillRate is 0.0001 tokens/ms and 10000ms have elapsed:
-   * // tokensToAdd = 10000 * 0.0001 = 1 token
-   * // tokens = Math.min(capacity, currentTokens + 1)
-   */
-  private refill(): void {
-    const now = Date.now();
-    const elapsed = now - this.lastRefill;
-    const tokensToAdd = elapsed * this.refillRate;
-
-    this.tokens = Math.min(this.capacity, this.tokens + tokensToAdd);
+  private refill(now = Date.now()): void {
+    if (!this.refills || now <= this.lastRefill) return;
+    this.balance = Math.min(this.capacity, this.balance + (now - this.lastRefill));
     this.lastRefill = now;
   }
 
-  /**
-   * Attempts to consume a token for a request.
-   *
-   * If tokens are available, consumes one immediately and resolves.
-   * If no tokens are available, queues the request and returns a Promise
-   * that will resolve when a token becomes available.
-   *
-   * Queued requests are processed in FIFO order.
-   *
-   * @returns Promise that resolves when a token has been consumed
-   *
-   * @example
-   * ```typescript
-   * const bucket = new TokenBucket({ requestsPerMinute: 6, burstLimit: 1 });
-   *
-   * // First request: immediate (token available)
-   * await bucket.consume(); // Resolves immediately
-   *
-   * // Second request: queued (no tokens)
-   * await bucket.consume(); // Waits ~10 seconds for token refill
-   * ```
-   */
-  async consume(): Promise<void> {
-    this.refill();
+  nextAvailableAt(now: number): number {
+    this.refill(now);
+    if (this.balance >= this.tokenCost) return Math.max(now, this.cooldownUntil);
+    if (!this.refills || this.capacity < this.tokenCost) return Infinity;
 
-    if (this.tokens >= 1) {
-      this.tokens -= 1;
-      return; // Immediate execution
-    }
-
-    // Queue the request and wait for token availability
-    return new Promise<void>((resolve) => {
-      this.queue.push(resolve);
-      this.scheduleNextRelease();
-    });
+    const tokenReadyAt = Math.max(now, this.lastRefill) + (this.tokenCost - this.balance);
+    return Math.max(this.cooldownUntil, tokenReadyAt);
   }
 
-  /**
-   * Schedules the release of the next queued request when a token becomes available.
-   *
-   * Calculates the time until the next token will be available based on `refillRate`,
-   * then uses setTimeout to process the next queued request at that time.
-   *
-   * This method is called automatically when a request is queued.
-   *
-   * @private
-   */
-  private scheduleNextRelease(): void {
-    if (this.queue.length === 0) return;
+  consume(): void {
+    this.balance -= this.tokenCost;
+  }
 
-    // Calculate milliseconds until next token is available
-    const timeToNextToken = 1 / this.refillRate;
+  applyCooldown(delayMs: number): void {
+    this.cooldownUntil = Math.max(this.cooldownUntil, Date.now() + delayMs);
+  }
 
-    setTimeout(() => {
-      this.refill();
-
-      if (this.tokens >= 1 && this.queue.length > 0) {
-        this.tokens -= 1;
-        const resolve = this.queue.shift();
-        if (resolve) {
-          resolve();
-        }
-
-        // Schedule next release if queue has more requests
-        if (this.queue.length > 0) {
-          this.scheduleNextRelease();
-        }
-      }
-    }, timeToNextToken);
+  chargeExtraTokens(tokens: number): void {
+    this.refill();
+    // Keep any debt so a conflict counts in full even with a small burst.
+    this.balance -= tokens * this.tokenCost;
   }
 
   /**
@@ -281,7 +221,59 @@ class _TokenBucket {
    */
   getAvailableTokens(): number {
     this.refill();
-    return this.tokens;
+    return Math.max(0, this.balance / this.tokenCost);
+  }
+}
+
+interface RequestWindow {
+  limit: number;
+  periodMs: number;
+}
+
+function getRequestWindows(config?: SDKConfig['rateLimitConfig']): RequestWindow[] {
+  const windows: RequestWindow[] = [];
+  for (const [name, periodMs] of [
+    ['requestsPerSecond', 1000],
+    ['requestsPerMinute', 60_000],
+  ] as const) {
+    const limit = config?.[name];
+    if (limit === undefined) continue;
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError(`rateLimitConfig.${name} must be a positive safe integer`);
+    }
+    windows.push({ limit, periodMs });
+  }
+  return windows;
+}
+
+/** Each rolling window needs only the timestamps of its most recent limit attempts. */
+class _GlobalBudget {
+  private history: number[] = [];
+  private readonly maxHistory: number;
+
+  constructor(private readonly windows: RequestWindow[]) {
+    this.maxHistory = Math.max(...windows.map(({ limit }) => limit));
+  }
+
+  nextAvailableAt(now: number): number {
+    let readyAt = now;
+    for (const { limit, periodMs } of this.windows) {
+      const index = this.history.length - limit;
+      if (index >= 0) readyAt = Math.max(readyAt, this.history[index] + periodMs);
+    }
+    return readyAt;
+  }
+
+  consume(now: number): void {
+    const previous = this.history[this.history.length - 1] ?? now;
+    this.history.push(Math.max(previous, now));
+    if (this.history.length > this.maxHistory * 2) {
+      this.history = this.history.slice(-this.maxHistory);
+    }
+  }
+
+  reset(): void {
+    this.history = [];
   }
 }
 
@@ -294,8 +286,9 @@ class _TokenBucket {
  *
  * Features:
  * - Automatic request queueing when rate limit reached
- * - FIFO queue processing
+ * - FIFO admission among eligible requests
  * - Per-endpoint configuration
+ * - Optional global rolling request caps
  * - Dynamic configuration updates
  * - Zero external dependencies (in-memory state)
  *
@@ -319,7 +312,7 @@ class _TokenBucket {
  * await limiter.waitForSlot('products.create');
  * // Request proceeds when token available
  *
- * // Endpoints without configured limits are unlimited
+ * // With no global cap, endpoints without limits are unlimited
  * await limiter.waitForSlot('general.ping'); // Returns immediately
  * ```
  *
@@ -350,12 +343,18 @@ export class RateLimiter {
    */
   private readonly config: EndpointLimits;
 
+  private readonly globalBudget?: _GlobalBudget;
+  private readonly queue = new Set<PendingRequest>();
+  private releaseTimer?: ReturnType<typeof setTimeout>;
+
   /**
    * Creates a new RateLimiter instance.
    *
    * @param config - Optional initial rate limit configuration.
    *                 Can be empty and configured dynamically via configure().
    *                 Defaults to empty object (no limits).
+   * @param aliases - Optional mapping from alternate keys to canonical quota keys.
+   * @param globalLimits - Optional rolling request caps shared by all endpoints.
    *
    * @example
    * ```typescript
@@ -368,8 +367,14 @@ export class RateLimiter {
    * const limiter = new RateLimiter();
    * ```
    */
-  constructor(config?: EndpointLimits) {
-    this.config = config ?? {};
+  constructor(
+    config?: EndpointLimits,
+    private readonly aliases?: ReadonlyMap<string, string>,
+    globalLimits?: SDKConfig['rateLimitConfig']
+  ) {
+    this.config = { ...config };
+    const windows = getRequestWindows(globalLimits);
+    if (windows.length > 0) this.globalBudget = new _GlobalBudget(windows);
   }
 
   /**
@@ -379,13 +384,13 @@ export class RateLimiter {
    * the request doesn't exceed the endpoint's rate limit.
    *
    * Behavior:
-   * - If no rate limit is configured for the endpoint key, returns immediately (unlimited)
-   * - If tokens are available, consumes one and returns immediately
-   * - If no tokens available, queues the request and waits until a token is available
-   * - Queued requests are processed in FIFO order
+   * - Admission requires a slot in each applicable budget.
+   * - Queued requests that can proceed are admitted in arrival order.
    *
-   * @param key - Endpoint identifier (e.g., 'products.create', 'orders.list')
+   * @param key - Endpoint identifier, or undefined for a request subject only to global limits
+   * @param deadlineAt - Optional absolute deadline in Unix milliseconds
    * @returns Promise that resolves when a rate limit slot is available
+   * @throws {NetworkError} If a configured bucket cannot admit the request before the deadline
    *
    * @example
    * ```typescript
@@ -420,13 +425,97 @@ export class RateLimiter {
    * await Promise.all(promises);
    * ```
    */
-  async waitForSlot(key: string): Promise<void> {
-    const bucket = this.getOrCreateBucket(key);
-    if (!bucket) {
-      return; // No rate limit configured for this endpoint
+  async waitForSlot(key: string | undefined, deadlineAt = Infinity): Promise<void> {
+    const now = Date.now();
+    if (deadlineAt <= now) throw new RequestDeadlineError();
+
+    const bucket = key === undefined ? null : this.getOrCreateBucket(key);
+    if (!bucket && !this.globalBudget) return;
+    if (this.queue.size === 0 && this.nextAvailableAt(bucket, now) <= now) {
+      this.consume(bucket, now);
+      return;
     }
 
-    await bucket.consume();
+    return new Promise<void>((resolve, reject) => {
+      this.queue.add({ bucket, deadlineAt, resolve, reject });
+      this.releasePending();
+    });
+  }
+
+  private nextAvailableAt(bucket: _TokenBucket | null, now: number): number {
+    return Math.max(
+      bucket?.nextAvailableAt(now) ?? now,
+      this.globalBudget?.nextAvailableAt(now) ?? now
+    );
+  }
+
+  private consume(bucket: _TokenBucket | null, now: number): void {
+    bucket?.consume();
+    this.globalBudget?.consume(now);
+  }
+
+  private releasePending(): void {
+    if (this.releaseTimer !== undefined) {
+      clearTimeout(this.releaseTimer);
+      this.releaseTimer = undefined;
+    }
+
+    const now = Date.now();
+    let nextWakeAt = Infinity;
+    for (const request of this.queue) {
+      if (request.deadlineAt <= now) {
+        this.queue.delete(request);
+        request.reject(new RequestDeadlineError());
+        continue;
+      }
+
+      const readyAt = this.nextAvailableAt(request.bucket, now);
+      if (readyAt <= now) {
+        // Reserve both budgets synchronously before handing the slot to Axios.
+        this.consume(request.bucket, now);
+        this.queue.delete(request);
+        request.resolve();
+      } else {
+        nextWakeAt = Math.min(nextWakeAt, readyAt, request.deadlineAt);
+      }
+    }
+    if (Number.isFinite(nextWakeAt)) {
+      const delay = Math.min(MAX_TIMER_DELAY_MS, Math.ceil(nextWakeAt - now));
+      this.releaseTimer = setTimeout(() => {
+        this.releasePending();
+      }, delay);
+    }
+  }
+
+  /**
+   * Defer admission for callers sharing a configured rate limit bucket.
+   * An existing cooldown can be extended by a new delay.
+   *
+   * @param key - Endpoint rate limit key
+   * @param delayMs - Minimum wait in milliseconds from now
+   */
+  applyCooldown(key: string, delayMs: number): void {
+    if (delayMs > 0) {
+      const bucket = this.getOrCreateBucket(key);
+      if (bucket) {
+        bucket.applyCooldown(delayMs);
+        this.releasePending();
+      }
+    }
+  }
+
+  /**
+   * Charge the remaining quota weight of an HTTP 409 response.
+   * The attempt already consumed one slot at admission.
+   *
+   * @param key - Endpoint rate limit key
+   */
+  applyConflictPenalty(key: string): void {
+    const weight = this.getConfiguration(key)?.penaltyMultiplier ?? 1;
+    if (weight > 1) {
+      this.getOrCreateBucket(key)?.chargeExtraTokens(weight - 1);
+      this.releasePending();
+    }
   }
 
   /**
@@ -440,18 +529,22 @@ export class RateLimiter {
    * @private
    */
   private getOrCreateBucket(key: string): _TokenBucket | null {
-    if (this.buckets.has(key)) {
-      return this.buckets.get(key) ?? null;
-    }
+    const canonicalKey = this.canonicalKey(key);
+    const existing = this.buckets.get(canonicalKey);
+    if (existing) return existing;
 
-    if (!(key in this.config)) {
+    const config = this.getConfiguration(canonicalKey);
+    if (!config) {
       return null; // No rate limit for this endpoint
     }
 
-    const config = this.config[key];
     const bucket = new _TokenBucket(config);
-    this.buckets.set(key, bucket);
+    this.buckets.set(canonicalKey, bucket);
     return bucket;
+  }
+
+  private canonicalKey(key: string): string {
+    return this.aliases?.get(key) ?? key;
   }
 
   /**
@@ -482,9 +575,10 @@ export class RateLimiter {
    * ```
    */
   configure(key: string, config: RateLimitConfig): void {
-    this.config[key] = config;
+    const canonicalKey = this.canonicalKey(key);
+    this.config[canonicalKey] = config;
     // Reset bucket if it exists to apply new config
-    this.buckets.delete(key);
+    this.buckets.delete(canonicalKey);
   }
 
   /**
@@ -502,14 +596,17 @@ export class RateLimiter {
    * ```
    */
   getConfiguration(key: string): RateLimitConfig | undefined {
-    return key in this.config ? this.config[key] : undefined;
+    const canonicalKey = this.canonicalKey(key);
+    return Object.prototype.hasOwnProperty.call(this.config, canonicalKey)
+      ? this.config[canonicalKey]
+      : undefined;
   }
 
   /**
    * Check if a request can proceed immediately without queueing.
    *
-   * This is a non-blocking check useful for monitoring or debugging.
-   * Does NOT consume a token.
+   * This is a conservative, non-blocking check for monitoring. Earlier
+   * eligible requests may reserve available slots first.
    *
    * @param key - Endpoint identifier
    * @returns true if request can proceed immediately, false if would queue
@@ -527,13 +624,15 @@ export class RateLimiter {
    * ```
    */
   canProceed(key: string): boolean {
-    // Get or create bucket if configuration exists
     const bucket = this.getOrCreateBucket(key);
-    if (!bucket) {
-      return true; // No configuration = no limit
-    }
+    const now = Date.now();
+    if (this.nextAvailableAt(bucket, now) > now) return false;
 
-    return bucket.getAvailableTokens() >= 1;
+    for (const request of this.queue) {
+      if (request.bucket === bucket) return false;
+      if (this.globalBudget && this.nextAvailableAt(request.bucket, now) <= now) return false;
+    }
+    return true;
   }
 
   /**
@@ -564,8 +663,8 @@ export class RateLimiter {
   /**
    * Reset rate limiting state for an endpoint or all endpoints.
    *
-   * Clears token buckets and queued requests. Use with caution as
-   * queued requests will never resolve (they'll hang indefinitely).
+   * Queued requests keep their original endpoint buckets. When called
+   * without a key, this also clears the shared global budget.
    *
    * This is primarily a testing utility.
    *
@@ -582,9 +681,11 @@ export class RateLimiter {
    */
   reset(key?: string): void {
     if (key) {
-      this.buckets.delete(key);
+      this.buckets.delete(this.canonicalKey(key));
     } else {
       this.buckets.clear();
+      this.globalBudget?.reset();
+      this.releasePending();
     }
   }
 }

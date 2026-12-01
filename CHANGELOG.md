@@ -7,25 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **client**: add the optional `retryConfig.retryWrites` setting for callers who
+  can safely repeat a dispatched write.
+- **client**: add an optional `requestDeadlineMs` for rate limit admission,
+  retry waits and HTTP attempts.
+- **SDK generator** — `--check` reports changed, missing, conflicting, and
+  obsolete files without writing to the checkout. Use `--verbose` for the full
+  list of differences.
+- **client**: add the optional `basicTokenHasSecret` flag to select published
+  quotas for secret-backed Basic tokens.
+- **client**: add an optional `RateLimitConfig.window` for exact quota periods.
+- **client:** An internal request option preserves successful response bodies
+  for endpoints that distinguish an empty HTTP body from a JSON scalar.
+
+### Changed
+
+- **client**: dispatched writes, including campaign-management GET requests,
+  are single-attempt on ambiguous transport failures by default. HTTP 429 and
+  connection failures before dispatch (`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`)
+  remain eligible for retry. Read-only POST queries (analytics and finance
+  reports, price filters, stock and order lookups) keep retrying as before.
+- **client**: a 429 retry now waits at least the `Retry-After` delay (capped at
+  5 minutes), or 5 seconds when the header is absent, instead of the plain
+  exponential backoff.
+- **errors**: `NetworkError.cause` is no longer the raw `AxiosError`; it is a
+  plain `Error` carrying only safe diagnostics (`method`, `url` without query,
+  `code`, `status`, `x-request-id`). Code reading `cause.config` or
+  `cause.response` must use the error's own fields instead.
+- **client**: the transport adapter list is now `['http', 'fetch']`, so browsers
+  use `fetch` instead of XHR (no upload/download progress events). Requires
+  axios `^1.7.0`.
+- **SDK generator** — emit stable type headers without generation timestamps.
+
 ### Fixed
 
+- **client**: honor `SDKConfig.baseUrls` for the configured API categories while
+  preserving each request's path, query, and body. Reject malformed origins
+  during client initialization with an error that identifies the config entry.
+- **utils: `parseMoneyAmount()`** — validate the entire amount instead of using
+  `parseFloat`, which accepted prefixes and non-finite values (`"12.invalid"` → `12`,
+  `"Infinity"` → `Infinity`). Invalid strings now return `NaN`; missing amounts (`null`, `undefined`,
+  or an empty string) still return `0`.
+- **client**: preserve JSON integer literals outside JavaScript's safe integer
+  range as exact decimal strings, including campaign, report, supply, and stock
+  IDs. Safe integers still decode as numbers.
+- **client**: strip credentials from public transport errors and debug logs while
+  retaining safe diagnostics such as HTTP status and request ID.
+- **client**: reject redirects in the Node HTTP and Fetch transports without
+  forwarding the request headers or body.
+- **client**: honor HTTP 429 `Retry-After` seconds and dates as a minimum retry
+  delay (capped at 5 minutes) and apply server cooldowns to the configured rate
+  limit bucket.
+- **SDK generator** — generate all default OpenAPI inputs or schema types only,
+  and exit with a file-specific error when a requested input cannot be generated.
+- **SDK generator** — require `--force` to overwrite, create, or remove files
+  when the temporary generation differs from the checkout.
+- **client**: share Promotion quotas and cooldowns between the minus-phrase
+  and v0 search-cluster statistics methods and their aliases.
+- **client**: cap bid updates at the published burst of five and honor
+  `intervalSeconds` as the minimum refill time for a spent token.
+- **client**: enforce published quota windows by endpoint and token class,
+  including four Budget v2 requests per hour for Basic tokens without secret.
+- **client**: charge the documented weight of HTTP 409 responses against the
+  endpoint quota and delay queued requests until that quota refills.
+- **client**: enforce `rateLimitConfig` as shared rolling request caps across
+  endpoints and retries, alongside the endpoint quotas.
 - **promotion: `setNormqueryBids()`** now validates the 100-item limit, required
   fields, and positive whole-ruble bids before sending a request.
 - **promotion: `deleteNormqueryBids()`** accepts cluster keys and sends only
   the campaign ID, product ID, and search phrase for each deletion.
-- **promotion: `getNormqueryBids()`** accepts both `items` and `bids` responses,
-  validates ruble and minor-unit amounts independently, and exposes the list
-  as `items` with a deprecated `bids` alias.
-- **promotion: mutation responses** now reject application errors and incomplete
-  cluster acknowledgements, including on HTTP 200. `PromotionMutationError`
-  reports rejected items and cluster keys whose outcomes are unknown. Partial
-  failures from `postV1NormqueryBids()` and `setRecommendations()` are available
-  on the error's `failed` property.
-
-### Added
-
-- **client:** An internal request option preserves successful response bodies
-  for endpoints that distinguish an empty HTTP body from a JSON scalar.
+- **promotion: `getNormqueryBids()`** fills both `bids` (documented) and `items`
+  from whichever array WB returns. Rows pass through unchanged; `bid_kopecks`,
+  `id_kopecks` and `currency` stay optional.
+- **promotion: void mutations** (`setNormqueryBids`, `deleteNormqueryBids`,
+  `setNormqueryMinus`, `setMinusPhrases`, start/pause/stop/delete/rename and
+  placement changes) now throw `PromotionMutationError` when a 2xx body
+  explicitly reports rejected items in a non-empty `failed` or `errors` field.
+  Any other 2xx body (empty, `{}`, plain text, acknowledgement without failures)
+  is still treated as success. Methods that return WB results
+  (`setRecommendations`, `postV1NormqueryBids`, `updateBids`,
+  `createBudgetDeposit`, …) keep returning them unchanged.
 
 ## [5.0.0] - 2026-10-29
 

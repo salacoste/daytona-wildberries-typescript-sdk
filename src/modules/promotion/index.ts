@@ -1,3 +1,25 @@
+function clusterKeys(
+  items: readonly { advert_id: number; nm_id: number; norm_query: string }[]
+): PromotionClusterKey[] {
+  return items.map(({ advert_id, nm_id, norm_query }) => ({
+    advertId: advert_id,
+    nmId: nm_id,
+    normQuery: norm_query,
+  }));
+}
+
+function minusClusterKeys(request: {
+  advert_id: number;
+  nm_id: number;
+  norm_queries: readonly string[];
+}): PromotionClusterKey[] {
+  return request.norm_queries.map((normQuery) => ({
+    advertId: request.advert_id,
+    nmId: request.nm_id,
+    normQuery,
+  }));
+}
+
 /**
  * Auto-generated module
  * Generated from: wildberries_api_doc/08-promotion.yaml
@@ -6,6 +28,9 @@
 
 import { BaseClient } from '../../client/base-client';
 import { warnOnce } from '../../utils/deprecation';
+import type { PromotionClusterKey } from '../../errors/promotion-mutation-error';
+import { assertNoMutationFailures } from './mutation-response';
+import { decodeNormqueryBids, validateNormqueryBids } from './normquery-contract';
 import type {
   BidsRecommendationsResponse,
   CampaignProductsUpdate,
@@ -49,6 +74,7 @@ import type {
   V0GetNormQueryStatsResponse,
   V0PutDailyLimitsRequest,
   V0PutDailyLimitsResponse,
+  V0DeleteNormQueryBidsRequest,
   V0SetMinusNormQueryRequest,
   V0SetNormQueryBidsRequest,
   V1GetNormQueryStatsRequest,
@@ -74,15 +100,17 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
   const result = await sdk.promotion.getAdvDelete({});
   console.log(result);
    */
   async getAdvDelete(options?: { id: number }): Promise<void> {
-    return this.client.get('https://advert-api.wildberries.ru/adv/v0/delete', {
+    const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/delete', {
       params: options,
       rateLimitKey: 'promotion.advDelete',
     });
+    assertNoMutationFailures(result);
   }
 
   /**
@@ -96,14 +124,16 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
   const result = await sdk.promotion.createAdvRename({});
   console.log(result);
    */
   async createAdvRename(data?: { advertId: number; name: string }): Promise<void> {
-    return this.client.post('https://advert-api.wildberries.ru/adv/v0/rename', data, {
+    const result = await this.client.post('https://advert-api.wildberries.ru/adv/v0/rename', data, {
       rateLimitKey: 'promotion.postAdvRename',
     });
+    assertNoMutationFailures(result);
   }
 
   /**
@@ -117,15 +147,17 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
   const result = await sdk.promotion.getAdvStop({});
   console.log(result);
    */
   async getAdvStop(options?: { id: number }): Promise<void> {
-    return this.client.get('https://advert-api.wildberries.ru/adv/v0/stop', {
+    const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/stop', {
       params: options,
       rateLimitKey: 'promotion.advStop',
     });
+    assertNoMutationFailures(result);
   }
 
   /**
@@ -139,15 +171,19 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
   const result = await sdk.promotion.updateAuctionPlacement({});
    */
   async updateAuctionPlacement(data: {
     placements: { advert_id: number; placements: { search: boolean; recommendations: boolean } }[];
   }): Promise<void> {
-    return this.client.put('https://advert-api.wildberries.ru/adv/v0/auction/placements', data, {
-      rateLimitKey: 'promotion.putAdvAuctionPlacements',
-    });
+    const result = await this.client.put(
+      'https://advert-api.wildberries.ru/adv/v0/auction/placements',
+      data,
+      { rateLimitKey: 'promotion.putAdvAuctionPlacements' }
+    );
+    assertNoMutationFailures(result);
   }
 
   /**
@@ -883,11 +919,12 @@ export class PromotionModule {
    * ```
    */
   async getNormqueryBids(data: V0GetNormQueryBidsRequest): Promise<V0GetNormQueryBidsResponse> {
-    return this.client.post<V0GetNormQueryBidsResponse>(
+    const result = await this.client.post<unknown>(
       'https://advert-api.wildberries.ru/adv/v0/normquery/get-bids',
       data,
       { rateLimitKey: 'promotion.normqueryGetBids' }
     );
+    return decodeNormqueryBids(result);
   }
 
   /**
@@ -915,6 +952,8 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {ValidationError} Before sending, when more than 100 items are given, a key is missing, or a bid is not a positive whole number of rubles
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/post}
    * @example
    * ```typescript
@@ -929,9 +968,19 @@ export class PromotionModule {
    * ```
    */
   async setNormqueryBids(data: V0SetNormQueryBidsRequest): Promise<void> {
-    await this.client.post('https://advert-api.wildberries.ru/adv/v0/normquery/bids', data, {
-      rateLimitKey: 'promotion.normquerySetBids',
-    });
+    validateNormqueryBids(data);
+    const bids = data.bids.map(({ advert_id, nm_id, norm_query, bid }) => ({
+      advert_id,
+      nm_id,
+      norm_query,
+      bid,
+    }));
+    const result = await this.client.post(
+      'https://advert-api.wildberries.ru/adv/v0/normquery/bids',
+      { bids },
+      { rateLimitKey: 'promotion.normquerySetBids' }
+    );
+    assertNoMutationFailures(result, clusterKeys(bids));
   }
 
   /**
@@ -942,12 +991,14 @@ export class PromotionModule {
    *
    * Rate limit: 5 requests per second, 200ms interval, burst 10
    *
-   * @param data - Request body with bids to delete
+   * @param data - Clusters whose bids are removed (up to 100); a `bid` field, if present, is not sent
    * @returns void on success
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {ValidationError} Before sending, when more than 100 items are given or a cluster key is missing
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/delete}
    * @example
    * ```typescript
@@ -955,16 +1006,27 @@ export class PromotionModule {
    *   bids: [{
    *     advert_id: 1825035,
    *     nm_id: 983512347,
-   *     norm_query: 'Фраза 1',
-   *     bid: 1000
+   *     norm_query: 'Фраза 1'
    *   }]
    * });
    * ```
    */
-  async deleteNormqueryBids(data: V0SetNormQueryBidsRequest): Promise<void> {
-    await this.client.delete('https://advert-api.wildberries.ru/adv/v0/normquery/bids', data, {
-      rateLimitKey: 'promotion.normqueryDeleteBids',
-    });
+  async deleteNormqueryBids(
+    data: V0DeleteNormQueryBidsRequest | V0SetNormQueryBidsRequest
+  ): Promise<void> {
+    validateNormqueryBids(data, false);
+    // The delete body identifies clusters only; a `bid` from a set-bids payload is dropped.
+    const bids = data.bids.map(({ advert_id, nm_id, norm_query }) => ({
+      advert_id,
+      nm_id,
+      norm_query,
+    }));
+    const result = await this.client.delete(
+      'https://advert-api.wildberries.ru/adv/v0/normquery/bids',
+      { bids },
+      { rateLimitKey: 'promotion.normqueryDeleteBids' }
+    );
+    assertNoMutationFailures(result, clusterKeys(bids));
   }
 
   /**
@@ -1083,6 +1145,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post}
    * @example
    * ```typescript
@@ -1094,9 +1157,12 @@ export class PromotionModule {
    * ```
    */
   async setNormqueryMinus(data: V0SetMinusNormQueryRequest): Promise<void> {
-    await this.client.post('https://advert-api.wildberries.ru/adv/v0/normquery/set-minus', data, {
-      rateLimitKey: 'promotion.normquerySetMinus',
-    });
+    const result = await this.client.post(
+      'https://advert-api.wildberries.ru/adv/v0/normquery/set-minus',
+      data,
+      { rateLimitKey: 'promotion.normquerySetMinus' }
+    );
+    assertNoMutationFailures(result, minusClusterKeys(data));
   }
 
   // ============================================================================
@@ -1416,6 +1482,7 @@ export class PromotionModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When campaign is in wrong status (400)
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami}
    * @example
    * ```typescript
@@ -1424,10 +1491,11 @@ export class PromotionModule {
    * ```
    */
   async startCampaign(id: number): Promise<void> {
-    return this.client.get('https://advert-api.wildberries.ru/adv/v0/start', {
+    const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/start', {
       params: { id },
       rateLimitKey: 'promotion.startCampaign',
     });
+    assertNoMutationFailures(result);
   }
 
   /**
@@ -1446,6 +1514,7 @@ export class PromotionModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When campaign is in wrong status (400)
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami}
    * @example
    * ```typescript
@@ -1454,10 +1523,11 @@ export class PromotionModule {
    * ```
    */
   async pauseCampaign(id: number): Promise<void> {
-    return this.client.get('https://advert-api.wildberries.ru/adv/v0/pause', {
+    const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/pause', {
       params: { id },
       rateLimitKey: 'promotion.pauseCampaign',
     });
+    assertNoMutationFailures(result);
   }
 
   // ============================================================================
@@ -1517,6 +1587,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post}
    * @example
    * ```typescript
@@ -1536,11 +1607,12 @@ export class PromotionModule {
    * ```
    */
   async setMinusPhrases(request: SetMinusPhrasesRequest): Promise<void> {
-    await this.client.post(
+    const result = await this.client.post(
       'https://advert-api.wildberries.ru/adv/v0/normquery/set-minus',
       request,
       { rateLimitKey: 'promotion.setMinusPhrases' }
     );
+    assertNoMutationFailures(result, minusClusterKeys(request));
   }
 
   // ============================================================================

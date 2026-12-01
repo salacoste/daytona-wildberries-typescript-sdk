@@ -20,12 +20,12 @@ export interface PromotionMutationFailure {
   details: unknown;
 }
 
-/** A successful HTTP response whose body failed to confirm a promotion mutation. */
+/** A successful (2xx) promotion mutation response that explicitly reports rejected items. */
 export class PromotionMutationError extends WBAPIError {
   /** Rejections explicitly reported by Wildberries. */
   public readonly failed: readonly PromotionMutationFailure[];
 
-  /** Requested cluster keys with neither a successful nor a failed acknowledgement. */
+  /** Requested cluster keys absent from both `success` and `failed` (empty when WB sends no `success` list). */
   public readonly unknown: readonly PromotionClusterKey[];
 
   /**

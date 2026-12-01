@@ -12,6 +12,7 @@ Comprehensive guide to configuring the Wildberries TypeScript SDK for different 
 
 - [Overview](#overview)
 - [Basic Configuration](#basic-configuration)
+- [API Origin Overrides](#api-origin-overrides)
 - [Token Types and Rate Limits](#token-types-and-rate-limits)
 - [Environment-Specific Configuration](#environment-specific-configuration)
 - [Advanced Configuration](#advanced-configuration)
@@ -36,8 +37,9 @@ interface SDKConfig {
   baseUrls?: Partial<Record<string, string>>;
   timeout?: number;
   tokenType?: 'personal' | 'service' | 'basic' | 'test';
+  basicTokenHasSecret?: boolean;
   retryConfig?: RetryConfig;
-  rateLimitConfig?: RateLimitConfig;
+  rateLimitConfig?: { requestsPerSecond?: number; requestsPerMinute?: number };
   logLevel?: 'debug' | 'info' | 'warn' | 'error';
 }
 ```
@@ -96,11 +98,54 @@ const sdk = new WildberriesSDK({
 });
 ```
 
+## API Origin Overrides
+
+Set `baseUrls` to replace the default origin for selected API categories. An
+origin is an absolute HTTP or HTTPS URL with an optional port and trailing
+slash. The SDK rejects entries with credentials, a path, a query, or a fragment
+when creating the client. Requests keep their original paths, parameters, and
+bodies. An entry set to `undefined` is ignored.
+
+```typescript
+const sdk = new WildberriesSDK({
+  apiKey: 'synthetic-test-key',
+  baseUrls: {
+    promotion: 'https://advert.example.invalid',
+    analytics: 'https://analytics.example.invalid:8443',
+  },
+});
+```
+
+An override applies to every SDK request to that category's default host. The
+SDK sends the configured API key to the replacement origin. If both a category
+key and its alias are set, the category key takes precedence.
+
+| Category key        | Alias            | Default host                          |
+| ------------------- | ---------------- | ------------------------------------- |
+| `analytics`         |                  | `seller-analytics-api.wildberries.ru` |
+| `buyerChat`         |                  | `buyer-chat-api.wildberries.ru`       |
+| `common`            | `general`        | `common-api.wildberries.ru`           |
+| `documents`         |                  | `documents-api.wildberries.ru`        |
+| `feedbacks`         | `communications` | `feedbacks-api.wildberries.ru`        |
+| `finances`          |                  | `finance-api.wildberries.ru`          |
+| `marketplace`       | `orders`         | `marketplace-api.wildberries.ru`      |
+| `prices`            |                  | `discounts-prices-api.wildberries.ru` |
+| `products`          |                  | `content-api.wildberries.ru`          |
+| `promotion`         |                  | `advert-api.wildberries.ru`           |
+| `promotionCalendar` |                  | `dp-calendar-api.wildberries.ru`      |
+| `promotionMedia`    |                  | `advert-media-api.wildberries.ru`     |
+| `returns`           |                  | `returns-api.wildberries.ru`          |
+| `statistics`        | `reports`        | `statistics-api.wildberries.ru`       |
+| `supplies`          | `ordersFBW`      | `supplies-api.wildberries.ru`         |
+| `userManagement`    |                  | `user-management-api.wildberries.ru`  |
+
+The `ordersDBS.createTestOrders()` operation uses its dedicated sandbox host.
+
 ## Token Types and Rate Limits
 
 *Since v3.5.0*
 
-Wildberries issues different types of API tokens with different rate limit allowances. Since March 30, 2026, Basic and Test tokens have significantly reduced rate limits compared to Personal and Service tokens.
+Wildberries publishes endpoint quotas for different API token classes. The SDK uses the quota for the configured class where a matching row is available.
 
 ### Token Types
 
@@ -108,12 +153,12 @@ Wildberries issues different types of API tokens with different rate limit allow
 |------------|---------|-------------|
 | `'personal'` | Proprietary software, on-premise solutions | **Full limits** |
 | `'service'` | Third-party SaaS services from WB Catalog | **Full limits** |
-| `'basic'` | Auxiliary token for limited integrations | **Reduced limits** |
-| `'test'` | Testing and development | **Reduced limits** |
+| `'basic'` | Auxiliary token for limited integrations | **Basic quota**, with a separate class for secret-backed tokens |
+| `'test'` | Testing and development | **Sandbox quota** or conservative Basic pacing |
 
 ### Configuring Token Type
 
-Pass the `tokenType` option when creating the SDK instance. The SDK will automatically apply the correct rate limit multipliers:
+Pass `tokenType` when creating the SDK instance. Set `basicTokenHasSecret: true` for a secret-backed Basic token. This setting defaults to `false`.
 
 ```typescript
 // Personal token (default) -- full rate limits
@@ -127,13 +172,13 @@ const sdk = new WildberriesSDK({
   tokenType: 'service',
 });
 
-// Basic token -- reduced rate limits applied automatically
+// Basic token without a secret
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_BASIC_TOKEN!,
   tokenType: 'basic',
 });
 
-// Test token -- reduced rate limits applied automatically
+// Test token with sandbox quotas or conservative Basic pacing
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_TEST_TOKEN!,
   tokenType: 'test',
@@ -154,40 +199,32 @@ This is informational only and does not affect functionality.
 
 ### Category-Level Rate Limit Multipliers
 
-For Basic and Test tokens, the SDK applies category-level multipliers to reduce the standard rate limits. The burst limit is set to 1 for all endpoints.
+Test tokens use documented sandbox quotas where available and the Basic policy elsewhere. When the SDK has no published quota for the selected class, it estimates the reduced rate by category. It keeps a burst of one and never estimates below one request per minute; an endpoint whose own quota is already slower keeps that quota.
 
-| Category | Multiplier | Approximate Effective Limit |
-|----------|------------|----------------------------|
-| `general` | 0.001 | ~1 request per day |
-| `products` | 0.01 | ~1-10 requests per hour |
-| `orders-fbs` | 0.003 | ~10-50 requests per hour |
-| `orders-dbw` | 0.003 | ~10-50 requests per hour |
-| `orders-dbs` | 0.003 | ~10-50 requests per hour |
-| `click-collect` | 0.003 | ~10-50 requests per hour |
-| `in-store-pickup` | 0.003 | ~10-50 requests per hour |
-| `orders-fbw` | 0.01 | ~1-10 requests per hour |
-| `promotion` | 0.02 | ~1-5 requests per hour |
-| `communications` | 0.05 | ~3-10 requests per hour |
-| `tariffs` | 0.01 | ~1-10 requests per hour |
-| `analytics` | 0.05 | ~1-10 requests per hour |
-| `reports` | 0.01 | ~1-10 requests per hour |
-| `documents` | 0.01 | ~1-10 requests per hour |
-| `finances` | 0.01 | ~1-10 requests per hour |
-| `user-management` | 0.01 | ~1-10 requests per hour |
+| Category | Multiplier |
+|----------|------------|
+| `general` | 0.001 |
+| `products` | 0.01 |
+| `orders-fbs` | 0.003 |
+| `orders-dbw` | 0.003 |
+| `orders-dbs` | 0.003 |
+| `click-collect` | 0.003 |
+| `in-store-pickup` | 0.003 |
+| `orders-fbw` | 0.01 |
+| `promotion` | 0.02 |
+| `communications` | 0.05 |
+| `tariffs` | 0.01 |
+| `analytics` | 0.05 |
+| `reports` | 0.01 |
+| `documents` | 0.01 |
+| `finances` | 0.01 |
+| `user-management` | 0.01 |
 
-Categories not listed above use a default multiplier of **0.01**.
+Other categories use a default multiplier of **0.01**. Documented Test sandbox quotas use their own limits.
 
-The "Approximate Effective Limit" column shows the practical throughput after applying the multiplier to each category's standard rate limits. Actual values depend on the specific endpoint's base `requestsPerMinute`.
+### Endpoint Refill and Burst
 
-### How It Works Internally
-
-When `tokenType` is `'basic'` or `'test'`, the SDK calls `applyBasicTokenMultipliers()` on the built-in rate limit configuration. For each endpoint:
-
-1. The endpoint's category is determined from its rate limit key prefix (e.g., `orders-fbs.getOrders` belongs to the `orders-fbs` category)
-2. The category multiplier is applied to `requestsPerMinute`: `Math.max(1, Math.ceil(original * multiplier))`
-3. The burst limit is set to 1
-
-Personal and Service tokens use the full, unmodified rate limits extracted from the OpenAPI specifications.
+The quota window determines the sustained rate. The limiter takes the longer of the quota's refill time and `intervalSeconds` to replenish a spent slot. A full bucket allows immediate calls up to its burst limit. For example, Budget v2 starts with one slot for Basic without secret and refills one every 15 minutes. Personal, Service and Basic with secret start with four slots and refill one every three seconds.
 
 ### Traffic Identification for Third-Party Services
 
@@ -450,7 +487,7 @@ The SDK provides flexible rate limiting configuration to prevent API quota exhau
 
 ### Global Rate Limits
 
-The `rateLimitConfig` accepts two flat options that apply globally across all endpoints. Per-endpoint rate limits are automatically enforced by the SDK based on the OpenAPI specifications.
+Use `rateLimitConfig` to cap HTTP attempts across all endpoints of one SDK instance. Each supplied cap must be a positive safe integer. The caps apply to rolling windows of one second and one minute, respectively.
 
 ```typescript
 const sdk = new WildberriesSDK({
@@ -463,7 +500,7 @@ const sdk = new WildberriesSDK({
 });
 ```
 
-> **Note:** Per-endpoint rate limits (e.g., 3 requests/minute for product creation) are extracted from the OpenAPI specs and enforced automatically via `rateLimitKey` in each module method. The global `rateLimitConfig` sets an upper bound across all endpoints. When `tokenType` is `'basic'` or `'test'`, per-endpoint limits are automatically reduced (see [Token Types and Rate Limits](#token-types-and-rate-limits)).
+Each attempt, including a retry, consumes one global slot. The SDK waits until both the global and endpoint budgets can admit the attempt.
 
 ### Custom Rate Limiter
 

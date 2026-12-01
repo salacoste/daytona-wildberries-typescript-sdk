@@ -277,7 +277,7 @@ describe('BaseClient Integration Tests', () => {
         expect(error).toBeInstanceOf(RateLimitError);
         expect((error as RateLimitError).retryAfter).toBe(10000); // 10 seconds in ms
       }
-    });
+    }, 35_000);
 
     it('should handle 400 as ValidationError with field errors', async () => {
       const fieldErrors = {

@@ -279,7 +279,7 @@ describe('BaseClient', () => {
           .reply(429, { error: 'Too Many Requests' }, { 'retry-after': '10' });
 
         await expect(client.get(testUrl)).rejects.toThrow(RateLimitError);
-      });
+      }, 35_000);
 
       it('should parse Retry-After header (seconds to ms)', async () => {
         mockAxios.onGet(testUrl).reply(429, {}, { 'retry-after': '5' });
@@ -733,7 +733,7 @@ describe('BaseClient', () => {
           expect(rateError.timestamp).toBe('2024-09-30T07:00:00Z');
           expect(rateError.requestId).toBe('req-rate-limit-123');
         }
-      });
+      }, 35_000);
 
       it('should detect application/problem+json for 403 forbidden', async () => {
         const forbiddenBody = {

@@ -54,10 +54,13 @@ export interface SDKConfig {
   apiKey: string;
 
   /**
-   * Optional base URL overrides per API module
+   * Optional origin overrides per API category
    *
-   * By default, each module uses its standard production base URL.
-   * Use this option to override specific module base URLs (e.g., for testing environments).
+   * Applies to requests for the category's default API host, including when it
+   * is shared by several modules. Use an absolute HTTP or HTTPS origin with an
+   * optional port and trailing slash. Credentials, paths, queries, and fragments
+   * are invalid and cause a TypeError during client construction.
+   * See the Configuration Guide for category keys and aliases.
    *
    * @example
    * ```typescript
@@ -70,7 +73,7 @@ export interface SDKConfig {
   baseUrls?: Partial<Record<string, string>>;
 
   /**
-   * Request timeout in milliseconds
+   * Timeout for each HTTP attempt in milliseconds
    *
    * @defaultValue 30000 (30 seconds)
    *
@@ -79,6 +82,17 @@ export interface SDKConfig {
    * Consider increasing this timeout for long-running operations.
    */
   timeout?: number;
+
+  /**
+   * Optional overall request deadline, in milliseconds from when the SDK call starts.
+   *
+   * Covers rate limit admission, retry delays and HTTP attempts. A 429 is
+   * returned immediately if its retry delay would reach the deadline.
+   * Use a whole number from 0 to 2147483647. Zero disables the overall deadline.
+   *
+   * @defaultValue 0
+   */
+  requestDeadlineMs?: number;
 
   /**
    * Retry configuration for failed requests
@@ -109,27 +123,38 @@ export interface SDKConfig {
      * @defaultValue true
      */
     exponentialBackoff?: boolean;
+
+    /**
+     * Retry dispatched writes after transient network failures, timeouts or 5xx.
+     *
+     * Repeating a write may apply it twice. Enable only when writes are safe to
+     * repeat. HTTP 429 responses remain eligible for retry regardless of this setting.
+     *
+     * @defaultValue false
+     */
+    retryWrites?: boolean;
   };
 
   /**
    * Global rate limiting configuration
    *
-   * Enforces global rate limits across all API endpoints.
-   * Will be used by RateLimiter in Story 1.4.
+   * Caps HTTP attempts across all endpoints of this SDK instance, including
+   * retries and calls without an endpoint quota. Both supplied limits apply.
    *
    * @remarks
-   * Per-endpoint rate limits (extracted from OpenAPI specs) take precedence over global limits.
+   * An attempt must satisfy both its endpoint quota and the global rolling
+   * windows. An omitted field leaves that window uncapped.
    */
   rateLimitConfig?: {
     /**
-     * Maximum requests per second across all endpoints
-     * @defaultValue undefined (no global limit)
+     * Maximum attempts in any rolling one-second window. Use a positive safe integer.
+     * @defaultValue undefined (no per-second cap)
      */
     requestsPerSecond?: number;
 
     /**
-     * Maximum requests per minute across all endpoints
-     * @defaultValue undefined (no global limit)
+     * Maximum attempts in any rolling one-minute window. Use a positive safe integer.
+     * @defaultValue undefined (no per-minute cap)
      */
     requestsPerMinute?: number;
   };
@@ -152,15 +177,16 @@ export interface SDKConfig {
   logLevel?: 'debug' | 'info' | 'warn' | 'error';
 
   /**
-   * Wildberries API token type
+   * Wildberries API token type, supplied by the caller.
    *
    * Different token types have different rate limits.
-   * Personal and Service tokens have full rate limits.
-   * Basic and Test tokens have significantly reduced rate limits (enforced since March 30, 2026).
+   * Personal and Service use their published quotas. Basic uses published
+   * Basic quotas where available. Test uses the documented sandbox quotas and
+   * the conservative Basic policy for other endpoints.
    *
    * - `'personal'` — For proprietary software, on-premise solutions. Full limits.
    * - `'service'` — For third-party SaaS services from WB Catalog. Full limits.
-   * - `'basic'` — Auxiliary token. Reduced rate limits.
+   * - `'basic'` — Auxiliary token. See `basicTokenHasSecret` for the secret-backed class.
    * - `'test'` — For testing. Reduced rate limits.
    *
    * @defaultValue 'personal'
@@ -168,6 +194,14 @@ export interface SDKConfig {
    * @see {@link https://dev.wildberries.ru/news/281 WB API Rate Limits by Token Type}
    */
   tokenType?: 'personal' | 'service' | 'basic' | 'test';
+
+  /**
+   * Select the published Basic-with-secret quotas for a Basic token.
+   * Set this only for a secret-backed Basic token. This flag describes the
+   * token class and takes effect only when `tokenType` is `'basic'`.
+   * @defaultValue false (Basic without secret)
+   */
+  basicTokenHasSecret?: boolean;
 }
 
 /**
@@ -245,9 +279,8 @@ export interface RequestOptions {
   /**
    * Operation metadata key used by the retry handler.
    *
-   * When supplied, write operations registered with `readonly: false` are not
-   * automatically retried after transient failures. Existing calls that omit
-   * this option keep the legacy retry behavior.
+   * When omitted, the client infers the operation effect from its HTTP method,
+   * known paths and rate limit metadata.
    *
    * @example 'ordersDBS.createTestOrders'
    */
@@ -284,11 +317,4 @@ export interface RequestOptions {
    * ```
    */
   responseType?: 'json' | 'blob' | 'text' | 'arraybuffer' | 'document' | 'stream';
-
-  /**
-   * Keep successful response bodies unparsed for endpoint-specific validation.
-   * HTTP error responses retain Axios JSON decoding.
-   * @internal
-   */
-  preserveSuccessBody?: boolean;
 }

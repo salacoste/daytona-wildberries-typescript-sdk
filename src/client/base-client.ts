@@ -7,7 +7,7 @@
  * @packageDocumentation
  */
 
-import axios, { type AxiosInstance, type AxiosError, type AxiosResponseTransformer } from 'axios';
+import axios, { type AxiosInstance, AxiosHeaders } from 'axios';
 import type { SDKConfig, RequestOptions } from '../config';
 import {
   WBAPIError,
@@ -19,29 +19,56 @@ import {
   WarehouseStocksUpdateBlockError,
   parseBidOutOfRangeDetail,
 } from '../errors';
+import { RedirectError } from '../errors/network-error';
 import { MetaValidationFailError } from '../errors/meta-validation-fail-error';
 import { CustomsDeclarationIsRequiredError } from '../errors/customs-declaration-is-required-error';
+import { withExactJsonIntegers } from './exact-json';
 import { RateLimiter } from './rate-limiter';
 import { RetryHandler } from './retry-handler';
-import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
+import { getOperationEffect, type HttpMethod } from './operation-effect';
+import {
+  MAX_TIMER_DELAY_MS,
+  startAttemptDeadline,
+  parseRetryAfter,
+  RequestDeadlineError,
+} from './request-timing';
+import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
+import { getTokenRateLimits, RATE_LIMIT_ALIASES } from '../config/rate-limits';
 
-const preserveSuccessfulResponse: AxiosResponseTransformer = function (
-  body: unknown,
-  headers,
-  status
-): unknown {
-  if (status !== undefined && status >= 200 && status < 300) {
-    return body;
+// Map default API hosts to config keys in order of precedence. Several modules
+// share a host, while others call more than one API. The DBS sandbox has a fixed host.
+const BASE_URL_CATEGORIES: Record<string, readonly string[]> = {
+  'advert-api': ['promotion'],
+  'advert-media-api': ['promotionMedia'],
+  'buyer-chat-api': ['buyerChat'],
+  'common-api': ['common', 'general'],
+  'content-api': ['products'],
+  'discounts-prices-api': ['prices'],
+  'documents-api': ['documents'],
+  'dp-calendar-api': ['promotionCalendar'],
+  'feedbacks-api': ['feedbacks', 'communications'],
+  'finance-api': ['finances'],
+  'marketplace-api': ['marketplace', 'orders'],
+  'returns-api': ['returns'],
+  'seller-analytics-api': ['analytics'],
+  'statistics-api': ['statistics', 'reports'],
+  'supplies-api': ['supplies', 'ordersFBW'],
+  'user-management-api': ['userManagement'],
+};
+
+function parseBaseUrl(category: string, value: string | undefined): string {
+  // Validate the origin form before URL parsing, which normalizes inputs such
+  // as extra slashes and dot segments.
+  if (typeof value === 'string' && /^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value)) {
+    try {
+      return new URL(value).origin;
+    } catch {
+      // Report the invalid config key without echoing its value.
+    }
   }
 
-  const defaults = axios.defaults.transformResponse;
-  const transforms = Array.isArray(defaults) ? defaults : [defaults];
-  return transforms.reduce<unknown>(
-    (data, transform) =>
-      transform ? (transform.call(this, data, headers, status) as unknown) : data,
-    body
-  );
-};
+  throw new TypeError(`Invalid baseUrls.${category}: expected an absolute HTTP or HTTPS origin`);
+}
 
 /**
  * Parsed fields from an RFC 7807 problem+json error response.
@@ -70,6 +97,10 @@ interface ProblemJsonFields {
  *
  * All API modules receive a BaseClient instance via dependency injection
  * to ensure consistent behavior across the SDK.
+ *
+ * JSON response integers outside the safe JavaScript number range are returned as exact
+ * decimal strings. Safe integers remain numbers. For an integer-valued request field,
+ * an already serialized JSON body can be passed to `post`, `put`, or `patch`.
  *
  * @example Basic usage
  * ```typescript
@@ -102,6 +133,8 @@ export class BaseClient {
   private logLevel: 'debug' | 'info' | 'warn' | 'error';
   private rateLimiter: RateLimiter;
   private retryHandler: RetryHandler;
+  private readonly requestDeadlineMs: number;
+  private readonly originOverrides = new Map<string, string>();
 
   /**
    * Creates a new BaseClient instance
@@ -109,6 +142,7 @@ export class BaseClient {
    * @param config - SDK configuration object
    *
    * @throws {Error} If apiKey is not provided or invalid
+   * @throws {TypeError} If a baseUrls entry is not a valid HTTP or HTTPS origin
    *
    * @example
    * ```typescript
@@ -122,35 +156,60 @@ export class BaseClient {
   constructor(config: SDKConfig) {
     this.apiKey = config.apiKey;
     this.logLevel = config.logLevel ?? 'warn';
+    const deadlineMs = config.requestDeadlineMs ?? 0;
+    if (!Number.isInteger(deadlineMs) || deadlineMs < 0 || deadlineMs > MAX_TIMER_DELAY_MS) {
+      throw new RangeError('requestDeadlineMs must be an integer from 0 to 2147483647');
+    }
+    this.requestDeadlineMs = deadlineMs;
+
+    // Entries set to undefined (e.g. an unset environment variable) mean "no override".
+    const baseUrls = new Map(
+      Object.entries(config.baseUrls ?? {})
+        .filter(([, url]) => url !== undefined)
+        .map(([category, url]) => [category, parseBaseUrl(category, url)])
+    );
+    for (const [host, categories] of Object.entries(BASE_URL_CATEGORIES)) {
+      for (const category of categories) {
+        const override = baseUrls.get(category);
+        if (override !== undefined) {
+          this.originOverrides.set(`https://${host}.wildberries.ru`, override);
+          break;
+        }
+      }
+    }
 
     // Initialize Axios instance with configuration
     this.axios = axios.create({
       timeout: config.timeout ?? 30000,
+      // Node HTTP and Fetch both support suppressing redirects. XHR does not.
+      adapter: ['http', 'fetch'],
+      maxRedirects: 0,
+      fetchOptions: { redirect: 'manual' },
+      transformResponse: withExactJsonIntegers(axios.defaults.transformResponse),
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'WildberriesSDK/0.1.0',
       },
     });
 
-    // Set up request interceptor for authentication
-    this.setupRequestInterceptor();
+    // Set up routing, authentication, and rejection of opaque redirects.
+    this.setupInterceptors();
 
-    // Initialize rate limiter with predefined limits, adjusted for token type
-    const tokenType = config.tokenType ?? 'personal';
-    const effectiveLimits =
-      tokenType === 'basic' || tokenType === 'test'
-        ? applyBasicTokenMultipliers(ALL_RATE_LIMITS)
-        : ALL_RATE_LIMITS;
-    this.rateLimiter = new RateLimiter(effectiveLimits);
+    this.rateLimiter = new RateLimiter(
+      getTokenRateLimits(config),
+      RATE_LIMIT_ALIASES,
+      config.rateLimitConfig
+    );
 
     // Initialize retry handler with configuration and log level
     this.retryHandler = new RetryHandler(config.retryConfig, this.logLevel);
   }
 
   /**
-   * Make a GET request with automatic retry on transient failures
+   * Make a GET request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Read-only operations retry transient failures. Known state-changing GET
+   * operations only retry after 429 unless `retryConfig.retryWrites` is enabled.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -177,39 +236,14 @@ export class BaseClient {
    * ```
    */
   async get<T>(url: string, options?: RequestOptions): Promise<T> {
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
-      }
-
-      try {
-        this.log('debug', 'GET request', { url });
-
-        const response = await this.axios.get<T>(url, {
-          headers: options?.headers,
-          params: options?.params,
-          responseType: options?.responseType,
-          transformResponse: options?.preserveSuccessBody ? preserveSuccessfulResponse : undefined,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'GET response', {
-          url,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `GET ${url}`);
+    return this.request<T>('GET', url, undefined, options);
   }
 
   /**
-   * Make a POST request with automatic retry on transient failures
+   * Make a POST request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -241,44 +275,14 @@ export class BaseClient {
    * ```
    */
   async post<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    return this.retryHandler.executeWithRetry(
-      async () => {
-        // Apply rate limiting if rateLimitKey provided
-        if (options?.rateLimitKey) {
-          await this.rateLimiter.waitForSlot(options.rateLimitKey);
-        }
-
-        try {
-          this.log('debug', 'POST request', { url });
-
-          const response = await this.axios.post<T>(url, data, {
-            headers: options?.headers,
-            params: options?.params,
-            transformResponse: options?.preserveSuccessBody
-              ? preserveSuccessfulResponse
-              : undefined,
-            ...(options?.timeout !== undefined && { timeout: options.timeout }),
-          });
-
-          this.log('debug', 'POST response', {
-            url,
-            status: response.status,
-          });
-
-          return response.data;
-        } catch (error) {
-          this.transformError(error);
-        }
-      },
-      `POST ${url}`,
-      { operationKey: options?.operationKey }
-    );
+    return this.request<T>('POST', url, data, options);
   }
 
   /**
-   * Make a PUT request with automatic retry on transient failures
+   * Make a PUT request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -301,38 +305,14 @@ export class BaseClient {
    * ```
    */
   async put<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
-      }
-
-      try {
-        this.log('debug', 'PUT request', { url });
-
-        const response = await this.axios.put<T>(url, data, {
-          headers: options?.headers,
-          params: options?.params,
-          transformResponse: options?.preserveSuccessBody ? preserveSuccessfulResponse : undefined,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'PUT response', {
-          url,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `PUT ${url}`);
+    return this.request<T>('PUT', url, data, options);
   }
 
   /**
-   * Make a PATCH request with automatic retry on transient failures
+   * Make a PATCH request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -355,37 +335,14 @@ export class BaseClient {
    * ```
    */
   async patch<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
-      }
-
-      try {
-        this.log('debug', 'PATCH request', { url });
-
-        const response = await this.axios.patch<T>(url, data, {
-          headers: options?.headers,
-          params: options?.params,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'PATCH response', {
-          url,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `PATCH ${url}`);
+    return this.request<T>('PATCH', url, data, options);
   }
 
   /**
-   * Make a DELETE request with automatic retry on transient failures
+   * Make a DELETE request
    *
-   * Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+   * Writes retry after 429. Repeating a dispatched write after network or server
+   * failure requires `retryConfig.retryWrites`.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -414,58 +371,89 @@ export class BaseClient {
    * ```
    */
   async delete<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T> {
-    return this.retryHandler.executeWithRetry(async () => {
-      // Apply rate limiting if rateLimitKey provided
-      if (options?.rateLimitKey) {
-        await this.rateLimiter.waitForSlot(options.rateLimitKey);
+    return this.request<T>('DELETE', url, data, options);
+  }
+
+  private request<T>(
+    method: HttpMethod,
+    url: string,
+    data: unknown,
+    options?: RequestOptions
+  ): Promise<T> {
+    const safeUrl = diagnosticUrl(url, credentialRedactor(this.apiKey, options?.headers));
+    const rateLimitKey = options?.rateLimitKey;
+    const deadlineAt = this.requestDeadlineMs ? Date.now() + this.requestDeadlineMs : undefined;
+    return this.retryHandler.executeWithRetry(
+      async () => {
+        const deadline = startAttemptDeadline(deadlineAt);
+
+        try {
+          this.log('debug', `${method} request`, { url: safeUrl });
+          const response = await this.axios.request<T>({
+            method,
+            url,
+            data,
+            headers: options?.headers,
+            params: options?.params,
+            signal: deadline?.signal,
+            ...(method === 'GET' && { responseType: options?.responseType }),
+            ...(options?.timeout !== undefined && { timeout: options.timeout }),
+          });
+          this.log('debug', `${method} response`, { url: safeUrl, status: response.status });
+          return response.data;
+        } catch (error) {
+          if (deadline?.signal.aborted) throw new RequestDeadlineError();
+          this.transformError(error, rateLimitKey);
+        } finally {
+          deadline?.dispose();
+        }
+      },
+      `${method} ${safeUrl}`,
+      {
+        operationEffect: getOperationEffect(method, url, options),
+        deadlineAt,
+        beforeAttempt: () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt),
       }
-
-      try {
-        this.log('debug', 'DELETE request', { url, hasBody: !!data });
-
-        const response = await this.axios.delete<T>(url, {
-          headers: options?.headers,
-          params: options?.params,
-          data,
-          transformResponse: options?.preserveSuccessBody ? preserveSuccessfulResponse : undefined,
-          ...(options?.timeout !== undefined && { timeout: options.timeout }),
-        });
-
-        this.log('debug', 'DELETE response', {
-          url,
-          status: response.status,
-        });
-
-        return response.data;
-      } catch (error) {
-        this.transformError(error);
-      }
-    }, `DELETE ${url}`);
+    );
   }
 
   /**
-   * Set up Axios request interceptor for authentication
+   * Set up Axios interceptors for routing, authentication, and redirect handling
    *
    * Automatically injects the Authorization header on all requests
    * and logs request details in debug mode.
    *
    * @private
    */
-  private setupRequestInterceptor(): void {
+  private setupInterceptors(): void {
     this.axios.interceptors.request.use((config) => {
+      config.url = config.url?.replace(
+        /^https:\/\/[^/?#]+/,
+        (origin) => this.originOverrides.get(origin) ?? origin
+      );
+
       // Inject authentication header
       config.headers.Authorization = `Bearer ${this.apiKey}`;
 
-      // Debug logging with sanitized headers
+      // Request headers are intentionally omitted from diagnostics.
       if (this.logLevel === 'debug') {
         this.log('debug', 'HTTP Request Interceptor', {
           method: config.method?.toUpperCase(),
-          url: config.url,
-          headers: this.sanitizeHeaders(config.headers),
+          url:
+            config.url &&
+            diagnosticUrl(config.url, credentialRedactor(this.apiKey, config.headers.toJSON(true))),
         });
       }
 
       return config;
+    });
+
+    this.axios.interceptors.response.use((response) => {
+      // Browsers hide the status and headers of a manual redirect.
+      if (response.status === 0) {
+        throw new RedirectError('HTTP redirect blocked (status unavailable)', false, 0);
+      }
+      return response;
     });
   }
 
@@ -473,6 +461,7 @@ export class BaseClient {
    * Transform Axios errors to typed SDK errors
    *
    * Maps HTTP status codes and network errors to appropriate error classes:
+   * - 3xx → NetworkError (redirect blocked)
    * - 401/403 → AuthenticationError
    * - 429 → RateLimitError
    * - 400/422 → ValidationError
@@ -502,56 +491,66 @@ export class BaseClient {
    * the corresponding error-path tests across `orders-dbs` and `orders-fbw` modules in lockstep.
    *
    * @param error - Error from Axios request
+   * @param rateLimitKey - Limiter bucket for the request, if available
    * @throws Typed SDK error
    *
    * @private
    */
-  private transformError(error: unknown): never {
+  private transformError(error: unknown, rateLimitKey?: string): never {
+    if (error instanceof RedirectError) throw error;
+
     // Type guard for Axios errors
     if (!axios.isAxiosError(error)) {
-      this.log('error', 'Unknown error occurred', { error });
-      throw new NetworkError('Unknown error occurred', false, 0, error as Error);
+      this.log('error', 'Unknown error occurred');
+      throw new NetworkError('Unknown error occurred', false, 0);
     }
 
-    const axiosError = error as AxiosError;
+    const axiosError = error;
+    const redact = credentialRedactor(
+      this.apiKey,
+      AxiosHeaders.from(axiosError.config?.headers).toJSON(true)
+    );
+    const { config, response } = axiosError;
+    const readHeader = (name: string): unknown =>
+      Object.entries(response?.headers ?? {}).find(([key]) => key.toLowerCase() === name)?.[1];
+    const requestId = readHeader('x-request-id');
+    const diagnostics = {
+      method: config?.method && redact(config.method.toUpperCase()),
+      url: config?.url && diagnosticUrl(config.url, redact),
+      code: axiosError.code && redact(axiosError.code),
+      status: response?.status,
+      headers: typeof requestId === 'string' ? { 'x-request-id': redact(requestId) } : undefined,
+    };
 
-    // No response = network failure
-    if (!axiosError.response) {
+    // Axios errors retain request configuration and low-level transport objects.
+    // Only attach a fresh Error containing the allowlisted diagnostic fields.
+    const diagnosticCause = (message: string): Error =>
+      Object.assign(new Error(message), diagnostics);
+
+    if (!response) {
       const isTimeout = axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT';
-
-      if (isTimeout) {
-        const url = axiosError.config?.url ?? 'unknown';
-        const timeoutMs = axiosError.config?.timeout ?? 'unknown';
-        this.log('warn', `Request timed out: ${url} after ${String(timeoutMs)}ms`, {
-          url,
-          timeout: timeoutMs,
-          code: axiosError.code,
-        });
-      } else {
-        this.log('error', 'Network error', {
-          code: axiosError.code,
-          message: axiosError.message,
-        });
-      }
-
-      throw new NetworkError(
-        isTimeout ? 'Request timed out' : 'Network error occurred',
-        isTimeout,
-        0,
-        axiosError
-      );
+      const message = isTimeout ? 'Request timed out' : 'Network error occurred';
+      this.log(isTimeout ? 'warn' : 'error', message, diagnostics);
+      throw new NetworkError(message, isTimeout, 0, diagnosticCause(message));
     }
 
-    const status = axiosError.response.status;
-    const responseData = axiosError.response.data;
+    const status = response.status;
+    this.log('warn', 'HTTP error response', diagnostics);
 
-    this.log('warn', 'HTTP error response', {
-      status,
-      url: axiosError.config?.url,
-    });
+    if (status >= 300 && status < 400) {
+      const message = `HTTP redirect blocked (status ${status.toString()})`;
+      throw new RedirectError(message, false, status, diagnosticCause(message));
+    }
+
+    if (status >= 500) {
+      const message = `Server error: ${status.toString()}`;
+      throw new NetworkError(message, false, status, diagnosticCause(message));
+    }
+
+    const responseData = diagnosticResponse(response.data, redact);
 
     // Detect RFC 7807 problem+json responses
-    const contentTypeHeader: unknown = axiosError.response.headers['content-type'];
+    const contentTypeHeader = readHeader('content-type');
     const contentType = typeof contentTypeHeader === 'string' ? contentTypeHeader : '';
     const isProblemJson = contentType.includes('application/problem+json');
 
@@ -572,9 +571,11 @@ export class BaseClient {
     }
 
     if (status === 429) {
-      const retryAfter = this.parseRetryAfter(
-        axiosError.response.headers['retry-after'] as string | undefined
-      );
+      const serverDelay = parseRetryAfter(readHeader('retry-after'));
+      if (rateLimitKey && serverDelay !== undefined) {
+        this.rateLimiter.applyCooldown(rateLimitKey, serverDelay);
+      }
+      const retryAfter = serverDelay ?? 5000;
       const message =
         pf.detail ?? pf.title ?? `Rate limit exceeded. Retry after ${retryAfter.toString()}ms`;
       throw new RateLimitError(
@@ -588,6 +589,8 @@ export class BaseClient {
     }
 
     if (status === 409) {
+      if (rateLimitKey) this.rateLimiter.applyConflictPenalty(rateLimitKey);
+
       // WB FBS customs-declaration (ДТ) required — POST /api/v3/orders/stickers returns this
       // when at least one assembly order lacks a required DT number. Detected by an exact
       // match on the WB error code, so unrelated 409s (e.g. SupplyHasZeroOrders) fall through.
@@ -672,10 +675,6 @@ export class BaseClient {
       );
     }
 
-    if (status >= 500) {
-      throw new NetworkError(`Server error: ${status.toString()}`, false, status, axiosError);
-    }
-
     // Fallback for unexpected status codes
     throw new WBAPIError(
       `HTTP error ${status.toString()}`,
@@ -685,20 +684,6 @@ export class BaseClient {
       pf.origin,
       pf.timestamp
     );
-  }
-
-  /**
-   * Parse Retry-After header to milliseconds
-   *
-   * @param header - Retry-After header value (in seconds)
-   * @returns Retry delay in milliseconds
-   *
-   * @private
-   */
-  private parseRetryAfter(header?: string): number {
-    if (!header) return 5000; // Default 5 seconds
-    const seconds = parseInt(header, 10);
-    return isNaN(seconds) ? 5000 : seconds * 1000; // Convert to milliseconds
   }
 
   /**
@@ -772,7 +757,7 @@ export class BaseClient {
    * Log message with structured format and sanitization
    *
    * Only logs if message level meets or exceeds configured logLevel.
-   * Automatically sanitizes sensitive information (API keys, PII).
+   * Callers supply only safe diagnostic fields.
    *
    * @param level - Log level
    * @param message - Log message
@@ -792,7 +777,7 @@ export class BaseClient {
       level,
       service: 'WildberriesSDK',
       message,
-      meta: this.sanitizeMeta(meta),
+      meta,
     };
 
     const consoleMethods = {
@@ -807,56 +792,5 @@ export class BaseClient {
     };
 
     consoleMethods[level](JSON.stringify(logData));
-  }
-
-  /**
-   * Sanitize metadata to remove sensitive information
-   *
-   * @param meta - Raw metadata object
-   * @returns Sanitized metadata
-   *
-   * @private
-   */
-  private sanitizeMeta(meta: unknown): unknown {
-    if (!meta) return undefined;
-
-    try {
-      // Deep clone to avoid modifying original
-      const sanitized: unknown = JSON.parse(JSON.stringify(meta));
-
-      // Sanitize Authorization headers with proper type guards
-      if (
-        sanitized &&
-        typeof sanitized === 'object' &&
-        'headers' in sanitized &&
-        sanitized.headers &&
-        typeof sanitized.headers === 'object'
-      ) {
-        const headers = sanitized.headers as Record<string, unknown>;
-        if ('Authorization' in headers) {
-          headers.Authorization = 'Bearer ***';
-        }
-      }
-
-      return sanitized;
-    } catch {
-      return undefined;
-    }
-  }
-
-  /**
-   * Sanitize headers for logging
-   *
-   * @param headers - Request headers
-   * @returns Sanitized headers
-   *
-   * @private
-   */
-  private sanitizeHeaders(headers: Record<string, string>): Record<string, string> {
-    const sanitized = { ...headers };
-    if (sanitized.Authorization) {
-      sanitized.Authorization = 'Bearer ***';
-    }
-    return sanitized;
   }
 }

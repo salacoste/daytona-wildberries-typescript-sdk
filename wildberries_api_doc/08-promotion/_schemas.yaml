@@ -134,7 +134,7 @@ components:
           description: Поисковый кластер
         bid:
           type: integer
-          description: Ставка за тысячу показов в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+          description: Ставка за тысячу показов, ₽
     V0SetNormQueryBidsRequest:
       type: object
       required:
@@ -145,32 +145,6 @@ components:
           maxItems: 100
           items:
             $ref: "#/components/schemas/V0SetNormQueryBidsRequestItem"
-    V0DeleteNormQueryBidsRequestItem:
-      type: object
-      required:
-        - advert_id
-        - nm_id
-        - norm_query
-      properties:
-        advert_id:
-          type: integer
-          description: ID кампании
-        nm_id:
-          type: integer
-          description: Артикул WB
-        norm_query:
-          type: string
-          description: Поисковый кластер
-    V0DeleteNormQueryBidsRequest:
-      type: object
-      required:
-        - bids
-      properties:
-        bids:
-          type: array
-          maxItems: 100
-          items:
-            $ref: "#/components/schemas/V0DeleteNormQueryBidsRequestItem"
     V0SetMinusNormQueryRequest:
       type: object
       description: |
@@ -229,8 +203,6 @@ components:
         - nm_id
         - bid
         - norm_query
-        - bid_kopecks
-        - currency
       properties:
         advert_id:
           type: integer
@@ -243,14 +215,7 @@ components:
           description: Поисковый кластер
         bid:
           type: integer
-          description: Текущая ставка в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов
-        bid_kopecks:
-          type: integer
-          description: Текущая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов
-        currency:
-          type: string
-          description: Валюта [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
-          format: ISO 4217
+          description: Текущая ставка за тысячу показов, ₽
     V0GetNormQueryBidsResponse:
       type: object
       required:

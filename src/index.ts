@@ -562,6 +562,7 @@ export class WildberriesSDK {
    *
    * @param config - SDK configuration options
    * @throws {AuthenticationError} If API key is missing or invalid
+   * @throws {TypeError} If a baseUrls entry is not a valid HTTP or HTTPS origin
    *
    * @example
    * ```typescript
@@ -699,7 +700,7 @@ export type {
   V0DeleteNormQueryBidsRequest,
   V0DeleteNormQueryBidsRequestItem,
   V0GetNormQueryBidsResponse,
-} from './types/promotion-normquery.types';
+} from './types/promotion.types';
 export { TariffsModule } from './modules/tariffs';
 export { InStorePickupModule } from './modules/in-store-pickup';
 export { OrdersDbsModule } from './modules/orders-dbs';
