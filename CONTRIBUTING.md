@@ -8,6 +8,7 @@ First off, thank you for considering contributing to the Wildberries API TypeScr
 - [How Can I Contribute?](#how-can-i-contribute)
   - [Updating Project Status](#updating-project-status)
 - [Development Setup](#development-setup)
+  - [SDK Generation](#sdk-generation)
 - [Coding Standards](#coding-standards)
 - [Testing Requirements](#testing-requirements)
 - [Pull Request Process](#pull-request-process)
@@ -199,6 +200,28 @@ wb-api-sdk/
 ├── tools/                # Code generation and build tools
 └── docs/                 # Documentation
 ```
+
+### SDK Generation
+
+- `npm run generate` generates types, API modules, and rate-limit configs from the
+  default OpenAPI inputs in `tools/generate-sdk.ts`.
+- `npm run generate:types` generates only schema types. The default run skips the
+  supplemental spec, which contains endpoints only.
+- `npm run generate:general` selects General. To select other inputs, pass one or
+  more YAML paths, for example `npm run generate -- wildberries_api_doc/08-promotion.yaml`.
+- `npm run generate -- --check --verbose` compares the selected output byte for
+  byte with the checkout and lists all differences without applying them. Pass
+  explicit YAML paths to narrow the check or use `npm run generate:types -- --check`
+  for types only.
+
+Regular generation stops without changing the checkout when the comparison finds
+differences. The checked-in SDK includes hand-maintained code that the generator
+does not reproduce. Start with `--check`, then run the same scope with `--force`
+in a disposable checkout and review `git diff` and any new files. After reviewing
+the diff, use `--force` in your working checkout to apply the intended changes.
+It can overwrite existing files, create missing ones, and delete obsolete output
+for the selected modules. Run `npm run type-check` after applying changes. CI
+reports drift on Node 20 without blocking on the existing differences.
 
 ---
 
