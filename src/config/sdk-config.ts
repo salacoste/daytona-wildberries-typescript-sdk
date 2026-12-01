@@ -73,7 +73,7 @@ export interface SDKConfig {
   baseUrls?: Partial<Record<string, string>>;
 
   /**
-   * Request timeout in milliseconds
+   * Timeout for each HTTP attempt in milliseconds
    *
    * @defaultValue 30000 (30 seconds)
    *
@@ -82,6 +82,17 @@ export interface SDKConfig {
    * Consider increasing this timeout for long-running operations.
    */
   timeout?: number;
+
+  /**
+   * Optional overall request deadline, in milliseconds from when the SDK call starts.
+   *
+   * Covers rate limit admission, retry delays and HTTP attempts. A 429 is
+   * returned immediately if its retry delay would reach the deadline.
+   * Use a whole number from 0 to 2147483647. Zero disables the overall deadline.
+   *
+   * @defaultValue 0
+   */
+  requestDeadlineMs?: number;
 
   /**
    * Retry configuration for failed requests
@@ -112,6 +123,16 @@ export interface SDKConfig {
      * @defaultValue true
      */
     exponentialBackoff?: boolean;
+
+    /**
+     * Retry dispatched writes after transient network failures, timeouts or 5xx.
+     *
+     * Repeating a write may apply it twice. Enable only when writes are safe to
+     * repeat. HTTP 429 responses remain eligible for retry regardless of this setting.
+     *
+     * @defaultValue false
+     */
+    retryWrites?: boolean;
   };
 
   /**
@@ -248,9 +269,8 @@ export interface RequestOptions {
   /**
    * Operation metadata key used by the retry handler.
    *
-   * When supplied, write operations registered with `readonly: false` are not
-   * automatically retried after transient failures. Existing calls that omit
-   * this option keep the legacy retry behavior.
+   * When omitted, the client infers the operation effect from its HTTP method,
+   * known paths and rate limit metadata.
    *
    * @example 'ordersDBS.createTestOrders'
    */

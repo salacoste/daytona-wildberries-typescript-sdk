@@ -273,7 +273,7 @@ describe('RetryHandler Integration Tests', () => {
   });
 
   describe('BaseClient integration with all HTTP methods', () => {
-    it('should retry POST requests on transient failures', async () => {
+    it('should retry POST requests on transient failures when explicitly enabled', async () => {
       let attempts = 0;
 
       server.use(
@@ -288,7 +288,7 @@ describe('RetryHandler Integration Tests', () => {
 
       const client = new BaseClient({
         apiKey: 'test-key',
-        retryConfig: { maxRetries: 2, retryDelay: 50 },
+        retryConfig: { maxRetries: 2, retryDelay: 50, retryWrites: true },
       });
 
       const result = await client.post<{ id: string; created: boolean }>(TEST_URL, {
@@ -299,7 +299,7 @@ describe('RetryHandler Integration Tests', () => {
       expect(attempts).toBe(2);
     });
 
-    it('should retry PUT requests on transient failures', async () => {
+    it('should retry PUT requests on transient failures when explicitly enabled', async () => {
       let attempts = 0;
 
       server.use(
@@ -314,7 +314,7 @@ describe('RetryHandler Integration Tests', () => {
 
       const client = new BaseClient({
         apiKey: 'test-key',
-        retryConfig: { maxRetries: 2, retryDelay: 50 },
+        retryConfig: { maxRetries: 2, retryDelay: 50, retryWrites: true },
       });
 
       const result = await client.put<{ updated: boolean }>(TEST_URL, { title: 'Updated' });
@@ -323,7 +323,7 @@ describe('RetryHandler Integration Tests', () => {
       expect(attempts).toBe(2);
     });
 
-    it('should retry PATCH requests on transient failures', async () => {
+    it('should retry PATCH requests on transient failures when explicitly enabled', async () => {
       let attempts = 0;
 
       server.use(
@@ -338,7 +338,7 @@ describe('RetryHandler Integration Tests', () => {
 
       const client = new BaseClient({
         apiKey: 'test-key',
-        retryConfig: { maxRetries: 2, retryDelay: 50 },
+        retryConfig: { maxRetries: 2, retryDelay: 50, retryWrites: true },
       });
 
       const result = await client.patch<{ patched: boolean }>(TEST_URL, { stock: 100 });
@@ -347,7 +347,7 @@ describe('RetryHandler Integration Tests', () => {
       expect(attempts).toBe(2);
     });
 
-    it('should retry DELETE requests on transient failures', async () => {
+    it('should retry DELETE requests on transient failures when explicitly enabled', async () => {
       let attempts = 0;
 
       server.use(
@@ -362,7 +362,7 @@ describe('RetryHandler Integration Tests', () => {
 
       const client = new BaseClient({
         apiKey: 'test-key',
-        retryConfig: { maxRetries: 2, retryDelay: 50 },
+        retryConfig: { maxRetries: 2, retryDelay: 50, retryWrites: true },
       });
 
       const result = await client.delete<{ deleted: boolean }>(TEST_URL);

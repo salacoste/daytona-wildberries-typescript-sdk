@@ -14,6 +14,9 @@ import {
   NetworkError,
   MetaValidationFailError,
 } from '../errors';
+import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
+import type { OperationEffect } from './operation-effect';
+import { RedirectError } from '../errors/network-error';
 import { isOperationReadonly } from '../config/operation-metadata';
 
 /**
@@ -89,6 +92,14 @@ export interface RetryConfig {
    * ```
    */
   exponentialBackoff?: boolean;
+
+  /**
+   * Retry dispatched writes after transient network failures, timeouts or 5xx.
+   * Enable only when repeating a write is safe. A 429 can be retried independently.
+   *
+   * @defaultValue false
+   */
+  retryWrites?: boolean;
 }
 
 /**
@@ -118,13 +129,21 @@ export interface RetryOptions {
   /**
    * Operation key for metadata lookup (format: '{module}.{methodName}')
    *
-   * Used to check if the operation is readonly (safe to retry).
-   * If the operation is NOT readonly (write operation), retries will be
-   * skipped unless `forceRetry` is true.
+   * Used when no operation effect is supplied. Writes and unknown operation keys
+   * require explicit opt-in to retry after an ambiguous transport failure.
    *
    * @example 'products.getCardsList', 'products.createCardsUpload'
    */
   operationKey?: string;
+
+  /** Effect of the operation, determined by the transport before dispatch. */
+  operationEffect?: OperationEffect;
+
+  /** Prepares an attempt (for example, by acquiring a rate limit slot) before dispatch. */
+  beforeAttempt?: () => Promise<void>;
+
+  /** Absolute deadline in Unix milliseconds for dispatch and retry scheduling. */
+  deadlineAt?: number;
 
   /**
    * Force retry even for write operations
@@ -174,6 +193,15 @@ export interface RetryContext {
   operation: string;
 }
 
+// Connection setup failures happen before any request bytes are sent, so a write
+// cannot have reached the server and is safe to repeat.
+const PRE_CONNECT_ERROR_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
+
+function isPreConnectFailure(error: NetworkError): boolean {
+  const code = (error.cause as { code?: unknown } | undefined)?.code;
+  return !error.statusCode && typeof code === 'string' && PRE_CONNECT_ERROR_CODES.has(code);
+}
+
 /**
  * RetryHandler - Automatic retry with exponential backoff
  *
@@ -187,7 +215,7 @@ export interface RetryContext {
  * **Exponential Backoff:**
  * - Formula: `delay = retryDelay * 2^attempt * jitter`
  * - Jitter: Random ±10% to prevent thundering herd
- * - Max delay: Capped at 30 seconds
+ * - Local backoff is capped at 30 seconds. Retry-After can require a longer wait.
  *
  * @example
  * ```typescript
@@ -231,6 +259,7 @@ export class RetryHandler {
       maxRetries: config?.maxRetries ?? 3,
       retryDelay: config?.retryDelay ?? 1000,
       exponentialBackoff: config?.exponentialBackoff ?? true,
+      retryWrites: config?.retryWrites ?? false,
     };
     this.logLevel = logLevel ?? 'warn';
   }
@@ -288,9 +317,18 @@ export class RetryHandler {
     options?: RetryOptions
   ): Promise<T> {
     let lastError: Error | undefined;
+    const deadlineAt = options?.deadlineAt;
+    const isWrite = options?.operationEffect
+      ? options.operationEffect === 'write'
+      : Boolean(options?.operationKey && !isOperationReadonly(options.operationKey));
+    const protectWrite = isWrite && !options?.forceRetry && !this.config.retryWrites;
 
     for (let attempt = 0; attempt <= this.config.maxRetries; attempt++) {
+      let dispatched = false;
       try {
+        if (options?.beforeAttempt) await options.beforeAttempt();
+        if (deadlineAt !== undefined && Date.now() >= deadlineAt) throw new RequestDeadlineError();
+        dispatched = true;
         const result = await operation();
 
         // Log success after retries
@@ -302,10 +340,15 @@ export class RetryHandler {
 
         return result;
       } catch (error) {
+        if (error instanceof RequestDeadlineError) {
+          // A later dispatch could have applied, so only preserve a prior 429
+          // when the deadline stopped the retry before it reached the transport.
+          throw !dispatched && lastError instanceof RateLimitError ? lastError : error;
+        }
         lastError = error as Error;
 
         // Check if we should retry this error
-        if (!this.shouldRetry(error, attempt, options)) {
+        if (!this.shouldRetry(error, attempt, protectWrite && dispatched)) {
           if (attempt > 0) {
             this.log(
               'warn',
@@ -321,8 +364,15 @@ export class RetryHandler {
           throw error;
         }
 
-        // Calculate delay for next retry
-        const delay = this.calculateDelay(attempt);
+        const backoff = this.calculateDelay(attempt);
+        const delay =
+          error instanceof RateLimitError ? Math.max(backoff, error.retryAfter) : backoff;
+        if (
+          !Number.isFinite(delay) ||
+          (deadlineAt !== undefined && Date.now() + delay >= deadlineAt)
+        ) {
+          throw error;
+        }
 
         // Info-level: concise retry status for users
         this.log(
@@ -380,20 +430,22 @@ export class RetryHandler {
    * - AuthenticationError (401, 403) - invalid credentials won't fix with retry
    * - ValidationError (400, 422) - bad request data won't fix with retry
    * - Other 4xx errors - client errors are permanent failures
-   * - Write operations (unless forceRetry is true) - may cause duplicate data
+   * - Ambiguous failures after dispatching a write that has no retry opt-in
    *
    * @param error - The error to classify
    * @param attempt - Current attempt number (0-indexed)
-   * @param options - Optional retry options with operation metadata
+   * @param protectWrite - Whether a write may already have applied
    * @returns true if error should be retried, false otherwise
    *
    * @private
    */
-  private shouldRetry(error: unknown, attempt: number, options?: RetryOptions): boolean {
+  private shouldRetry(error: unknown, attempt: number, protectWrite: boolean): boolean {
     // Exhausted retries
     if (attempt >= this.config.maxRetries) {
       return false;
     }
+
+    if (error instanceof RedirectError) return false;
 
     // Type-safe error checking using instanceof
     if (error instanceof AuthenticationError) {
@@ -411,25 +463,13 @@ export class RetryHandler {
       return false; // Permanent failure - bad request data
     }
 
-    // Check readonly safety for write operations
-    // This check happens BEFORE error type checks to prevent any retry of write operations
-    if (options?.operationKey) {
-      const isReadonly = isOperationReadonly(options.operationKey);
-      if (!isReadonly && !options.forceRetry) {
-        this.log('info', `Skipping retry for write operation: ${options.operationKey}`, {
-          operationKey: options.operationKey,
-          readonly: isReadonly,
-          forceRetry: options.forceRetry ?? false,
-        });
-        return false;
-      }
-    }
-
     if (error instanceof RateLimitError) {
       return true; // Transient - should retry with backoff
     }
 
     if (error instanceof NetworkError) {
+      if (protectWrite && !isPreConnectFailure(error)) return false;
+
       // Retry on 5xx, timeouts, and network failures
       const status = error.statusCode;
 
@@ -514,7 +554,11 @@ export class RetryHandler {
    * @private
    */
   private async sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+    while (ms > MAX_TIMER_DELAY_MS) {
+      await new Promise<void>((resolve) => setTimeout(resolve, MAX_TIMER_DELAY_MS));
+      ms -= MAX_TIMER_DELAY_MS;
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, Math.ceil(ms)));
   }
 
   /**

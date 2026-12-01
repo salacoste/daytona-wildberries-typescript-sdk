@@ -7,9 +7,7 @@ describe('RateLimitError', () => {
     it('should create error with default message and retryAfter', () => {
       const error = new RateLimitError(undefined, 5000);
 
-      expect(error.message).toBe(
-        'Rate limit exceeded. The SDK will automatically retry this request.'
-      );
+      expect(error.message).toBe('Rate limit exceeded.');
       expect(error.statusCode).toBe(429);
       expect(error.retryAfter).toBe(5000);
       expect(error.response).toBeUndefined();
@@ -110,7 +108,9 @@ describe('RateLimitError', () => {
       const error = new RateLimitError(undefined, 5000);
       const userMessage = error.getUserMessage();
 
-      expect(userMessage).toContain('The SDK will automatically retry this request.');
+      expect(userMessage).toContain(
+        'Automatic retries depend on the retry budget and request deadline.'
+      );
     });
 
     it('should include recovery guidance', () => {
