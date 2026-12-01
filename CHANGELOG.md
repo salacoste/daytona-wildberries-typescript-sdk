@@ -17,8 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **client**: dispatched writes, including campaign-management GET requests,
-  are single-attempt on ambiguous transport failures by default. HTTP 429 remains
-  eligible for retry.
+  are single-attempt on ambiguous transport failures by default. HTTP 429 and
+  connection failures before dispatch (`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`)
+  remain eligible for retry. Read-only POST queries (analytics and finance
+  reports, price filters, stock and order lookups) keep retrying as before.
+- **client**: a 429 retry now waits at least the `Retry-After` delay (capped at
+  5 minutes), or 5 seconds when the header is absent, instead of the plain
+  exponential backoff.
+- **errors**: `NetworkError.cause` is no longer the raw `AxiosError`; it is a
+  plain `Error` carrying only safe diagnostics (`method`, `url` without query,
+  `code`, `status`, `x-request-id`). Code reading `cause.config` or
+  `cause.response` must use the error's own fields instead.
+- **client**: the transport adapter list is now `['http', 'fetch']`, so browsers
+  use `fetch` instead of XHR (no upload/download progress events). Requires
+  axios `^1.7.0`.
 
 ### Fixed
 
@@ -27,7 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **client**: reject redirects in the Node HTTP and Fetch transports without
   forwarding the request headers or body.
 - **client**: honor HTTP 429 `Retry-After` seconds and dates as a minimum retry
-  delay and apply server cooldowns to the configured rate limit bucket.
+  delay (capped at 5 minutes) and apply server cooldowns to the configured rate
+  limit bucket.
 
 ## [5.0.0] - 2026-10-29
 

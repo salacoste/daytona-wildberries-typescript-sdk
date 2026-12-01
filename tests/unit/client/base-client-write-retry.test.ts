@@ -89,6 +89,47 @@ describe('SDK-01 state-changing request retries', () => {
     }
   );
 
+  it.each(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'])(
+    'retries a write whose connection failed with %s before dispatch',
+    async (code) => {
+      const { client, mock } = setup();
+      mock
+        .onPost(endpoint)
+        .replyOnce(() => Promise.reject(new AxiosError('Synthetic connect failure', code)))
+        .onPost(endpoint)
+        .reply(200, { ok: true });
+
+      await expect(client.post(endpoint, undefined, writeOptions)).resolves.toEqual({ ok: true });
+      expect(mock.history.post).toHaveLength(2);
+    }
+  );
+
+  it.each([
+    ['analytics.postSalesFunnelProducts', 'https://seller-analytics-api.wildberries.ru/x'],
+    ['finances.salesReportsList', 'https://finance-api.wildberries.ru/x'],
+    ['products.postListGoodsFilter', 'https://discounts-prices-api.wildberries.ru/x'],
+    ['orders-dbs.getOrdersFinalPrice', 'https://marketplace-api.wildberries.ru/x'],
+  ])('retries the read-only POST %s after a 503', async (rateLimitKey, url) => {
+    const { client, mock, limiter } = setup();
+    // Isolate retry classification from the endpoint's production quota.
+    limiter.configure(rateLimitKey, { requestsPerMinute: 6000 });
+    mock.onPost(url).replyOnce(503).onPost(url).reply(200, { ok: true });
+
+    await expect(client.post(url, {}, { rateLimitKey })).resolves.toEqual({ ok: true });
+    expect(mock.history.post).toHaveLength(2);
+  });
+
+  it('keeps a state-changing POST single-attempt after a 503', async () => {
+    const { client, mock } = setup();
+    const url = 'https://content-api.wildberries.ru/content/v2/cards/update';
+    mock.onPost(url).replyOnce(503).onPost(url).reply(200, { ok: true });
+
+    await expect(
+      client.post(url, [], { rateLimitKey: 'products.postContentCardsUpdate' })
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(mock.history.post).toHaveLength(1);
+  });
+
   it('retries a registered write after 429', async () => {
     const { client, mock } = setup();
     mock
