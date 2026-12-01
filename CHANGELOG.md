@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **client**: honor `SDKConfig.baseUrls` for the configured API categories while
+  preserving each request's path, query, and body. Reject malformed origins
+  during client initialization with an error that identifies the config entry.
+- **utils: `parseMoneyAmount()`** — validate the entire amount instead of using
+  `parseFloat`, which accepted prefixes and non-finite values (`"12.invalid"` → `12`,
+  `"Infinity"` → `Infinity`). Invalid strings now return `NaN`; missing amounts (`null`, `undefined`,
+  or an empty string) still return `0`.
 - **client**: preserve JSON integer literals outside JavaScript's safe integer
   range as exact decimal strings, including campaign, report, supply, and stock
   IDs. Safe integers still decode as numbers.
