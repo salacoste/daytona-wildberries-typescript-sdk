@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-01
+
 ### Added
 
 - **client**: add the optional `retryConfig.retryWrites` setting for callers who
@@ -89,6 +91,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is still treated as success. Methods that return WB results
   (`setRecommendations`, `postV1NormqueryBids`, `updateBids`,
   `createBudgetDeposit`, …) keep returning them unchanged.
+
+### Migration
+
+Breaking runtime changes — review before upgrading from 5.x:
+
+- **`parseMoneyAmount()`** returns `NaN` (was `0`) for malformed strings such as
+  `"abc"` or `"12.invalid"`; `null`/`undefined`/`""` still return `0`. Guard sums
+  with `Number.isNaN()` if WB data may be malformed.
+- **Unsafe int64 values** (beyond `Number.MAX_SAFE_INTEGER`) arrive as decimal
+  strings at runtime; safe integers are still numbers. Compare IDs with
+  `String(id)` if you handle very large report/campaign IDs.
+- **Write retries**: POST/PUT/PATCH/DELETE (and campaign start/pause/stop/delete
+  GETs) are no longer retried after 5xx/timeouts, since the request may already
+  have been applied. Opt back in with `retryConfig: { retryWrites: true }`.
+  Read-only POST queries and HTTP 429 still retry.
+- **`NetworkError.cause`** is a plain `Error` with safe diagnostics (`method`,
+  `url`, `code`, `status`), no longer the raw `AxiosError`.
+- **`baseUrls`** is now honored; an entry that is not an absolute HTTP(S) origin
+  throws `TypeError` when the SDK is created (`undefined` entries are ignored).
+- **Promotion void mutations** throw `PromotionMutationError` when a 2xx body
+  explicitly reports rejected items (`failed` / `errors`).
+- **Basic/Test tokens** follow published per-endpoint quotas (set
+  `basicTokenHasSecret: true` for a secret-backed Basic token).
+- Browsers use the `fetch` transport (axios `^1.7.0`); redirects are rejected
+  with `RedirectError`.
+
+SDK totals: 2,843 tests.
 
 ## [5.0.0] - 2026-10-29
 
