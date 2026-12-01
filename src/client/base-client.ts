@@ -33,7 +33,7 @@ import {
   RequestDeadlineError,
 } from './request-timing';
 import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
-import { ALL_RATE_LIMITS, applyBasicTokenMultipliers } from '../config/rate-limits';
+import { getTokenRateLimits, RATE_LIMIT_ALIASES } from '../config/rate-limits';
 
 // Map default API hosts to config keys in order of precedence. Several modules
 // share a host, while others call more than one API. The DBS sandbox has a fixed host.
@@ -195,13 +195,11 @@ export class BaseClient {
     // Set up routing, authentication, and rejection of opaque redirects.
     this.setupInterceptors();
 
-    // Initialize rate limiter with predefined limits, adjusted for token type
-    const tokenType = config.tokenType ?? 'personal';
-    const effectiveLimits =
-      tokenType === 'basic' || tokenType === 'test'
-        ? applyBasicTokenMultipliers(ALL_RATE_LIMITS)
-        : ALL_RATE_LIMITS;
-    this.rateLimiter = new RateLimiter(effectiveLimits);
+    this.rateLimiter = new RateLimiter(
+      getTokenRateLimits(config),
+      RATE_LIMIT_ALIASES,
+      config.rateLimitConfig
+    );
 
     // Initialize retry handler with configuration and log level
     this.retryHandler = new RetryHandler(config.retryConfig, this.logLevel);
@@ -414,9 +412,7 @@ export class BaseClient {
       {
         operationEffect: getOperationEffect(method, url, options),
         deadlineAt,
-        beforeAttempt: rateLimitKey
-          ? () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt)
-          : undefined,
+        beforeAttempt: () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt),
       }
     );
   }
@@ -593,6 +589,8 @@ export class BaseClient {
     }
 
     if (status === 409) {
+      if (rateLimitKey) this.rateLimiter.applyConflictPenalty(rateLimitKey);
+
       // WB FBS customs-declaration (ДТ) required — POST /api/v3/orders/stickers returns this
       // when at least one assembly order lacks a required DT number. Detected by an exact
       // match on the WB error code, so unrelated 409s (e.g. SupplyHasZeroOrders) fall through.

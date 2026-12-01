@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **SDK generator** — `--check` reports changed, missing, conflicting, and
   obsolete files without writing to the checkout. Use `--verbose` for the full
   list of differences.
+- **client**: add the optional `basicTokenHasSecret` flag to select published
+  quotas for secret-backed Basic tokens.
+- **client**: add an optional `RateLimitConfig.window` for exact quota periods.
 
 ### Changed
 
@@ -59,6 +62,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and exit with a file-specific error when a requested input cannot be generated.
 - **SDK generator** — require `--force` to overwrite, create, or remove files
   when the temporary generation differs from the checkout.
+- **client**: share Promotion quotas and cooldowns between the minus-phrase
+  and v0 search-cluster statistics methods and their aliases.
+- **client**: cap bid updates at the published burst of five and honor
+  `intervalSeconds` as the minimum refill time for a spent token.
+- **client**: enforce published quota windows by endpoint and token class,
+  including four Budget v2 requests per hour for Basic tokens without secret.
+- **client**: charge the documented weight of HTTP 409 responses against the
+  endpoint quota and delay queued requests until that quota refills.
+- **client**: enforce `rateLimitConfig` as shared rolling request caps across
+  endpoints and retries, alongside the endpoint quotas.
 
 ## [5.0.0] - 2026-10-29
 

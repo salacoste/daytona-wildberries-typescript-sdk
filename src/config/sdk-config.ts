@@ -138,22 +138,23 @@ export interface SDKConfig {
   /**
    * Global rate limiting configuration
    *
-   * Enforces global rate limits across all API endpoints.
-   * Will be used by RateLimiter in Story 1.4.
+   * Caps HTTP attempts across all endpoints of this SDK instance, including
+   * retries and calls without an endpoint quota. Both supplied limits apply.
    *
    * @remarks
-   * Per-endpoint rate limits (extracted from OpenAPI specs) take precedence over global limits.
+   * An attempt must satisfy both its endpoint quota and the global rolling
+   * windows. An omitted field leaves that window uncapped.
    */
   rateLimitConfig?: {
     /**
-     * Maximum requests per second across all endpoints
-     * @defaultValue undefined (no global limit)
+     * Maximum attempts in any rolling one-second window. Use a positive safe integer.
+     * @defaultValue undefined (no per-second cap)
      */
     requestsPerSecond?: number;
 
     /**
-     * Maximum requests per minute across all endpoints
-     * @defaultValue undefined (no global limit)
+     * Maximum attempts in any rolling one-minute window. Use a positive safe integer.
+     * @defaultValue undefined (no per-minute cap)
      */
     requestsPerMinute?: number;
   };
@@ -176,15 +177,16 @@ export interface SDKConfig {
   logLevel?: 'debug' | 'info' | 'warn' | 'error';
 
   /**
-   * Wildberries API token type
+   * Wildberries API token type, supplied by the caller.
    *
    * Different token types have different rate limits.
-   * Personal and Service tokens have full rate limits.
-   * Basic and Test tokens have significantly reduced rate limits (enforced since March 30, 2026).
+   * Personal and Service use their published quotas. Basic uses published
+   * Basic quotas where available. Test uses the documented sandbox quotas and
+   * the conservative Basic policy for other endpoints.
    *
    * - `'personal'` — For proprietary software, on-premise solutions. Full limits.
    * - `'service'` — For third-party SaaS services from WB Catalog. Full limits.
-   * - `'basic'` — Auxiliary token. Reduced rate limits.
+   * - `'basic'` — Auxiliary token. See `basicTokenHasSecret` for the secret-backed class.
    * - `'test'` — For testing. Reduced rate limits.
    *
    * @defaultValue 'personal'
@@ -192,6 +194,14 @@ export interface SDKConfig {
    * @see {@link https://dev.wildberries.ru/news/281 WB API Rate Limits by Token Type}
    */
   tokenType?: 'personal' | 'service' | 'basic' | 'test';
+
+  /**
+   * Select the published Basic-with-secret quotas for a Basic token.
+   * Set this only for a secret-backed Basic token. This flag describes the
+   * token class and takes effect only when `tokenType` is `'basic'`.
+   * @defaultValue false (Basic without secret)
+   */
+  basicTokenHasSecret?: boolean;
 }
 
 /**
