@@ -142,11 +142,11 @@ export class BaseClient {
     this.apiKey = config.apiKey;
     this.logLevel = config.logLevel ?? 'warn';
 
+    // Entries set to undefined (e.g. an unset environment variable) mean "no override".
     const baseUrls = new Map(
-      Object.entries(config.baseUrls ?? {}).map(([category, url]) => [
-        category,
-        parseBaseUrl(category, url),
-      ])
+      Object.entries(config.baseUrls ?? {})
+        .filter(([, url]) => url !== undefined)
+        .map(([category, url]) => [category, parseBaseUrl(category, url)])
     );
     for (const [host, categories] of Object.entries(BASE_URL_CATEGORIES)) {
       for (const category of categories) {

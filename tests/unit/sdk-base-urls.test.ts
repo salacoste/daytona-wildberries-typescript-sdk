@@ -72,6 +72,22 @@ describe('WildberriesSDK baseUrls', () => {
     });
   });
 
+  it('treats an undefined entry as no override', async () => {
+    const sdk = new WildberriesSDK({ apiKey, baseUrls: { promotion: undefined } });
+    const { client } = sdk as unknown as { client: { axios: AxiosInstance } };
+    const mock = new MockAdapter(client.axios);
+    mock.onAny().reply(200, {});
+
+    try {
+      await sdk.promotion.createCampaign(campaign);
+      expect(axios.getUri(mock.history.post[0])).toBe(
+        'https://advert-api.wildberries.ru/adv/v2/seacat/save-ad'
+      );
+    } finally {
+      mock.restore();
+    }
+  });
+
   it.each([
     '',
     '   ',
@@ -84,7 +100,6 @@ describe('WildberriesSDK baseUrls', () => {
     'https://example.invalid/api',
     'https://example.invalid/?',
     'https://example.invalid/#',
-    undefined,
   ])('rejects invalid origin %j during construction', (origin) => {
     expect(() => new WildberriesSDK({ apiKey, baseUrls: { promotion: origin } })).toThrow(
       'Invalid baseUrls.promotion: expected an absolute HTTP or HTTPS origin'

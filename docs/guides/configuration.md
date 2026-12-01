@@ -103,7 +103,7 @@ Set `baseUrls` to replace the default origin for selected API categories. An
 origin is an absolute HTTP or HTTPS URL with an optional port and trailing
 slash. The SDK rejects entries with credentials, a path, a query, or a fragment
 when creating the client. Requests keep their original paths, parameters, and
-bodies.
+bodies. An entry set to `undefined` is ignored.
 
 ```typescript
 const sdk = new WildberriesSDK({
