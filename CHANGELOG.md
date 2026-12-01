@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **client**: honor `SDKConfig.baseUrls` for the configured API categories while
+  preserving each request's path, query, and body. Reject malformed origins
+  during client initialization with an error that identifies the config entry.
+
 ## [5.0.0] - 2026-10-29
 
 ### Removed
