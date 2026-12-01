@@ -7,22 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- **SDK generator** — generate all default OpenAPI inputs or schema types only,
-  and exit with a file-specific error when a requested input cannot be generated.
-- **SDK generator** — require `--force` to overwrite, create, or remove files
-  when the temporary generation differs from the checkout.
-
-### Changed
-
-- **SDK generator** — emit stable type headers without generation timestamps.
-
 ### Added
 
 - **SDK generator** — `--check` reports changed, missing, conflicting, and
   obsolete files without writing to the checkout. Use `--verbose` for the full
   list of differences.
+
+### Changed
+
+- **SDK generator** — emit stable type headers without generation timestamps.
+
+### Fixed
+
+- **client**: honor `SDKConfig.baseUrls` for the configured API categories while
+  preserving each request's path, query, and body. Reject malformed origins
+  during client initialization with an error that identifies the config entry.
+- **utils: `parseMoneyAmount()`** — validate the entire amount instead of using
+  `parseFloat`, which accepted prefixes and non-finite values (`"12.invalid"` → `12`,
+  `"Infinity"` → `Infinity`). Invalid strings now return `NaN`; missing amounts (`null`, `undefined`,
+  or an empty string) still return `0`.
+- **client**: preserve JSON integer literals outside JavaScript's safe integer
+  range as exact decimal strings, including campaign, report, supply, and stock
+  IDs. Safe integers still decode as numbers.
+- **SDK generator** — generate all default OpenAPI inputs or schema types only,
+  and exit with a file-specific error when a requested input cannot be generated.
+- **SDK generator** — require `--force` to overwrite, create, or remove files
+  when the temporary generation differs from the checkout.
 
 ## [5.0.0] - 2026-10-29
 

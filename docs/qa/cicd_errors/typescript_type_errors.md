@@ -16,7 +16,7 @@ All 3 jobs failing on **"Run type checking"** step:
 - ❌ CI (Node 20.x) - Failed in 30s
 - ❌ CI (Node 22.x) - Failed in 32s
 
-**GitHub Actions**: https://github.com/salacoste/daytona-wildberries-typescript-sdk/actions/runs/18795584316
+**GitHub Actions**: run `18795584316` (logs no longer retained)
 
 ---
 
