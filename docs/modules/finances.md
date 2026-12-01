@@ -107,6 +107,8 @@ parseMoneyAmount('');          // → 0
 // Invalid amount → NaN
 parseMoneyAmount('12.invalid'); // → NaN
 parseMoneyAmount('Infinity');  // → NaN
+```
+
 The helper validates the whole string: an optional sign, digits with an optional `.` decimal part or scientific notation. Spaces and grouping separators are invalid.
 
 ::: warning Precision
@@ -268,8 +270,8 @@ const rows = await sdk.finances.getSalesReportsDetailedByReportId('9007199254740
 });
 ```
 
-::: info Report ID precision
-The SDK decodes report IDs outside the safe integer range as decimal strings at runtime. Pass the ID from `getSalesReportsList()` directly to `getSalesReportsDetailedByReportId()`. The same applies to the acquiring report methods.
+::: info BigInt Precision
+For daily reports, `reportId` may exceed `Number.MAX_SAFE_INTEGER` (2^53). If you obtained the ID from `getSalesReportsList()` response, standard `JSON.parse` may have already truncated precision. For precision-safe handling, fetch the ID via a custom BigInt-aware parser and pass it as `bigint` or `string`.
 :::
 
 ### getAcquiringReportsList() - NEW in v3.7.0
