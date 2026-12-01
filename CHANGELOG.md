@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **client**: honor `SDKConfig.baseUrls` for the configured API categories while
   preserving each request's path, query, and body. Reject malformed origins
   during client initialization with an error that identifies the config entry.
+- **utils: `parseMoneyAmount()`** — validate the entire amount instead of using
+  `parseFloat`, which accepted prefixes and non-finite values (`"12.invalid"` → `12`,
+  `"Infinity"` → `Infinity`). Invalid strings now return `NaN`; missing amounts (`null`, `undefined`,
+  or an empty string) still return `0`.
 
 ## [5.0.0] - 2026-10-29
 
