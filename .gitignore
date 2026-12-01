@@ -1,9 +1,5 @@
 # MCP Configuration (contains API keys)
 .mcp.json
-.claude/mcp.json
-.claude/settings.local.json
-.claude/scheduled_tasks.json
-.claude/scheduled_tasks.lock
 
 # Dependencies
 node_modules/
@@ -30,8 +26,6 @@ build/
 # VitePress build output and cache
 docs/.vitepress/dist/
 docs/.vitepress/cache/
-.claude/sessions/
-.claude/state/
 
 # Environment variables and secrets
 .env
@@ -73,3 +67,6 @@ _bmad/_memory/
 .codex/
 AGENTS.md
 .mcp.json.bak*
+
+# Claude Code local config, commands and agent state — never commit
+.claude/
