@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can safely repeat a dispatched write.
 - **client**: add an optional `requestDeadlineMs` for rate limit admission,
   retry waits and HTTP attempts.
+- **SDK generator** — `--check` reports changed, missing, conflicting, and
+  obsolete files without writing to the checkout. Use `--verbose` for the full
+  list of differences.
 
 ### Changed
 
@@ -31,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **client**: the transport adapter list is now `['http', 'fetch']`, so browsers
   use `fetch` instead of XHR (no upload/download progress events). Requires
   axios `^1.7.0`.
+- **SDK generator** — emit stable type headers without generation timestamps.
 
 ### Fixed
 
@@ -51,6 +55,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **client**: honor HTTP 429 `Retry-After` seconds and dates as a minimum retry
   delay (capped at 5 minutes) and apply server cooldowns to the configured rate
   limit bucket.
+- **SDK generator** — generate all default OpenAPI inputs or schema types only,
+  and exit with a file-specific error when a requested input cannot be generated.
+- **SDK generator** — require `--force` to overwrite, create, or remove files
+  when the temporary generation differs from the checkout.
 
 ## [5.0.0] - 2026-10-29
 
