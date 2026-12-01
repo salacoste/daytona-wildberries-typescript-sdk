@@ -137,7 +137,7 @@ class ShardSplitter {
 
 // Main execution
 function main() {
-    const baseDir = '/Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/wildberries_api_doc';
+    const baseDir = __dirname;
     const splitter = new ShardSplitter(baseDir);
 
     const modules = [

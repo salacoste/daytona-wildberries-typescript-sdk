@@ -100,203 +100,203 @@ npm notice run tsx scripts/validate-doc-examples.ts
 [33m  (Sprint 15 lesson: shipping a guide without snippet validation hides bugs)[0m
 
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/troubleshooting.md
+[36mValidating:[0m <repo>/docs/guides/troubleshooting.md
 [34mTotal code examples:[0m 54
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/best-practices.md
+[36mValidating:[0m <repo>/docs/guides/best-practices.md
 [34mTotal code examples:[0m 28
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/tracking-promotion-channels-with-substitute-articles.md
+[36mValidating:[0m <repo>/docs/guides/tracking-promotion-channels-with-substitute-articles.md
 [34mTotal code examples:[0m 3
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/migration-finance-reports-v5-to-v1.md
+[36mValidating:[0m <repo>/docs/guides/migration-finance-reports-v5-to-v1.md
 [34mTotal code examples:[0m 18
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/region-sale-to-order-feed.md
+[36mValidating:[0m <repo>/docs/guides/region-sale-to-order-feed.md
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/region-sale-to-order-feed.md
+[36mValidating:[0m <repo>/docs/ru/guides/region-sale-to-order-feed.md
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/working-with-product-cards.md
+[36mValidating:[0m <repo>/docs/guides/working-with-product-cards.md
 [34mTotal code examples:[0m 44
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/working-with-product-cards.md
+[36mValidating:[0m <repo>/docs/ru/guides/working-with-product-cards.md
 [34mTotal code examples:[0m 44
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/orders-dbs-getting-started.md
+[36mValidating:[0m <repo>/docs/guides/orders-dbs-getting-started.md
 [34mTotal code examples:[0m 31
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/orders-dbs-getting-started.md
+[36mValidating:[0m <repo>/docs/ru/guides/orders-dbs-getting-started.md
 [34mTotal code examples:[0m 31
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/mandatory-product-characteristics.md
+[36mValidating:[0m <repo>/docs/guides/mandatory-product-characteristics.md
 [34mTotal code examples:[0m 7
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/mandatory-product-characteristics.md
+[36mValidating:[0m <repo>/docs/ru/guides/mandatory-product-characteristics.md
 [34mTotal code examples:[0m 7
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/stocks-sku-to-chrtid-migration.md
+[36mValidating:[0m <repo>/docs/guides/stocks-sku-to-chrtid-migration.md
 [34mTotal code examples:[0m 9
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/stocks-sku-to-chrtid-migration.md
+[36mValidating:[0m <repo>/docs/ru/guides/stocks-sku-to-chrtid-migration.md
 [34mTotal code examples:[0m 9
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/chat-replysign-format-migration.md
+[36mValidating:[0m <repo>/docs/guides/chat-replysign-format-migration.md
 [34mTotal code examples:[0m 7
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/chat-replysign-format-migration.md
+[36mValidating:[0m <repo>/docs/ru/guides/chat-replysign-format-migration.md
 [34mTotal code examples:[0m 7
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/withphoto-semantic-migration.md
+[36mValidating:[0m <repo>/docs/guides/withphoto-semantic-migration.md
 [34mTotal code examples:[0m 4
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/withphoto-semantic-migration.md
+[36mValidating:[0m <repo>/docs/ru/guides/withphoto-semantic-migration.md
 [34mTotal code examples:[0m 4
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/fbs-marking-code-validation.md
+[36mValidating:[0m <repo>/docs/guides/fbs-marking-code-validation.md
 [34mTotal code examples:[0m 3
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/ru/guides/fbs-marking-code-validation.md
+[36mValidating:[0m <repo>/docs/ru/guides/fbs-marking-code-validation.md
 [34mTotal code examples:[0m 3
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/guides/migration-item-rating-v2.md
+[36mValidating:[0m <repo>/docs/guides/migration-item-rating-v2.md
 [34mTotal code examples:[0m 2
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/getting-started/quickstart.md
+[36mValidating:[0m <repo>/docs/getting-started/quickstart.md
 [34mTotal code examples:[0m 2
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/getting-started/tutorials/product-catalog-sync.md
+[36mValidating:[0m <repo>/docs/getting-started/tutorials/product-catalog-sync.md
 [34mTotal code examples:[0m 9
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/getting-started/tutorials/order-fulfillment.md
+[36mValidating:[0m <repo>/docs/getting-started/tutorials/order-fulfillment.md
 [34mTotal code examples:[0m 13
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/getting-started/tutorials/analytics-dashboard.md
+[36mValidating:[0m <repo>/docs/getting-started/tutorials/analytics-dashboard.md
 [34mTotal code examples:[0m 7
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/docs/getting-started/tutorials/multi-module-integration.md
+[36mValidating:[0m <repo>/docs/getting-started/tutorials/multi-module-integration.md
 [34mTotal code examples:[0m 8
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/general.ts
+[36mValidating:[0m <repo>/examples/general.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/quickstart.ts
+[36mValidating:[0m <repo>/examples/quickstart.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/products-categories.ts
+[36mValidating:[0m <repo>/examples/products-categories.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/products-crud.ts
+[36mValidating:[0m <repo>/examples/products-crud.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/products-media-pricing.ts
+[36mValidating:[0m <repo>/examples/products-media-pricing.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/products-warehouse-stock.ts
+[36mValidating:[0m <repo>/examples/products-warehouse-stock.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/orders-fbs-processing.ts
+[36mValidating:[0m <repo>/examples/orders-fbs-processing.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/orders-fbs-fulfillment.ts
+[36mValidating:[0m <repo>/examples/orders-fbs-fulfillment.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/complete-product-workflow.ts
+[36mValidating:[0m <repo>/examples/complete-product-workflow.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/finances-balance-transactions.ts
+[36mValidating:[0m <repo>/examples/finances-balance-transactions.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/finances-reports-payouts.ts
+[36mValidating:[0m <repo>/examples/finances-reports-payouts.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/analytics-dashboard.ts
+[36mValidating:[0m <repo>/examples/analytics-dashboard.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/customer-support.ts
+[36mValidating:[0m <repo>/examples/customer-support.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/reports-analytics.ts
+[36mValidating:[0m <repo>/examples/reports-analytics.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/business-dashboard.ts
+[36mValidating:[0m <repo>/examples/business-dashboard.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/financial-reconciliation.ts
+[36mValidating:[0m <repo>/examples/financial-reconciliation.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/customer-engagement.ts
+[36mValidating:[0m <repo>/examples/customer-engagement.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/export-to-bi.ts
+[36mValidating:[0m <repo>/examples/export-to-bi.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/orders-fbw-fulfillment.ts
+[36mValidating:[0m <repo>/examples/orders-fbw-fulfillment.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/communications-customer-engagement.ts
+[36mValidating:[0m <repo>/examples/communications-customer-engagement.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/in-store-pickup-workflow.ts
+[36mValidating:[0m <repo>/examples/in-store-pickup-workflow.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/tariffs-pricing-calculator.ts
+[36mValidating:[0m <repo>/examples/tariffs-pricing-calculator.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/promotion-campaign-automation.ts
+[36mValidating:[0m <repo>/examples/promotion-campaign-automation.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 
-[36mValidating:[0m /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/examples/integration-product-order-finance.ts
+[36mValidating:[0m <repo>/examples/integration-product-order-finance.ts
 [34mTotal code examples:[0m 1
 [32m✓ All examples are valid![0m
 

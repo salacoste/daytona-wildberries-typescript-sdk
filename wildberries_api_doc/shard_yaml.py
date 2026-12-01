@@ -239,7 +239,7 @@ class YAMLSharder:
 
 def main():
     """Main execution."""
-    base_dir = "/Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/wildberries_api_doc"
+    base_dir = os.path.dirname(os.path.abspath(__file__))
     sharder = YAMLSharder(base_dir)
 
     # Define sharding configuration for each large file

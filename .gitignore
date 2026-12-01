@@ -70,3 +70,7 @@ AGENTS.md
 
 # Claude Code local config, commands and agent state — never commit
 .claude/
+
+# Local tool state
+.clawhip/
+__pycache__/

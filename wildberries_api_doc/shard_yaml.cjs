@@ -296,7 +296,7 @@ class YAMLSharder {
 
 // Main execution
 function main() {
-    const baseDir = '/Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/wildberries_api_doc';
+    const baseDir = __dirname;
     const sharder = new YAMLSharder(baseDir);
 
     // Define sharding configuration for each large file

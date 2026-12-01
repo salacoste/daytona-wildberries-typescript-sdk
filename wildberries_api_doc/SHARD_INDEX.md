@@ -4,7 +4,7 @@
 
 **Last Updated**: 2025-01-18
 
-**Location**: `/Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/wildberries_api_doc/`
+**Location**: `wildberries_api_doc/`
 
 ---
 

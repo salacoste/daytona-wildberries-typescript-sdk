@@ -1,7 +1,7 @@
 npm notice run daytona-wildberries-typescript-sdk@4.6.0 test:integration
 npm notice run vitest run --config vitest.integration.config.ts --reporter=dot
 
- RUN  v4.1.10 /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk
+ RUN  v4.1.10 <repo>
 
 ··························✓ Generated 4 types for test → src/types/test.types.ts
 ⚠ No operations found in test
@@ -241,21 +241,21 @@ stderr | tests/integration/type-generator.integration.test.ts > Type Generator I
 stderr | tests/integration/type-generator.integration.test.ts > Type Generator Integration > Complex Schema Features > should handle nested objects
 ⚠ No operations found in complex for rate limit generation
 
-✗ Error generating SDK from /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/non-existent.yaml:
-  Failed to parse OpenAPI spec from /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/non-existent.yaml: ENOENT: no such file or directory, open '/Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/non-existent.yaml'
+✗ Error generating SDK from <repo>/tests/fixtures/integration/non-existent.yaml:
+  Failed to parse OpenAPI spec from <repo>/tests/fixtures/integration/non-existent.yaml: ENOENT: no such file or directory, open '<repo>/tests/fixtures/integration/non-existent.yaml'
 stderr | tests/integration/retry-handler.integration.test.ts > RetryHandler Integration Tests > Retry configuration > should respect custom maxRetries setting
 {"timestamp":"2026-10-11T19:27:26.752Z","level":"warn","service":"WildberriesSDK","message":"HTTP error response","meta":{"status":500,"url":"https://test-api.wildberries.ru/api/v1/test"}}
 
-✗ Error generating SDK from /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/malformed.yaml:
-  Failed to parse OpenAPI spec from /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/malformed.yaml: unexpected end of the stream within a flow collection in "/Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/malformed.yaml" (5:1)
+✗ Error generating SDK from <repo>/tests/fixtures/integration/malformed.yaml:
+  Failed to parse OpenAPI spec from <repo>/tests/fixtures/integration/malformed.yaml: unexpected end of the stream within a flow collection in "<repo>/tests/fixtures/integration/malformed.yaml" (5:1)
 
  2 | info:
  3 |   title: Broken
  4 |   invalid: [unclosed array
  5 |
 -----^
-✗ Error generating SDK from /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/invalid-version.yaml:
-  Failed to parse OpenAPI spec from /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk/tests/fixtures/integration/invalid-version.yaml: parsed.openapi.startsWith is not a function
+✗ Error generating SDK from <repo>/tests/fixtures/integration/invalid-version.yaml:
+  Failed to parse OpenAPI spec from <repo>/tests/fixtures/integration/invalid-version.yaml: parsed.openapi.startsWith is not a function
 ✓ Generated 4 types for test → src/types/test.types.ts
 ⚠ No operations found in test
 stderr | tests/integration/type-generator.integration.test.ts > Type Generator Integration > File Header and Metadata > should include header comment in generated file

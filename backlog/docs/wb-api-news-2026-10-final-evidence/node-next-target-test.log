@@ -1,7 +1,7 @@
 npm notice run daytona-wildberries-typescript-sdk@4.6.0 npx
 npm notice run 'vitest' run tests/unit/scripts/node-next-declarations.test.ts tests/unit/scripts/validate-package-exports.test.ts --reporter=dot
 
- RUN  v4.1.10 /Users/r2d2/Documents/Code_Projects/wb_daytona_sdk
+ RUN  v4.1.10 <repo>
 
 ···················
 

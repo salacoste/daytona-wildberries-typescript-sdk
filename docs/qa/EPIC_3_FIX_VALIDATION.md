@@ -321,7 +321,7 @@ Test Files  48 passed (48)
 ```
 > npm test -- tests/integration/sdk-multi-module.integration.test.ts
 
- RUN  v1.6.1 /Users/r2d2/Documents/Code_Projects/wb_api_mcp_server
+ RUN  v1.6.1 <repo>
 
  ✓ tests/integration/sdk-multi-module.integration.test.ts  (12 tests) 13825ms
 
@@ -335,7 +335,7 @@ Test Files  48 passed (48)
 ```
 > npm test
 
- RUN  v1.6.1 /Users/r2d2/Documents/Code_Projects/wb_api_mcp_server
+ RUN  v1.6.1 <repo>
 
  Test Files  48 passed (48)
       Tests  1345 passed (1345)
