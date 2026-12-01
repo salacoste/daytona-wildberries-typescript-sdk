@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   can safely repeat a dispatched write.
 - **client**: add an optional `requestDeadlineMs` for rate limit admission,
   retry waits and HTTP attempts.
+- **SDK generator** — `--check` reports changed, missing, conflicting, and
+  obsolete files without writing to the checkout. Use `--verbose` for the full
+  list of differences.
 
 ### Changed
 
@@ -31,9 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **client**: the transport adapter list is now `['http', 'fetch']`, so browsers
   use `fetch` instead of XHR (no upload/download progress events). Requires
   axios `^1.7.0`.
-- **SDK generator** — `--check` reports changed, missing, conflicting, and
-  obsolete files without writing to the checkout. Use `--verbose` for the full
-  list of differences.
 - **SDK generator** — emit stable type headers without generation timestamps.
 
 ### Fixed
