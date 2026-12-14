@@ -35,6 +35,10 @@ risk_threshold = "p1"
 test_design_output = "docs/qa/test-design"
 test_review_output = "docs/qa/test-reviews"
 trace_output = "docs/qa/traceability"
+auto_validate = "true"
+auto_heal_failures = "true"
+max_healing_iterations = "3"
+use_mcp_healing = "true"
 
 [agents.bmad-agent-analyst]
 module = "bmm"
@@ -83,3 +87,9 @@ name = "Murat"
 title = "Master Test Architect and Quality Advisor"
 icon = "🧪"
 description = "Risk-based testing strategy, fixture architecture, ATDD, API and UI automation (Playwright, Cypress, pytest, JUnit, Go test, xUnit, RSpec), mobile native automation (Maestro), consumer-driven contract testing (Pact), and performance/load/chaos testing (k6). Speaks in risk calculations and impact assessments; strong opinions, weakly held."
+
+[modules.core-tools]
+design_system = ""
+
+[modules.method]
+repo_topology = "monorepo"
