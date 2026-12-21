@@ -17,6 +17,11 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 | **Total Types** | 101+ TypeScript interfaces/types |
 | **Authentication** | API Key (Header) |
 
+### What's New (Unreleased)
+
+- **NEW `getAdvertsV3()`**: `GET /api/advert/v3/adverts` — campaign list with camelCase fields and `limit`/`next` pagination. New types: `GetV3AdvertsParams`, `V3GetAdverts`, `V3GetAdvertsResponse`, `V3AdvertSettings`, `V3AdvertNm`, `V3AdvertRestrictions`, `V3AdvertStatus`, `V3Placements`, `V3AdvertBidsKopecks`.
+- **`getAdvertsV2()` deprecated**: WB disables `GET /api/advert/v2/adverts` on **2027-01-10**. The method still works and logs a once-per-process deprecation warning. Removal is a separate task after the deadline.
+
 ### What's New (v3.8.0)
 
 - **`warnOnce()` for deprecation warnings**: Introduced the shared `warnOnce()` utility (exported from the SDK) so deprecation warnings fire once per process. (Note: the v0/v1 advert methods that used this in v3.8.0 — `createAutoSetExcluded()`, `createAutoUpdatenm()`, `getPromotionAdverts()`, `getAuctionAdverts()` — were **removed in v4.0.0**. `warnOnce()`/`resetDeprecationWarnings()` remain available for other deprecation paths and tests.)
@@ -48,15 +53,15 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
-// Get campaigns info (V2 API - recommended)
-const campaigns = await sdk.promotion.getAdvertsV2({
+// Get campaigns info (V3 API - recommended; getAdvertsV2() is deprecated, WB disables it 2027-01-10)
+const page = await sdk.promotion.getAdvertsV3({
   statuses: '9,11',
-  payment_type: 'cpm'
+  paymentType: 'cpm'
 });
-// Response now includes bid_type and bids_kopecks per product
-for (const advert of campaigns.adverts) {
-  console.log(advert.id, advert.bid_type, advert.status);
+for (const advert of page.adverts) {
+  console.log(advert.advertId, advert.status, advert.settings.name);
 }
+// page.next === '' means every campaign was returned; otherwise pass it as `next` to load the next page
 
 // Get account balance
 const balance = await sdk.promotion.getAdvBalance();
@@ -161,12 +166,17 @@ These methods replace deprecated endpoints with improved functionality.
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `getAdvertsV2()` | GET | `/api/advert/v2/adverts` | Get campaigns info (replaces v1). Returns `GetAdvertsV2Response` with `bid_type` and `bids_kopecks`. |
+| `getAdvertsV3()` | GET | `/api/advert/v3/adverts` | Get campaigns info (V3). Returns `V3GetAdvertsResponse` — camelCase fields and `limit`/`next` pagination. Replaces `getAdvertsV2()`. |
+| `getAdvertsV2()` | GET | `/api/advert/v2/adverts` | **Deprecated** — WB disables the endpoint on **2027-01-10**. Returns `GetAdvertsV2Response` with `bid_type` and `bids_kopecks`. |
 | `getBidsMinV2()` | POST | `/api/advert/v1/bids/min` | Get minimum bids in kopecks (replaces v0) |
 | `updateBidsV2()` | PATCH | `/api/advert/v1/bids` | Update bids in kopecks (replaces v0) |
 
-::: info getAdvertsV2() Data Sync
+::: info Campaign Data Sync (getAdvertsV3 / getAdvertsV2)
 Data is synchronized with the database every 3 minutes. Campaign statuses update every minute. Campaign bids update every 30 seconds.
+:::
+
+::: warning getAdvertsV2() is deprecated
+Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). Calling `getAdvertsV2()` logs a once-per-process deprecation warning. Migrate to [`getAdvertsV3()`](#getadvertsV3-get-campaigns-info-v3) — see the [migration mapping](#migrating-from-getadvertsV2-to-getadvertsV3).
 :::
 
 ### Budget & Finance (5 methods)
@@ -389,7 +399,122 @@ for (const nq of reco.normQueries) {
 
 ---
 
-### getAdvertsV2() - Get Campaigns Info (Updated in v3.4.0)
+### getAdvertsV3() - Get Campaigns Info (V3)
+
+Returns campaign information by IDs, statuses and payment type. Replaces `getAdvertsV2()` (WB disables the V2 endpoint on **2027-01-10**).
+
+**Endpoint:** `GET /api/advert/v3/adverts`
+
+**Parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| advertIds | string | No | Campaign IDs, comma-separated. **Cannot be combined with other parameters** — the API answers 400 (`ConflictingModes`) |
+| statuses | string | No | Status codes: `4` (ready), `7` (finished), `9` (active), `11` (paused). `-1` and `8` are gone |
+| paymentType | 'cpm' \| 'cpc' | No | Payment type filter (was `payment_type`) |
+| next | string | No | Pagination cursor from the previous response. `''` (default) starts from the beginning |
+| limit | number | No | Campaigns per response, 1–50 (default 50) |
+
+**Response — `V3GetAdvertsResponse`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| adverts | `V3GetAdverts[]` | One page of campaigns |
+| adverts[].advertId | number | Campaign ID (was `id`) |
+| adverts[].status | `4 \| 7 \| 9 \| 11` | Campaign status |
+| adverts[].timestamps | `Timestamps` | `created` / `updated` / `started` / `deleted` |
+| adverts[].settings.paymentType | `'cpm' \| 'cpc'` | Payment type |
+| adverts[].settings.name | string | Campaign name |
+| adverts[].settings.placements | (`'search'` \| `'recommendations'` \| `'combined'`)[] | Placements. `combined` = search + recommendations with a standard bid. Array in V3; an object in V2 |
+| adverts[].nms | `V3AdvertNm[]` | Products of the campaign (was `nm_settings`): `nmId`, `subject { id, name }`, `bids` |
+| adverts[].nms[].bids | `{ type: V3Placements; value: number }[]` | One bid per placement. `value` is in minor currency units — 0.01 of the seller account base unit |
+| adverts[].currency | string | Seller account currency (ISO 4217) |
+| adverts[].restrictions.canChangeNms | boolean | Whether the product list can be changed |
+| next | string | Cursor of the next page. **`''` — all campaigns received** |
+
+**Rate Limit:** 5 requests/second (200ms interval, burst 5) for Personal / Service / Base-with-secret tokens. The **Base token class** (without a secret) gets only **1 request per hour** — the SDK applies that quota automatically for `tokenType: 'basic'` without `basicTokenHasSecret`.
+
+::: details Pagination — read every page
+```typescript
+async function getAllCampaigns(sdk: WildberriesSDK) {
+  const campaigns = [];
+  let next = '';
+  do {
+    const page = await sdk.promotion.getAdvertsV3({ next, limit: 50 });
+    campaigns.push(...page.adverts);
+    next = page.next;
+  } while (next !== '');
+  return campaigns;
+}
+```
+:::
+
+::: warning Errors
+`400` examples documented by WB: `ConflictingModes` (`advertIds` combined with other parameters), `InvalidStatus`, `InvalidId`.
+:::
+
+```typescript
+const page = await sdk.promotion.getAdvertsV3({
+  statuses: '9,11',
+  paymentType: 'cpm',
+  limit: 50,
+});
+
+for (const advert of page.adverts) {
+  console.log(`Campaign ${advert.advertId}: status=${advert.status}, name=${advert.settings.name}`);
+  for (const nm of advert.nms) {
+    for (const bid of nm.bids) {
+      console.log(`  nmId=${nm.nmId} ${bid.type}=${bid.value} kop`);
+    }
+  }
+}
+
+if (page.next !== '') {
+  // More campaigns exist — pass page.next to the next call
+}
+```
+
+---
+
+### Migrating from getAdvertsV2() to getAdvertsV3()
+
+| getAdvertsV2() | getAdvertsV3() | Notes |
+|----------------|----------------|-------|
+| `ids` | `advertIds` | Cannot be combined with `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `payment_type` | `paymentType` | Query parameters are camelCase |
+| `statuses` incl. `-1`, `8` | `statuses` = `4`, `7`, `9`, `11` only | Deleted (`-1`) and cancelled (`8`) campaigns are no longer returned |
+| `adverts[].id` | `adverts[].advertId` | Response fields are camelCase |
+| `adverts[].settings.payment_type` | `adverts[].settings.paymentType` | |
+| `adverts[].settings.placements` (`{ search: boolean, recommendations: boolean }`) | `adverts[].settings.placements[]` | Array of `'search'`, `'recommendations'`, `'combined'` |
+| `adverts[].nm_settings[].nm_id` | `adverts[].nms[].nmId` | |
+| `adverts[].nm_settings[].bids_kopecks.search` / `.recommendations` | `adverts[].nms[].bids[]` | Array of `{ type: 'search' \| 'recommendations' \| 'combined', value }`, `value` in minor units |
+| `adverts[].bid_type` | — | Not part of the V3 contract |
+| no pagination — one call returns everything | `limit` (1–50) + `next` | Loop until `next === ''` |
+| — | `currency`, `restrictions.canChangeNms` | New fields |
+
+```typescript
+// Before (deprecated)
+const old = await sdk.promotion.getAdvertsV2({ statuses: '9', payment_type: 'cpm' });
+const id = old.adverts[0].id;
+
+// After
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9', paymentType: 'cpm', next });
+  for (const advert of page.adverts) {
+    const newId = advert.advertId;
+  }
+  next = page.next;
+} while (next !== '');
+```
+
+---
+
+### getAdvertsV2() - Get Campaigns Info (Updated in v3.4.0) — Deprecated
+
+::: warning Deprecated — WB disables this endpoint on 2027-01-10
+Use [`getAdvertsV3()`](#getadvertsV3-get-campaigns-info-v3). The method keeps working until the deadline and logs a once-per-process deprecation warning.
+:::
 
 Returns campaign information with improved typing. Now returns `GetAdvertsV2Response` (was `GetAdverts`).
 
@@ -667,15 +792,17 @@ await sdk.promotion.setNormqueryMinus({
 });
 ```
 
-### Campaign Management with V2 API
+### Campaign Management with V3 / V2 API
 
 ```typescript
-// Get campaigns using V2 API (recommended)
-const campaigns = await sdk.promotion.getAdvertsV2({
-  ids: '12345,23456,34567',
+// Get campaigns using V3 API (recommended; V2 is deprecated — WB disables it 2027-01-10)
+const page = await sdk.promotion.getAdvertsV3({
   statuses: '9,11',  // active and paused
-  payment_type: 'cpm'
+  paymentType: 'cpm'
 });
+
+// Deprecated — only until 2027-01-10:
+// const campaigns = await sdk.promotion.getAdvertsV2({ ids: '12345,23456', statuses: '9,11', payment_type: 'cpm' });
 
 // Get minimum bids in kopecks
 const minBids = await sdk.promotion.getBidsMinV2({

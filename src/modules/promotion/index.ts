@@ -27,6 +27,7 @@ function minusClusterKeys(request: {
  */
 
 import { BaseClient } from '../../client/base-client';
+import { warnOnce } from '../../utils/deprecation';
 import type { PromotionClusterKey } from '../../errors/promotion-mutation-error';
 import { assertNoMutationFailures } from './mutation-response';
 import { decodeNormqueryBids, validateNormqueryBids } from './normquery-contract';
@@ -35,6 +36,7 @@ import type {
   CampaignProductsUpdate,
   CreateCampaignRequest,
   GetAdvertsV2Response,
+  GetV3AdvertsParams,
   GetBidsRecommendationsParams,
   GetCampaignCountResponse,
   GetMinusPhrasesRequest,
@@ -58,6 +60,7 @@ import type {
   StatInterval,
   SupplierNmItem,
   SupplierSubject,
+  V3GetAdvertsResponse,
   UpdateBidsRequest,
   UpdateBidsResponse,
   UpdateCampaignProductsRequest,
@@ -1128,7 +1131,77 @@ export class PromotionModule {
   // ============================================================================
 
   /**
+   * Информация о кампаниях (V3)
+   *
+   * Метод возвращает информацию о рекламных кампаниях по их ID, статусам и типу оплаты.
+   * Заменяет `getAdvertsV2()`, который Wildberries отключает 2027-01-10.
+   *
+   * Данные синхронизируются с базой раз в 3 минуты. Статусы кампаний меняются раз в минуту.
+   * Ставки кампаний меняются раз в 30 секунд.
+   *
+   * Пагинация: ответ содержит не более `limit` кампаний и курсор `next`. Передайте его
+   * в следующем вызове, пока `next` не станет пустой строкой — значит получены все кампании.
+   *
+   * Rate limit: 5 requests per second, 200ms interval, burst 5.
+   * Для токенов класса Base (без секретного ключа) — 1 request per hour.
+   *
+   * Миграция с `getAdvertsV2()`:
+   * - `ids` → `advertIds`
+   * - `payment_type` → `paymentType` (camelCase)
+   * - `adverts[].id` → `advertId`, поля ответа в camelCase
+   * - статусы `-1` (удалена) и `8` (отменена) больше не возвращаются и не принимаются
+   * - `nm_settings[].bids_kopecks { search, recommendations }` → `nms[].bids[]` — по элементу
+   *   `{ type: 'search' | 'recommendations' | 'combined', value }` на место размещения
+   * - появилась пагинация `limit` / `next`
+   *
+   * @param options - Query parameters for filtering and pagination
+   * @param options.advertIds - Campaign IDs, comma-separated. Cannot be combined with other filters (400 `ConflictingModes`)
+   * @param options.statuses - Campaign statuses, comma-separated: `4` (ready), `7` (finished), `9` (active), `11` (paused)
+   * @param options.paymentType - Payment type: `cpm` (per impressions) or `cpc` (per click)
+   * @param options.next - Pagination cursor from the previous response. Empty string starts from the beginning
+   * @param options.limit - Campaigns per response, 1–50 (default 50)
+   * @returns Page of campaigns and the `next` cursor (empty string = all campaigns received)
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400/422)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-251
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v3~1adverts/get}
+   * @example
+   * ```typescript
+   * let next = '';
+   * do {
+   *   const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', paymentType: 'cpm', next, limit: 50 });
+   *   for (const advert of page.adverts) {
+   *     console.log(advert.advertId, advert.status, advert.settings.name);
+   *     for (const nm of advert.nms) {
+   *       for (const bid of nm.bids) {
+   *         console.log(`  nmId=${nm.nmId} ${bid.type}=${bid.value} kop`);
+   *       }
+   *     }
+   *   }
+   *   next = page.next;
+   * } while (next !== '');
+   * ```
+   */
+  async getAdvertsV3(options?: GetV3AdvertsParams): Promise<V3GetAdvertsResponse> {
+    return this.client.get<V3GetAdvertsResponse>(
+      'https://advert-api.wildberries.ru/api/advert/v3/adverts',
+      {
+        params: options ? { ...options } : undefined,
+        rateLimitKey: 'promotion.advertsV3',
+      }
+    );
+  }
+
+  /**
    * Информация о кампаниях (V2)
+   *
+   * @deprecated Wildberries отключает `GET /api/advert/v2/adverts` 2027-01-10
+   * ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
+   * Используйте `getAdvertsV3()`: `ids` → `advertIds`, `payment_type` → `paymentType`,
+   * `adverts[].id` → `advertId`, статусы `-1`/`8` больше не возвращаются,
+   * `nm_settings[].bids_kopecks` → `nms[].bids`, добавлена пагинация `limit`/`next`.
    *
    * Метод возвращает информацию о рекламных кампаниях с единой или ручной ставкой
    * по их статусам, типам оплаты и ID. Replaces deprecated v1 endpoints.
@@ -1151,6 +1224,7 @@ export class PromotionModule {
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v2~1adverts/get}
    * @example
    * ```typescript
+   * // Deprecated: use getAdvertsV3() before 2027-01-10
    * const campaigns = await sdk.promotion.getAdvertsV2({
    *   ids: '12345,23456',
    *   statuses: '9,11',
@@ -1169,6 +1243,11 @@ export class PromotionModule {
     statuses?: string;
     payment_type?: 'cpm' | 'cpc';
   }): Promise<GetAdvertsV2Response> {
+    warnOnce(
+      'promotion.getAdvertsV2:deprecated',
+      'promotion.getAdvertsV2 (GET /api/advert/v2/adverts) is deprecated — WB disables the ' +
+        'endpoint on 2027-01-10. Migrate to sdk.promotion.getAdvertsV3().'
+    );
     return this.client.get<GetAdvertsV2Response>(
       'https://advert-api.wildberries.ru/api/advert/v2/adverts',
       {

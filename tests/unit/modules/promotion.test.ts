@@ -7,7 +7,8 @@
  * - Statistics methods
  * - Calendar promotion methods
  * - Search cluster (NormQuery) methods
- * - V2 API replacement methods
+ * - V2 API replacement methods (getAdvertsV2 is deprecated — WB disables it 2027-01-10)
+ * - V3 API: getAdvertsV3 with limit/next pagination
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -16,6 +17,9 @@ import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
+import { operationMetadata } from '../../../src/config/operation-metadata';
+import { basicRateLimits, promotionRateLimits } from '../../../src/config/token-quota-policy';
+import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 
 /* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing deprecated methods */
 
@@ -440,6 +444,7 @@ describe('PromotionModule', () => {
 
   describe('V2 API Methods', () => {
     it('getAdvertsV2 - should get campaigns with V2 API', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const mockResponse = {
         adverts: [
           {
@@ -485,6 +490,8 @@ describe('PromotionModule', () => {
       expect(result.adverts).toHaveLength(1);
       expect(result.adverts[0].bid_type).toBe('manual');
       expect(result.adverts[0].nm_settings[0].bids_kopecks.search).toBe(15000);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      warnSpy.mockRestore();
     });
 
     it('getBidsMinV2 - should get minimum bids with V1 API', async () => {
@@ -623,6 +630,208 @@ describe('PromotionModule', () => {
       await expect(module.getBidsRecommendations({ advertId: 123, nmId: 999 })).rejects.toThrow(
         'nm does not belong to advert'
       );
+    });
+  });
+
+  describe('getAdvertsV3 (task-251)', () => {
+    const v3Advert = {
+      advertId: 567456457,
+      status: 9 as const,
+      timestamps: {
+        created: '2024-06-28T15:49:02Z',
+        updated: '2025-07-30T10:23:55Z',
+        started: '2024-07-01T23:32:09Z',
+        deleted: '2099-01-01T00:00:00Z',
+      },
+      settings: {
+        name: 'Campaign 34',
+        paymentType: 'cpc' as const,
+        placements: ['search', 'recommendations'],
+      },
+      nms: [
+        {
+          nmId: 139312996,
+          subject: { id: 69, name: 'платья' },
+          bids: [
+            { type: 'search' as const, value: 15000 },
+            { type: 'recommendations' as const, value: 0 },
+          ],
+        },
+      ],
+      currency: 'RUB',
+      restrictions: { canChangeNms: true },
+    };
+
+    beforeEach(() => {
+      resetDeprecationWarnings();
+    });
+
+    it('should request the v3 endpoint and pass camelCase params with the v3 rate-limit key', async () => {
+      mockClient.get.mockResolvedValue({ adverts: [v3Advert], next: '' });
+
+      const result = await module.getAdvertsV3({
+        advertIds: '123,456',
+        statuses: '9,11',
+        paymentType: 'cpm',
+        next: 'cursor-abc',
+        limit: 50,
+      });
+
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://advert-api.wildberries.ru/api/advert/v3/adverts',
+        {
+          params: {
+            advertIds: '123,456',
+            statuses: '9,11',
+            paymentType: 'cpm',
+            next: 'cursor-abc',
+            limit: 50,
+          },
+          rateLimitKey: 'promotion.advertsV3',
+        }
+      );
+      expect(result).toEqual({ adverts: [v3Advert], next: '' });
+    });
+
+    it('should work without options (server defaults: limit 50, next empty)', async () => {
+      mockClient.get.mockResolvedValue({ adverts: [v3Advert], next: 'page-2' });
+
+      const result = await module.getAdvertsV3();
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://advert-api.wildberries.ru/api/advert/v3/adverts',
+        { params: undefined, rateLimitKey: 'promotion.advertsV3' }
+      );
+      expect(result.adverts).toHaveLength(1);
+      expect(result.next).toBe('page-2');
+    });
+
+    it('should expose camelCase response fields (advertId, settings.paymentType, nms[].bids[type,value])', async () => {
+      mockClient.get.mockResolvedValue({ adverts: [v3Advert], next: '' });
+
+      const { adverts } = await module.getAdvertsV3({ limit: 1 });
+
+      expect(adverts[0].advertId).toBe(567456457);
+      expect(adverts[0].status).toBe(9);
+      expect(adverts[0].settings.paymentType).toBe('cpc');
+      expect(adverts[0].settings.name).toBe('Campaign 34');
+      expect(adverts[0].nms[0].nmId).toBe(139312996);
+      expect(adverts[0].nms[0].subject.name).toBe('платья');
+      expect(adverts[0].settings.placements).toEqual(['search', 'recommendations']);
+      expect(adverts[0].nms[0].bids).toEqual([
+        { type: 'search', value: 15000 },
+        { type: 'recommendations', value: 0 },
+      ]);
+      expect(adverts[0].currency).toBe('RUB');
+      expect(adverts[0].restrictions.canChangeNms).toBe(true);
+    });
+
+    it('should follow the next cursor until an empty string (all campaigns received)', async () => {
+      mockClient.get
+        .mockResolvedValueOnce({ adverts: [{ ...v3Advert, advertId: 1 }], next: 'page-2' })
+        .mockResolvedValueOnce({ adverts: [{ ...v3Advert, advertId: 2 }], next: 'page-3' })
+        .mockResolvedValueOnce({ adverts: [{ ...v3Advert, advertId: 3 }], next: '' });
+
+      const collected: number[] = [];
+      let next = '';
+      let requests = 0;
+      do {
+        const page = await module.getAdvertsV3({ limit: 50, next });
+        collected.push(...page.adverts.map((advert) => advert.advertId));
+        next = page.next;
+        requests += 1;
+      } while (next !== '');
+
+      expect(requests).toBe(3);
+      expect(collected).toEqual([1, 2, 3]);
+      const cursors = mockClient.get.mock.calls.map(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (call: any[]) => call[1].params.next
+      );
+      expect(cursors).toEqual(['', 'page-2', 'page-3']);
+    });
+
+    it('should accept statuses without the removed v2 values (-1, 8)', async () => {
+      mockClient.get.mockResolvedValue({ adverts: [], next: '' });
+
+      await module.getAdvertsV3({ statuses: '4,7,9,11' });
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://advert-api.wildberries.ru/api/advert/v3/adverts',
+        expect.objectContaining({ params: { statuses: '4,7,9,11' } })
+      );
+    });
+
+    it('does not emit a deprecation warning', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.get.mockResolvedValue({ adverts: [], next: '' });
+        await module.getAdvertsV3();
+
+        expect(warnSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('registers the readonly operation with the v3 rate-limit key', () => {
+      expect(operationMetadata['promotion.getAdvertsV3']).toEqual({
+        readonly: true,
+        category: 'advert',
+        rateLimitKey: 'promotion.advertsV3',
+      });
+    });
+
+    it('publishes 5 req/s for Personal/Service tokens and 1 req/hour for the Base token class', () => {
+      // Personal / Service / Base-with-secret: 5 requests per second, burst 5
+      expect(promotionRateLimits['promotion.advertsV3'].window).toEqual({ requests: 5, seconds: 1 });
+      expect(promotionRateLimits['promotion.advertsV3'].burstLimit).toBe(5);
+      expect(promotionRateLimits['promotion.advertsV3'].intervalSeconds).toBe(0.2);
+
+      // Base token class without secret: 1 request per hour, burst 1
+      const [basic, basicWithSecret] = basicRateLimits.get('promotion.advertsV3') ?? [];
+      expect(basic?.window).toEqual({ requests: 1, seconds: 3600 });
+      expect(basic?.burstLimit).toBe(1);
+      expect(basicWithSecret?.window).toEqual({ requests: 5, seconds: 1 });
+    });
+  });
+
+  describe('getAdvertsV2 deprecation (task-251)', () => {
+    beforeEach(() => {
+      resetDeprecationWarnings();
+    });
+
+    it('warns once per process that WB disables the endpoint on 2027-01-10 and points to getAdvertsV3', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        await module.getAdvertsV2({ statuses: '9' });
+        await module.getAdvertsV2({ statuses: '9' });
+
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvertsV2'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('2027-01-10'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvertsV3'));
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('still calls the v2 endpoint with its original params and rate-limit key', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        await module.getAdvertsV2({ ids: '123', payment_type: 'cpc' });
+
+        expect(mockClient.get).toHaveBeenCalledWith(
+          'https://advert-api.wildberries.ru/api/advert/v2/adverts',
+          expect.objectContaining({
+            params: { ids: '123', payment_type: 'cpc' },
+            rateLimitKey: 'promotion.advertsV2',
+          })
+        );
+      } finally {
+        warnSpy.mockRestore();
+      }
     });
   });
 

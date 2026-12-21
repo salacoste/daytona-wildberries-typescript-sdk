@@ -105,7 +105,59 @@ main();
 
 ## Управление кампаниями
 
-### Получение списка кампаний (V2 — рекомендуется)
+### Получение списка кампаний (V3 — рекомендуется)
+
+Используйте `getAdvertsV3()` для современного получения кампаний с фильтрацией и пагинацией (`getAdvertsV2()` устарел — WB отключает его 2027-01-10):
+
+```typescript
+// Получаем страницу кампаний (по умолчанию 50; page.next === '' — все кампании получены)
+const firstPage = await sdk.promotion.getAdvertsV3();
+
+// Фильтрация по статусу (9 = активная, 11 = на паузе)
+const activeCampaigns = await sdk.promotion.getAdvertsV3({
+  statuses: '9,11'
+});
+
+// Фильтрация по конкретным ID (нельзя совмещать с statuses / paymentType)
+const specificCampaigns = await sdk.promotion.getAdvertsV3({
+  advertIds: '12345,23456,34567'
+});
+
+// Фильтрация по типу оплаты
+const cpmCampaigns = await sdk.promotion.getAdvertsV3({
+  paymentType: 'cpm' // или 'cpc' для оплаты за клик
+});
+```
+
+::: warning getAdvertsV2() устарел — WB отключает его 2027-01-10
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). До этой даты `getAdvertsV2()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+
+| `getAdvertsV2()` | `getAdvertsV3()` | Примечание |
+|------------------|------------------|-----------|
+| `ids` | `advertIds` | Нельзя совмещать с `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `payment_type` | `paymentType` | camelCase |
+| `adverts[].id` | `adverts[].advertId` | camelCase |
+| статусы `-1`, `8` | — | Удалены; V3 возвращает только `4`, `7`, `9`, `11` |
+| `nm_settings[].bids_kopecks.search` / `.recommendations` | `nms[].bids[]` | Массив `{ type: 'search' \| 'recommendations' \| 'combined', value }` |
+| один вызов возвращает всё | `limit` (1–50) + `next` | Цикл до `next === ''` |
+
+```typescript
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', paymentType: 'cpm', next, limit: 50 });
+  for (const advert of page.adverts) {
+    console.log(advert.advertId, advert.status, advert.settings.name);
+  }
+  next = page.next;
+} while (next !== ''); // '' — все кампании получены
+```
+
+Лимит: 5 req/s (интервал 200 мс, всплеск 5) для токенов Personal / Service / Base with secret; для класса токенов **Base** — всего 1 req/час.
+:::
+
+Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
+
+Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
 
 Используйте `getAdvertsV2()` для современного получения кампаний с фильтрацией:
 
@@ -616,7 +668,8 @@ API рекламы использует различные лимиты запр
 | Категория | Запросов/мин | Интервал | Всплеск | Методы |
 |-----------|-------------|----------|---------|--------|
 | **Управление кампаниями** | 300 | 200 мс | 5 | `getAdvStart`, `getAdvPause`, `getAdvStop`, `getAdvDelete` |
-| **Информация о кампаниях (V2)** | 300 | 200 мс | 5 | `getAdvertsV2`, `getAuctionAdverts` |
+| **Информация о кампаниях (V3)** | 300 | 200 мс | 5 | `getAdvertsV3`, `getCampaignCount` (класс токена Base — 1 req/час) |
+| **Информация о кампаниях (V2, устарел)** | 300 | 200 мс | 5 | `getAdvertsV2` |
 | **Обновление ставок** | 300 | 200 мс | 5 | `updateBidsV2`, `updateAuctionBid` |
 | **Минимальные ставки** | 20 | 3 с | 5 | `getBidsMinV2`, `createBidsMin` |
 | **Баланс** | 60 | 1 с | 5 | `getAdvBalance` |

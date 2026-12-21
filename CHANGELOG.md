@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **promotion**: `getAdvertsV3()` — `GET /api/advert/v3/adverts`. Returns `V3GetAdvertsResponse`
+  (`adverts[]` + `next`) with camelCase fields (`advertId`, `settings.paymentType`, `nms[].nmId`,
+  `currency`, `restrictions.canChangeNms`), per-placement bids (`nms[].bids[]` of
+  `{ type: 'search' | 'recommendations' | 'combined', value }`, `value` in minor currency units)
+  and cursor pagination: `limit` (1–50, default 50) and
+  `next`; an empty `next` means all campaigns have been returned. New types: `GetV3AdvertsParams`,
+  `V3GetAdverts`, `V3GetAdvertsResponse`, `V3AdvertSettings`, `V3AdvertNm`, `V3AdvertRestrictions`,
+  `V3AdvertStatus`, `V3Placements`, `V3AdvertBidsKopecks`. Rate limit: 5 req/s (200ms interval,
+  burst 5) for Personal / Service / Base-with-secret tokens; the Base token class gets
+  1 req/hour. New rate-limit key `promotion.advertsV3` and operation-metadata entry
+  `promotion.getAdvertsV3` (task-251).
+
+### Deprecated
+
+- **promotion**: `getAdvertsV2()` (`GET /api/advert/v2/adverts`). WB disables the endpoint on
+  **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
+  The method keeps working until then and logs a once-per-process deprecation warning.
+  Migrate to `getAdvertsV3()`: `ids` → `advertIds` (cannot be combined with other filters),
+  `payment_type` → `paymentType`, `adverts[].id` → `advertId`, statuses `-1`/`8` are gone,
+  `nm_settings[].bids_kopecks` → `nms[].bids[]`, and the response is now paginated with
+  `limit`/`next`. Removal of v2 is a separate task after the deadline (task-251).
+
 ## [7.0.0] - 2026-12-21
 
 ### Added

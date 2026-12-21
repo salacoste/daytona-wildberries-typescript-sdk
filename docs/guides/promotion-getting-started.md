@@ -105,7 +105,57 @@ main();
 
 ## Campaign Management
 
-### Listing Campaigns (V2 - Recommended)
+### Listing Campaigns (V3 - Recommended)
+
+Use `getAdvertsV3()` for modern campaign retrieval with filtering and pagination (`getAdvertsV2()` is deprecated — WB disables it on 2027-01-10):
+
+```typescript
+// Get a page of campaigns (50 per page by default; page.next === '' means all campaigns received)
+const firstPage = await sdk.promotion.getAdvertsV3();
+
+// Filter by status (9 = active, 11 = paused)
+const activeCampaigns = await sdk.promotion.getAdvertsV3({
+  statuses: '9,11'
+});
+
+// Filter by specific IDs (cannot be combined with statuses / paymentType)
+const specificCampaigns = await sdk.promotion.getAdvertsV3({
+  advertIds: '12345,23456,34567'
+});
+
+// Filter by payment type
+const cpmCampaigns = await sdk.promotion.getAdvertsV3({
+  paymentType: 'cpm' // or 'cpc' for cost-per-click
+});
+```
+
+::: warning getAdvertsV2() is deprecated — WB disables it on 2027-01-10
+`GET /api/advert/v2/adverts` is switched off by Wildberries on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). Until then `getAdvertsV2()` keeps working and logs a once-per-process deprecation warning. Migrate to **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+
+| `getAdvertsV2()` | `getAdvertsV3()` | Notes |
+|------------------|------------------|-------|
+| `ids` | `advertIds` | Cannot be combined with `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `payment_type` | `paymentType` | camelCase |
+| `adverts[].id` | `adverts[].advertId` | camelCase |
+| statuses `-1`, `8` | — | Removed; V3 returns only `4`, `7`, `9`, `11` |
+| `nm_settings[].bids_kopecks.search` / `.recommendations` | `nms[].bids[]` | Array of `{ type: 'search' \| 'recommendations' \| 'combined', value }` |
+| one call returns everything | `limit` (1–50) + `next` | Loop until `next === ''` |
+
+```typescript
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', paymentType: 'cpm', next, limit: 50 });
+  for (const advert of page.adverts) {
+    console.log(advert.advertId, advert.status, advert.settings.name);
+  }
+  next = page.next;
+} while (next !== ''); // '' — all campaigns received
+```
+
+Rate limit: 5 req/s (200ms interval, burst 5) for Personal / Service / Base-with-secret tokens; the **Base token class** gets only 1 req/hour. Details: [Promotion module — getAdvertsV3()](/modules/promotion#getadvertsV3-get-campaigns-info-v3).
+:::
+
+The examples below still show `getAdvertsV2()` until the V2 method is removed; they keep working until 2027-01-10.
 
 Use `getAdvertsV2()` for modern campaign retrieval with filtering:
 
@@ -605,7 +655,8 @@ The Promotion API uses different rate limits for different endpoint categories:
 | Category | Requests/Min | Interval | Burst | Methods |
 |----------|-------------|----------|-------|---------|
 | **Campaign Control** | 300 | 200ms | 5 | `startCampaign`, `pauseCampaign`, `getAdvStop`, `getAdvDelete` |
-| **Campaign Info (V2)** | 300 | 200ms | 5 | `getAdvertsV2`, `getCampaignCount` |
+| **Campaign Info (V3)** | 300 | 200ms | 5 | `getAdvertsV3`, `getCampaignCount` (Base token class: 1 req/hour) |
+| **Campaign Info (V2, deprecated)** | 300 | 200ms | 5 | `getAdvertsV2` |
 | **Bid Updates** | 300 | 200ms | 5 | `updateBids` |
 | **Min Bids** | 20 | 3s | 5 | `getBidsMinV2` |
 | **Balance** | 60 | 1s | 5 | `getAdvBalance` |

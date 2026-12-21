@@ -81,8 +81,36 @@ console.log(`Активных кампаний: ${campaigns.adverts?.length ?? 0
 
 ### Получение списка кампаний
 
+::: warning getAdvertsV2() устарел — WB отключает его 2027-01-10
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). До этой даты `getAdvertsV2()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+
+| `getAdvertsV2()` | `getAdvertsV3()` | Примечание |
+|------------------|------------------|-----------|
+| `ids` | `advertIds` | Нельзя совмещать с `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `payment_type` | `paymentType` | camelCase |
+| `adverts[].id` | `adverts[].advertId` | camelCase |
+| статусы `-1`, `8` | — | Удалены; V3 возвращает только `4`, `7`, `9`, `11` |
+| `nm_settings[].bids_kopecks.search` / `.recommendations` | `nms[].bids[]` | Массив `{ type: 'search' \| 'recommendations' \| 'combined', value }` |
+| один вызов возвращает всё | `limit` (1–50) + `next` | Цикл до `next === ''` |
+
 ```typescript
-// Получить все кампании с фильтрацией (V2 API)
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', paymentType: 'cpm', next, limit: 50 });
+  for (const advert of page.adverts) {
+    console.log(advert.advertId, advert.status, advert.settings.name);
+  }
+  next = page.next;
+} while (next !== ''); // '' — все кампании получены
+```
+
+Лимит: 5 req/s (интервал 200 мс, всплеск 5) для токенов Personal / Service / Base with secret; для класса токенов **Base** — всего 1 req/час.
+:::
+
+Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
+
+```typescript
+// Получить все кампании с фильтрацией (V2 API — устарел, WB отключает 2027-01-10)
 const campaigns = await sdk.promotion.getAdvertsV2({
   ids: '12345,23456',           // Конкретные ID (опционально)
   statuses: '9,11',             // Активные и на паузе
@@ -562,7 +590,8 @@ const mediaStats = await sdk.promotion.createAdvStat([
 | Метод | Лимит | Интервал |
 |-------|-------|----------|
 | **Кампании** | | |
-| `getAdvertsV2()` | 300 req/min | 200 мс |
+| `getAdvertsV3()` | 300 req/min | 200 мс (класс токена Base — 1 req/час) |
+| `getAdvertsV2()` (устарел, WB отключает 2027-01-10) | 300 req/min | 200 мс |
 | `startCampaign()`, `pauseCampaign()`, `getAdvStop()` | 300 req/min | 200 мс |
 | `createCampaign()` | 5 req/min | 12 сек |
 | `getAdvDelete()` | 300 req/min | 200 мс |

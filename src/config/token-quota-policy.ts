@@ -28,6 +28,7 @@ const calendar = quota(10, 6, 5);
 const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.getCampaignCount': [fivePerSecond, 4],
   'promotion.advertsV2': [fivePerSecond, 1],
+  'promotion.advertsV3': [fivePerSecond, 1],
   'promotion.bidsMinV1': [quota(20, 60, 5), 5],
   'promotion.createCampaign': [fivePerMinute, 5],
   'promotion.getSupplierSubjects': [quota(1, 12, 5), 2],

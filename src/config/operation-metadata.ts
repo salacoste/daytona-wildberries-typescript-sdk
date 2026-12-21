@@ -1568,13 +1568,23 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
-   * Get campaigns V2 (replacement for deprecated endpoints)
+   * Get campaigns V2 (deprecated: WB disables it on 2027-01-10, use promotion.getAdvertsV3)
    * x-readonly-method: true, x-category: advert
    */
   'promotion.getAdvertsV2': {
     readonly: true,
     category: 'advert',
     rateLimitKey: 'promotion.advertsV2',
+  },
+
+  /**
+   * Get campaigns V3 (replaces `promotion.getAdvertsV2`, WB disables v2 on 2027-01-10)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getAdvertsV3': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.advertsV3',
   },
 
   // --- Campaign Creation (sozdanie-kampaniy.yaml) ---

@@ -1363,9 +1363,145 @@ export interface AdvertV2 {
  * Ответ метода getAdvertsV2 (GET /adv/v2/adverts).
  * Содержит список кампаний с типизированным bid_type и ставками в копейках.
  */
+/**
+ * Тип ответа устаревшего метода getAdvertsV2: Wildberries отключает
+ * `GET /api/advert/v2/adverts` 2027-01-10. Для новых интеграций используйте
+ * `getAdvertsV3()` и типы `V3GetAdverts*`.
+ */
 export interface GetAdvertsV2Response {
   /** Список кампаний */
   adverts: AdvertV2[];
+}
+
+// ============================================================================
+// V3 Adverts Types - NEW in task-251
+// ============================================================================
+
+/**
+ * Статус кампании в V3.
+ * Статусы `-1` (удалена) и `8` (отменена), которые были в V2, больше не возвращаются.
+ * - `4` — готова к запуску
+ * - `7` — завершена
+ * - `9` — активна
+ * - `11` — на паузе
+ */
+export type V3AdvertStatus = 4 | 7 | 9 | 11;
+
+/**
+ * Параметры метода getAdvertsV3 (GET /api/advert/v3/adverts).
+ */
+export interface GetV3AdvertsParams {
+  /**
+   * ID кампаний через запятую.
+   * Не совмещать с другими параметрами — API вернёт 400 (`ConflictingModes`).
+   */
+  advertIds?: string;
+  /**
+   * Статусы кампаний через запятую: `4`, `7`, `9`, `11`.
+   * Значения `-1` и `8` (были в V2) не поддерживаются.
+   */
+  statuses?: string;
+  /** Тип оплаты: `cpm` — за показы, `cpc` — за клик. В V2 параметр назывался `payment_type` */
+  paymentType?: 'cpm' | 'cpc';
+  /**
+   * Курсор пагинации из поля `next` предыдущего ответа.
+   * Пустая строка (по умолчанию) — запрос с начала.
+   */
+  next?: string;
+  /** Количество кампаний в ответе, 1–50. По умолчанию 50 */
+  limit?: number;
+}
+
+/**
+ * Место размещения в V3.
+ * - `search` — поиск
+ * - `recommendations` — рекомендации (во множественном числе)
+ * - `combined` — поиск и рекомендации со стандартной ставкой
+ *
+ * Не путать с {@link CampaignPlacementType}, где единственное значение — `recommendation`.
+ */
+export type V3Placements = 'search' | 'recommendations' | 'combined';
+
+/**
+ * Настройки кампании в V3. Поля в camelCase, `placements` — массив.
+ */
+export interface V3AdvertSettings {
+  /** Тип оплаты: `cpm` — за показы, `cpc` — за клик */
+  paymentType: 'cpm' | 'cpc';
+  /** Название кампании */
+  name: string;
+  /** Места размещения */
+  placements: V3Placements[];
+}
+
+/**
+ * Ставка товара в V3 — по одному элементу на место размещения.
+ * В V2 ставки задавались объектом `bids_kopecks { search, recommendations }`.
+ */
+export interface V3AdvertBidsKopecks {
+  /** Место размещения, к которому относится ставка */
+  type: V3Placements;
+  /**
+   * Ставка в минорных единицах валюты кабинета продавца — 0,01 базовой единицы
+   * (например, 250 = 2.50 RUB).
+   */
+  value: number;
+}
+
+/**
+ * Товар (артикул) кампании в V3.
+ * Заменяет `NmSettingV2` из V2: `nm_id` → `nmId`, `bids_kopecks` → `bids`.
+ */
+export interface V3AdvertNm {
+  /** Артикул WB */
+  nmId: number;
+  /** Предмет/категория */
+  subject: Subject;
+  /** Ставки в копейках */
+  bids: V3AdvertBidsKopecks[];
+}
+
+/**
+ * Ограничения кампании в V3.
+ */
+export interface V3AdvertRestrictions {
+  /** Можно ли изменять список товаров кампании */
+  canChangeNms?: boolean;
+}
+
+/**
+ * Информация о кампании из V3 API (GET /api/advert/v3/adverts).
+ * Поля в camelCase; `advertId` вместо `id` из V2.
+ */
+export interface V3GetAdverts {
+  /** ID кампании (в V2 — `id`) */
+  advertId: number;
+  /** Статус кампании */
+  status: V3AdvertStatus;
+  /** Временные метки */
+  timestamps: Timestamps;
+  /** Настройки кампании */
+  settings: V3AdvertSettings;
+  /** Товары кампании со ставками (в V2 — `nm_settings`) */
+  nms: V3AdvertNm[];
+  /** Валюта кабинета продавца (ISO 4217, напр. 'RUB') */
+  currency: string;
+  /** Ограничения кампании */
+  restrictions: V3AdvertRestrictions;
+}
+
+/**
+ * Ответ метода getAdvertsV3 (GET /api/advert/v3/adverts).
+ * В отличие от V2 ответ постраничный: `next` — пустая строка, когда все кампании получены.
+ */
+export interface V3GetAdvertsResponse {
+  /** Список кампаний (не более `limit`) */
+  adverts: V3GetAdverts[];
+  /**
+   * Курсор следующей страницы.
+   * Пустая строка `''` — все кампании получены.
+   */
+  next: string;
 }
 
 // ============================================================================

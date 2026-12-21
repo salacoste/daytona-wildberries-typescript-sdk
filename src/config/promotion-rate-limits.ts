@@ -285,6 +285,19 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 5,
   },
 
+  /**
+   * GET /api/advert/v3/adverts - Get adverts (V3, replaces v2; WB disables v2 on 2027-01-10)
+   *
+   * Personal / Service / Base-with-secret tokens: 5 req/s (200ms interval, burst 5).
+   * Base token class (no secret): only 1 req/hour — see `promotionQuotas` in
+   * `src/config/token-quota-policy.ts`, which overrides this entry for `tokenType: 'basic'`.
+   */
+  'promotion.advertsV3': {
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
+    burstLimit: 5,
+  },
+
   /** POST /api/advert/v1/bids/min - Get min bids (new API path) */
   'promotion.bidsMinV1': {
     requestsPerMinute: 20,
