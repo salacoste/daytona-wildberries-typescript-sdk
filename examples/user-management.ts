@@ -17,26 +17,38 @@
  * **What This Example Covers:**
  * - **Invitations**: Create invite links with phone number, position, and access settings
  * - **User Listing**: Fetch active and invited users with pagination
- * - **Access Management**: Grant or revoke access to 14 profile sections
+ * - **Access Management**: Grant or revoke access to 21 profile sections
  * - **User Deletion**: Remove users from the seller profile
  * - **Complete Workflow**: Invite -> list -> update access -> delete
  * - **Error Handling**: Authentication, rate limits, validation, network errors
  *
- * **Access Codes Reference (14 sections):**
+ * **Access Codes Reference (21 sections — the `AccessCode` union, see
+ * [AccessCode](../src/types/user-management.types.ts)):**
  * - `balance` — Просмотр баланса и вывод средств
  * - `brands` — Управление брендами
- * - `changeJam` — Подключение подписки Джем
+ * - `changeJam` — Доступ к подключению подписки Джем
  * - `discountPrice` — Цены, скидки и акции
  * - `finance` — Финансовая аналитика
  * - `showcase` — Витрина магазина
  * - `suppliersDocuments` — Документы продавца
  * - `supply` — Поставки FBW
- * - `feedbacksQuestions` — Вопросы и отзывы
  * - `questions` — Вопросы покупателей
  * - `pinFeedbacks` — Закрепление отзывов
  * - `pointsForReviews` — Баллы за отзывы
  * - `feedbacks` — Отзывы покупателей
- * - `wbPoint` — WB Point
+ * - `oldAnalyticsReports` — Отчёты
+ * - `marketplace` — Склад продавца
+ * - `brandsFlow` — Мои бренды
+ * - `copyrightComplaints` — Обращения правообладателей
+ * - `pretrialClaims` — Досудебные претензии
+ * - `sellersChat` — Чат с покупателями
+ * - `brandzone` — Бренд-зона
+ * - `brandzoneSubscribe` — Управление подпиской бренд-зоны
+ * - `reportRating` — Отчёт «Оценка товара»
+ *
+ * NOTE: WB's own spec EXAMPLE payloads carry `feedbacksQuestions` and `wbPoint`,
+ * but neither is a member of the spec's `AccessCode` enum — they are not valid
+ * codes. Do not "restore" them here (task-273).
  *
  * **Expected Output:**
  * ```
@@ -248,12 +260,16 @@ async function main() {
               { code: 'finance', disabled: false },
               { code: 'showcase', disabled: false },
               { code: 'discountPrice', disabled: false },
-              { code: 'feedbacksQuestions', disabled: false },
+              // Вопросы и отзывы: WB's spec examples use a combined 'feedbacksQuestions' code, but it is
+              // absent from the spec's own AccessCode enum — use the separate 'feedbacks' + 'questions' codes.
               { code: 'feedbacks', disabled: false },
               { code: 'questions', disabled: false },
               { code: 'pinFeedbacks', disabled: false },
               { code: 'pointsForReviews', disabled: false },
-              { code: 'wbPoint', disabled: false },
+              { code: 'sellersChat', disabled: false },
+              // Аналитика и отчёты ('wbPoint' from WB's spec examples is likewise not a valid code)
+              { code: 'oldAnalyticsReports', disabled: false },
+              { code: 'reportRating', disabled: false },
               // Ограничиваем доступ к административным разделам
               { code: 'suppliersDocuments', disabled: true },
               { code: 'brands', disabled: true },
@@ -267,8 +283,12 @@ async function main() {
       console.log(
         `  Доступ обновлён для пользователя ID: ${targetUser.id} (${targetUser.position || 'Без должности'})`
       );
-      console.log('    Разрешено: balance, finance, showcase, discountPrice, feedbacksQuestions,');
-      console.log('               feedbacks, questions, pinFeedbacks, pointsForReviews, wbPoint');
+      console.log(
+        '    Разрешено: balance, finance, showcase, discountPrice, feedbacks, questions,'
+      );
+      console.log(
+        '               pinFeedbacks, pointsForReviews, sellersChat, oldAnalyticsReports, reportRating'
+      );
       console.log('    Запрещено: suppliersDocuments, brands, changeJam, supply');
     } else {
       console.log('  Нет доступных пользователей для обновления (только владелец).');
@@ -331,7 +351,7 @@ async function main() {
     console.log('  1. Создать приглашение: createInvite() — возвращает URL для перехода');
     console.log('  2. Пользователь активирует доступ по ссылке');
     console.log('  3. Просмотреть список: getUsers() — активные и приглашённые');
-    console.log('  4. Настроить доступ: updateUserAccess() — 14 разделов профиля');
+    console.log('  4. Настроить доступ: updateUserAccess() — 21 раздел профиля');
     console.log('  5. Удалить пользователя: deleteUser() — необратимое действие\n');
 
     console.log('Лимиты API:');

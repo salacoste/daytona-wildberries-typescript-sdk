@@ -66,6 +66,7 @@
     "prepublishOnly": "npm run build",
     "prepack": "npm run build",
     "type-check": "tsc --noEmit",
+    "type-check:examples": "tsc --noEmit -p tsconfig.examples.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

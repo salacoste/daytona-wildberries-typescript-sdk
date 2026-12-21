@@ -175,6 +175,9 @@ npm run build
 # 5. Type check
 npm run type-check
 
+# 5a. Type check examples (examples/**, ratchet — see tsconfig.examples.json)
+npm run type-check:examples
+
 # 6. Lint
 npm run lint
 
@@ -511,6 +514,7 @@ to the script's `modules` array in the same PR.
 - [ ] Code follows TypeScript coding standards
 - [ ] All tests pass (`npm test`)
 - [ ] Type checking passes (`npm run type-check`)
+- [ ] Examples type-check (`npm run type-check:examples`) — a new or edited example must not be in the `exclude` list of `tsconfig.examples.json`
 - [ ] Linting passes (`npm run lint`)
 - [ ] Test coverage meets thresholds
 - [ ] JSDoc comments added for public methods
