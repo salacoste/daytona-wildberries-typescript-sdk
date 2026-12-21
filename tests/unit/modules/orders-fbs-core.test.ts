@@ -21,7 +21,12 @@ import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import type { BaseClient } from '../../../src/client/base-client';
-import type { APIErrorV2 } from '../../../src/types/orders-fbs.types';
+import type {
+  APIErrorV2,
+  OrderStatusItem,
+  OrderStatusResponse,
+  OrderWbStatus,
+} from '../../../src/types/orders-fbs.types';
 import { WBAPIError } from '../../../src/errors/base-error';
 
 const moduleSource = readFileSync(
@@ -293,6 +298,147 @@ describe('OrdersFbsModule — Core Order & Supply Lifecycle', () => {
       expect(result.orders![0].isCancellable).toBe(true);
       expect(result.orders![1].isCancellable).toBe(false);
       expect(result.orders![2].isCancellable).toBeUndefined();
+    });
+  });
+
+  // ============================================================================
+  // OrderWbStatus: delivering_by_carrier (task-257, WB news 2026-12-21 #fbs)
+  // ============================================================================
+
+  describe('OrderWbStatus — delivering_by_carrier (task-257)', () => {
+    const typeSource = readFileSync(
+      resolve(__dirname, '../../../src/types/orders-fbs.types.ts'),
+      'utf-8'
+    );
+    const rootSpec = readFileSync(
+      resolve(__dirname, '../../../wildberries_api_doc/03-orders-fbs.yaml'),
+      'utf-8'
+    );
+    const shardSpec = readFileSync(
+      resolve(__dirname, '../../../wildberries_api_doc/03-orders-fbs/sborochnye-zadaniya-fbs.yaml'),
+      'utf-8'
+    );
+
+    it('accepts wbStatus delivering_by_carrier in the getOrderStatuses response (structural mock)', async () => {
+      const response: OrderStatusResponse = {
+        orders: [{ id: 300, supplierStatus: 'confirm', wbStatus: 'delivering_by_carrier' }],
+      };
+      mockClient.post.mockResolvedValue(response);
+
+      const result = await ordersFbs.getOrderStatuses({ orders: [300] });
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        'https://marketplace-api.wildberries.ru/api/v3/orders/status',
+        { orders: [300] },
+        expect.objectContaining({ rateLimitKey: 'orders-fbs.postOrdersStatus' })
+      );
+      const item: OrderStatusItem | undefined = result.orders?.[0];
+      expect(item?.wbStatus).toBe('delivering_by_carrier');
+      const status: OrderWbStatus = 'delivering_by_carrier';
+      expect([status]).toContain(result.orders![0].wbStatus);
+    });
+
+    it('keeps accepted_by_carrier and sent_to_carrier valid (pre-2026-11-12 orders) alongside the new value', async () => {
+      const legacyStatuses: OrderWbStatus[] = ['accepted_by_carrier', 'sent_to_carrier'];
+      const allStatuses: OrderWbStatus[] = [
+        ...legacyStatuses,
+        'delivering_by_carrier',
+        'waiting',
+        'sorted',
+        'sold',
+        'canceled',
+        'canceled_by_client',
+        'declined_by_client',
+        'defect',
+        'ready_for_pickup',
+        'postponed_delivery',
+      ];
+      mockClient.post.mockResolvedValue({
+        orders: allStatuses.map((wbStatus, id) => ({
+          id,
+          supplierStatus: 'complete' as const,
+          wbStatus,
+        })),
+      });
+
+      const result = await ordersFbs.getOrderStatuses({ orders: allStatuses.map((_, id) => id) });
+
+      expect(result.orders).toHaveLength(allStatuses.length);
+      expect(result.orders!.map((o) => o.wbStatus)).toEqual(allStatuses);
+    });
+
+    /** Extracts every `wbStatus: ... enum:` list from a spec (comment lines skipped). */
+    const wbStatusEnums = (spec: string): string[][] => {
+      const lines = spec.split('\n');
+      const blocks: string[][] = [];
+      lines.forEach((line, i) => {
+        if (!/^\s+wbStatus:\s*$/.test(line)) return;
+        const enumAt = lines.findIndex((l, j) => j > i && j < i + 6 && /^\s+enum:\s*$/.test(l));
+        if (enumAt === -1) return;
+        const values: string[] = [];
+        for (let k = enumAt + 1; k < lines.length; k++) {
+          if (/^\s+- \w+\s*$/.test(lines[k])) values.push(lines[k].trim());
+          else if (!/^\s*(#.*)?$/.test(lines[k])) break;
+        }
+        blocks.push(values);
+      });
+      return blocks;
+    };
+
+    it('mirrors delivering_by_carrier in the OpenAPI root spec and shard wbStatus enum', () => {
+      const expected = [
+        '- waiting',
+        '- sorted',
+        '- sold',
+        '- canceled',
+        '- canceled_by_client',
+        '- declined_by_client',
+        '- defect',
+        '- ready_for_pickup',
+        '- postponed_delivery',
+        '- accepted_by_carrier',
+        '- sent_to_carrier',
+        '- delivering_by_carrier',
+      ];
+
+      for (const spec of [rootSpec, shardSpec]) {
+        const blocks = wbStatusEnums(spec);
+        expect(blocks.length).toBeGreaterThan(0);
+        for (const values of blocks) {
+          expect(values).toEqual(expected);
+        }
+        // status legend documents the new value and keeps the superseded ones
+        expect(spec).toContain('`delivering_by_carrier`');
+        expect(spec).toContain('`accepted_by_carrier`');
+        expect(spec).toContain('`sent_to_carrier`');
+      }
+    });
+
+    it('flags the superseded values as @deprecated in the OrderWbStatus JSDoc', () => {
+      const start = typeSource.indexOf('export type OrderWbStatus');
+      const union = typeSource.slice(start, typeSource.indexOf(';\n', start) + 2);
+      const members = [...union.matchAll(/^\s*\| '(\w+)';?\s*$/gm)].map((m) => `'${m[1]}'`);
+
+      expect(members).toEqual([
+        "'waiting'",
+        "'sorted'",
+        "'sold'",
+        "'canceled'",
+        "'canceled_by_client'",
+        "'declined_by_client'",
+        "'defect'",
+        "'ready_for_pickup'",
+        "'postponed_delivery'",
+        "'accepted_by_carrier'",
+        "'sent_to_carrier'",
+        "'delivering_by_carrier'",
+      ]);
+      expect(union.match(/@deprecated/g)).toHaveLength(2);
+      // one @deprecated line directly above each superseded member
+      expect(union).toMatch(/@deprecated[^\n]*\n\s+\| 'accepted_by_carrier'/);
+      expect(union).toMatch(/@deprecated[^\n]*\n\s+\| 'sent_to_carrier'/);
+      expect(union).not.toMatch(/@deprecated[^\n]*\n\s+\| 'delivering_by_carrier'/);
+      expect(union).toContain('2026-11-12');
     });
   });
 

@@ -14,7 +14,15 @@
 /** Supplier-side order status */
 export type OrderSupplierStatus = 'new' | 'confirm' | 'complete' | 'cancel';
 
-/** Wildberries system order status */
+/**
+ * Wildberries system order status.
+ *
+ * Cross-border assembly orders:
+ * - `delivering_by_carrier` — the order was handed to the carrier and is on its
+ *   way to the Wildberries warehouse. Returned for orders created on/after 2026-11-12.
+ * - `accepted_by_carrier` / `sent_to_carrier` — superseded by `delivering_by_carrier`;
+ *   still returned ONLY for orders created before 2026-11-12.
+ */
 export type OrderWbStatus =
   | 'waiting'
   | 'sorted'
@@ -25,8 +33,11 @@ export type OrderWbStatus =
   | 'defect'
   | 'ready_for_pickup'
   | 'postponed_delivery'
+  /** @deprecated Superseded by `delivering_by_carrier`; returned only for orders created before 2026-11-12 */
   | 'accepted_by_carrier'
-  | 'sent_to_carrier';
+  /** @deprecated Superseded by `delivering_by_carrier`; returned only for orders created before 2026-11-12 */
+  | 'sent_to_carrier'
+  | 'delivering_by_carrier';
 
 /** Cargo type: 1 = small, 2 = oversized, 3 = large */
 export type CargoType = 1 | 2 | 3;

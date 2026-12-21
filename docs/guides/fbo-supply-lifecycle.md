@@ -99,12 +99,18 @@ Per-task status is obtained from `getOrderStatuses({ orders })`, which returns
 `OrderSupplierStatus` (and a WB-system `OrderWbStatus`):
 
 ```ts
-// src/types/orders-fbs.types.ts:15-29
+// src/types/orders-fbs.types.ts:15-40
 export type OrderSupplierStatus = 'new' | 'confirm' | 'complete' | 'cancel';
 export type OrderWbStatus =
   | 'waiting' | 'sorted' | 'sold' | 'canceled' | 'canceled_by_client'
   | 'declined_by_client' | 'defect' | 'ready_for_pickup' | 'postponed_delivery'
-  | 'accepted_by_carrier' | 'sent_to_carrier';
+  | 'accepted_by_carrier' | 'sent_to_carrier' | 'delivering_by_carrier';
+```
+
+For cross-border assembly orders, `'delivering_by_carrier'` (order handed to the carrier, on its
+way to the WB warehouse) replaced `'accepted_by_carrier'` / `'sent_to_carrier'` — WB news
+2026-12-21. The two old values are still returned for orders created before 2026-11-12, so handle
+all three; do not branch on the old values alone.
 ```
 
 Build any "status machine" preconditions from **order statuses + `Supply.done`**, not from a

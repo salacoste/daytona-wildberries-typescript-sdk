@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **orders-fbs**: `OrderWbStatus` (the `wbStatus` field of `getOrderStatuses()`,
+  `POST /api/v3/orders/status`) gains `'delivering_by_carrier'` — a cross-border assembly order
+  handed to the carrier and on its way to the WB warehouse (WB news 2026-12-21, `#fbs`). It
+  supersedes `'accepted_by_carrier'` and `'sent_to_carrier'`, which are **kept** in the union:
+  they are still returned for assembly orders created before 2026-11-12 (now flagged `@deprecated`
+  in JSDoc). Additive type change; exhaustiveness switches over `OrderWbStatus` need the new
+  member. Method, response shape and rate limits (300 req/min) are unchanged. Schema mirrored into
+  `wildberries_api_doc/03-orders-fbs*` (task-257).
 - **orders-fbw**: `ModelsGoodInSupply` (response of `getSuppliesGood()`,
   `GET /api/v1/supplies/{ID}/goods`) and `ModelsSupplyDetails` (response of `getSupply()`,
   `GET /api/v1/supplies/{ID}`) gain the optional `correctedQuantity` — the item count per the

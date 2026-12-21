@@ -499,6 +499,7 @@ paths:
         - `ready_for_pickup` — сборочное задание прибыло на пункт выдачи заказов (ПВЗ)
         - `accepted_by_carrier` — продавец передал заказ в службу доставки в своей стране
         - `sent_to_carrier` — заказ отправлен на склад службы доставки в стране продавца
+        - `delivering_by_carrier` — заказ передан перевозчику и следует на склад Wildberries. Пришло на замену `accepted_by_carrier` и `sent_to_carrier` (те остаются только для сборочных заданий, созданных до 12.11.2026)
 
         <div class="description_limit">
         <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для методов <strong>сборочных заданий, поставок и пропусков FBS</strong>:
@@ -569,9 +570,13 @@ paths:
                             - declined_by_client
                             - defect
                             - ready_for_pickup
+                            # task-257 (WB news 2026-12-21, #fbs): delivering_by_carrier added; it supersedes
+                            # accepted_by_carrier / sent_to_carrier, which remain only for assembly orders
+                            # created before 2026-11-12. Re-check on the next spec sync.
                             - postponed_delivery
                             - accepted_by_carrier
                             - sent_to_carrier
+                            - delivering_by_carrier
                         isCancellable:
                           type: boolean
                           description: Whether this assembly task can still be cancelled by the seller before being transferred to Wildberries.

@@ -58,7 +58,7 @@ Ensure your API key has the following permissions enabled:
 |--------|-------------|------------|
 | `getOrdersNew()` | Get all new orders awaiting processing | 300 req/min |
 | `orders(options?)` | Get orders with pagination and date filters. ⚠️ 3-month window (effective 2026-08-06): only orders created less than 3 months ago | 300 req/min |
-| `getOrderStatuses(data)` | Get statuses for multiple orders (bulk) | 300 req/min |
+| `getOrderStatuses(data)` | Get statuses for multiple orders (bulk). `wbStatus` includes `'delivering_by_carrier'` for cross-border assembly orders created since 2026-11-12 (task-257) | 300 req/min |
 | `updateOrdersCancel(orderId)` | Cancel an order | 100 req/min |
 | `getOrdersReshipment()` | Get orders requiring reshipment | 300 req/min |
 | `getOrdersArchive(params)` | Archived FBS assembly orders (year/month period, `next`-cursor pagination) — the ONLY source for orders created more than 3 months ago | 300 req/min |
@@ -843,6 +843,9 @@ async function manageTransportBoxes(supplyId: string) {
 // Order status types
 type OrderSupplierStatus = 'new' | 'confirm' | 'complete' | 'cancel';
 
+// Cross-border assembly orders: `delivering_by_carrier` (since WB news 2026-12-21) —
+// order handed to the carrier, on its way to the WB warehouse. `accepted_by_carrier` /
+// `sent_to_carrier` are superseded and returned only for orders created before 2026-11-12.
 type OrderWbStatus =
   | 'waiting'
   | 'sorted'
@@ -853,8 +856,9 @@ type OrderWbStatus =
   | 'defect'
   | 'ready_for_pickup'
   | 'postponed_delivery'
-  | 'accepted_by_carrier'
-  | 'sent_to_carrier';
+  | 'accepted_by_carrier'      // deprecated: pre-2026-11-12 orders only
+  | 'sent_to_carrier'          // deprecated: pre-2026-11-12 orders only
+  | 'delivering_by_carrier';
 
 // Cargo types
 type CargoType = 1 | 2 | 3;  // 1=small, 2=oversized, 3=large
