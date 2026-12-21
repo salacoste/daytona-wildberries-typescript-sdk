@@ -64,7 +64,8 @@ layout: doc
 | Получить подкатегории | `sdk.products.getObjectAll({ parentID })` | Категории внутри родительской |
 | Получить атрибуты категории | `sdk.products.getObjectCharc(subjectId)` | Обязательные/опциональные поля |
 | Загрузить медиафайл | `sdk.products.createMediaFile()` | Инициировать загрузку медиа |
-| Сохранить медиа | `sdk.products.createMediaSave({ nmId, data })` | Сохранить загруженные медиа |
+| Сохранить медиа | `sdk.products.createMediaSave({ nmId, data })` | Сохранить загруженные медиа (возвращает `data.taskId`) |
+| Статус загрузки медиа | `sdk.products.getMediaUploadStatus(taskId)` | Опрашивать до `data.status === 'success'` |
 | Получить остатки | `sdk.products.getStocks(warehouseId, { skus })` | Получить остатки по SKU |
 | Обновить остатки | `sdk.products.updateStock(warehouseId, { stocks })` | Обновить уровни остатков |
 | Удалить остатки | `sdk.products.deleteStock(warehouseId, { skus })` | Удалить записи остатков |

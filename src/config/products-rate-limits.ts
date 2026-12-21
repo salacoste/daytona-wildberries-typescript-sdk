@@ -184,6 +184,14 @@ export const productsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.6,
     burstLimit: 5,
   },
+  // GET /api/content/v3/media/{taskId}/status (WB news 2026-12-21)
+  // Own limit, not the Content category default: 200 requests per 1 minute,
+  // 300 ms interval, burst 5. Personal / Service / Base-with-secret tokens only.
+  'products.getMediaUploadStatus': {
+    requestsPerMinute: 200,
+    intervalSeconds: 0.3,
+    burstLimit: 5,
+  },
   // === Prices & Discounts Tier ===
   // API enforces: 10 requests per 6-second window, 600ms minimum interval, burst 5
   // RateLimiter equivalent: 100 req/min (10/6s = 100/60s)

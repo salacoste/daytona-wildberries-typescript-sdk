@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **products**: `getMediaUploadStatus()` — `GET /api/content/v3/media/{taskId}/status` (Content API,
+  WB news 2026-12-21). Reports whether WB has finished placing the media files of an upload task.
+  `taskId` is the UUID from the `data.taskId` of `createMediaFile()` / `createMediaSave()`. WB
+  answers `200` with `data.status === 'success'` **only after the last media file of the task is
+  placed** in the listing — the status enum has no other value, so keep polling until `'success'`
+  (video is converted the longest). While the upload is not finished yet the method answers
+  `404` `RequestedEntityNotFound` (`errorText: 'requested entity not found'`) — treat it as "keep
+  polling". The same `404` is returned 24 hours after the upload is complete and for a well-formed
+  but unknown `taskId`; a malformed `taskId` answers `404` `InvalidTaskId`
+  (`errorText: 'invalid task id'`). All are thrown as `WBAPIError` (`statusCode` 404) with a
+  `MediaErrors` body. Rate limit: 200 req/min (300 ms interval, burst 5) for
+  Personal / Service / Base-with-secret tokens only — the Base token class has no access. New
+  types: `MediaUploadStatus`, `MediaUploadStatusData`, `MediaUploadStatusResponse`. New rate-limit
+  key `products.getMediaUploadStatus` and operation-metadata entry
+  `products.getMediaUploadStatus` (read-only, category `content`) (task-267).
 - **promotion**: `getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats` (advert-api host).
   Campaign statistics in a flat format: `V4FullStatsResponse { rows: V4FullStatsRow[] }`, one
   row per campaign × item × date × `placement` (`'search' | 'recommendation'`) ×
@@ -60,6 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **products**: `createMediaFile()` and `createMediaSave()` now return the upload task id.
+  `data` changed from an optional empty object (`Record<string, never>`) to the required
+  `{ taskId: string }` (UUID) envelope `MediaFilesUploadResponse` — WB added the field to both
+  upload responses on 2026-12-21. `data.taskId` is the input for the new
+  `getMediaUploadStatus()`; poll it until `status === 'success'`. The `additionalErrors` field is
+  typed `Record<string, string> | null` instead of `Record<string, never>`. Code that read
+  `result.data` as an empty object keeps compiling; code that compares it to `undefined` must be
+  updated (task-267).
 - **userManagement**: `UserInfo.firstName`, `UserInfo.secondName` and `UserInfo.patronymic` are
   now **optional and deprecated** instead of required. WB stopped returning them in
   `GET /api/v1/users` on **2026-12-21** (WB ID integration) with no replacement fields

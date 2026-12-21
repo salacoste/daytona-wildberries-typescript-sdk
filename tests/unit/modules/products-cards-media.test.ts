@@ -1,24 +1,37 @@
 /**
  * Unit tests for ProductsModule - Cards & Media methods
  *
- * Tests 13 methods covering card operations, card management, upload, and media.
+ * Tests 14 methods covering card operations, card management, upload, and media.
  * Verifies correct URL, HTTP method, rateLimitKey, parameter passing, and error propagation.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ProductsModule, WITH_PHOTO_FILTER } from '../../../src/modules/products';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
+import { productsRateLimits } from '../../../src/config/products-rate-limits';
+import {
+  operationMetadata,
+  getOperationMetadata,
+  isOperationReadonly,
+  getOperationCategory,
+  getOperationRateLimitKey,
+} from '../../../src/config/operation-metadata';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { NetworkError } from '../../../src/errors/network-error';
+import { WBAPIError } from '../../../src/errors/base-error';
 import type {
   RequestPublicViewerPublicErrorsTableListV2,
   RequestMoveNmsImtConn,
   CardDocumentsRequest,
   CardDocumentsResponse,
   CardUpdateDocumentsRequest,
+  MediaFilesUploadResponse,
+  MediaUploadStatusResponse,
 } from '../../../src/types/products.types';
+
+const TASK_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
 describe('ProductsModule - Cards & Media', () => {
   let mockClient: {
@@ -838,7 +851,12 @@ describe('ProductsModule - Cards & Media', () => {
   // 12. createMediaFile
   // ---------------------------------------------------------------------------
   describe('createMediaFile()', () => {
-    const mockMediaFileResponse = { data: {}, error: false, errorText: '', additionalErrors: {} };
+    const mockMediaFileResponse: MediaFilesUploadResponse = {
+      data: { taskId: TASK_ID },
+      error: false,
+      errorText: '',
+      additionalErrors: null,
+    };
     const mockFormData = new FormData();
     mockFormData.append('uploadfile', new Blob(['fake-image-bytes']), 'photo.jpg');
 
@@ -875,6 +893,21 @@ describe('ProductsModule - Cards & Media', () => {
       expect(callArgs.headers).toEqual({ 'X-Nm-Id': '213864079', 'X-Photo-Number': '3' });
     });
 
+    it('should expose the upload task id (data.taskId) in the response', async () => {
+      mockClient.post.mockResolvedValue(mockMediaFileResponse);
+
+      const result: MediaFilesUploadResponse = await productsModule.createMediaFile(
+        213864079,
+        1,
+        mockFormData
+      );
+
+      // WB news 2026-12-21: `data` is no longer an empty object — it carries the task id
+      expect(result.data).toEqual({ taskId: TASK_ID });
+      expect(result.data.taskId).toBe(TASK_ID);
+      expect(mockClient.post.mock.calls[0][1]).toBe(mockFormData);
+    });
+
     it('should forward the FormData payload as the request body', async () => {
       mockClient.post.mockResolvedValue(mockMediaFileResponse);
 
@@ -897,7 +930,12 @@ describe('ProductsModule - Cards & Media', () => {
   // 13. createMediaSave
   // ---------------------------------------------------------------------------
   describe('createMediaSave()', () => {
-    const mockMediaSaveResponse = { data: {}, error: false, errorText: '', additionalErrors: {} };
+    const mockMediaSaveResponse: MediaFilesUploadResponse = {
+      data: { taskId: TASK_ID },
+      error: false,
+      errorText: '',
+      additionalErrors: null,
+    };
 
     it('should POST to correct URL with media data', async () => {
       mockClient.post.mockResolvedValue(mockMediaSaveResponse);
@@ -922,6 +960,16 @@ describe('ProductsModule - Cards & Media', () => {
 
       const callArgs = mockClient.post.mock.calls[0][2];
       expect(callArgs.rateLimitKey).toBe('products.postContentMediaSave');
+    });
+
+    it('should expose the upload task id (data.taskId) in the response', async () => {
+      mockClient.post.mockResolvedValue(mockMediaSaveResponse);
+
+      const result: MediaFilesUploadResponse = await productsModule.createMediaSave({ nmId: 1, data: [] });
+
+      // WB news 2026-12-21: `data` is no longer an empty object — it carries the task id
+      expect(result.data).toEqual({ taskId: TASK_ID });
+      expect(result.data.taskId).toBe(TASK_ID);
     });
 
     it('should pass nmId and data array in request body', async () => {
@@ -949,6 +997,137 @@ describe('ProductsModule - Cards & Media', () => {
       await expect(productsModule.createMediaSave({ nmId: 1, data: [] })).rejects.toThrow(
         AuthenticationError
       );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 14. getMediaUploadStatus (WB news 2026-12-21)
+  // ---------------------------------------------------------------------------
+  describe('getMediaUploadStatus()', () => {
+    const mockStatusResponse: MediaUploadStatusResponse = {
+      data: { status: 'success' },
+      error: false,
+      errorText: '',
+      additionalErrors: null,
+    };
+
+    beforeEach(() => {
+      mockClient.get.mockResolvedValue(mockStatusResponse);
+    });
+
+    it('should GET /api/content/v3/media/{taskId}/status with the rateLimitKey only', async () => {
+      await productsModule.getMediaUploadStatus(TASK_ID);
+
+      // GET: (url, options) — no request body
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).toHaveBeenCalledWith(
+        `https://content-api.wildberries.ru/api/content/v3/media/${TASK_ID}/status`,
+        { rateLimitKey: 'products.getMediaUploadStatus' }
+      );
+      expect(mockClient.post).not.toHaveBeenCalled();
+    });
+
+    it('should not send query params', async () => {
+      await productsModule.getMediaUploadStatus(TASK_ID);
+
+      const options = mockClient.get.mock.calls[0][1];
+      expect(options).not.toHaveProperty('params');
+      expect(options).not.toHaveProperty('headers');
+    });
+
+    it('should URL-encode the taskId path segment', async () => {
+      await productsModule.getMediaUploadStatus('a/b c');
+
+      expect(mockClient.get.mock.calls[0][0]).toBe(
+        'https://content-api.wildberries.ru/api/content/v3/media/a%2Fb%20c/status'
+      );
+    });
+
+    it('should pass the taskId unencoded when it is a plain UUID', async () => {
+      await productsModule.getMediaUploadStatus(TASK_ID);
+
+      expect(mockClient.get.mock.calls[0][0]).toContain(`/media/${TASK_ID}/status`);
+    });
+
+    it('should resolve with the typed status response (data.status === "success")', async () => {
+      const result: MediaUploadStatusResponse = await productsModule.getMediaUploadStatus(TASK_ID);
+
+      expect(result).toEqual({
+        data: { status: 'success' },
+        error: false,
+        errorText: '',
+        additionalErrors: null,
+      });
+      expect(result.data.status).toBe('success');
+    });
+
+    it('should include rateLimitKey products.getMediaUploadStatus', async () => {
+      await productsModule.getMediaUploadStatus(TASK_ID);
+
+      expect(mockClient.get.mock.calls[0][1].rateLimitKey).toBe('products.getMediaUploadStatus');
+    });
+
+    it('should have a 200 req/min, 300ms interval, burst 5 rate limit config', () => {
+      expect(productsRateLimits['products.getMediaUploadStatus']).toEqual({
+        requestsPerMinute: 200,
+        intervalSeconds: 0.3,
+        burstLimit: 5,
+      });
+    });
+
+    it('should be registered as a read-only content operation in operation metadata', () => {
+      const expected = {
+        readonly: true,
+        category: 'content',
+        rateLimitKey: 'products.getMediaUploadStatus',
+      };
+
+      expect(operationMetadata['products.getMediaUploadStatus']).toEqual(expected);
+      expect(getOperationMetadata('products.getMediaUploadStatus')).toEqual(expected);
+      expect(isOperationReadonly('products.getMediaUploadStatus')).toBe(true);
+      expect(getOperationCategory('products.getMediaUploadStatus')).toBe('content');
+      expect(getOperationRateLimitKey('products.getMediaUploadStatus')).toBe(
+        'products.getMediaUploadStatus'
+      );
+    });
+
+    it('should propagate WBAPIError for a 404 (InvalidTaskId / RequestedEntityNotFound)', async () => {
+      mockClient.get.mockRejectedValue(
+        new WBAPIError('InvalidTaskId', 404, { errorText: 'InvalidTaskId' })
+      );
+
+      await expect(productsModule.getMediaUploadStatus(TASK_ID)).rejects.toThrow(WBAPIError);
+    });
+
+    // Verbatim body of the WB spec example (2026-12-21): answered while the upload is not
+    // complete, 24 hours after it is complete, or for a well-formed unknown taskId
+    it.each([
+      ['RequestedEntityNotFound', 'requested entity not found'],
+      ['InvalidTaskId', 'invalid task id'],
+    ])('should surface the verbatim 404 %s body on the thrown error', async (name, errorText) => {
+      const body = { data: null, error: true, errorText, additionalErrors: null };
+      mockClient.get.mockRejectedValue(new WBAPIError(name, 404, body));
+
+      const error: unknown = await productsModule
+        .getMediaUploadStatus(TASK_ID)
+        .catch((reason: unknown) => reason);
+
+      expect(error).toBeInstanceOf(WBAPIError);
+      const apiError = error as WBAPIError;
+      expect(apiError.statusCode).toBe(404);
+      expect(apiError.response).toEqual(body);
+    });
+
+    it('should propagate RateLimitError', async () => {
+      mockClient.get.mockRejectedValue(new RateLimitError('Throttled', 429));
+
+      await expect(productsModule.getMediaUploadStatus(TASK_ID)).rejects.toThrow(RateLimitError);
+    });
+
+    it('should propagate NetworkError', async () => {
+      mockClient.get.mockRejectedValue(new NetworkError('Connection refused'));
+
+      await expect(productsModule.getMediaUploadStatus(TASK_ID)).rejects.toThrow(NetworkError);
     });
   });
 });

@@ -130,6 +130,22 @@ describe('operationMetadata - Products module entries', () => {
     expect(meta.rateLimitKey).toBe('products.contentObjectParentAll');
   });
 
+  it('registers products.getMediaUploadStatus as a read-only Content operation (WB news 2026-12-21)', () => {
+    const expected = {
+      readonly: true,
+      category: 'content',
+      rateLimitKey: 'products.getMediaUploadStatus',
+    };
+
+    expect(operationMetadata['products.getMediaUploadStatus']).toEqual(expected);
+    expect(getOperationMetadata('products.getMediaUploadStatus')).toEqual(expected);
+    expect(isOperationReadonly('products.getMediaUploadStatus')).toBe(true);
+    expect(getOperationCategory('products.getMediaUploadStatus')).toBe('content');
+    expect(getOperationRateLimitKey('products.getMediaUploadStatus')).toBe(
+      'products.getMediaUploadStatus'
+    );
+  });
+
   it.each([
     ['products.getDirectoryTnvedAll', 'products.contentDirectoryTnvedAll'],
     ['products.getDirectoryOkpd', 'products.contentDirectoryOkpd'],

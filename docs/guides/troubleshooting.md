@@ -67,7 +67,8 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Get subcategories | `sdk.products.getObjectAll({ parentID })` | Categories within parent |
 | Get category attributes | `sdk.products.getObjectCharc(subjectId)` | Required/optional fields |
 | Upload media file | `sdk.products.createMediaFile()` | Initiate media upload |
-| Save media | `sdk.products.createMediaSave({ nmId, data })` | Save uploaded media |
+| Save media | `sdk.products.createMediaSave({ nmId, data })` | Save uploaded media (returns `data.taskId`) |
+| Check media upload status | `sdk.products.getMediaUploadStatus(taskId)` | Poll until `data.status === 'success'` |
 | Get stock | `sdk.products.getStocks(warehouseId, { chrtIds })` | Get stock by size IDs (`chrtId`) |
 | Update stock | `sdk.products.updateStock(warehouseId, { stocks })` | Update stock levels (set `chrtId` per item) |
 | Delete stock | `sdk.products.deleteStock(warehouseId, { chrtIds })` | Remove stock entries by size IDs |

@@ -30,7 +30,7 @@ Large OpenAPI YAML files have been sharded into smaller, domain-organized module
 | `kartochki-tovarov-part2.yaml` | Product Cards (Part 2) | 2 | 530 | Product card operations continued |
 | `kartochki-tovarov-part3.yaml` | Product Cards (Part 3) | 2 | 531 | Product card operations continued |
 | `kartochki-tovarov-part4.yaml` | Product Cards (Part 4) | 1 | 377 | Product card operations final |
-| `mediafayly.yaml` | Media Files | 2 | 193 | Media file upload and save operations |
+| `mediafayly.yaml` | Media Files | 3 | 319 | Media file upload, save and upload-status operations |
 | `yarlyki.yaml` | Labels | 5 | 456 | Label management operations |
 | `tseny-i-skidki.yaml` | Prices and Discounts | 11 | 663 | Price management and discount operations |
 | `sklady-prodavtsa.yaml` | Seller Warehouses | 7 | 591 | Warehouse management operations |

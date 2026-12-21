@@ -73,6 +73,27 @@ describe('productsRateLimits', () => {
     });
   });
 
+  describe('Media Upload Status Tier (200 req/min, 0.3s interval, burst 5)', () => {
+    // GET /api/content/v3/media/{taskId}/status — own limit, not the Content default
+    // (WB news 2026-12-21)
+    it('should have correct values for products.getMediaUploadStatus', () => {
+      expect(productsRateLimits['products.getMediaUploadStatus']).toEqual({
+        requestsPerMinute: 200,
+        intervalSeconds: 0.3,
+        burstLimit: 5,
+      });
+    });
+
+    it('should not fall back to the Content default tier (100 req/min)', () => {
+      expect(productsRateLimits['products.getMediaUploadStatus'].requestsPerMinute).not.toBe(
+        productsRateLimits['products.postContentMediaSave'].requestsPerMinute
+      );
+      expect(productsRateLimits['products.getMediaUploadStatus'].intervalSeconds).not.toBe(
+        productsRateLimits['products.postContentMediaSave'].intervalSeconds
+      );
+    });
+  });
+
   describe('Content Exceptions Tier (10 req/min, 6s interval, burst 5)', () => {
     const exceptionKeys = [
       'products.postContentCardsUpdate',
@@ -238,6 +259,8 @@ describe('productsRateLimits', () => {
         'products.postListGoodsFilter',
         'products.listGoodsSizeNm',
         'products.quarantineGoods',
+        // Media upload status (WB news 2026-12-21)
+        'products.getMediaUploadStatus',
         // Stocks
         'products.postStocks',
         'products.putStocks',
@@ -253,7 +276,7 @@ describe('productsRateLimits', () => {
       ];
 
       const actualKeys = Object.keys(productsRateLimits);
-      expect(actualKeys).toHaveLength(54);
+      expect(actualKeys).toHaveLength(55);
       expect(actualKeys.sort()).toEqual(allExpectedKeys.sort());
     });
   });

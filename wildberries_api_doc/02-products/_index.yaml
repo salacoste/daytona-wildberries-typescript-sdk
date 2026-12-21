@@ -44,7 +44,7 @@ _shards:
     description: Product Card Creation
   - file: mediafayly.yaml
     domain: Медиафайлы
-    endpoints: 2
+    endpoints: 3
     description: Media Files
   - file: tseny-i-skidki.yaml
     domain: Цены и скидки

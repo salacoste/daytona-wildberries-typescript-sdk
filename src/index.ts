@@ -811,6 +811,15 @@ export type {
   CardDocumentsResponse,
 } from './types/products.types';
 
+// Products media upload types (WB news 2026-12-21 — media upload task id + status)
+export type {
+  MediaUploadTaskData,
+  MediaFilesUploadResponse,
+  MediaUploadStatus,
+  MediaUploadStatusData,
+  MediaUploadStatusResponse,
+} from './types/products.types';
+
 // User Management types (no name conflicts with global types)
 export type {
   AccessCode,

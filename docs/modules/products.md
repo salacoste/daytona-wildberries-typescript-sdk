@@ -137,8 +137,9 @@ Methods for managing product images and videos.
 
 | Method | Description | Rate Limit |
 |--------|-------------|------------|
-| `createMediaFile()` | Upload single media file (multipart) | 100 req/min |
-| `createMediaSave(data)` | Upload media via URLs | 100 req/min |
+| `createMediaFile()` | Upload single media file (multipart) — returns `data.taskId` | 100 req/min |
+| `createMediaSave(data)` | Upload media via URLs — returns `data.taskId` | 100 req/min |
+| `getMediaUploadStatus(taskId)` | Check media upload task status (`'success'` only after the last file is placed) | 200 req/min |
 
 ### Pricing
 
@@ -366,7 +367,7 @@ await sdk.products.createNomenclatureLink({
 const nmID = 12345678;
 
 // Upload media via URLs (replaces all existing media!)
-await sdk.products.createMediaSave({
+const upload = await sdk.products.createMediaSave({
   nmId: nmID,
   data: [
     'https://example.com/photo1.jpg',
@@ -375,10 +376,44 @@ await sdk.products.createMediaSave({
   ],
 });
 
+// The upload is asynchronous — a 200 response only means "task accepted".
+// Poll with the task id until every file of the task is placed in the listing.
+const { taskId } = upload.data;
+let done = false;
+while (!done) {
+  await sleep(2_000); // respect the 200 req/min limit
+  try {
+    done = (await sdk.products.getMediaUploadStatus(taskId)).data.status === 'success';
+  } catch (error) {
+    // 404 "requested entity not found" = the upload is not finished yet
+    if (!(error instanceof WBAPIError) || error.statusCode !== 404) throw error;
+  }
+}
+
 // IMPORTANT: To add media without losing existing:
 // 1. Get current photos from product card
 // 2. Include both old and new URLs in the request
 ```
+
+`createMediaFile()` returns the same `{ data: { taskId } }` envelope.
+
+#### Media upload status (`getMediaUploadStatus`)
+
+WB news 2026-12-21 (#items). `GET /api/content/v3/media/{taskId}/status` reports whether WB has
+finished placing the media files of an upload task.
+
+- `taskId` — UUID from the `data.taskId` of `createMediaFile()` / `createMediaSave()`.
+- WB answers `200` with `data.status === 'success'` **only after the last media file of the task
+  is placed** in the listing. The status enum has no other value — keep polling until you get
+  `'success'`. Video is converted the longest, so a task with a video takes more time.
+- While the upload is **not finished yet** the method answers `404` `RequestedEntityNotFound`
+  (`errorText: 'requested entity not found'`, `data: null`) — treat it as "keep polling", not as
+  a failure. The same `404` is returned 24 hours after the upload is complete and for a
+  well-formed but unknown `taskId`. Both are thrown as `WBAPIError` (`statusCode === 404`, body in
+  `error.response`).
+- A malformed `taskId` answers `404` `InvalidTaskId` (`errorText: 'invalid task id'`).
+- Rate limit: **200 req/min**, 300 ms interval, burst 5 (own limit, not the Content API default).
+- Tokens: Personal, Service and Base-with-secret only.
 
 ### Pricing Management
 
@@ -571,6 +606,38 @@ documents return `CardDocumentReason` (`document_missing`, `document_not_found`,
 
 See the [Working with Product Cards](../guides/working-with-product-cards.md#documents) guide for a full walkthrough.
 
+### Media Upload Types
+
+`createMediaFile()` and `createMediaSave()` resolve to `MediaFilesUploadResponse`. Since WB news
+2026-12-21 `data` is a required object with the upload task id (it used to be an empty object):
+
+```typescript
+interface MediaUploadTaskData {
+  taskId: string; // UUID — pass to getMediaUploadStatus()
+}
+
+interface MediaFilesUploadResponse {
+  data: MediaUploadTaskData;
+  error?: boolean;
+  errorText?: string;
+  additionalErrors?: Record<string, string> | null;
+}
+```
+
+`getMediaUploadStatus()` resolves to `MediaUploadStatusResponse` — all four fields are required,
+and the status enum contains `'success'` only:
+
+```typescript
+type MediaUploadStatus = 'success';
+
+interface MediaUploadStatusResponse {
+  data: { status: MediaUploadStatus };
+  error: boolean;
+  errorText: string;
+  additionalErrors: string | null;
+}
+```
+
 ### Product Card Types
 
 ```typescript
@@ -704,6 +771,7 @@ The Products module uses three different API domains with different rate limits:
 | API Domain | Default Limit | Interval | Notes |
 |------------|---------------|----------|-------|
 | Content API | 100 req/min | 600ms | Categories, cards, media, tags |
+| Content API (Media upload status) | 200 req/min | 300ms | `getMediaUploadStatus()` only; Personal / Service / Base-with-secret tokens |
 | Content API (Brands) | 1 req/sec | 1000ms | Brands endpoint only |
 | Content API (Mutations) | 10 req/min (error list: **8 req/min temporary**, WB maintenance 2026-12) | 6000ms | Card create/update, error list |
 | Pricing API | 10 req/6s | 600ms | Prices and discounts |
@@ -718,6 +786,8 @@ The `createCardsUpdate` method **completely replaces** the product card. You mus
 ### 2. Media Uploads Replace Existing Media
 
 `createMediaSave` replaces ALL existing media. To add new media while keeping existing ones, include both old and new URLs in the request.
+
+Both upload methods are asynchronous and return the task id in `data.taskId`. The files are in the listing only once `getMediaUploadStatus(taskId)` answers `status === 'success'` (after the **last** file of the task is placed).
 
 ### 3. Stock Deletion is Irreversible
 

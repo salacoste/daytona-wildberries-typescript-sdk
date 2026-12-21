@@ -447,6 +447,16 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'products.postContentMediaSave',
   },
 
+  /**
+   * Media upload status
+   * x-readonly-method: true, x-category: content
+   */
+  'products.getMediaUploadStatus': {
+    readonly: true,
+    category: 'content',
+    rateLimitKey: 'products.getMediaUploadStatus',
+  },
+
   // ============================================================================
   // Products Module - Prices and Discounts
   // ============================================================================

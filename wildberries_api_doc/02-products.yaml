@@ -3858,6 +3858,14 @@ paths:
                 properties:
                   data:
                     type: object
+                    required:
+                      - taskId
+                    properties:
+                      taskId:
+                        description: "Уникальный идентификатор задачи загрузки медиафайлов. Используется для проверки статуса загрузки"
+                        type: string
+                        format: uuid
+                        example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
                   error:
                     description: Флаг ошибки
                     type: boolean
@@ -3869,7 +3877,8 @@ paths:
                     description: Дополнительные ошибки
                     type: object
               example:
-                data: {}
+                data:
+                  taskId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
                 error: false
                 errorText: ''
                 additionalErrors: null
@@ -3933,6 +3942,14 @@ paths:
                 properties:
                   data:
                     type: object
+                    required:
+                      - taskId
+                    properties:
+                      taskId:
+                        description: "Уникальный идентификатор задачи загрузки медиафайлов. Используется для проверки статуса загрузки"
+                        type: string
+                        format: uuid
+                        example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
                   error:
                     description: Флаг ошибки
                     type: boolean
@@ -3944,7 +3961,8 @@ paths:
                     description: Дополнительные ошибки
                     type: object
               example:
-                data: {}
+                data:
+                  taskId: 3fa85f64-5717-4562-b3fc-2c963f66afa6
                 error: false
                 errorText: ''
                 additionalErrors: null
@@ -3976,6 +3994,63 @@ paths:
                 $ref: '#/components/schemas/mediaErrors'
         '429':
           $ref: '#/components/responses/429'
+  /api/content/v3/media/{taskId}/status:
+    servers:
+      - url: https://content-api.wildberries.ru
+    get:
+      operationId: getV3MediaTaskIdStatus
+      x-readonly-method: true
+      x-category: content
+      # Mirrors the live spec (2026-12-21): Personal / Service / Base-with-secret only
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      security:
+        - HeaderApiKey: []
+      summary: Статус загрузки медиафайлов
+      description: "Метод проверяет статус загрузки медиафайлов в карточку товара.\n\nИдентификатор задачи `taskId` возвращается в ответе методов загрузки медиафайлов:\n\n* [Загрузить медиафайл](#tag/Mediafajly/paths/~1content~1v3~1media~1file/post)\n* [Загрузить медиафайлы по ссылкам](#tag/Mediafajly/paths/~1content~1v3~1media~1save/post)\n\nОтвет `200` со значением `\"status\": \"success\"` приходит только после того, как в карточку товара добавлен последний медиафайл задачи. Опрашивайте метод, пока не получите `success`. Дольше всего конвертируется видео.\n\nПока загрузка медиафайлов не завершена, метод возвращает `404` с ошибкой `RequestedEntityNotFound` — продолжайте опрос. Такой же ответ вернётся через 24 часа после завершения загрузки и при корректном по формату, но несуществующем `taskId`. Статус применяется ко всем загруженным файлам задачи.\n\nМетод доступен только для токенов personal, service и base-with-secret (`x-token-types`).\n\n<div class=\"description_limit\">\nЛимит запросов на один аккаунт продавца:\n\n| Период | Лимит | Интервал | Всплеск |\n| --- | --- | --- | --- |\n| 1 минута | 200 запросов | 300 миллисекунд | 5 запросов |\n\n</div>\n"
+      tags:
+        - Медиафайлы
+      parameters:
+        - name: taskId
+          in: path
+          description: "Уникальный идентификатор задачи загрузки медиафайлов. Возвращается в поле `taskId` ответа методов загрузки медиафайлов"
+          schema:
+            type: string
+            format: uuid
+            example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+          required: true
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaFilesTaskIdStatus"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/Response4XX"
+        "404":
+          description: Не найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/mediaErrors"
+              examples:
+                RequestedEntityNotFound:
+                  description: "Ошибка вернётся: пока загрузка медиафайлов не завершена / через 24 часа после завершения загрузки / если в запросе передан корректный по формату, но несуществующий `taskId`"
+                  value:
+                    data: null
+                    error: true
+                    errorText: requested entity not found
+                    additionalErrors: null
+                InvalidTaskId:
+                  description: "Некорректный формат `taskId`"
+                  value:
+                    data: null
+                    error: true
+                    errorText: invalid task id
+                    additionalErrors: null
+        "429":
+          $ref: "#/components/responses/429"
   /api/v2/upload/task:
     servers:
       - url: https://discounts-prices-api.wildberries.ru
@@ -6644,6 +6719,84 @@ components:
             status: 429
             statusText: Too Many Requests
             timestamp: '2024-09-30T06:52:38Z'
+    MediaFilesTaskIdStatus:
+      description: Успешно
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+              - error
+              - errorText
+              - additionalErrors
+            properties:
+              data:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    description: "Статус загрузки. Единственное значение `success` — последний медиафайл задачи добавлен в карточку товара"
+                    type: string
+                    enum:
+                      - success
+              error:
+                description: Флаг ошибки
+                type: boolean
+              errorText:
+                description: Описание ошибки
+                type: string
+              additionalErrors:
+                description: Дополнительные ошибки
+                type: string
+                nullable: true
+          example:
+            data:
+              status: success
+            error: false
+            errorText: ""
+            additionalErrors: null
+    Response4XX:
+      description: Доступ запрещён
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required:
+              - title
+              - detail
+              - requestId
+              - origin
+              - status
+              - statusText
+              - timestamp
+            properties:
+              title:
+                type: string
+                description: Error title
+              detail:
+                type: string
+                description: Error details
+              code:
+                type: string
+                description: Internal error code
+              requestId:
+                type: string
+                description: Request ID
+              origin:
+                type: string
+                description: WB internal service ID
+              status:
+                type: number
+                description: HTTP status code
+              statusText:
+                type: string
+                description: Text of the HTTP status code
+              timestamp:
+                type: string
+                format: date-time
+                description: Request date and time
     NotFound:
       description: Не найдено
       content:

@@ -1504,3 +1504,81 @@ export interface DeleteCardsFromTrashResponse {
    */
   additionalErrors?: Record<string, string>;
 }
+
+/**
+ * Data of a media upload task — returned by {@link ProductsModule.createMediaFile} and
+ * {@link ProductsModule.createMediaSave}.
+ *
+ * WB places the uploaded files asynchronously: the `200` response of an upload only
+ * confirms that the task was accepted. Pass `taskId` to
+ * {@link ProductsModule.getMediaUploadStatus} to learn when the files are actually in the
+ * listing.
+ *
+ * WB news 2026-12-21 (#items) — media upload status checking for product cards.
+ */
+export interface MediaUploadTaskData {
+  /** Unique ID of the media upload task (UUID). */
+  taskId: string;
+}
+
+/**
+ * Response from {@link ProductsModule.createMediaFile} and
+ * {@link ProductsModule.createMediaSave}.
+ *
+ * Standard WB content-api envelope: `error` flag + `errorText` for failure modes,
+ * `data.taskId` for the accepted upload task. Poll
+ * {@link ProductsModule.getMediaUploadStatus} with that `taskId` until
+ * `status === 'success'`.
+ *
+ * WB news 2026-12-21 (#items): `data` used to be an empty object and now carries the
+ * task ID (`components.responses.MediaFilesUpload` in the WB spec).
+ */
+export interface MediaFilesUploadResponse {
+  /** Accepted upload task. `taskId` is required per the WB spec. */
+  data: MediaUploadTaskData;
+  /** Error flag */
+  error?: boolean;
+  /** Error description */
+  errorText?: string;
+  /** Additional errors */
+  additionalErrors?: Record<string, string> | null;
+}
+
+/**
+ * Status of a media upload task, as returned by
+ * `GET /api/content/v3/media/{taskId}/status`.
+ *
+ * The enum contains `'success'` only: WB answers `200` with `"status": "success"` once
+ * the **last** media file of the task is placed in the listing. Until then the method
+ * answers `404` `RequestedEntityNotFound` (see
+ * {@link ProductsModule.getMediaUploadStatus}) — keep polling.
+ */
+export type MediaUploadStatus = 'success';
+
+/**
+ * `data` payload of {@link MediaUploadStatusResponse}.
+ */
+export interface MediaUploadStatusData {
+  /**
+   * Task status. Always `'success'` when this response is returned — the endpoint
+   * reports success only after all files of the task are placed.
+   */
+  status: MediaUploadStatus;
+}
+
+/**
+ * Response from {@link ProductsModule.getMediaUploadStatus}.
+ *
+ * All four fields are required in the WB spec (`errorText` / `additionalErrors` are empty
+ * / `null` on success).
+ */
+export interface MediaUploadStatusResponse {
+  /** Status payload */
+  data: MediaUploadStatusData;
+  /** Error flag */
+  error: boolean;
+  /** Error description */
+  errorText: string;
+  /** Additional errors (`null` when none) */
+  additionalErrors: string | null;
+}

@@ -52,6 +52,8 @@ import type {
   GetStocksResponse,
   DeleteCardsFromTrashRequest,
   DeleteCardsFromTrashResponse,
+  MediaFilesUploadResponse,
+  MediaUploadStatusResponse,
 } from '../../types/products.types';
 
 // v4.0.0: the sku/skus stocks sanitization helpers (task-16.2) were removed — the legacy
@@ -1510,6 +1512,10 @@ export class ProductsModule {
    *
    * Rate limit: 100 req/min, 600ms interval, burst 5
    *
+   * The upload is asynchronous: a `200` response only means the task was accepted.
+   * Poll {@link ProductsModule.getMediaUploadStatus} with the returned
+   * `data.taskId` until `status === 'success'`.
+   *
    * @param nmId - WB article ID (sent as the `X-Nm-Id` header)
    * @param photoNumber - 1-based media slot number (sent as the
    * `X-Photo-Number` header)
@@ -1517,7 +1523,7 @@ export class ProductsModule {
    * `uploadfile` field with the file content. Build with the global
    * `FormData` (Node 18+/browsers) and append a `Blob`, `File`, `Buffer`,
    * or `ReadableStream` as the value.
-   * @returns Upload result
+   * @returns Upload result — `data.taskId` (UUID) identifies the upload task
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -1528,31 +1534,25 @@ export class ProductsModule {
    * const formData = new FormData();
    * formData.append('uploadfile', fileBlob, 'photo.jpg');
    * const result = await sdk.products.createMediaFile(12345678, 2, formData);
-   * console.log(result);
+   * console.log(result.data.taskId);
    * ```
    */
   async createMediaFile(
     nmId: number | string,
     photoNumber: number,
     formData: FormData
-  ): Promise<{
-    data?: Record<string, never>;
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: Record<string, never>;
-  }> {
-    return this.client.post<{
-      data?: Record<string, never>;
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: Record<string, never>;
-    }>('https://content-api.wildberries.ru/content/v3/media/file', formData, {
-      rateLimitKey: 'products.postContentMediaFile',
-      headers: {
-        'X-Nm-Id': String(nmId),
-        'X-Photo-Number': String(photoNumber),
-      },
-    });
+  ): Promise<MediaFilesUploadResponse> {
+    return this.client.post<MediaFilesUploadResponse>(
+      'https://content-api.wildberries.ru/content/v3/media/file',
+      formData,
+      {
+        rateLimitKey: 'products.postContentMediaFile',
+        headers: {
+          'X-Nm-Id': String(nmId),
+          'X-Photo-Number': String(photoNumber),
+        },
+      }
+    );
   }
 
   /**
@@ -1563,10 +1563,14 @@ export class ProductsModule {
    *
    * Rate limit: 100 req/min, 600ms interval, burst 5
    *
+   * The upload is asynchronous: a `200` response only means the task was accepted.
+   * Poll {@link ProductsModule.getMediaUploadStatus} with the returned
+   * `data.taskId` until `status === 'success'`.
+   *
    * @param data - Request body
    * @param [data.nmId] - Product card nomenclature ID
    * @param [data.data] - Array of direct file URLs
-   * @returns Upload result
+   * @returns Upload result — `data.taskId` (UUID) identifies the upload task
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -1578,23 +1582,74 @@ export class ProductsModule {
    *   nmId: 12345678,
    *   data: ['https://example.com/photo1.jpg', 'https://example.com/photo2.jpg'],
    * });
-   * console.log(result);
+   * console.log(result.data.taskId);
    * ```
    */
-  async createMediaSave(data: { nmId?: number; data?: string[] }): Promise<{
-    data?: Record<string, never>;
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: Record<string, never>;
-  }> {
-    return this.client.post<{
-      data?: Record<string, never>;
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: Record<string, never>;
-    }>('https://content-api.wildberries.ru/content/v3/media/save', data, {
-      rateLimitKey: 'products.postContentMediaSave',
-    });
+  async createMediaSave(data: {
+    nmId?: number;
+    data?: string[];
+  }): Promise<MediaFilesUploadResponse> {
+    return this.client.post<MediaFilesUploadResponse>(
+      'https://content-api.wildberries.ru/content/v3/media/save',
+      data,
+      {
+        rateLimitKey: 'products.postContentMediaSave',
+      }
+    );
+  }
+
+  /**
+   * Статус загрузки медиафайлов
+   *
+   * Checks whether WB has finished placing the media files of an upload task in the
+   * product card listing. The `taskId` comes from the `data.taskId` of
+   * {@link ProductsModule.createMediaFile} / {@link ProductsModule.createMediaSave}.
+   *
+   * WB answers `200` with `data.status === 'success'` only after the **last** media file
+   * of the task is placed in the listing, so keep polling until you get `'success'`
+   * (respecting the rate limit). The status enum has no other value. Video is converted
+   * the longest, so a task with a video takes more time than an images-only task.
+   *
+   * While the upload is **not complete yet** the method answers `404`
+   * `RequestedEntityNotFound` (`errorText: 'requested entity not found'`) — treat that as
+   * "keep polling", not as a failure. The same `404` is returned 24 hours after the upload
+   * is complete and for a well-formed but unknown `taskId`. A malformed `taskId` answers
+   * `404` `InvalidTaskId` (`errorText: 'invalid task id'`).
+   *
+   * Rate limit: 200 req/min, 300ms interval, burst 5.
+   * Available for Personal, Service and Base-with-secret tokens only.
+   *
+   * @param taskId - Media upload task ID (UUID) from the upload response
+   * @returns Task status. `data.status` is always `'success'` in a `200` response
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {WBAPIError} 404 with a `MediaErrors` body — `RequestedEntityNotFound` (upload
+   * not finished yet / finished more than 24 hours ago / unknown task) or `InvalidTaskId`
+   * (malformed `taskId`)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/work-with-products}
+   * @example
+   * ```typescript
+   * const upload = await sdk.products.createMediaSave({ nmId: 12345678, data: [imageUrl] });
+   * // Poll until every file of the task is placed in the listing
+   * let done = false;
+   * while (!done) {
+   *   await sleep(2_000); // respect the 200 req/min limit
+   *   try {
+   *     const { data } = await sdk.products.getMediaUploadStatus(upload.data.taskId);
+   *     done = data.status === 'success';
+   *   } catch (error) {
+   *     // 404 "requested entity not found" = the upload is not finished yet
+   *     if (!(error instanceof WBAPIError) || error.statusCode !== 404) throw error;
+   *   }
+   * }
+   * ```
+   */
+  async getMediaUploadStatus(taskId: string): Promise<MediaUploadStatusResponse> {
+    return this.client.get<MediaUploadStatusResponse>(
+      `https://content-api.wildberries.ru/api/content/v3/media/${encodeURIComponent(taskId)}/status`,
+      { rateLimitKey: 'products.getMediaUploadStatus' }
+    );
   }
 
   /**
