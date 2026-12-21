@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **user-management**: `AccessCode` gains `'reportRating'` — access to the Item Rating report
+  («Оценка товара», WB news 2026-12-21, `#general`). Pass
+  `{ code: 'reportRating', disabled: false }` in the `access` array of `createInvite()`
+  (`POST /api/v1/invite`) or `updateUserAccess()` (`PUT /api/v1/users/access`) to grant it;
+  `disabled: true` denies it, as for every other code. Additive: `AccessItem` shape, methods and
+  rate limits are unchanged. The duplicate `AccessCode` union in `general.types.ts` (behind the
+  legacy `general.*` user-management methods) is updated in lockstep (task-254).
 - **promotion**: `getAutobidSettings()` and `manageAutobidder()` — autobidder for CPC campaigns
   (WB news 2026-12-21, `#promotion`). `GET /api/advert/v0/autobid` returns the current settings
   `V0GetAutobidResponse { settings: V0AutobidSetting[] }` — one entry per campaign × item with

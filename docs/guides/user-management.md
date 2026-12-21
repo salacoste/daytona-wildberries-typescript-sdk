@@ -317,6 +317,7 @@ The following access codes control what sections a user can access:
 | `pointsForReviews` | Manage points-for-reviews campaigns | Communications |
 | `feedbacks` | View and respond to product reviews | Communications |
 | `wbPoint` | Manage WB Point settings | Settings |
+| `reportRating` | View the Item Rating report (added 2026-12-21) | Analytics |
 
 ### Permission Logic
 

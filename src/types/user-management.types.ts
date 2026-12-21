@@ -31,6 +31,7 @@
  * - `sellersChat` — Чат с покупателями
  * - `brandzone` — Бренд-зона
  * - `brandzoneSubscribe` — Управление подпиской бренд-зоны
+ * - `reportRating` — Отчёт «Оценка товара» (Item Rating report)
  */
 export type AccessCode =
   | 'balance'
@@ -52,7 +53,8 @@ export type AccessCode =
   | 'pretrialClaims'
   | 'sellersChat'
   | 'brandzone'
-  | 'brandzoneSubscribe';
+  | 'brandzoneSubscribe'
+  | 'reportRating';
 
 /**
  * Элемент настройки доступа к разделу профиля продавца

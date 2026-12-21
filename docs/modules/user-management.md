@@ -84,6 +84,29 @@ import type {
 } from 'daytona-wildberries-typescript-sdk';
 ```
 
+::: tip New access code: `reportRating` (Item Rating report)
+Since **2026-12-21** (WB news, `#general`) the `access` array of `createInvite()`
+(`POST /api/v1/invite`) and `updateUserAccess()` (`PUT /api/v1/users/access`) accepts
+`{ code: 'reportRating', disabled: false }` to grant access to the **Item Rating report**
+(«Оценка товара»). `disabled: true` denies it, as for every other code.
+
+The value is added to the `AccessCode` union, so no cast is needed. The `AccessItem`
+shape is unchanged (`code` + `disabled`); rate limits are unchanged.
+:::
+
+```typescript
+// Grant the Item Rating report to a new invitee
+await sdk.userManagement.createInvite({
+  invite: { phoneNumber: '79991234567' },
+  access: [{ code: 'reportRating', disabled: false }],
+});
+
+// Grant it to an existing user
+await sdk.userManagement.updateUserAccess({
+  usersAccesses: [{ userId: 12345, access: [{ code: 'reportRating', disabled: false }] }],
+});
+```
+
 ::: warning Name fields are no longer returned
 Since **2026-12-21** (WB ID integration on the seller portal), `GET /api/v1/users` no
 longer returns `firstName`, `secondName` and `patronymic`. WB has not announced any

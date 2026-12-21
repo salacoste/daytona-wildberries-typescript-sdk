@@ -156,7 +156,8 @@ export type AccessCode =
   | 'pretrialClaims' // Pre-trial claims
   | 'sellersChat' // Chat with Users
   | 'brandzone' // Edit Brand Zone
-  | 'brandzoneSubscribe'; // Manage Brand Zone Subscription
+  | 'brandzoneSubscribe' // Manage Brand Zone Subscription
+  | 'reportRating'; // Item Rating report (added 2026-12-21)
 
 /**
  * Access permission item

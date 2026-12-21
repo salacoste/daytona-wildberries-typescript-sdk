@@ -13,7 +13,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { UserManagementModule } from '../../../src/modules/user-management';
 import type { BaseClient } from '../../../src/client/base-client';
-import type { GetUsersResponse, UserInfo } from '../../../src/types/user-management.types';
+import type {
+  CreateInviteRequest,
+  GetUsersResponse,
+  UpdateUserAccessRequest,
+  UserInfo,
+} from '../../../src/types/user-management.types';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
@@ -243,6 +248,29 @@ describe('UserManagementModule', () => {
           ],
         }),
         expect.any(Object)
+      );
+    });
+
+    it('should accept reportRating access code (Item Rating report, WB news 2026-12-21)', async () => {
+      // Arrange — annotated with the request type, no `as const` / casts: compiles only
+      // while 'reportRating' is a member of the AccessCode union (task-254)
+      mockClient.post.mockResolvedValue(mockCreateInviteResponse);
+      const request: CreateInviteRequest = {
+        invite: { phoneNumber: '79999999999' },
+        access: [
+          { code: 'reportRating', disabled: false },
+          { code: 'finance', disabled: true },
+        ],
+      };
+
+      // Act
+      await module.createInvite(request);
+
+      // Assert
+      expect(mockClient.post).toHaveBeenCalledWith(
+        'https://user-management-api.wildberries.ru/api/v1/invite',
+        request,
+        { rateLimitKey: 'userManagement.createInvite' }
       );
     });
 
@@ -525,6 +553,25 @@ describe('UserManagementModule', () => {
         { rateLimitKey: 'userManagement.updateAccess' }
       );
       expect(mockClient.put).toHaveBeenCalledTimes(1);
+    });
+
+    it('should accept reportRating access code (Item Rating report, WB news 2026-12-21)', async () => {
+      // Arrange — annotated with the request type, no `as const` / casts: compiles only
+      // while 'reportRating' is a member of the AccessCode union (task-254)
+      mockClient.put.mockResolvedValue(undefined);
+      const request: UpdateUserAccessRequest = {
+        usersAccesses: [{ userId: 123, access: [{ code: 'reportRating', disabled: false }] }],
+      };
+
+      // Act
+      await module.updateUserAccess(request);
+
+      // Assert
+      expect(mockClient.put).toHaveBeenCalledWith(
+        'https://user-management-api.wildberries.ru/api/v1/users/access',
+        request,
+        { rateLimitKey: 'userManagement.updateAccess' }
+      );
     });
 
     it('should pass request body with single user access update', async () => {

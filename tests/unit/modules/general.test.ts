@@ -15,6 +15,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GeneralModule } from '../../../src/modules/general';
 import type { BaseClient } from '../../../src/client/base-client';
+import type { CreateInviteRequest } from '../../../src/types/general.types';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { NetworkError } from '../../../src/errors/network-error';
@@ -439,6 +440,25 @@ describe('GeneralModule', () => {
           { code: 'pretrialClaims' as const, disabled: true },
           { code: 'sellersChat' as const, disabled: false },
         ],
+      };
+
+      // Act
+      await generalModule.createInvite(request);
+
+      // Assert
+      expect(mockClient.post).toHaveBeenCalledWith(`${USER_MGMT_BASE_URL}/api/v1/invite`, request, {
+        rateLimitKey: 'general.createInvite',
+      });
+    });
+
+    it('should accept reportRating access code (Item Rating report, WB news 2026-12-21)', async () => {
+      // Arrange — annotated with the request type, no `as const` / casts: compiles only
+      // while 'reportRating' is a member of the AccessCode union mirrored in general.types.ts
+      // (task-254)
+      mockClient.post.mockResolvedValue(mockResponse);
+      const request: CreateInviteRequest = {
+        invite: { phoneNumber: '79999999999' },
+        access: [{ code: 'reportRating', disabled: false }],
       };
 
       // Act
