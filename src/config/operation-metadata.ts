@@ -1561,6 +1561,28 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'orders-fbw.suppliesPackage',
   },
 
+  // --- DBW assembly orders (marketplace-api) ---
+
+  /**
+   * Confirm DBW orders (bulk) — new → confirm
+   * x-readonly-method: false, x-category: marketplace
+   */
+  'ordersFBW.confirmBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.dbwConfirmBulk',
+  },
+
+  /**
+   * Cancel DBW orders (bulk) — new/confirm → cancel
+   * x-readonly-method: false, x-category: marketplace
+   */
+  'ordersFBW.cancelBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.dbwCancelBulk',
+  },
+
   // ============================================================================
   // Promotion Module (from 08-promotion/*.yaml)
   // ============================================================================

@@ -15,6 +15,7 @@ import type {
   BulkStatusChangeResponse,
   DBWCheckMetaValidationRequest,
   DBWCheckMetaValidationResponse,
+  DBWStatusSetResponses,
   DBWDeleteMetaBulkRequest,
   DBWDeleteMetaBulkResponse,
   DBWSetMetaBulkResponse,
@@ -657,6 +658,8 @@ export class OrdersFbwModule {
    * @throws {NetworkError} When network request fails or times out
    * @since 3.11.0
    * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
+   * @see {@link OrdersFbwModule.confirmBulk} — the preceding step (`new` → `confirm`); unlike
+   *   this method it sends `{ ordersIds }` and answers with a strict `{ requestId, results }` body
    * @example
    * ```typescript
    * // Mark multiple DBW orders as handed to carrier
@@ -684,6 +687,124 @@ export class OrdersFbwModule {
       { orders: orderIds },
       { rateLimitKey: 'orders-fbw.deliverBulkDBW' }
     );
+  }
+
+  /**
+   * Подтвердить несколько DBW-заказов (массовая операция).
+   *
+   * Move up to 1000 DBW orders from `new` to `confirm` (on assembly) in a single request.
+   * Mirrors the DBS `confirmBulk` signature (`orderIds: number[]`).
+   *
+   * WB news 2026-12-21: this bulk method replaces the legacy single-order
+   * `PATCH /api/v3/dbw/orders/{orderId}/confirm`, which WB disables on 2027-02-08.
+   * (That single-order endpoint was never part of this SDK.)
+   *
+   * **Important:** always inspect the response. The promise resolves with HTTP 200 even when
+   * some orders fail — a successfully transferred order comes back with `isError: false`,
+   * failures are listed per order in `results[].errors[]`:
+   * `404 NotFound` (order not found) or `409 StatusMismatch` (operation not possible for the
+   * order's current status, e.g. the order is not in `new`).
+   *
+   * Rate limit: 300 requests/min, 200ms interval, burst 20. One request answered with a 4XX
+   * counts as 10 requests (`penaltyMultiplier: 10`; the limiter books it on HTTP 409 only).
+   *
+   * @param orderIds - Array of DBW order IDs to confirm (1–1000 items)
+   * @returns Per-order results — check `results[].isError` and `results[].errors[]` for each order
+   * @throws {ValidationError} When orderIds is empty or exceeds 1000 items
+   * @throws {WBAPIError} 400 — incorrect request (`BatchError` body: `title`, `detail`,
+   *   `origin: 'dbw-public-api'`, `requestId`)
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-261
+   * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
+   * @see {@link OrdersFbwModule.cancelBulk} — the reverse operation (`new`/`confirm` → `cancel`)
+   * @see {@link OrdersFbwModule.deliverBulk} — the next step (`confirm` → `deliver`)
+   * @example
+   * ```typescript
+   * const result = await sdk.ordersFBW.confirmBulk([123456, 234567, 345678]);
+   *
+   * for (const order of result.results) {
+   *   if (order.isError) {
+   *     console.log(`Order ${order.orderId} not confirmed:`, order.errors);
+   *   } else {
+   *     console.log(`Order ${order.orderId} confirmed`);
+   *   }
+   * }
+   * ```
+   */
+  async confirmBulk(orderIds: number[]): Promise<DBWStatusSetResponses> {
+    this.validateBulkOrderIds(orderIds);
+    return this.client.post<DBWStatusSetResponses>(
+      'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbw/orders/status/confirm',
+      { ordersIds: orderIds },
+      { rateLimitKey: 'orders-fbw.dbwConfirmBulk' }
+    );
+  }
+
+  /**
+   * Отменить несколько DBW-заказов (массовая операция).
+   *
+   * Move up to 1000 DBW orders from `new` **or** `confirm` to `cancel` (cancelled by seller)
+   * in a single request. Mirrors the DBS `cancelBulk` signature (`orderIds: number[]`).
+   *
+   * WB news 2026-12-21: this bulk method replaces the legacy single-order
+   * `PATCH /api/v3/dbw/orders/{orderId}/cancel`, which WB disables on 2027-02-08.
+   * (That single-order endpoint was never part of this SDK.)
+   *
+   * **Important:** orders in status `complete` cannot be cancelled — they come back with
+   * `isError: true` and a `409 StatusMismatch` error. As with `confirmBulk`, the promise
+   * resolves with HTTP 200 even when some orders fail: check `results[].isError` and
+   * `results[].errors[]` (`404 NotFound` | `409 StatusMismatch`) for each order.
+   *
+   * Rate limit: 300 requests/min, 200ms interval, burst 20. One request answered with a 4XX
+   * counts as 10 requests (`penaltyMultiplier: 10`; the limiter books it on HTTP 409 only).
+   *
+   * @param orderIds - Array of DBW order IDs to cancel (1–1000 items)
+   * @returns Per-order results — check `results[].isError` and `results[].errors[]` for each order
+   * @throws {ValidationError} When orderIds is empty or exceeds 1000 items
+   * @throws {WBAPIError} 400 — incorrect request (`BatchError` body: `title`, `detail`,
+   *   `origin: 'dbw-public-api'`, `requestId`)
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-261
+   * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
+   * @see {@link OrdersFbwModule.confirmBulk} — the forward operation (`new` → `confirm`)
+   * @example
+   * ```typescript
+   * const result = await sdk.ordersFBW.cancelBulk([123456, 234567, 345678]);
+   *
+   * const failed = result.results.filter((order) => order.isError);
+   * for (const order of failed) {
+   *   // e.g. [{ code: 409, detail: 'StatusMismatch' }] for an already completed order
+   *   console.log(`Order ${order.orderId} not cancelled:`, order.errors);
+   * }
+   * ```
+   */
+  async cancelBulk(orderIds: number[]): Promise<DBWStatusSetResponses> {
+    this.validateBulkOrderIds(orderIds);
+    return this.client.post<DBWStatusSetResponses>(
+      'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbw/orders/status/cancel',
+      { ordersIds: orderIds },
+      { rateLimitKey: 'orders-fbw.dbwCancelBulk' }
+    );
+  }
+
+  /**
+   * Shared guard for the DBW bulk status setters (`confirmBulk`, `cancelBulk`).
+   * WB accepts 1–1000 assembly order IDs per request.
+   *
+   * @param orderIds - Assembly order IDs to validate
+   * @throws {ValidationError} When the array is empty or exceeds 1000 items
+   */
+  private validateBulkOrderIds(orderIds: number[]): void {
+    if (orderIds.length === 0) {
+      throw new ValidationError('orderIds array cannot be empty');
+    }
+    if (orderIds.length > 1000) {
+      throw new ValidationError('orderIds array cannot exceed 1000 items');
+    }
   }
 
   /**

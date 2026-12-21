@@ -139,4 +139,19 @@ export const ordersFbwRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 20,
     penaltyMultiplier: 10,
   },
+  // DBW bulk confirm / cancel (task-261 — WB news 2026-12-21). Limits published by WB for all
+  // DBW methods (contacts, label ids, assembly orders): 300/min, 200 ms interval, burst 20.
+  // One request answered with a 4XX counts as 10 requests (penaltyMultiplier)
+  'orders-fbw.dbwConfirmBulk': {
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
+    burstLimit: 20,
+    penaltyMultiplier: 10,
+  },
+  'orders-fbw.dbwCancelBulk': {
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
+    burstLimit: 20,
+    penaltyMultiplier: 10,
+  },
 };

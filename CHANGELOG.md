@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **orders-fbw**: `confirmBulk()` and `cancelBulk()` — DBW bulk status change (WB news 2026-12-21,
+  `#dbw`). `POST /api/marketplace/v3/dbw/orders/status/confirm` moves up to 1000 DBW orders from
+  `new` to `confirm` (on assembly); `POST /api/marketplace/v3/dbw/orders/status/cancel` moves them
+  from `new` **or** `confirm` to `cancel` (cancelled by seller) — orders in `complete` cannot be
+  cancelled. Both mirror the `ordersDBS.confirmBulk` / `cancelBulk` signature
+  (`orderIds: number[]`, `ValidationError` when empty or above 1000) but send the
+  `{ ordersIds: number[] }` envelope (unlike `deliverBulk()`, which sends `{ orders }`). The promise
+  resolves with HTTP 200 even when some orders fail — **check the response**: transferred orders
+  come back with `isError: false`, failures in `results[].errors[]` (`404 NotFound` — order not
+  found, `409 StatusMismatch` — operation not possible for this order status). Response is the
+  strict `DBWStatusSetResponses { requestId, results: DBWStatusSetResult[] }`; `400` is a
+  `BatchError` body (`title`, `detail`, `origin: 'dbw-public-api'`, `requestId`). Rate limit (all
+  DBW methods): 300 req/min (200 ms interval, burst 20), `penaltyMultiplier: 10` — WB counts one
+  request answered with a 4XX code as 10 requests, while the limiter books the penalty on HTTP 409
+  only. New types: `DBWOrdersRequestV2`, `DBWBatchErrorResponse`, `DBWStatusSetResult`,
+  `DBWStatusSetResponses`. New rate-limit keys `orders-fbw.dbwConfirmBulk` /
+  `orders-fbw.dbwCancelBulk` and operation-metadata entries `ordersFBW.confirmBulk` /
+  `ordersFBW.cancelBulk` (write, category `marketplace`). These bulk methods replace the legacy
+  single-order `PATCH /api/v3/dbw/orders/{orderId}/confirm|cancel` that WB disables on 2027-02-08 —
+  that pair was never implemented in this SDK, so nothing breaks on that date (task-261).
 - **orders-fbs**: `getSuppliesWaybillStatus()` — `POST /api/marketplace/v3/fbs/supplies/waybill/status`
   (WB news 2026-12-21). Read-only POST that returns the electronic waybill (ETrN) processing
   status per supply; complements `updateSuppliesWaybill()` (set the ID) — the waybill ID must be

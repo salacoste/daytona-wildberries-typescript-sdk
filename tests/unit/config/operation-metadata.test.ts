@@ -16,6 +16,7 @@ import {
   getWriteOperations,
   type OperationMetadata,
 } from '../../../src/config/operation-metadata';
+import { getOperationEffect } from '../../../src/client/operation-effect';
 
 // ============================================================================
 // Registry Structure Tests
@@ -260,6 +261,34 @@ describe('operationMetadata - Orders FBW module entries', () => {
     const keys = Object.keys(operationMetadata).filter((k) => k.startsWith('ordersFBW.'));
     expect(keys.length).toBeGreaterThan(0);
   });
+
+  // DBW bulk confirm / cancel change order state — unlike checkMetaValidation they must stay writes.
+  it.each([
+    [
+      'ordersFBW.confirmBulk',
+      'orders-fbw.dbwConfirmBulk',
+      '/api/marketplace/v3/dbw/orders/status/confirm',
+    ],
+    [
+      'ordersFBW.cancelBulk',
+      'orders-fbw.dbwCancelBulk',
+      '/api/marketplace/v3/dbw/orders/status/cancel',
+    ],
+  ])(
+    'registers %s as a non-readonly marketplace operation (WB news 2026-12-21, task-261)',
+    (key, rateLimitKey, url) => {
+      const expected = { readonly: false, category: 'marketplace', rateLimitKey };
+
+      expect(operationMetadata[key]).toEqual(expected);
+      expect(getOperationMetadata(key)).toEqual(expected);
+      expect(isOperationReadonly(key)).toBe(false);
+      expect(getOperationCategory(key)).toBe('marketplace');
+      expect(getOperationRateLimitKey(key)).toBe(rateLimitKey);
+      // Classified by key alone (module methods pass rateLimitKey, not operationKey).
+      expect(getOperationEffect('POST', url, { rateLimitKey })).toBe('write');
+      expect(getOperationEffect('POST', url, { operationKey: key })).toBe('write');
+    }
+  );
 });
 
 describe('operationMetadata - Orders DBS module entries', () => {

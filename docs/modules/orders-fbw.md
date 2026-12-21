@@ -1,6 +1,6 @@
 # Orders FBW Module
 
-The **Orders FBW (Fulfillment by Wildberries)** module manages supply creation and warehouse operations for sellers who ship products to Wildberries warehouses for fulfillment. It covers acceptance options, warehouse listing, transit tariffs, supply lifecycle management, and DBW buyer information retrieval.
+The **Orders FBW (Fulfillment by Wildberries)** module manages supply creation and warehouse operations for sellers who ship products to Wildberries warehouses for fulfillment. It covers acceptance options, warehouse listing, transit tariffs, supply lifecycle management, and DBW (Delivery by Wildberries) assembly-order operations: buyer information, marking metadata and bulk status changes (confirm / deliver / cancel).
 
 ---
 
@@ -11,9 +11,9 @@ The **Orders FBW (Fulfillment by Wildberries)** module manages supply creation a
 | **Module Name** | `OrdersFbwModule` |
 | **SDK Namespace** | `sdk.ordersFBW.*` |
 | **Base URL** | `https://supplies-api.wildberries.ru` (most methods) |
-| **Alt Base URL** | `https://marketplace-api.wildberries.ru` (`getClientInfo` only) |
+| **Alt Base URL** | `https://marketplace-api.wildberries.ru` (all DBW order methods) |
 | **Source Swagger** | `wildberries_api_doc/07-orders-fbw.yaml` |
-| **Methods** | 19 |
+| **Methods** | 20 |
 | **Authentication** | API Key (Header) |
 
 ---
@@ -41,6 +41,12 @@ const supplies = await sdk.ordersFBW.listSupplies({});
 
 // Get buyer information for DBW orders
 const clientInfo = await sdk.ordersFBW.getClientInfo([987654321]);
+
+// DBW assembly orders: confirm → deliver, or cancel (bulk, 1–1000 orders per call)
+const confirmed = await sdk.ordersFBW.confirmBulk([987654321, 123456789]);
+for (const order of confirmed.results) {
+  if (order.isError) console.log(`Order ${order.orderId} not confirmed:`, order.errors);
+}
 ```
 
 ---
@@ -161,13 +167,43 @@ Unknown SKUs are **silently ignored** (no error is returned); only the valid
 SKUs are removed from the draft.
 :::
 
-### DBW Orders (1 method)
+### DBW Orders (7 methods)
 
 | Method | HTTP | Endpoint | Domain | Description |
 |--------|------|----------|--------|-------------|
 | `getClientInfo(orderIds)` | POST | `/api/marketplace/v3/dbw/orders/client` | `marketplace-api.wildberries.ru` | Get buyer information for DBW orders |
+| `deleteMetaBulk(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/delete` | `marketplace-api.wildberries.ru` | Delete marking metadata (IMEI/UIN/GTIN/SGTIN/customs declaration) for several orders |
+| `setSgtinBulk(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/sgtin` | `marketplace-api.wildberries.ru` | Set SGTIN marking codes for several orders |
+| `checkMetaValidation(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/details` | `marketplace-api.wildberries.ru` | Pre-flight check of marking metadata (read-only) |
+| `deliverBulk(orderIds)` | POST | `/api/marketplace/v3/dbw/orders/status/deliver` | `marketplace-api.wildberries.ru` | `confirm` → `deliver`: hand orders to the carrier |
+| `confirmBulk(orderIds)` | POST | `/api/marketplace/v3/dbw/orders/status/confirm` | `marketplace-api.wildberries.ru` | **New** — `new` → `confirm` (on assembly) |
+| `cancelBulk(orderIds)` | POST | `/api/marketplace/v3/dbw/orders/status/cancel` | `marketplace-api.wildberries.ru` | **New** — `new` / `confirm` → `cancel` (cancelled by seller) |
 
-> **Note**: `getClientInfo()` uses the `marketplace-api.wildberries.ru` domain, not `supplies-api.wildberries.ru` like the other FBW methods.
+> **Note**: all DBW methods use the `marketplace-api.wildberries.ru` domain, not `supplies-api.wildberries.ru` like the other FBW methods.
+
+::: tip DBW order lifecycle
+`new` —`confirmBulk()`→ `confirm` —`deliverBulk()`→ `deliver` … `complete`. From `new` or `confirm` an order can be cancelled with `cancelBulk()`; once an order is `complete` it cannot be cancelled. Before `deliverBulk()`, run `checkMetaValidation()` to find orders with invalid marking metadata.
+:::
+
+#### confirmBulk() / cancelBulk() (WB news 2026-12-21)
+
+```typescript
+const confirmed = await sdk.ordersFBW.confirmBulk([987654321, 123456789]);
+const cancelled = await sdk.ordersFBW.cancelBulk([555555555]);
+```
+
+- Signature mirrors `ordersDBS.confirmBulk()` / `ordersDBS.cancelBulk()`: `orderIds: number[]`, 1–1000 assembly order IDs.
+- The request body is `{ ordersIds }` — the same envelope as the Pickup bulk status setters. Note that `deliverBulk()` and `checkMetaValidation()` send `{ orders }`.
+- **Always inspect the response.** WB answers `200` even when some orders fail: a successfully transferred order has `isError: false`, failures are listed in `results[].errors[]`:
+
+| `code` | `detail` | Meaning |
+|--------|----------|---------|
+| `404` | `NotFound` | Order not found |
+| `409` | `StatusMismatch` | Operation not possible for the order's current status (confirm needs `new`; cancel needs `new` or `confirm`) |
+
+- `400` is thrown as `WBAPIError` with a `BatchError` body (`title`, `detail`, `origin: 'dbw-public-api'`, `requestId`); `401`/`403` as `AuthenticationError`, `429` as `RateLimitError`.
+- Throws `ValidationError` when `orderIds` is empty or has more than 1000 items.
+- These bulk methods replace the legacy single-order `PATCH /api/v3/dbw/orders/{orderId}/confirm|cancel` endpoints, which WB disables on 2027-02-08. That single-order pair was never part of this SDK, so nothing breaks on that date.
 
 ### Previously Deprecated Methods (Removed)
 
@@ -202,6 +238,20 @@ for (const order of result.orders ?? []) {
 - Throws `ValidationError` if `orderIds` array is empty
 - Uses `marketplace-api.wildberries.ru` domain (not `supplies-api`)
 - Returns `null` for `orders` when no matching orders are found
+
+### confirmBulk() / cancelBulk() methods
+
+Bulk status change for DBW assembly orders — `confirmBulk()` moves orders from `new` to `confirm`, `cancelBulk()` moves orders from `new` or `confirm` to `cancel`. See [DBW Orders](#dbw-orders-7-methods) for the per-order error table.
+
+```typescript
+const result = await sdk.ordersFBW.confirmBulk([987654321, 123456789]);
+for (const order of result.results) {
+  if (order.isError) {
+    // e.g. [{ code: 409, detail: 'StatusMismatch' }]
+    console.log(`Order ${order.orderId} not confirmed:`, order.errors);
+  }
+}
+```
 
 ### isBoxOnPallet and boxTypeID fields
 
@@ -531,6 +581,24 @@ interface GetDBWClientInfoResponse {
   orders?: DBWClientInfo[] | null;
 }
 
+// DBW bulk confirm / cancel (confirmBulk, cancelBulk) — body and response
+interface DBWOrdersRequestV2 {
+  ordersIds: number[]; // 1–1000 assembly order IDs
+}
+interface DBWBatchErrorResponse {
+  code: 404 | 409;
+  detail: 'NotFound' | 'StatusMismatch';
+}
+interface DBWStatusSetResult {
+  orderId: number;
+  isError: boolean;
+  errors?: DBWBatchErrorResponse[];
+}
+interface DBWStatusSetResponses {
+  requestId: string;
+  results: DBWStatusSetResult[];
+}
+
 // Good in supply
 interface ModelsGoodInSupply {
   barcode?: string;
@@ -609,8 +677,18 @@ interface ModelsErrorModel {
 | `orders-fbw.draftItemsList` | List supply draft items | 30 req/min | 2s | 10 | -- |
 | `orders-fbw.draftItemsDelete` | Delete supply draft items | 30 req/min | 2s | 10 | -- |
 | `orders-fbw.getClientInfo` | Get DBW buyer info | 300 req/min | 200ms | 20 | 10x on 409 |
+| `orders-fbw.deleteMetaBulkDBW` | Delete DBW marking metadata (bulk) | 150 req/min | 400ms | 20 | 10x on 409 |
+| `orders-fbw.setSgtinBulkDBW` | Set DBW SGTIN codes (bulk) | 500 req/min | 120ms | 20 | 10x on 409 |
+| `orders-fbw.checkMetaValidationDBW` | DBW pre-flight metadata check | 300 req/min | 200ms | 20 | 10x on 409 |
+| `orders-fbw.deliverBulkDBW` | DBW deliver (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
+| `orders-fbw.dbwConfirmBulk` | DBW confirm (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
+| `orders-fbw.dbwCancelBulk` | DBW cancel (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
 
-> **409 Penalty**: A single 409 response from `getClientInfo()` counts as **10 requests** against the rate limit quota due to `penaltyMultiplier: 10`.
+> **409 Penalty**: A single 409 response from any DBW method counts as **10 requests** against the rate limit quota due to `penaltyMultiplier: 10`.
+
+::: warning 4XX penalty on confirmBulk() / cancelBulk()
+WB documents that **any** request answered with a 4XX code counts as 10 requests for the DBW assembly-order methods. The SDK limiter books the `penaltyMultiplier` on HTTP 409 only, so a `400` is counted locally as one request.
+:::
 
 ---
 
@@ -647,6 +725,7 @@ try {
 
 | Version | Date | Changes |
 |---------|------|---------|
+| Unreleased | 2026-12 | Added `confirmBulk()` and `cancelBulk()` — DBW bulk status change (`new` → `confirm`, `new`/`confirm` → `cancel`; WB news 2026-12-21). They replace the single-order confirm/cancel endpoints WB disables on 2027-02-08. Body `{ ordersIds }`, strict response `DBWStatusSetResponses { requestId, results[] }` with per-order `isError` / `errors[]` (`404 NotFound`, `409 StatusMismatch`). 300 req/min, 200ms interval, burst 20, `penaltyMultiplier: 10`. New types `DBWOrdersRequestV2`, `DBWBatchErrorResponse`, `DBWStatusSetResult`, `DBWStatusSetResponses`; method count 18 -> 20 |
 | Unreleased | 2026-09 | Added six supply-drafts methods (`createDraft`, `listDrafts`, `deleteDraft`, `getDraftItems`, `addDraftItems`, `deleteDraftItems`) on `/api/supplies/v1/drafts` (30 req/min each); added `ModelsDraft*`/`ModelsItem` types; method count 13 -> 19 |
 | Unreleased | 2026-09 | Added `getSupplyDiscrepancies()` (GET `/api/supplies/v1/discrepancies/{supplyId}`, 1 req/min); added optional `discrepancies` to `ModelsSupplyDetails` (only when statusID=5); added `ModelsItemDiscrepancyResponse`, `ModelsDiscrepancyResponseItem`, `ModelsItemScans` types |
 | 3.5.0 | 2026-03 | Added `isBoxOnPallet` and `boxTypeID` to `ModelsSupply` and `ModelsSupplyDetails`; added `canBoxOnPallet` to warehouse options |

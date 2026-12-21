@@ -786,6 +786,120 @@ components:
           type: string
           description: Заголовок ошибки
           example: IncorrectRequest
+    api.OrdersRequestV2:
+      type: object
+      description: Тело запроса методов DBW confirm/cancel — список ID сборочных заданий (1–1000). Та же оболочка, что у массовых методов смены статуса Pickup (в отличие от api.OrdersRequestV2DBW с полем orders)
+      required:
+        - ordersIds
+      properties:
+        ordersIds:
+          type: array
+          description: Список ID сборочных заданий DBW (1–1000)
+          minItems: 1
+          maxItems: 1000
+          example:
+            - 4299281547
+            - 4279781545
+          items:
+            type: integer
+            format: int64
+    api.BatchErrorResponse:
+      type: object
+      description: Один элемент массива ошибок в ответе массовой операции (см. api.StatusSetResponse.errors)
+      required:
+        - code
+        - detail
+      properties:
+        code:
+          type: integer
+          description: "Код ошибки: 404 | 409"
+          enum:
+            - 404
+            - 409
+          example: 404
+        detail:
+          type: string
+          description: "Описание ошибки: `NotFound` — заказ не найден; `StatusMismatch` — операция невозможна для текущего статуса заказа"
+          enum:
+            - NotFound
+            - StatusMismatch
+          example: NotFound
+    api.StatusSetResponse:
+      type: object
+      description: Результат смены статуса для одного заказа в ответе массовой операции DBW confirm/cancel
+      required:
+        - orderId
+        - isError
+      properties:
+        orderId:
+          type: integer
+          description: ID сборочного задания DBW
+          example: 4299281547
+        isError:
+          type: boolean
+          description: Есть ли ошибки по заказу
+          example: true
+        errors:
+          type: array
+          description: Детали ошибки (присутствует, когда isError = true)
+          items:
+            $ref: "#/components/schemas/api.BatchErrorResponse"
+    api.StatusSetResponses:
+      type: object
+      description: Ответ массового изменения статусов DBW-заказов (confirm / cancel)
+      required:
+        - requestId
+        - results
+      example:
+        requestId: 03615778-eb9e-4f55-b4Of-fd3ac0fad2сc
+        results:
+          - orderId: 4299281547
+            isError: false
+          - orderId: 4279781545
+            isError: true
+            errors:
+              - code: 404
+                detail: NotFound
+          - orderId: 4279781546
+            isError: true
+            errors:
+              - code: 409
+                detail: StatusMismatch
+      properties:
+        requestId:
+          type: string
+          description: Уникальный ID запроса
+          example: f1787bd2d1fdс35d6f537316514у4a05
+        results:
+          type: array
+          description: Результаты по каждому заказу
+          items:
+            $ref: "#/components/schemas/api.StatusSetResponse"
+    api.BatchError:
+      type: object
+      description: Тело ответа при ошибке запроса (400) к методам DBW confirm/cancel
+      required:
+        - title
+        - detail
+        - origin
+        - requestId
+      properties:
+        title:
+          type: string
+          description: Заголовок ошибки
+          example: IncorrectRequest
+        detail:
+          type: object
+          description: Детали ошибки
+          example: {}
+        origin:
+          type: string
+          description: ID внутреннего сервиса WB
+          example: dbw-public-api
+        requestId:
+          type: string
+          description: Уникальный ID запроса
+          example: f1787bd2d1fdс35d6f537316514у4a05
     api.DBWBatchErrorResponse:
       type: object
       description: Один элемент массива ошибок в ответе массовой операции DBW (см. api.DBWStatusSetResponse.errors)

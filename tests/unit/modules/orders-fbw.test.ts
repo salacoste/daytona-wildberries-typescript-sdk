@@ -12,7 +12,7 @@
  * @module tests/unit/modules/orders-fbw.test
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi, beforeEach } from 'vitest';
 import { OrdersFbwModule } from '../../../src/modules/orders-fbw';
 import type { BaseClient } from '../../../src/client/base-client';
 import type {
@@ -22,7 +22,12 @@ import type {
   ModelsListDraftItemsResponse,
   ModelsListDraftsResponse,
   ModelsSuppliesFiltersRequest,
+  DBWBatchErrorResponse,
+  DBWOrdersRequestV2,
+  DBWStatusSetResult,
+  DBWStatusSetResponses,
 } from '../../../src/types/orders-fbw.types';
+import { ordersFbwRateLimits } from '../../../src/config/orders-fbw-rate-limits';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
@@ -1005,5 +1010,248 @@ describe('OrdersFbwModule', () => {
       expect(result.metaDetails[1].message).toBe('IMEI checksum failed');
       expect(result.metaDetails[2].message).toBe('UIN missing');
     });
+  });
+
+  // ============================================================================
+  // confirmBulk() / cancelBulk() — DBW bulk status confirm / cancel (task-261)
+  // ============================================================================
+
+  describe('DBW bulk confirm / cancel (task-261)', () => {
+    const MARKETPLACE = 'https://marketplace-api.wildberries.ru';
+    const bulkMethods = [
+      {
+        method: 'confirmBulk' as const,
+        path: '/api/marketplace/v3/dbw/orders/status/confirm',
+        rateLimitKey: 'orders-fbw.dbwConfirmBulk',
+      },
+      {
+        method: 'cancelBulk' as const,
+        path: '/api/marketplace/v3/dbw/orders/status/cancel',
+        rateLimitKey: 'orders-fbw.dbwCancelBulk',
+      },
+    ];
+    const okResponse = {
+      requestId: '03615778-eb9e-4f55-b4Of-fd3ac0fad2сc',
+      results: [{ orderId: 111, isError: false }],
+    };
+
+    it.each(bulkMethods)(
+      '$method should post { ordersIds } to the exact URL with its rate-limit key',
+      async ({ method, path, rateLimitKey }) => {
+        mockClient.post.mockResolvedValue(okResponse);
+
+        const result = await ordersFbw[method]([111, 222]);
+
+        expect(mockClient.post).toHaveBeenCalledTimes(1);
+        expect(mockClient.post).toHaveBeenCalledWith(
+          `${MARKETPLACE}${path}`,
+          { ordersIds: [111, 222] },
+          { rateLimitKey }
+        );
+        expect(result).toEqual(okResponse);
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should honour its rateLimitKey',
+      async ({ method, rateLimitKey }) => {
+        mockClient.post.mockResolvedValue(okResponse);
+
+        await ordersFbw[method]([1, 2, 3]);
+
+        expect(mockClient.post).toHaveBeenCalledWith(
+          expect.any(String),
+          expect.any(Object),
+          expect.objectContaining({ rateLimitKey })
+        );
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should send ordersIds — not the { orders } envelope used by deliverBulk',
+      async ({ method }) => {
+        mockClient.post.mockResolvedValue(okResponse);
+
+        await ordersFbw[method]([111]);
+
+        const body = mockClient.post.mock.calls[0][1] as Record<string, unknown>;
+        expect(body).not.toHaveProperty('orders');
+        expect(body.ordersIds).toEqual([111]);
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should resolve with per-order results — isError false on success',
+      async ({ method }) => {
+        const response: DBWStatusSetResponses = {
+          requestId: 'req-1',
+          results: [
+            { orderId: 111, isError: false },
+            { orderId: 222, isError: false },
+          ],
+        };
+        mockClient.post.mockResolvedValue(response);
+
+        const result = await ordersFbw[method]([111, 222]);
+
+        expectTypeOf(result).toEqualTypeOf<DBWStatusSetResponses>();
+        expect(result.requestId).toBe('req-1');
+        expect(result.results).toHaveLength(2);
+        expect(result.results.every((order) => !order.isError)).toBe(true);
+        expect(result.results.every((order) => order.errors === undefined)).toBe(true);
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should resolve (not reject) when some orders fail — errors stay in results[].errors[]',
+      async ({ method }) => {
+        const failed: DBWStatusSetResult = {
+          orderId: 222,
+          isError: true,
+          errors: [{ code: 404, detail: 'NotFound' }],
+        };
+        mockClient.post.mockResolvedValue({
+          requestId: 'req-2',
+          results: [{ orderId: 111, isError: false }, failed],
+        });
+
+        const result = await ordersFbw[method]([111, 222]);
+
+        expect(mockClient.post).toHaveBeenCalledTimes(1);
+        const success = result.results.find((order) => order.orderId === 111);
+        const failure = result.results.find((order) => order.orderId === 222);
+        expect(success).toEqual({ orderId: 111, isError: false });
+        expectTypeOf(failure!.errors).toEqualTypeOf<DBWBatchErrorResponse[] | undefined>();
+        expect(failure!.errors).toEqual([{ code: 404, detail: 'NotFound' }]);
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should expose the 409 StatusMismatch per-order error',
+      async ({ method }) => {
+        mockClient.post.mockResolvedValue({
+          requestId: 'req-3',
+          results: [
+            { orderId: 333, isError: true, errors: [{ code: 409, detail: 'StatusMismatch' }] },
+          ],
+        });
+
+        const result = await ordersFbw[method]([333]);
+
+        expect(result.results[0].isError).toBe(true);
+        expect(result.results[0].errors![0].code).toBe(409);
+        expect(result.results[0].errors![0].detail).toBe('StatusMismatch');
+      }
+    );
+
+    it('cancelBulk should report an already completed order as 409 StatusMismatch (complete cannot be cancelled)', async () => {
+      mockClient.post.mockResolvedValue({
+        requestId: 'req-4',
+        results: [
+          { orderId: 111, isError: false },
+          { orderId: 222, isError: true, errors: [{ code: 409, detail: 'StatusMismatch' }] },
+        ],
+      });
+
+      const result = await ordersFbw.cancelBulk([111, 222]);
+
+      expect(
+        result.results.filter((order) => !order.isError).map((order) => order.orderId)
+      ).toEqual([111]);
+      expect(result.results.filter((order) => order.isError).map((order) => order.orderId)).toEqual(
+        [222]
+      );
+    });
+
+    it('confirmBulk should accept a single order (new -> confirm)', async () => {
+      mockClient.post.mockResolvedValue({
+        requestId: 'req-5',
+        results: [{ orderId: 111, isError: false }],
+      });
+
+      const result = await ordersFbw.confirmBulk([111]);
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        `${MARKETPLACE}/api/marketplace/v3/dbw/orders/status/confirm`,
+        { ordersIds: [111] },
+        { rateLimitKey: 'orders-fbw.dbwConfirmBulk' }
+      );
+      expect(result.results[0]).toEqual({ orderId: 111, isError: false });
+    });
+
+    it.each(bulkMethods)(
+      '$method should accept exactly 1000 orders (boundary)',
+      async ({ method }) => {
+        const exactly1000 = Array.from({ length: 1000 }, (_, i) => i + 1);
+        mockClient.post.mockResolvedValue({ requestId: 'req-6', results: [] });
+
+        await expect(ordersFbw[method](exactly1000)).resolves.toBeDefined();
+
+        expect((mockClient.post.mock.calls[0][1] as DBWOrdersRequestV2).ordersIds).toHaveLength(
+          1000
+        );
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should throw ValidationError on empty array',
+      async ({ method }) => {
+        await expect(ordersFbw[method]([])).rejects.toThrow(ValidationError);
+        await expect(ordersFbw[method]([])).rejects.toThrow(/empty/);
+        expect(mockClient.post).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should throw ValidationError when orderIds exceeds 1000',
+      async ({ method }) => {
+        const tooMany = Array.from({ length: 1001 }, (_, i) => i + 1);
+        await expect(ordersFbw[method](tooMany)).rejects.toThrow(ValidationError);
+        await expect(ordersFbw[method](tooMany)).rejects.toThrow(/1000/);
+        expect(mockClient.post).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(bulkMethods)(
+      '$method should propagate 400 BatchError as WBAPIError',
+      async ({ method }) => {
+        const error = new WBAPIError('IncorrectRequest', 400, {
+          title: 'IncorrectRequest',
+          detail: {},
+          origin: 'dbw-public-api',
+          requestId: 'f1787bd2d1fdс35d6f537316514у4a05',
+        });
+        mockClient.post.mockRejectedValue(error);
+
+        await expect(ordersFbw[method]([111])).rejects.toMatchObject({
+          statusCode: 400,
+          response: { title: 'IncorrectRequest', origin: 'dbw-public-api' },
+        });
+      }
+    );
+
+    it.each(bulkMethods)('$method should propagate AuthenticationError', async ({ method }) => {
+      mockClient.post.mockRejectedValue(new AuthenticationError('Invalid API key'));
+
+      await expect(ordersFbw[method]([111])).rejects.toThrow(AuthenticationError);
+    });
+
+    it.each(bulkMethods)('$method should propagate RateLimitError', async ({ method }) => {
+      mockClient.post.mockRejectedValue(new RateLimitError('Rate limit exceeded', 5000));
+
+      await expect(ordersFbw[method]([111])).rejects.toThrow(RateLimitError);
+    });
+
+    it.each(bulkMethods)(
+      '$method should be registered with 300 req/min, 200 ms interval, burst 20, penaltyMultiplier 10',
+      ({ rateLimitKey }) => {
+        expect(ordersFbwRateLimits[rateLimitKey]).toEqual({
+          requestsPerMinute: 300,
+          intervalSeconds: 0.2,
+          burstLimit: 20,
+          penaltyMultiplier: 10,
+        });
+      }
+    );
   });
 });

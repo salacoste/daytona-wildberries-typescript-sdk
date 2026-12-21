@@ -6,6 +6,7 @@ import { BaseClient } from '../../../src/client/base-client';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
 import { MetaValidationFailError } from '../../../src/errors/meta-validation-fail-error';
+import { OrdersFbwModule } from '../../../src/modules/orders-fbw';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import { ProductsModule } from '../../../src/modules/products';
 import { PromotionModule } from '../../../src/modules/promotion';
@@ -271,6 +272,42 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
     expect(mock.history.post).toHaveLength(1);
     expect(limiter.getRemainingTokens('orders-fbs.postSuppliesWaybillStatus')).toBe(19);
   });
+
+  // DBW bulk confirm / cancel (task-261): WB counts one 4XX answer as 10 requests; as with the
+  // sibling above the limiter books the penalty on HTTP 409 only.
+  it.each([
+    ['confirmBulk', '/api/marketplace/v3/dbw/orders/status/confirm', 'orders-fbw.dbwConfirmBulk'],
+    ['cancelBulk', '/api/marketplace/v3/dbw/orders/status/cancel', 'orders-fbw.dbwCancelBulk'],
+  ] as const)('books ten DBW %s slots for a 409 (task-261)', async (method, path, rateLimitKey) => {
+    const { client, mock, limiter } = setup();
+    const fbw = new OrdersFbwModule(client);
+    mock.onPost(marketplace + path).reply(409, {});
+
+    await expect(fbw[method]([111])).rejects.toMatchObject({ statusCode: 409 });
+    expect(mock.history.post).toHaveLength(1);
+    expect(limiter.getRemainingTokens(rateLimitKey)).toBe(10);
+  });
+
+  it.each([
+    ['confirmBulk', '/api/marketplace/v3/dbw/orders/status/confirm', 'orders-fbw.dbwConfirmBulk'],
+    ['cancelBulk', '/api/marketplace/v3/dbw/orders/status/cancel', 'orders-fbw.dbwCancelBulk'],
+  ] as const)(
+    'spends a single DBW %s slot on success (task-261)',
+    async (method, path, rateLimitKey) => {
+      const { client, mock, limiter } = setup();
+      const fbw = new OrdersFbwModule(client);
+      mock
+        .onPost(marketplace + path)
+        .reply(200, { requestId: 'req-1', results: [{ orderId: 111, isError: false }] });
+
+      await expect(fbw[method]([111])).resolves.toEqual({
+        requestId: 'req-1',
+        results: [{ orderId: 111, isError: false }],
+      });
+      expect(mock.history.post).toHaveLength(1);
+      expect(limiter.getRemainingTokens(rateLimitKey)).toBe(19);
+    }
+  );
 
   it('reschedules an already queued stock call until the conflict debt refills', async () => {
     const { client, mock, limiter } = setup();

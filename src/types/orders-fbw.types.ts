@@ -579,6 +579,71 @@ export type DBWStatusSetResponse = StatusSetResponse;
  */
 export type DBWMetaValidationDetail = MetaValidationDetail;
 
+// ============================================================================
+// DBW bulk confirm / cancel (WB news 2026-12-21, task-261)
+// ============================================================================
+//
+// Unlike `deliverBulk()` (envelope `{ orders }`, loose DBS-aliased response), the confirm/cancel
+// pair sends `{ ordersIds }` and answers with a strict envelope: every field the spec marks
+// required is required here. `DBWStatusSetResult` stays structurally assignable to
+// {@link DBWStatusSetResponse} / {@link StatusSetResponse}, so shared DBW/DBS result-handling
+// code keeps compiling.
+
+/**
+ * Request body for {@link OrdersFbwModule.confirmBulk} and {@link OrdersFbwModule.cancelBulk}.
+ * Mirrors WB schema `api.OrdersRequestV2` — the same envelope as the Pickup bulk status setters.
+ * Note the difference from `deliverBulk()` / `checkMetaValidation()`, which send `{ orders }`.
+ * @since task-261
+ */
+export interface DBWOrdersRequestV2 {
+  /** Assembly order IDs (1–1000 items). */
+  ordersIds: number[];
+}
+
+/**
+ * Per-order error in a DBW confirm/cancel response (`results[].errors[]`).
+ * Mirrors WB schema `api.BatchErrorResponse`.
+ * @since task-261
+ */
+export interface DBWBatchErrorResponse {
+  /**
+   * Error code:
+   * - `404` — `NotFound`: the order was not found
+   * - `409` — `StatusMismatch`: the operation is not possible for the order's current status
+   *   (confirm needs `new`; cancel needs `new` or `confirm` — `complete` cannot be cancelled)
+   */
+  code: 404 | 409;
+  /** Error detail: `NotFound` | `StatusMismatch` */
+  detail: 'NotFound' | 'StatusMismatch';
+}
+
+/**
+ * Per-order result in a DBW confirm/cancel response.
+ * Mirrors WB schema `api.StatusSetResponse`. A successful order comes back with
+ * `isError: false`; check it per order — the promise resolves even when some orders fail.
+ * @since task-261
+ */
+export interface DBWStatusSetResult {
+  /** Assembly order ID */
+  orderId: number;
+  /** Whether the status change failed for this order */
+  isError: boolean;
+  /** Error details (present when `isError` is `true`) */
+  errors?: DBWBatchErrorResponse[];
+}
+
+/**
+ * Response from {@link OrdersFbwModule.confirmBulk} and {@link OrdersFbwModule.cancelBulk}.
+ * Mirrors WB schema `api.StatusSetResponses`.
+ * @since task-261
+ */
+export interface DBWStatusSetResponses {
+  /** Unique request ID */
+  requestId: string;
+  /** Result for every requested order — inspect `isError` / `errors` per item */
+  results: DBWStatusSetResult[];
+}
+
 /**
  * Request body for {@link OrdersFbwModule.checkMetaValidation}.
  * @since 3.11.0

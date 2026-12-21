@@ -757,6 +757,11 @@ export type {
   DBWMetaValidationDetail,
   DBWCheckMetaValidationRequest,
   DBWCheckMetaValidationResponse,
+  // DBW bulk confirm / cancel (task-261)
+  DBWOrdersRequestV2,
+  DBWBatchErrorResponse,
+  DBWStatusSetResult,
+  DBWStatusSetResponses,
 } from './types/orders-fbw.types';
 // BulkStatusChangeResponse and StatusSetResponse are re-exported from orders-dbs.types via orders-fbw.types
 // Export them here under the DBS canonical path to avoid duplicate export conflicts.

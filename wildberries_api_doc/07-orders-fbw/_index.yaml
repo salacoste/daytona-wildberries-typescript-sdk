@@ -13,7 +13,7 @@ _shards:
     _endpoints: 6
   - _file: sborochnye-zadaniya-dbw.yaml
     _tag: Сборочные задания DBW
-    _endpoints: 5
+    _endpoints: 7
 _shared_schemas: _schemas.yaml
-_total_endpoints: 20
+_total_endpoints: 22
 _deprecated_endpoints: 1
