@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **orders-fbw**: `ModelsGoodInSupply` (response of `getSuppliesGood()`,
+  `GET /api/v1/supplies/{ID}/goods`) and `ModelsSupplyDetails` (response of `getSupply()`,
+  `GET /api/v1/supplies/{ID}`) gain the optional `correctedQuantity` — the item count per the
+  Adjustment Certificate (количество товаров по Акту корректировки; WB news 2026-12-21, `#fbw`).
+  Conditional field: returned only when acceptance discrepancies were recorded for the item /
+  supply, otherwise `undefined`. Response shapes, methods and rate limits (30 req/min) are
+  unchanged. Schema mirrored into `wildberries_api_doc/07-orders-fbw*` (task-258).
 - **orders-fbw**: `ModelsBox` (response of `getSuppliesPackage()`,
   `GET /api/v1/supplies/{ID}/package`) gains the optional `packageId` — ID of the packaging
   QR sticker (WB news 2026-12-21, `#fbw`). **Behaviour change in the same news:** `packageCode`

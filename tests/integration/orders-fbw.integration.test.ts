@@ -186,6 +186,7 @@ const supplyDetailsData: ModelsSupplyDetails = {
   readyForSaleQuantity: 90,
   acceptedQuantity: 95,
   unloadingQuantity: 5,
+  correctedQuantity: 95, // added by WB news 2026-12-21 — only when acceptance discrepancies exist
 };
 
 const supplyGoodsData: ModelsGoodInSupply[] = [
@@ -201,6 +202,7 @@ const supplyGoodsData: ModelsGoodInSupply[] = [
     acceptedQuantity: 48,
     readyForSaleQuantity: 45,
     unloadingQuantity: 3,
+    correctedQuantity: 48, // added by WB news 2026-12-21 — conditional, omitted on the second item
   },
   {
     barcode: '9876543210987',
@@ -457,6 +459,7 @@ describe('OrdersFBW Integration Tests', () => {
       expect(result.statusName).toBe('Принято');
       expect(result.quantity).toBe(100);
       expect(result.acceptanceCost).toBe(1500);
+      expect(result.correctedQuantity).toBe(95); // added by WB news 2026-12-21
     });
 
     it('should get supply details by preorder ID', async () => {
@@ -475,6 +478,9 @@ describe('OrdersFBW Integration Tests', () => {
       expect(result[0].techSize).toBe('42');
       expect(result[0].needKiz).toBe(true);
       expect(result[0].vendorCode).toBe('PROD-001');
+      expect(result[0].correctedQuantity).toBe(48); // added by WB news 2026-12-21
+      // conditional field: absent on an item without acceptance discrepancies
+      expect(result[1]).not.toHaveProperty('correctedQuantity');
     });
 
     it('should get package information with nested barcodes', async () => {

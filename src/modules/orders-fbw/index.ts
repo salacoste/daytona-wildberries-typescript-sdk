@@ -144,6 +144,10 @@ export class OrdersFbwModule {
    *
    * Метод возвращает детали поставки по ID. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 30 запросов | 2 секунды | 10 запросов | </div>
    *
+   * **Changed by WB news 2026-12-21 (`#fbw`)** — the response gains the optional `correctedQuantity`
+   * (количество товаров по Акту корректировки). It is returned only when acceptance discrepancies
+   * were recorded for the supply. Response shape and the rate limit are otherwise unchanged.
+   *
    * @param ID - ID поставки или заказа
    * @param [options] - Query parameters
    * @returns Успешно
@@ -166,6 +170,11 @@ export class OrdersFbwModule {
    * Товары поставки
    *
    * Метод возвращает информацию о товарах в поставке. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 30 запросов | 2 секунды | 10 запросов | </div>
+   *
+   * **Changed by WB news 2026-12-21 (`#fbw`)** — each returned item gains the optional
+   * `correctedQuantity` (количество товаров по Акту корректировки). It is returned only when
+   * acceptance discrepancies were recorded for the item. Response shape and the rate limit are
+   * otherwise unchanged.
    *
    * @param ID - ID поставки или заказа
    * @param [options] - Query parameters

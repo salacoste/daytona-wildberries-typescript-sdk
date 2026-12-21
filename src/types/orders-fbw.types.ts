@@ -104,9 +104,13 @@ export interface ModelsSuppliesFiltersRequest {
   "quantity": 10,
   "readyForSaleQuantity": 0,
   "unloadingQuantity": 0,
-  "acceptedQuantity": 0
+  "acceptedQuantity": 0,
+  "correctedQuantity": 2
 }
 ```
+ *
+ * `correctedQuantity` in the example is illustrative — WB returns it only when acceptance
+ * discrepancies were recorded for the item.
  */
 export interface ModelsGoodInSupply {
   /** Баркод товара */
@@ -133,6 +137,15 @@ export interface ModelsGoodInSupply {
   acceptedQuantity?: number;
   /** Количество товара на раскладке, шт */
   unloadingQuantity?: number;
+  /**
+   * Количество товаров по Акту корректировки, шт
+   *
+   * Возвращается только при расхождениях, зафиксированных при приёмке.
+   *
+   * Added by WB news 2026-12-21 (`#fbw`). The field is optional and `undefined` when no
+   * acceptance discrepancies were recorded for the item
+   */
+  correctedQuantity?: number;
 }
 
 export interface ModelsDateFilterRequest {
@@ -174,9 +187,13 @@ export interface ModelsDateFilterRequest {
   "acceptedQuantity": 10,
   "unloadingQuantity": 10,
   "depersonalizedQuantity": 0,
-  "discrepancies": 0
+  "discrepancies": 0,
+  "correctedQuantity": 2
 }
 ```
+ *
+ * `correctedQuantity` in the example is illustrative — WB returns it only when acceptance
+ * discrepancies were recorded for the supply.
  */
 export interface ModelsSupplyDetails {
   /** Телефон пользователя, создавшего поставку */
@@ -243,6 +260,15 @@ export interface ModelsSupplyDetails {
   unloadingQuantity?: number;
   /** Количество обезличенного товара, шт */
   depersonalizedQuantity?: number;
+  /**
+   * Количество товаров по Акту корректировки, шт
+   *
+   * Возвращается только при расхождениях, зафиксированных при приёмке.
+   *
+   * Added by WB news 2026-12-21 (`#fbw`). The field is optional and `undefined` when no
+   * acceptance discrepancies were recorded for the supply
+   */
+  correctedQuantity?: number;
   /**
    * Расхождения между заявленным и фактическим количеством товара в поставке, шт.
    * Присутствует только при `"statusID":5` (Принято).

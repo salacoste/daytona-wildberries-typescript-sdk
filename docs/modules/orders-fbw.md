@@ -144,6 +144,33 @@ The supply details response (`getSupply()`) now also includes an optional
 `discrepancies` field (integer) — the discrepancy count, present only when
 `statusID: 5` (Accepted). Use `getSupplyDiscrepancies()` for the per-item breakdown.
 
+### `correctedQuantity` in supply details and supply goods (WB news 2026-12-21)
+
+`getSupply(ID)` (`ModelsSupplyDetails`) and `getSuppliesGood(ID)` (`ModelsGoodInSupply[]`) gained
+an optional `correctedQuantity` field (`number?`) — the item count per the Adjustment Certificate
+(количество товаров по Акту корректировки).
+
+| Method | Type | Field | Description |
+|--------|------|-------|-------------|
+| `getSupply(ID)` | `ModelsSupplyDetails` | `correctedQuantity?: number` | **New.** Item count per the Adjustment Certificate, for the whole supply |
+| `getSuppliesGood(ID)` | `ModelsGoodInSupply` | `correctedQuantity?: number` | **New.** Item count per the Adjustment Certificate, for the item |
+
+**Conditional field:** WB returns it **only when acceptance discrepancies were recorded** for the
+supply / item. Absent means `undefined` — always use optional access, never compare an unguarded
+value. Response shapes and rate limits (30 req/min, 2s interval) are otherwise unchanged.
+
+```typescript
+const details = await sdk.ordersFBW.getSupply(supplyID);
+console.log(`  Corrected (Adjustment Certificate): ${details.correctedQuantity ?? 'no discrepancies'}`);
+
+const goods = await sdk.ordersFBW.getSuppliesGood(supplyID);
+for (const good of goods) {
+  if (good.correctedQuantity !== undefined) {
+    console.log(`  ${good.barcode}: corrected ${good.correctedQuantity} of ${good.quantity}`);
+  }
+}
+```
+
 ### Supply Drafts (6 methods) - NEW
 
 Full CRUD for supply drafts — prepare the item list of a future supply before
@@ -499,6 +526,7 @@ interface ModelsSupplyDetails {
   unloadingQuantity?: number;
   depersonalizedQuantity?: number;
   discrepancies?: number;        // discrepancy count — only when statusID=5 (Accepted)
+  correctedQuantity?: number;    // item count per the Adjustment Certificate — only when acceptance discrepancies exist (added by WB news 2026-12-21)
 }
 
 // Supply package (getSuppliesPackage) — packageId added, packageCode semantics changed 2026-12-21
@@ -653,6 +681,7 @@ interface ModelsGoodInSupply {
   readyForSaleQuantity?: number;
   acceptedQuantity?: number;
   unloadingQuantity?: number;
+  correctedQuantity?: number;    // item count per the Adjustment Certificate — only when acceptance discrepancies exist (added by WB news 2026-12-21)
 }
 
 // Transit tariff
@@ -765,6 +794,7 @@ try {
 
 | Version | Date | Changes |
 |---------|------|---------|
+| Unreleased | 2026-12 | `getSupply()` and `getSuppliesGood()`: added optional `correctedQuantity` (item count per the Adjustment Certificate) to `ModelsSupplyDetails` and `ModelsGoodInSupply` — returned only when acceptance discrepancies were recorded (WB news 2026-12-21). Response shape, method count and rate limits unchanged |
 | Unreleased | 2026-12 | `getSuppliesPackage()`: added optional `packageId` (packaging QR sticker ID) to `ModelsBox` and changed the meaning of `packageCode` — it now returns only the encoded QR-sticker value, not the plain box barcode (WB news 2026-12-21). Response shape, method count and rate limits unchanged |
 | Unreleased | 2026-12 | Added `confirmBulk()` and `cancelBulk()` — DBW bulk status change (`new` → `confirm`, `new`/`confirm` → `cancel`; WB news 2026-12-21). They replace the single-order confirm/cancel endpoints WB disables on 2027-02-08. Body `{ ordersIds }`, strict response `DBWStatusSetResponses { requestId, results[] }` with per-order `isError` / `errors[]` (`404 NotFound`, `409 StatusMismatch`). 300 req/min, 200ms interval, burst 20, `penaltyMultiplier: 10`. New types `DBWOrdersRequestV2`, `DBWBatchErrorResponse`, `DBWStatusSetResult`, `DBWStatusSetResponses`; method count 18 -> 20 |
 | Unreleased | 2026-09 | Added six supply-drafts methods (`createDraft`, `listDrafts`, `deleteDraft`, `getDraftItems`, `addDraftItems`, `deleteDraftItems`) on `/api/supplies/v1/drafts` (30 req/min each); added `ModelsDraft*`/`ModelsItem` types; method count 13 -> 19 |

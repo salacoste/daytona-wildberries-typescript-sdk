@@ -290,6 +290,9 @@ components:
             - 6
           type: integer
       type: object
+    # task-258 (WB news 2026-12-21, #fbw): correctedQuantity added. Conditional field — WB returns
+    # it only when acceptance discrepancies were recorded for the supply. It is shown in the
+    # example for illustration only.
     models.SupplyDetails:
       type: object
       properties:
@@ -413,6 +416,9 @@ components:
             Discrepancies between the declared and actual quantity of the item in the supply.
             <br>
             Only when `"statusID":5`
+        correctedQuantity:
+          type: integer
+          description: Количество товаров по Акту корректировки, шт. Возвращается только при расхождениях, зафиксированных при приёмке
       example:
         phone: +7 903 *** 98 62
         statusID: 5
@@ -439,6 +445,10 @@ components:
         unloadingQuantity: 10
         depersonalizedQuantity: 0
         discrepancies: 0
+        correctedQuantity: 2
+    # task-258 (WB news 2026-12-21, #fbw): correctedQuantity added. Conditional field — WB returns
+    # it only when acceptance discrepancies were recorded for the item. It is shown in the example
+    # for illustration only.
     models.GoodInSupply:
       type: object
       properties:
@@ -494,6 +504,9 @@ components:
           type: integer
           nullable: true
           description: Количество товара на раскладке, шт
+        correctedQuantity:
+          type: integer
+          description: Количество товаров по Акту корректировки, шт. Возвращается только при расхождениях, зафиксированных при приёмке
       example:
         barcode: "1234567891234"
         vendorCode: wb4sewt0vg
@@ -507,6 +520,7 @@ components:
         readyForSaleQuantity: 0
         unloadingQuantity: 0
         acceptedQuantity: 0
+        correctedQuantity: 2
     # task-253 (WB news 2026-12-21, #fbw): packageId added, packageCode semantics changed.
     # Example values for packageId / packageCode are illustrative — WB published no sample of
     # the encoded QR-sticker value. Re-check on the next spec sync / swap in a real sample

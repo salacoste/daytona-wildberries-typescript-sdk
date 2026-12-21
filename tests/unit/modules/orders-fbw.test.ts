@@ -18,7 +18,9 @@ import type { BaseClient } from '../../../src/client/base-client';
 import type {
   ModelsDraftAdditemsRequest,
   ModelsBox,
+  ModelsGoodInSupply,
   ModelsGood,
+  ModelsSupplyDetails,
   ModelsItemDiscrepancyResponse,
   ModelsListDraftItemsResponse,
   ModelsListDraftsResponse,
@@ -292,6 +294,45 @@ describe('OrdersFbwModule', () => {
       );
       expect(result).toEqual(mockDetails);
     });
+
+    // task-258 (WB news 2026-12-21, #fbw): correctedQuantity added (conditional field)
+    it('should accept the new correctedQuantity field (Adjustment Certificate item count)', async () => {
+      const mockDetails: ModelsSupplyDetails = {
+        statusID: 5,
+        statusName: 'Принято',
+        quantity: 100,
+        acceptedQuantity: 95,
+        discrepancies: 5,
+        correctedQuantity: 95,
+      };
+
+      mockClient.get.mockResolvedValue(mockDetails);
+
+      const result = await ordersFbw.getSupply(12345);
+
+      expect(result).toEqual(mockDetails);
+      expect(result.correctedQuantity).toBe(95);
+      expectTypeOf(result.correctedQuantity).toEqualTypeOf<number | undefined>();
+      expectTypeOf<ModelsSupplyDetails['correctedQuantity']>().toEqualTypeOf<number | undefined>();
+    });
+
+    it('should accept supply details without correctedQuantity (field is conditional)', async () => {
+      const mockDetails: ModelsSupplyDetails = {
+        statusID: 4,
+        statusName: 'Идёт приёмка',
+        quantity: 100,
+        acceptedQuantity: 0,
+      };
+
+      mockClient.get.mockResolvedValue(mockDetails);
+
+      const result = await ordersFbw.getSupply(12345);
+
+      expect(result).toEqual(mockDetails);
+      // conditional field: absent, not null
+      expect('correctedQuantity' in mockDetails).toBe(false);
+      expect(result.correctedQuantity).toBeUndefined();
+    });
   });
 
   // ============================================================================
@@ -350,6 +391,53 @@ describe('OrdersFbwModule', () => {
         'https://supplies-api.wildberries.ru/api/v1/supplies/67890/goods',
         { params: { isPreorderID: true }, rateLimitKey: 'orders-fbw.suppliesGoods' }
       );
+    });
+
+    // task-258 (WB news 2026-12-21, #fbw): correctedQuantity added (conditional field)
+    it('should accept the new correctedQuantity field (Adjustment Certificate item count)', async () => {
+      const mockGoods: ModelsGoodInSupply[] = [
+        {
+          barcode: '1234567891234',
+          vendorCode: 'PROD-001',
+          nmID: 98765,
+          quantity: 10,
+          acceptedQuantity: 9,
+          readyForSaleQuantity: 8,
+          unloadingQuantity: 1,
+          correctedQuantity: 9,
+        },
+        // the field is conditional: an item without acceptance discrepancies omits it
+        {
+          barcode: '9876543210987',
+          vendorCode: 'PROD-002',
+          nmID: 98766,
+          quantity: 5,
+          acceptedQuantity: 5,
+          readyForSaleQuantity: 5,
+        },
+      ];
+
+      mockClient.get.mockResolvedValue(mockGoods);
+
+      const result = await ordersFbw.getSuppliesGood(12345);
+
+      expect(result).toEqual(mockGoods);
+      expect(result[0].correctedQuantity).toBe(9);
+      expect(result[1].correctedQuantity).toBeUndefined();
+      expect('correctedQuantity' in mockGoods[1]).toBe(false);
+      expectTypeOf(result[0].correctedQuantity).toEqualTypeOf<number | undefined>();
+      expectTypeOf<ModelsGoodInSupply['correctedQuantity']>().toEqualTypeOf<number | undefined>();
+      expectTypeOf(result[0]).toEqualTypeOf<ModelsGoodInSupply>();
+    });
+
+    it('should type correctedQuantity as number | undefined only', () => {
+      // @ts-expect-error correctedQuantity is an item count, not a string
+      const notAllowed: ModelsGoodInSupply = { correctedQuantity: '9' };
+      // @ts-expect-error ... nor a boolean flag
+      const notAllowedEither: ModelsSupplyDetails = { correctedQuantity: true };
+
+      expectTypeOf(notAllowed.correctedQuantity).toEqualTypeOf<number | undefined>();
+      expectTypeOf(notAllowedEither.correctedQuantity).toEqualTypeOf<number | undefined>();
     });
   });
 
