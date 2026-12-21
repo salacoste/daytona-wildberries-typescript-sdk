@@ -59,8 +59,9 @@ export { parseMetaValidationFail, type MetaValidationFailPayload } from './parse
 // Pre-network bid validation/clamp against getBidsRecommendations (since 3.16.0)
 export { validateBid, clampBid, extractBidRange, type BidRange } from './bid-validation';
 
-// ROAS computation over fullstats (rolling window, exclude freshest day) (since 4.0.0)
-export { computeROAS, type ROASResult, type ComputeROASOptions } from './roas';
+// ROAS computation over fullstats (rolling window, exclude freshest day) (since 4.0.0).
+// Accepts v3 (FullStatsItem / DaysV3Item[]) and v4 (V4FullStatsRow[]) shapes (v4 rows: task-272).
+export { computeROAS, type ROASResult, type ComputeROASOptions, type ROASStatsInput } from './roas';
 
 // FBO acceptance reconciliation: declared vs accepted qty per nmId (since 4.1.0)
 export {

@@ -917,6 +917,7 @@ export {
   computeROAS,
   type ROASResult,
   type ComputeROASOptions,
+  type ROASStatsInput,
 } from './utils';
 
 // Returns module types (since v3.10.0 — populated by sdk.returns module in story 13.2)

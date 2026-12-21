@@ -132,6 +132,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **utils**: `computeROAS()` accepts the v4 fullstats shape. In addition to the v3 `FullStatsItem` /
+  `DaysV3Item[]` (output of the deprecated `getAdvFullstats()`, disabled by WB on 2027-02-08) it
+  now takes the flat `V4FullStatsRow[]` of `getAdvV4Fullstats()`. v4 rows are folded into one day
+  per `date` before the rolling window is applied: spend = Σ `sum` of the `direct` rows (WB
+  populates `sum` for `conversionType = 'direct'` only), revenue = Σ `sumPrice` of every row
+  (all placements and conversion types). `excludeLastDays` / `windowDays` / `daysUsed` count the
+  dates present in the data. The helper sums every row it is given — filter to one campaign (and
+  one `nmId` for a per-item figure) before calling it. v3 behaviour is unchanged (same results for
+  the same per-day totals). New exported type `ROASStatsInput` (the union input type). Additive,
+  no breaking change (task-272).
 - **orders-fbs**: behavioural validation changes in four supply methods (WB news 2026-12-21, `#fbs`,
   effective **2026-12-15**) — JSDoc/type-level, all methods already existed. (1)
   `updateSuppliesDeliver()` documents two new **409** codes: `SupplyNeedBoxes` — the supply is
@@ -196,7 +206,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`number[]`), `beginDate` / `endDate` are unchanged, and the nested per-campaign response
   (`days[]` / `boosterStats[]`, `sum_price`) becomes flat `rows[]` with `date`, `nmId`,
   `placement` and `conversionType` dimensions (`sumPrice`) — one v3 campaign maps to many v4
-  rows. `computeROAS()` still takes the v3 shape only. The rate-limit key `promotion.advFullstats`,
+  rows. `computeROAS()` accepts both shapes (see Changed). The rate-limit key `promotion.advFullstats`,
   the `ResponseFullStats` types and the method itself stay in place; removal is scheduled for
   the next major release after the deadline (task-263).
 - **supplemental `1_0_0`**: `Type100Module.getAdvFullstats()` (`GET /adv/v3/fullstats` on the

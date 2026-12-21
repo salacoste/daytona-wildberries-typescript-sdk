@@ -19,6 +19,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 
 ### What's New (Unreleased)
 
+- **`computeROAS()` accepts v4 rows**: the ROAS helper takes the flat `V4FullStatsRow[]` of `getAdvV4Fullstats()` in addition to the v3 `FullStatsItem` / `DaysV3Item[]`. Rows are folded per `date`; spend is the Σ `sum` of the `direct` rows, revenue the Σ `sumPrice` of every row. Filter the rows to one campaign before passing them. [ROAS over v4 rows](#roas-over-v4-rows-computeroas)
 - **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **deprecated**, WB disables it on **2027-02-08**. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
 - **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmediastats).
 - **`createAdvStat()` deprecated**: WB disables `POST /adv/v1/stats` on **2027-02-15**. The method still works and logs a once-per-process deprecation warning. Removal is queued for the next major release. [Migration table](#migrating-from-createadvstat-to-getmediastats).
@@ -806,9 +807,30 @@ for (const row of rows) {
 ```
 :::
 
-::: warning computeROAS() still takes the v3 shape
-`computeROAS()` accepts `FullStatsItem` or `DaysV3Item[]` — the nested v3 response. V4 rows (`V4FullStatsRow[]`) are not accepted (it is a type error to pass them), so aggregate the flat rows yourself until the helper learns the v4 shape.
-:::
+#### ROAS over v4 rows: computeROAS()
+
+`computeROAS()` accepts both shapes: the v3 `FullStatsItem` / `DaysV3Item[]` (kept until `getAdvFullstats()` is removed) and the flat v4 `V4FullStatsRow[]` returned by `getAdvV4Fullstats()`. Pass the rows of **one** campaign — the helper sums every row it is given, so filter `rows` by `advertId` (and by `nmId` for a per-item figure) first.
+
+The flat rows are folded into one day per `date` before the rolling window is applied:
+
+| ROAS input | v3 (`days[]`) | v4 (`rows[]`) |
+|------------|---------------|---------------|
+| Spend | `sum` | Σ `sum` of the `direct` rows — WB populates `sum` on `conversionType = 'direct'` only |
+| Revenue | `sum_price` | Σ `sumPrice` of every row (all placements and conversion types) |
+| A day | one `DaysV3Item` | all rows that share a `date` |
+
+`excludeLastDays` / `windowDays` and `daysUsed` count the dates present in the data, not calendar days. Both shapes produce the same result for the same per-day totals.
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345, 23456],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21',
+});
+
+// ROAS of one campaign (default: exclude the freshest day, where revenue is still undercounted)
+const { roas, revenue, spend } = computeROAS(rows.filter((row) => row.advertId === 12345));
+```
 
 ---
 
