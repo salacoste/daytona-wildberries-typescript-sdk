@@ -5,8 +5,64 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [7.0.0] - 2026-12-21
 
+### Added
+
+- **client**: per-request `retryWrites` override in `RequestOptions` — a request-level
+  `true`/`false` overrides the global `retryConfig.retryWrites` for that call (task-246/PR-5).
+- **client**: error bodies that are not plain JSON are now decoded: ArrayBuffer/Blob error
+  bodies are UTF-8-decoded and JSON-parsed when possible, so `WBAPIError.response` and
+  problem+json fields (`detail`, `requestId`, `origin`) are populated instead of `undefined`
+  (task-246/PR-5). Behaviour notes: empty error bodies are `undefined`; a JSON body with a
+  non-JSON content type is parsed; streams stay `undefined`.
+- **client**: 429 handling honours WB's documented `X-Ratelimit-Retry` header (seconds) as
+  fallback when `Retry-After` is absent; `X-Ratelimit-Reset` intentionally unused (burst
+  refill, not retry-wait) (task-246/PR-5).
+- **client**: new exported `RateLimiterOptions` and `QueueWarningEvent` types, and a
+  warn-level log "Request is waiting for a rate limit slot" emitted once per request that
+  stays in the rate limit queue past 60 s (default threshold); honours `logLevel` (task-246/PR-8).
+
+### Changed
+
+- **client**: `waitForSlot` now rejects a request at once with `RequestDeadlineError` when
+  its earliest possible rate limit slot falls after the request deadline, instead of
+  queueing it and rejecting only when the deadline timer fires (task-246/PR-8).
+- **client**: `RateLimiter.reset()` moves queued requests onto the fresh bucket of the
+  reset endpoint, so they no longer wait on the discarded refill/cooldown/conflict debt
+  (previously queued requests kept their original bucket). Admission stays FIFO and
+  limited by the fresh capacity (task-246/PR-8).
+- **client**: the internal global rate-limit budget trims its request history by time as
+  well as count, so timestamps older than every configured window can no longer defer
+  admission under very high caps (task-246/PR-8).
+
+- **products**: TEMPORARY rate-limit reduction for WB content maintenance
+  (news 2026-12-21): `getCardsList()` 100→80 req/min (0.75s interval) and
+  `createErrorList()` 10→8 req/min (7.5s interval). JSDoc notes both methods
+  (including the WB recommendation to avoid `settings.filter.textSearch` while
+  the works are underway). Reverts when WB announces the maintenance is over
+  (task-249).
+
+### Removed
+
+- **promotion**: removed `getAdvBudget()` (GET `/adv/v1/budget`). WB disabled the
+  endpoint on **2026-11-16** ([release-notes id 582](https://dev.wildberries.ru/en/release-notes?id=582));
+  the method had been `@deprecated` since v4.3.0. Use `postV2Budget()`
+  (`POST /api/advert/v2/budget`) — budgets for 1–50 campaigns per request,
+  `total` in base currency units. Removed the `promotion.advBudget` rate-limit
+  entry, the operation-metadata entry, and the deprecation unit tests (task-209).
+- **ordersFBS**: removed `getShippingPoints()` (GET `/api/marketplace/v3/fbs/shipping-points`).
+  WB disabled the endpoint on **2026-11-20**
+  ([release-notes id 585](https://dev.wildberries.ru/en/release-notes?id=585));
+  deprecated since v4.8.0. Use `getSupplyShippingPoints(supplyId, { city, officeType })`
+  — per-supply points with an `available` flag. Removed the
+  `orders-fbs.getShippingPoints` rate-limit entry, the `ShippingPointsParams` /
+  `ShippingPointsResponse` types, the operation-metadata entry, and the
+  deprecation unit tests (task-245).
+- **docs**: living guides (advertising/promotion, EN+RU) and module pages updated
+  to teach only `postV2Budget()` / `getSupplyShippingPoints()`. Historical
+  migration/change pages (migration-v2.3, wb-api-changes-2026-09/10) intentionally
+  kept as migration history.
 ## [6.0.0] - 2026-12-01
 
 ### Added
