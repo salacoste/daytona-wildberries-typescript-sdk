@@ -1921,6 +1921,28 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'promotion.advFullstats',
   },
 
+  // --- Autobidder (upravlenie-kampaniyami.yaml, task-264) ---
+
+  /**
+   * Get CPC campaign autobidder settings
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getV0Autobid': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getV0Autobid',
+  },
+
+  /**
+   * Set CPC campaign autobidder settings — bidding WRITE (moves real money)
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.putV0Autobid': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.putV0Autobid',
+  },
+
   /**
    * Get campaign full stats, flat format (V4 — migration target for `promotion.getAdvFullstats`)
    * x-readonly-method: true, x-category: advert

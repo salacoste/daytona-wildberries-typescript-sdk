@@ -14,8 +14,8 @@ _shards:
     description: Campaign creation and bid minimums
   - file: upravlenie-kampaniyami.yaml
     domain: Управление кампаниями
-    endpoints: 11
-    description: Campaign management (start/stop/delete/rename/bids, daily limits, config)
+    endpoints: 14
+    description: Campaign management (start/stop/delete/rename/bids, daily limits, autobidder, config)
   - file: parametry-kampaniy.yaml
     domain: Параметры кампаний
     endpoints: 7
@@ -41,7 +41,7 @@ _shards:
     endpoints: 4
     description: Promotions calendar (list, details, nomenclatures, upload)
 _shared_schemas: _schemas.yaml
-_total_endpoints: 53
+_total_endpoints: 56
 _deprecated_endpoints: 17
 _new_endpoints_feb_2026: 9
 _base_urls:

@@ -10,6 +10,7 @@
  * - V2 API replacement methods (getAdvertsV2 is deprecated — WB disables it 2027-01-10)
  * - V3 API: getAdvertsV3 with limit/next pagination
  * - V4 fullstats: getAdvV4Fullstats (flat rows; migration target for the v3 getAdvFullstats)
+ * - Autobidder: getAutobidSettings / manageAutobidder (task-264)
  * - WB Media stats: getMediaCampaignsStats / getMediaGroupsStats / getMediaCreativesStats
  *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
  */
@@ -21,6 +22,13 @@ import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
 import { operationMetadata } from '../../../src/config/operation-metadata';
+import {
+  getOperationCategory,
+  getOperationRateLimitKey,
+  getWriteOperations,
+  isOperationReadonly,
+} from '../../../src/config/operation-metadata';
+import { getOperationEffect } from '../../../src/client/operation-effect';
 import { basicRateLimits, promotionRateLimits } from '../../../src/config/token-quota-policy';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 import type {
@@ -28,6 +36,11 @@ import type {
   MediaCreativesStatsRequest,
   MediaGroupsStatsRequest,
   MediaStatsBaseRequest,
+  V0AutobidSetting,
+  V0GetAutobidResponse,
+  V0PutAutobidRequest,
+  V0PutAutobidSetting,
+  V2GetConfigResponse,
   V4FullStatsRow,
 } from '../../../src/types/promotion.types';
 
@@ -1811,6 +1824,304 @@ describe('PromotionModule', () => {
         { advertIds: [1234], enabled: false },
         expect.objectContaining({ rateLimitKey: 'promotion.putV0DailyLimits' })
       );
+    });
+  });
+
+  describe('Autobidder (task-264)', () => {
+    const autobidUrl = 'https://advert-api.wildberries.ru/api/advert/v0/autobid';
+
+    const settings: V0AutobidSetting[] = [
+      {
+        advertId: 123456789,
+        nmId: 9876543231,
+        enabled: true,
+        maxBid: 350,
+        currency: 'RUB',
+        positionRange: { from: 3, to: 10 },
+      },
+      {
+        advertId: 123456789,
+        nmId: 5555555,
+        enabled: false,
+        maxBid: 0,
+        currency: 'RUB',
+      },
+    ];
+
+    it('getAutobidSettings - should GET the autobidder settings with CSV advertIds and return typed settings', async () => {
+      mockClient.get.mockResolvedValue({ settings });
+
+      const result: V0GetAutobidResponse = await module.getAutobidSettings('123456789,9876543231');
+
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).toHaveBeenCalledWith(
+        autobidUrl,
+        expect.objectContaining({
+          params: { advertIds: '123456789,9876543231' },
+          rateLimitKey: 'promotion.getV0Autobid',
+        })
+      );
+      expect(result).toEqual({ settings });
+      expect(result.settings).toHaveLength(2);
+      // positionRange is optional — present when the autobidder is on
+      expect(result.settings[0].positionRange).toEqual({ from: 3, to: 10 });
+      expect(result.settings[0].maxBid).toBe(350);
+      expect(result.settings[1].enabled).toBe(false);
+      expect(result.settings[1].positionRange).toBeUndefined();
+    });
+
+    it('getAutobidSettings - should pass a single advert ID string through unchanged', async () => {
+      mockClient.get.mockResolvedValue({ settings: [] });
+
+      await module.getAutobidSettings('123456789');
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        autobidUrl,
+        expect.objectContaining({
+          params: { advertIds: '123456789' },
+          rateLimitKey: 'promotion.getV0Autobid',
+        })
+      );
+    });
+
+    it('getAutobidSettings - should not use any other HTTP verb', async () => {
+      mockClient.get.mockResolvedValue({ settings: [] });
+
+      await module.getAutobidSettings('123456789');
+
+      expect(mockClient.put).not.toHaveBeenCalled();
+      expect(mockClient.post).not.toHaveBeenCalled();
+      expect(mockClient.patch).not.toHaveBeenCalled();
+      expect(mockClient.delete).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [400, 'ValidationError — invalid advertIds', () => new ValidationError('autobid failed')],
+      [
+        401,
+        'AuthenticationError — invalid token',
+        () => new AuthenticationError('autobid failed', 401),
+      ],
+      [
+        403,
+        'AuthenticationError — autobidder not activated / token category',
+        () => new AuthenticationError('autobid failed', 403),
+      ],
+      [429, 'RateLimitError — 5 req/s exceeded', () => new RateLimitError('autobid failed', 1)],
+    ])(
+      'getAutobidSettings - should propagate the %i error (%s)',
+      async (_status, _label, makeError) => {
+        mockClient.get.mockRejectedValue(makeError());
+
+        await expect(module.getAutobidSettings('123456789')).rejects.toThrow(makeError());
+      }
+    );
+
+    it('manageAutobidder - should PUT the autobidder request body and resolve without a response body', async () => {
+      const request: V0PutAutobidRequest = {
+        advertId: 123456789,
+        settings: [
+          { nmId: 9876543231, enabled: true, positionRange: { from: 3, to: 10 }, maxBid: 350 },
+        ],
+      };
+      mockClient.put.mockResolvedValue(undefined);
+
+      await module.manageAutobidder(request);
+
+      expect(mockClient.put).toHaveBeenCalledTimes(1);
+      expect(mockClient.put).toHaveBeenCalledWith(
+        autobidUrl,
+        {
+          advertId: 123456789,
+          settings: [
+            { nmId: 9876543231, enabled: true, positionRange: { from: 3, to: 10 }, maxBid: 350 },
+          ],
+        },
+        expect.objectContaining({ rateLimitKey: 'promotion.putV0Autobid' })
+      );
+      // 200 carries no response body (Promise<void> is enforced by the signature)
+      await expect(mockClient.put.mock.results[0]?.value).resolves.toBeUndefined();
+      // The write goes through PUT only
+      expect(mockClient.get).not.toHaveBeenCalled();
+      expect(mockClient.post).not.toHaveBeenCalled();
+      expect(mockClient.patch).not.toHaveBeenCalled();
+    });
+
+    it('manageAutobidder - should send positionRange and maxBid for every allowed range', async () => {
+      mockClient.put.mockResolvedValue(undefined);
+
+      for (const positionRange of [
+        { from: 1, to: 2 },
+        { from: 3, to: 10 },
+        { from: 11, to: 34 },
+      ]) {
+        const setting: V0PutAutobidSetting = {
+          nmId: 9876543231,
+          enabled: true,
+          positionRange,
+          maxBid: 350,
+        };
+        await module.manageAutobidder({ advertId: 123456789, settings: [setting] });
+
+        expect(mockClient.put).toHaveBeenLastCalledWith(
+          autobidUrl,
+          { advertId: 123456789, settings: [setting] },
+          expect.objectContaining({ rateLimitKey: 'promotion.putV0Autobid' })
+        );
+      }
+      expect(mockClient.put).toHaveBeenCalledTimes(3);
+    });
+
+    it('manageAutobidder - should allow disabling without positionRange/maxBid (settings are kept for a restart)', async () => {
+      mockClient.put.mockResolvedValue(undefined);
+
+      await module.manageAutobidder({
+        advertId: 123456789,
+        settings: [{ nmId: 9876543231, enabled: false }],
+      });
+
+      expect(mockClient.put).toHaveBeenCalledWith(
+        autobidUrl,
+        { advertId: 123456789, settings: [{ nmId: 9876543231, enabled: false }] },
+        expect.objectContaining({ rateLimitKey: 'promotion.putV0Autobid' })
+      );
+    });
+
+    it('manageAutobidder - should send several item settings in one request', async () => {
+      mockClient.put.mockResolvedValue(undefined);
+      const body: V0PutAutobidRequest = {
+        advertId: 123456789,
+        settings: [
+          { nmId: 9876543231, enabled: true, positionRange: { from: 1, to: 2 }, maxBid: 350 },
+          { nmId: 5555555, enabled: true, positionRange: { from: 11, to: 34 }, maxBid: 200 },
+        ],
+      };
+
+      await module.manageAutobidder(body);
+
+      expect(mockClient.put).toHaveBeenCalledWith(
+        autobidUrl,
+        body,
+        expect.objectContaining({ rateLimitKey: 'promotion.putV0Autobid' })
+      );
+    });
+
+    it.each([
+      [
+        400,
+        'ValidationError — invalid position range / body / nmId / maxBid / advertId',
+        () => new ValidationError('autobid write failed'),
+      ],
+      [
+        401,
+        'AuthenticationError — invalid token',
+        () => new AuthenticationError('autobid write failed', 401),
+      ],
+      [
+        403,
+        'AuthenticationError — problem+json (autobidder not activated, wrong campaign status)',
+        () => new AuthenticationError('autobid write failed', 403),
+      ],
+      [
+        429,
+        'RateLimitError — 1 req/s exceeded',
+        () => new RateLimitError('autobid write failed', 1),
+      ],
+    ])(
+      'manageAutobidder - should propagate the %i error (%s)',
+      async (_status, _label, makeError) => {
+        mockClient.put.mockRejectedValue(makeError());
+
+        await expect(
+          module.manageAutobidder({
+            advertId: 123456789,
+            settings: [{ nmId: 9876543231, enabled: false }],
+          })
+        ).rejects.toThrow(makeError());
+        expect(mockClient.put).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('registers the GET as readonly and the PUT as a non-readonly write operation', () => {
+      expect(operationMetadata['promotion.getV0Autobid']).toEqual({
+        readonly: true,
+        category: 'advert',
+        rateLimitKey: 'promotion.getV0Autobid',
+      });
+      expect(operationMetadata['promotion.putV0Autobid']).toEqual({
+        readonly: false,
+        category: 'advert',
+        rateLimitKey: 'promotion.putV0Autobid',
+      });
+      expect(isOperationReadonly('promotion.getV0Autobid')).toBe(true);
+      expect(isOperationReadonly('promotion.putV0Autobid')).toBe(false);
+      expect(getOperationRateLimitKey('promotion.getV0Autobid')).toBe('promotion.getV0Autobid');
+      expect(getOperationRateLimitKey('promotion.putV0Autobid')).toBe('promotion.putV0Autobid');
+      expect(getOperationCategory('promotion.getV0Autobid')).toBe('advert');
+      expect(getOperationCategory('promotion.putV0Autobid')).toBe('advert');
+      expect(getWriteOperations()).toContain('promotion.putV0Autobid');
+      expect(getWriteOperations()).not.toContain('promotion.getV0Autobid');
+    });
+
+    it('classifies the autobidder PUT as a write and the GET as a read by rate-limit key alone', () => {
+      // Module methods pass rateLimitKey, not operationKey — classification must work from the key.
+      expect(
+        getOperationEffect('GET', autobidUrl, { rateLimitKey: 'promotion.getV0Autobid' })
+      ).toBe('read');
+      expect(
+        getOperationEffect('PUT', autobidUrl, { rateLimitKey: 'promotion.putV0Autobid' })
+      ).toBe('write');
+      expect(
+        getOperationEffect('PUT', autobidUrl, { operationKey: 'promotion.putV0Autobid' })
+      ).toBe('write');
+    });
+
+    it('publishes 5 req/s (200 ms interval, burst 1) for the GET and 1 req/s (1 s interval, burst 1) for the PUT', () => {
+      expect(promotionRateLimits['promotion.getV0Autobid'].window).toEqual({
+        requests: 5,
+        seconds: 1,
+      });
+      expect(promotionRateLimits['promotion.getV0Autobid'].requestsPerMinute).toBe(300);
+      expect(promotionRateLimits['promotion.getV0Autobid'].intervalSeconds).toBe(0.2);
+      expect(promotionRateLimits['promotion.getV0Autobid'].burstLimit).toBe(1);
+
+      expect(promotionRateLimits['promotion.putV0Autobid'].window).toEqual({
+        requests: 1,
+        seconds: 1,
+      });
+      expect(promotionRateLimits['promotion.putV0Autobid'].requestsPerMinute).toBe(60);
+      expect(promotionRateLimits['promotion.putV0Autobid'].intervalSeconds).toBe(1);
+      expect(promotionRateLimits['promotion.putV0Autobid'].burstLimit).toBe(1);
+    });
+
+    it('models no Basic-without-secret quota for the autobidder methods (Personal/Service/Base-with-secret only)', () => {
+      expect(basicRateLimits.has('promotion.getV0Autobid')).toBe(false);
+      expect(basicRateLimits.has('promotion.putV0Autobid')).toBe(false);
+    });
+
+    it('does not apply a penalty multiplier to the autobidder keys (none published by WB)', () => {
+      expect(promotionRateLimits['promotion.getV0Autobid'].penaltyMultiplier).toBeUndefined();
+      expect(promotionRateLimits['promotion.putV0Autobid'].penaltyMultiplier).toBeUndefined();
+    });
+
+    it('exposes the optional cpcMaxBid / cpmMaxBid config fields (task-264)', () => {
+      const config: V2GetConfigResponse = {
+        currency: 'RUB',
+        currencyCode: 643,
+        cpmStep: 100,
+        cpcStep: 100,
+        minTopUp: 10000,
+        minDailyLimit: 100000,
+        cpcMaxBid: 50000,
+        cpmMaxBid: 50000,
+      };
+
+      expect(config.cpcMaxBid).toBe(50000);
+      expect(config.cpmMaxBid).toBe(50000);
+      // Both fields are optional in the WB spec — older responses stay valid
+      const legacy: V2GetConfigResponse = { ...config, cpcMaxBid: undefined, cpmMaxBid: undefined };
+      expect(legacy.cpcMaxBid).toBeUndefined();
+      expect(legacy.cpmMaxBid).toBeUndefined();
     });
   });
 });

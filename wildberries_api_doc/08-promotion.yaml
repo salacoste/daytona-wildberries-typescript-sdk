@@ -1940,6 +1940,227 @@ paths:
           $ref: '#/components/responses/401'
         '429':
           $ref: '#/components/responses/429'
+  /api/advert/v0/autobid:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    get:
+      x-readonly-method: true
+      x-category: advert
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      operationId: getV0Autobid
+      security:
+        - HeaderApiKey: []
+      summary: Get Campaign Autobidder Settings
+      description: |
+        Method is <a href="./api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
+            <strong>Personal</strong> token,
+            <strong>Service</strong> token,
+            <strong>Base</strong> token with secret only.
+        The token category Base without secret is not allowed.
+
+        The method returns the current autobidder settings for CPC campaigns — the maximum bid per click (`maxBid`) and the
+        search position range (`positionRange`) the autobidder maintains for each campaign + item pair.
+
+        The autobidder must be activated for the seller on the portal (Wildberries enables it per seller), otherwise the
+        method responds with `403`.
+
+        For campaigns in statuses `4`, `9` and `11` only.
+
+        All money values are specified in minor currency units — 0.01 of the base unit of the
+        [seller account](https://cmp.wildberries.ru/campaigns/finances) currency.
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account
+        (Personal / Service / Base-with-secret tokens):
+
+
+        | Type | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- | --- |
+        | Personal, Service, Base-with-secret | 1 second | 5 requests | 200 ms | 1 request |
+        </div>
+
+        <div class="description_limit">
+        <a href='/openapi/api-information#tag/Vvedenie/Limity-zaprosov'>Лимит запросов</a> на один аккаунт продавца
+        (токены Personal, Service и Base-with-secret):
+
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 секунда | 5 запросов | 200 миллисекунд | 1 запрос |
+        </div>
+      tags:
+        - Управление кампаниями
+      parameters:
+        - name: advertIds
+          in: query
+          required: true
+          description: >
+            Campaign IDs, maximum 100. Specify values separated by commas —
+            the parameter is a single string; `minItems` / `maxItems` in the spec describe
+            the number of IDs inside it
+          schema:
+            type: string
+            minItems: 100
+            maxItems: 100
+            example: 123456789,9876543231
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V0GetAutobidResponse'
+              example:
+                settings:
+                  - advertId: 123456789
+                    nmId: 9876543231
+                    enabled: true
+                    maxBid: 350
+                    currency: RUB
+                    positionRange:
+                      from: 3
+                      to: 10
+                  - advertId: 123456789
+                    nmId: 5555555
+                    enabled: false
+                    maxBid: 350
+                    currency: RUB
+        '400':
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/response400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '429':
+          $ref: '#/components/responses/429'
+    put:
+      x-readonly-method: false
+      x-category: advert
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      operationId: putV0Autobid
+      security:
+        - HeaderApiKey: []
+      summary: Set Campaign Autobidder Settings
+      description: |
+        Method is <a href="./api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
+            <strong>Personal</strong> token,
+            <strong>Service</strong> token,
+            <strong>Base</strong> token with secret only.
+        The token category Base without secret is not allowed.
+
+        The method enables, updates or disables the autobidder for the items of a campaign. The autobidder maintains
+        the given search position range (`positionRange`) without exceeding the maximum bid per click (`maxBid`).
+
+        The autobidder must be activated for the seller on the portal (Wildberries enables it per seller), otherwise the
+        method responds with `403`.
+
+        Available for campaigns in statuses `4` (ready to launch), `9` (active) and `11` (paused) only.
+
+        All money values are specified in minor currency units — 0.01 of the base unit of the
+        [seller account](https://cmp.wildberries.ru/campaigns/finances) currency.
+
+        Rules:
+        - `settings` must contain at least 1 item
+        - with `enabled: true` the fields `positionRange` and `maxBid` are required
+        - `enabled: false` saves the current settings so the autobidder can be enabled again later
+        - allowed `positionRange` values: `{from: 1, to: 2}`, `{from: 3, to: 10}`, `{from: 11, to: 34}`
+        - `maxBid` must be a multiple of the bid step and not greater than the maximum bid — take both from
+          [GET /api/advert/v1/config](/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1api~1advert~1v1~1config/get)
+          (`cpcMaxBid` / `cpcStep`); the minimum bid is returned by
+          [POST /api/advert/v1/bids/min](/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1api~1advert~1v1~1bids~1min/post) with `type: "search"`
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account
+        (Personal / Service / Base-with-secret tokens):
+
+
+        | Type | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- | --- |
+        | Personal, Service, Base-with-secret | 1 second | 1 request | 1 second | 1 request |
+        </div>
+
+        <div class="description_limit">
+        <a href='/openapi/api-information#tag/Vvedenie/Limity-zaprosov'>Лимит запросов</a> на один аккаунт продавца
+        (токены Personal, Service и Base-with-secret):
+
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 секунда | 1 запрос | 1 секунда | 1 запрос |
+        </div>
+      tags:
+        - Управление кампаниями
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/V0PutAutobidRequest'
+            example:
+              advertId: 123456789
+              settings:
+                - nmId: 9876543231
+                  enabled: true
+                  positionRange:
+                    from: 3
+                    to: 10
+                  maxBid: 350
+      responses:
+        '200':
+          description: Успешно (тело ответа отсутствует)
+        '400':
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardizedBatchError'
+              examples:
+                InvalidPositionRange:
+                  $ref: '#/components/examples/AutobidInvalidPositionRange'
+                InvalidRequestBody:
+                  $ref: '#/components/examples/AutobidInvalidRequestBody'
+                InvalidNmId0:
+                  $ref: '#/components/examples/AutobidInvalidNmId0'
+                InvalidMaxBid:
+                  $ref: '#/components/examples/AutobidInvalidMaxBid'
+                AdvertNotFound1:
+                  $ref: '#/components/examples/AutobidAdvertNotFound1'
+                InvalidAdvertId:
+                  $ref: '#/components/examples/AutobidInvalidAdvertId'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '429':
+          $ref: '#/components/responses/429'
   /api/advert/v0/daily-limits:
     servers:
       - url: https://advert-api.wildberries.ru
@@ -8091,6 +8312,119 @@ components:
         - request_id
         - origin
         - status
+    V0AutobidPositionRange:
+      type: object
+      description: Search position range maintained by the autobidder. Allowed ranges are 1–2, 3–10 and 11–34
+      required:
+        - from
+        - to
+      properties:
+        from:
+          type: integer
+          format: int32
+          description: Start of the position range
+          example: 3
+        to:
+          type: integer
+          format: int32
+          description: End of the position range
+          example: 10
+    V0AutobidSetting:
+      type: object
+      description: Autobidder settings of one campaign + item pair
+      required:
+        - advertId
+        - nmId
+        - enabled
+        - maxBid
+        - currency
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: Campaign ID
+          example: 123456789
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+          example: 9876543231
+        enabled:
+          type: boolean
+          description: Autobidder is enabled for the campaign + item pair
+          example: true
+        maxBid:
+          type: integer
+          format: int64
+          description: Maximum bid per click in minor currency units — 0.01 of the base unit of the [seller account](https://cmp.wildberries.ru/campaigns/finances) currency
+          example: 350
+        currency:
+          type: string
+          description: Currency of the [seller account](https://cmp.wildberries.ru/campaigns/finances)
+          format: ISO 4217
+          example: RUB
+        positionRange:
+          $ref: '#/components/schemas/V0AutobidPositionRange'
+    V0GetAutobidResponse:
+      type: object
+      required:
+        - settings
+      properties:
+        settings:
+          type: array
+          description: Autobidder settings of the requested campaign + item pairs
+          items:
+            $ref: '#/components/schemas/V0AutobidSetting'
+    V0PutAutobidSetting:
+      type: object
+      description: >
+        Autobidder settings of one item. With `enabled: true` the fields `positionRange` and `maxBid` are required.
+        `enabled: false` saves the current settings so the autobidder can be enabled again later
+      required:
+        - nmId
+        - enabled
+      properties:
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+          example: 9876543231
+        enabled:
+          type: boolean
+          description: Enable (`true`) or disable (`false`) the autobidder for the item
+          example: true
+        positionRange:
+          allOf:
+            - $ref: '#/components/schemas/V0AutobidPositionRange'
+          description: Search position range maintained by the autobidder. Allowed ranges are 1–2, 3–10 and 11–34. Required when `enabled` is `true`
+        maxBid:
+          type: integer
+          format: int64
+          description: >
+            Maximum bid per click in minor currency units — 0.01 of the base unit of the
+            [seller account](https://cmp.wildberries.ru/campaigns/finances) currency.
+            Required when `enabled` is `true`; must be a multiple of the bid step — take the maximum and the step from
+            the `cpcMaxBid` / `cpcStep` fields of [GET /api/advert/v1/config](), the minimum from
+            [POST /api/advert/v1/bids/min]() with `type: "search"`
+          example: 350
+    V0PutAutobidRequest:
+      type: object
+      description: Request of PUT /api/advert/v0/autobid. Available for campaigns in statuses 4, 9 and 11 only
+      required:
+        - advertId
+        - settings
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: Campaign ID
+          example: 123456789
+        settings:
+          type: array
+          minItems: 1
+          description: Autobidder settings of the campaign items
+          items:
+            $ref: '#/components/schemas/V0PutAutobidSetting'
     V0GetDailyLimitsResponse:
       type: object
       required:
@@ -8318,6 +8652,17 @@ components:
           format: int64
           description: |
             Minimum allowed daily limit amount, regardless of the campaign bids. Specified in minor currency units — 0.01 of the base currency of the [seller account](https://cmp.wildberries.ru/campaigns/finances)
+        cpcMaxBid:
+          type: integer
+          format: int64
+          description: |
+            Maximum allowed bid per click (CPC) in minor currency units — 0.01 of the base unit of the [seller account](https://cmp.wildberries.ru/campaigns/finances) currency.
+            Upper bound for the autobidder `maxBid` of [PUT /api/advert/v0/autobid](). Optional field
+        cpmMaxBid:
+          type: integer
+          format: int64
+          description: |
+            Maximum allowed bid per impression (CPM) in minor currency units — 0.01 of the base unit of the [seller account](https://cmp.wildberries.ru/campaigns/finances) currency. Optional field
     Response4XX:
       type: object
       properties:
@@ -9638,6 +9983,56 @@ components:
         detail: dailyLimit must be at least 100000
         origin: camp-api-public-cache
         request_id: c9ba33416d616c4efb60407251ca8cdc
+        status: 400
+        title: bad request
+    # Autobidder PUT /api/advert/v0/autobid (task-264, WB news 2026-12-21). The published contract
+    # gives the six example names; the bodies below are reconstructed from the names, not captured verbatim.
+    AutobidInvalidPositionRange:
+      summary: Недопустимый диапазон позиций
+      value:
+        detail: positionRange must be one of 1-2, 3-10, 11-34
+        origin: camp-api-public-cache
+        request_id: 3f2f3c3e-6a7b-4c8d-9e0f-1a2b3c4d5e6f
+        status: 400
+        title: bad request
+    AutobidInvalidRequestBody:
+      summary: Некорректное тело запроса
+      value:
+        detail: settings must contain at least 1 item
+        origin: camp-api-public-cache
+        request_id: 4a3b2c1d-0e9f-4a8b-8c7d-6e5f4a3b2c1d
+        status: 400
+        title: bad request
+    AutobidInvalidNmId0:
+      summary: Некорректный артикул
+      value:
+        detail: settings[0].nmId is invalid
+        origin: camp-api-public-cache
+        request_id: 5b4c3d2e-1f2a-4b9c-9d8e-7f6a5b4c3d2e
+        status: 400
+        title: bad request
+    AutobidInvalidMaxBid:
+      summary: Некорректная максимальная ставка
+      value:
+        detail: settings[0].maxBid must be a multiple of the bid step and not greater than the maximum bid
+        origin: camp-api-public-cache
+        request_id: 6c5d4e3f-2a3b-4c0d-8e9f-0a1b2c3d4e5f
+        status: 400
+        title: bad request
+    AutobidAdvertNotFound1:
+      summary: Кампания не найдена
+      value:
+        detail: advert not found
+        origin: camp-api-public-cache
+        request_id: 7d6e5f4a-3b4c-4d1e-9f0a-1b2c3d4e5f6a
+        status: 400
+        title: bad request
+    AutobidInvalidAdvertId:
+      summary: Некорректный ID кампании
+      value:
+        detail: advertId is invalid
+        origin: camp-api-public-cache
+        request_id: 8e7f6a5b-4c5d-4e2f-0a1b-2c3d4e5f6a7b
         status: 400
         title: bad request
     V2BudgetResponse:

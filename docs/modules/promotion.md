@@ -22,6 +22,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 - **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **deprecated**, WB disables it on **2027-02-08**. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
 - **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmediastats).
 - **`createAdvStat()` deprecated**: WB disables `POST /adv/v1/stats` on **2027-02-15**. The method still works and logs a once-per-process deprecation warning. Removal is queued for the next major release. [Migration table](#migrating-from-createadvstat-to-getmediastats).
+- **NEW `getAutobidSettings()` / `manageAutobidder()`**: `GET` / `PUT /api/advert/v0/autobid` — **autobidder** for CPC campaigns (WB news 2026-12-21). The autobidder maintains a search position range (`1–2`, `3–10` or `11–34`) for an item without exceeding a maximum bid per click (`maxBid`, **minor currency units**). `manageAutobidder()` is a **bidding WRITE** — it moves real money. For campaigns in statuses `4` / `9` / `11` only; Personal / Service / Base-with-secret tokens only. New types: `V0AutobidPositionRange`, `V0AutobidSetting`, `V0GetAutobidResponse`, `V0PutAutobidRequest`, `V0PutAutobidSetting`. `getV1Config()` additionally returns the optional `cpcMaxBid` / `cpmMaxBid` fields. [Usage](#cpc-campaign-autobidder)
 - **NEW `getAdvertsV3()`**: `GET /api/advert/v3/adverts` — campaign list with camelCase fields and `limit`/`next` pagination. New types: `GetV3AdvertsParams`, `V3GetAdverts`, `V3GetAdvertsResponse`, `V3AdvertSettings`, `V3AdvertNm`, `V3AdvertRestrictions`, `V3AdvertStatus`, `V3Placements`, `V3AdvertBidsKopecks`.
 - **`getAdvertsV2()` deprecated**: WB disables `GET /api/advert/v2/adverts` on **2027-01-10**. The method still works and logs a once-per-process deprecation warning. Removal is a separate task after the deadline.
 
@@ -231,6 +232,56 @@ possible.
   e.g. `minTopUp: 10000` with `currency: 'UZS'` means 100 Uzbek sums)
 :::
 
+### CPC Campaign Autobidder (2 methods) - NEW
+
+| Method | HTTP | Endpoint | Description | Rate Limit |
+|--------|------|----------|-------------|------------|
+| `getAutobidSettings(advertIds)` | GET | `/api/advert/v0/autobid` | Get current autobidder settings (max bid per click + position range) for up to 100 campaign IDs | 5 req/s |
+| `manageAutobidder(data)` | PUT | `/api/advert/v0/autobid` | Enable, update or disable the autobidder for the items of one campaign (1+ settings) | 1 req/s |
+
+::: warning manageAutobidder() is a bidding WRITE method
+The autobidder changes the bids of live campaigns on its own and spends the real
+campaign budget up to `maxBid` per click — never invoke it against a production
+cabinet without explicit user approval. It is registered as a non-readonly
+operation, so the SDK does not retry it on transient failures.
+:::
+
+::: info Autobidder rules
+- **Tokens**: Personal, Service and Base-with-secret only — a Base token
+  without a secret gets `403`.
+- **Prerequisite**: WB enables the autobidder per seller on the portal — until it
+  is activated for the account, both methods answer with `403` (problem+json).
+- **Campaign status**: `PUT` works for campaigns in statuses `4` (ready to
+  launch), `9` (active) and `11` (paused) only.
+- **Units**: `maxBid` is in **minor currency units** — 0.01 of the seller
+  account base currency (e.g. kopecks for RUB).
+- **`enabled: true`** requires both `positionRange` and `maxBid`:
+  - allowed ranges: `{ from: 1, to: 2 }`, `{ from: 3, to: 10 }`,
+    `{ from: 11, to: 34 }`;
+  - `maxBid` must be a multiple of the bid step and not above the maximum —
+    take both from `getV1Config()` (`cpcStep`, `cpcMaxBid`); the minimum bid is
+    returned by `getBidsMinV2()` with `type: 'search'`.
+- **`enabled: false`** saves the current settings, so the autobidder can be
+  enabled again later without re-sending them.
+- `advertIds` in `GET` is a **single comma-separated string**
+  (`'123456789,9876543231'`), max 100 IDs — not an array.
+- `400` on `PUT` is a `StandardizedBatchError` body: `InvalidPositionRange`,
+  `InvalidRequestBody`, `InvalidNmId0`, `InvalidMaxBid`, `AdvertNotFound1`,
+  `InvalidAdvertId`.
+:::
+
+::: info getV1Config() response extended (task-264)
+`GET /api/advert/v1/config` can also return two **optional** fields — both in
+minor currency units:
+
+- **`cpcMaxBid`** — maximum allowed bid per click (CPC); upper bound for the
+  autobidder `maxBid` of `manageAutobidder()`
+- **`cpmMaxBid`** — maximum allowed bid per impression (CPM)
+
+Both are optional in the WB spec, so treat `undefined` as "not published" and do
+not derive an autobidder ceiling from it without a fallback.
+:::
+
 ### Unified Bid Methods (removed)
 
 > **Removed in v4.0.0** — `createAutoSetExcluded()` (`POST /adv/v1/auto/set-excluded`) and `createAutoUpdatenm()` (`POST /adv/v1/auto/updatenm`) were deleted (WB disabled the v0/v1 advert API 2026-02-02). Use `setMinusPhrases()` / `setNormqueryMinus()` (minus phrases) and `updateCampaignProducts()` / `updateAuctionNm()` (product cards) instead. See `docs/guides/migration-v4.md`.
@@ -381,6 +432,20 @@ Quota per seller account, identical for v3 and v4 full statistics.
 | `getAdvV4Fullstats()` | 3 req/min | 20s | 1 | 1 req/hour |
 
 With a burst of 1 the limiter spaces consecutive calls ~20 s apart for Personal / Service tokens.
+
+### Autobidder Rate Limits
+
+Quota per seller account, same for Personal / Service / Base-with-secret tokens.
+WB publishes no row for the Base token class without a secret — that token is
+not allowed for these methods at all.
+
+| Method | Limit | Interval | Burst |
+|--------|-------|----------|-------|
+| `getAutobidSettings()` | 300 req/min (5 req/s) | 200ms | 1 |
+| `manageAutobidder()` | 60 req/min (1 req/s) | 1s | 1 |
+
+With a burst of 1 the limiter never sends two autobidder writes back to back:
+the second `manageAutobidder()` call waits a full second.
 
 ---
 
@@ -1201,6 +1266,36 @@ for (const advert of result.adverts) {
   if (advert.belowMinLimit) {
     console.warn(`Campaign ${advert.advertId} limit below minimum: ${advert.requiredLimit}`);
   }
+}
+```
+
+### CPC Campaign Autobidder
+
+```typescript
+// Read current autobidder settings (maxBid in MINOR currency units, e.g. kopecks).
+// advertIds is ONE comma-separated string, max 100 IDs.
+const { settings } = await sdk.promotion.getAutobidSettings('123456789,9876543231');
+for (const setting of settings) {
+  console.log(
+    `${setting.advertId}/${setting.nmId}: enabled=${setting.enabled}, ` +
+      `maxBid=${setting.maxBid} ${setting.currency}, range=${JSON.stringify(setting.positionRange)}`
+  );
+}
+
+// Bidding WRITE — the autobidder moves real money. Validate before sending:
+const config = await sdk.promotion.getV1Config(); // cpcStep, cpcMaxBid?
+const maxBid = 350; // must be a multiple of config.cpcStep and <= config.cpcMaxBid
+await sdk.promotion.manageAutobidder({
+  advertId: 123456789, // campaign in status 4, 9 or 11
+  settings: [
+    { nmId: 9876543231, enabled: true, positionRange: { from: 3, to: 10 }, maxBid },
+    { nmId: 5555555, enabled: false } // keeps current settings for a later restart
+  ]
+});
+
+// GET /api/advert/v1/config also carries the optional bid ceilings (minor units)
+if (config.cpcMaxBid !== undefined) {
+  console.log(`Max CPC bid: ${config.cpcMaxBid}, max CPM bid: ${config.cpmMaxBid}`);
 }
 ```
 

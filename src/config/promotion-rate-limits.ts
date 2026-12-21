@@ -471,4 +471,22 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 12,
     burstLimit: 5,
   },
+
+  // ============================================================================
+  // V0 Autobid Rate Limits - NEW in task-264
+  // ============================================================================
+
+  /** GET /api/advert/v0/autobid - CPC campaign autobidder settings (Personal/Service/Base-with-secret) */
+  'promotion.getV0Autobid': {
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
+    burstLimit: 1,
+  },
+
+  /** PUT /api/advert/v0/autobid - Set CPC campaign autobidder settings (Personal/Service/Base-with-secret) */
+  'promotion.putV0Autobid': {
+    requestsPerMinute: 60,
+    intervalSeconds: 1,
+    burstLimit: 1,
+  },
 };

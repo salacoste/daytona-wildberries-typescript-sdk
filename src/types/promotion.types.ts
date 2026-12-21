@@ -2347,6 +2347,23 @@ export interface V2GetConfigResponse {
    * @since task-186
    */
   minDailyLimit: number;
+  /**
+   * Максимально допустимая ставка за клик (CPC) в минорных единицах валюты —
+   * 0.01 базовой единицы валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
+   * Верхняя граница для `maxBid` автобиддера ({@link V0PutAutobidSetting}) —
+   * поле необязательное в ответе WB.
+   *
+   * @since task-264
+   */
+  cpcMaxBid?: number;
+  /**
+   * Максимально допустимая ставка за показ (CPM) в минорных единицах валюты —
+   * 0.01 базовой единицы валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
+   * Поле необязательное в ответе WB.
+   *
+   * @since task-264
+   */
+  cpmMaxBid?: number;
 }
 
 /**
@@ -2945,6 +2962,115 @@ export interface V0PutDailyLimitsRequest {
    * Обязателен при `enabled: true`.
    */
   carryOverEnabled?: boolean;
+}
+
+/**
+ * Диапазон поисковых позиций, который поддерживает автобиддер.
+ *
+ * `from` и `to` — позиции в поисковой выдаче (начало и конец диапазона).
+ * Допустимые диапазоны: `1–2`, `3–10`, `11–34`.
+ *
+ * @since task-264
+ */
+export interface V0AutobidPositionRange {
+  /** Начальная позиция диапазона */
+  from: number;
+  /** Конечная позиция диапазона */
+  to: number;
+}
+
+/**
+ * Настройка автобиддера одной кампании и одного артикула — элемент ответа
+ * метода GET /api/advert/v0/autobid.
+ *
+ * @since task-264
+ */
+export interface V0AutobidSetting {
+  /** ID кампании */
+  advertId: number;
+  /** Артикул WB */
+  nmId: number;
+  /**
+   * Автобиддер включён для связки кампания + артикул:
+   * - `true` — да
+   * - `false` — нет
+   */
+  enabled: boolean;
+  /**
+   * Максимальная ставка за клик в минорных единицах валюты — 0.01 базовой единицы
+   * валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
+   * Должна быть кратна шагу ставки (`cpcStep`) и не превышать `cpcMaxBid` —
+   * оба значения возвращаются методом GET /api/advert/v1/config.
+   */
+  maxBid: number;
+  /** Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB') */
+  currency: string;
+  /** Диапазон поисковых позиций, который поддерживает автобиддер */
+  positionRange?: V0AutobidPositionRange;
+}
+
+/**
+ * Ответ метода GET /api/advert/v0/autobid — текущие настройки автобиддера.
+ *
+ * @since task-264
+ */
+export interface V0GetAutobidResponse {
+  /** Настройки автобиддера по каждой запрошенной связке кампания + артикул */
+  settings: V0AutobidSetting[];
+}
+
+/**
+ * Настройка автобиддера — элемент запроса метода PUT /api/advert/v0/autobid.
+ *
+ * При `enabled: true` поля `positionRange` и `maxBid` обязательны.
+ * При `enabled: false` текущие настройки сохраняются — автобиддер можно
+ * будет включить повторно.
+ *
+ * @since task-264
+ */
+export interface V0PutAutobidSetting {
+  /** Артикул WB */
+  nmId: number;
+  /**
+   * Включить автобиддер для артикула:
+   * - `true` — включить (обязательны `positionRange` и `maxBid`)
+   * - `false` — выключить, сохранив текущие настройки для повторного включения
+   */
+  enabled: boolean;
+  /**
+   * Диапазон поисковых позиций, который поддерживает автобиддер.
+   * Допустимые диапазоны: `1–2`, `3–10`, `11–34`.
+   *
+   * Обязателен при `enabled: true`.
+   */
+  positionRange?: V0AutobidPositionRange;
+  /**
+   * Максимальная ставка за клик в минорных единицах валюты — 0.01 базовой единицы
+   * валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
+   * Обязателен при `enabled: true`; должен быть кратным шагу ставки `cpcStep`
+   * и не превышать `cpcMaxBid` метода GET /api/advert/v1/config
+   * ({@link V2GetConfigResponse}). Минимальная ставка — ответ метода
+   * POST /api/advert/v1/bids/min (`{@link PromotionModule.getBidsMinV2}`)
+   * с `type: 'search'`.
+   *
+   * См. метод `PromotionModule.getBidsMinV2`.
+   */
+  maxBid?: number;
+}
+
+/**
+ * Запрос метода PUT /api/advert/v0/autobid — настройка автобиддера кампании.
+ *
+ * Метод доступен только для кампаний в статусах `4` (готова к запуску),
+ * `9` (активна) и `11` (на паузе).
+ *
+ * @since task-264
+ */
+export interface V0PutAutobidRequest {
+  /** ID кампании */
+  advertId: number;
+  /** Настройки автобиддера по артикулам (минимум 1 элемент) */
+  settings: V0PutAutobidSetting[];
 }
 
 /**

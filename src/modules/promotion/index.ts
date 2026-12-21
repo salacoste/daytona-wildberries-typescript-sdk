@@ -85,6 +85,8 @@ import type {
   V0GetNormQueryStatsResponse,
   V0PutDailyLimitsRequest,
   V0PutDailyLimitsResponse,
+  V0GetAutobidResponse,
+  V0PutAutobidRequest,
   V0DeleteNormQueryBidsRequest,
   V0SetMinusNormQueryRequest,
   V0SetNormQueryBidsRequest,
@@ -2239,5 +2241,112 @@ export class PromotionModule {
       data,
       { rateLimitKey: 'promotion.putV0DailyLimits' }
     );
+  }
+
+  /**
+   * Настройки автобиддера CPC-кампаний (V0)
+   *
+   * Метод возвращает текущие настройки автобиддера — максимальные ставки за клик
+   * (`maxBid`) и диапазоны поисковых позиций (`positionRange`), которые он
+   * поддерживает для связок кампания + артикул.
+   *
+   * **Единицы**: `maxBid` указывается в минорных единицах валюты — 0.01 базовой
+   * единицы валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
+   *
+   * **Токены**: Personal, Service и Base-with-secret — токен Base без секрета
+   * не подходит.
+   *
+   * **Предусловие**: автобиддер должен быть активирован для продавца на портале
+   * (WB включает его для каждого продавца отдельно) — иначе метод вернёт `403`.
+   *
+   * Rate limit: 5 requests per second, 200ms interval, burst 1 (Personal/Service/Base-with-secret tokens)
+   *
+   * @param advertIds - ID кампаний через запятую, одной строкой (макс. 100),
+   *   напр. `'123456789,9876543231'`
+   * @returns Настройки автобиддера по каждой запрошенной связке кампания + артикул
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-264
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0Autobid}
+   * @example
+   * ```typescript
+   * const result = await sdk.promotion.getAutobidSettings('123456789,9876543231');
+   * for (const setting of result.settings) {
+   *   console.log(setting.advertId, setting.nmId, setting.enabled, setting.maxBid);
+   * }
+   * ```
+   */
+  async getAutobidSettings(advertIds: string): Promise<V0GetAutobidResponse> {
+    return this.client.get<V0GetAutobidResponse>(
+      'https://advert-api.wildberries.ru/api/advert/v0/autobid',
+      {
+        params: { advertIds },
+        rateLimitKey: 'promotion.getV0Autobid',
+      }
+    );
+  }
+
+  /**
+   * Настройка автобиддера CPC-кампаний (V0)
+   *
+   * Метод включает, обновляет или выключает автобиддер для артикулов кампании.
+   * Автобиддер автоматически поддерживает заданный диапазон поисковых позиций
+   * (`positionRange`), не превышая максимальную ставку за клик (`maxBid`).
+   *
+   * **Write-метод, влияет на ставки**: автобиддер тратит реальный бюджет кампании —
+   * не вызывать в live-кабинете без явного одобрения пользователя.
+   *
+   * **Статусы кампании**: метод доступен только для кампаний в статусах
+   * `4` (готова к запуску), `9` (активна) и `11` (на паузе).
+   *
+   * **Правила**:
+   * - при `enabled: true` поля `positionRange` и `maxBid` обязательны;
+   * - при `enabled: false` текущие настройки сохраняются — автобиддер можно
+   *   включить повторно;
+   * - допустимые диапазоны `positionRange`: `{ from: 1, to: 2 }`,
+   *   `{ from: 3, to: 10 }`, `{ from: 11, to: 34 }`;
+   * - `maxBid` указывается в минорных единицах валюты — 0.01 базовой единицы
+   *   валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances),
+   *   должен быть кратным шагу ставки и не превышать максимум — оба значения
+   *   возвращаются полями `cpcStep` / `cpcMaxBid` метода
+   *   {@link PromotionModule.getV1Config}. Минимальная ставка — ответ метода
+   *   {@link PromotionModule.getBidsMinV2} (`type: 'search'`).
+   *
+   * **Токены**: Personal, Service и Base-with-secret — токен Base без секрета
+   * не подходит.
+   *
+   * **Предусловие**: автобиддер должен быть активирован для продавца на портале
+   * (WB включает его для каждого продавца отдельно) — иначе метод вернёт `403`.
+   *
+   * Rate limit: 1 request per second, 1s interval, burst 1 (Personal/Service/Base-with-secret tokens)
+   *
+   * @param data - ID кампании и настройки автобиддера по артикулам (минимум 1 элемент)
+   * @returns Пустой ответ — WB не возвращает тело при успехе
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400): неверный диапазон
+   *   позиций, тело запроса, `nmId`, `maxBid` или ID кампании
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-264
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/putV0Autobid}
+   * @example
+   * ```typescript
+   * await sdk.promotion.manageAutobidder({
+   *   advertId: 123456789,
+   *   settings: [{
+   *     nmId: 9876543231,
+   *     enabled: true,
+   *     positionRange: { from: 3, to: 10 },
+   *     maxBid: 350
+   *   }]
+   * });
+   * ```
+   */
+  async manageAutobidder(data: V0PutAutobidRequest): Promise<void> {
+    await this.client.put('https://advert-api.wildberries.ru/api/advert/v0/autobid', data, {
+      rateLimitKey: 'promotion.putV0Autobid',
+    });
   }
 }

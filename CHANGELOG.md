@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion**: `getAutobidSettings()` and `manageAutobidder()` — autobidder for CPC campaigns
+  (WB news 2026-12-21, `#promotion`). `GET /api/advert/v0/autobid` returns the current settings
+  `V0GetAutobidResponse { settings: V0AutobidSetting[] }` — one entry per campaign × item with
+  `advertId`, `nmId`, `enabled`, `maxBid` (maximum bid per click, **minor currency units**),
+  `currency` (ISO 4217) and the optional `positionRange { from, to }` the autobidder maintains;
+  `advertIds` is a single comma-separated string (max 100 IDs). `PUT /api/advert/v0/autobid` takes
+  `V0PutAutobidRequest { advertId, settings: V0PutAutobidSetting[] }` (1+ items: `nmId`,
+  `enabled`, plus `positionRange` and `maxBid` — **required when `enabled: true`**; allowed ranges
+  `1–2`, `3–10`, `11–34`; `maxBid` is a multiple of the bid step — `cpcStep` / `cpcMaxBid` from
+  `getV1Config()`, minimum from `getBidsMinV2()` with `type: 'search'`); `enabled: false` keeps the
+  current settings for a restart. Empty `200` body; `400` is a `StandardizedBatchError`. This is a
+  **bidding WRITE** (moves real money) for campaigns in statuses `4` / `9` / `11` only — registered
+  as non-readonly in the operation metadata. Autobidder must be activated for the seller on the
+  portal (otherwise `403`). Tokens: Personal / Service / Base-with-secret only. Rate limits: GET
+  5 req/s (200 ms interval, burst 1), PUT 1 req/s (1 s interval, burst 1); no Basic-without-secret
+  quota. `V2GetConfigResponse` (from `getV1Config()`) gains the optional `cpcMaxBid` / `cpmMaxBid`
+  fields (int64, minor currency units). New types: `V0AutobidPositionRange`, `V0AutobidSetting`,
+  `V0GetAutobidResponse`, `V0PutAutobidRequest`, `V0PutAutobidSetting`. New rate-limit keys
+  `promotion.getV0Autobid` / `promotion.putV0Autobid` and operation-metadata entries
+  `promotion.getV0Autobid` (readonly) / `promotion.putV0Autobid` (write) (task-264).
 - **orders-fbw**: `confirmBulk()` and `cancelBulk()` — DBW bulk status change (WB news 2026-12-21,
   `#dbw`). `POST /api/marketplace/v3/dbw/orders/status/confirm` moves up to 1000 DBW orders from
   `new` to `confirm` (on assembly); `POST /api/marketplace/v3/dbw/orders/status/cancel` moves them

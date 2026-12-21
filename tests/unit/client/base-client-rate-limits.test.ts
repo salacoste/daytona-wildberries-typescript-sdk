@@ -124,6 +124,32 @@ describe('SDK-07 burst and refill interval', () => {
     await Promise.all(requests);
   });
 
+  // Autobidder (task-264): burst 1 on both methods, so the second call waits a full interval.
+  it('admits one autobidder settings read immediately and the second after 200 ms (task-264)', async () => {
+    const { mock, promotion } = setup();
+    mock.onGet(advert + '/api/advert/v0/autobid').reply(200, { settings: [] });
+    const requests = Array.from({ length: 2 }, () => promotion.getAutobidSettings('1'));
+
+    await vi.advanceTimersByTimeAsync(199);
+    expect(mock.history.get).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(2);
+    await Promise.all(requests);
+  });
+
+  it('admits one autobidder write immediately and the second after 1 s (task-264)', async () => {
+    const { mock, promotion } = setup();
+    mock.onPut(advert + '/api/advert/v0/autobid').reply(200, {});
+    const body = { advertId: 1, settings: [{ nmId: 2, enabled: false }] };
+    const requests = Array.from({ length: 2 }, () => promotion.manageAutobidder(body));
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(mock.history.put).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.put).toHaveLength(2);
+    await Promise.all(requests);
+  });
+
   it.each([
     { intervalSeconds: 5, releaseAfterMs: 5000 },
     { intervalSeconds: 0.5, releaseAfterMs: 1000 },

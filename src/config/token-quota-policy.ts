@@ -79,6 +79,10 @@ const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.getNormqueryStatsV1': [normqueryStats, 2],
   'promotion.getV0DailyLimits': [fivePerMinute],
   'promotion.putV0DailyLimits': [fivePerMinute],
+  // Autobidder (task-264): Personal / Service / Base-with-secret only — WB publishes no
+  // Basic-without-secret row for either method, so there is no per-hour quota to model.
+  'promotion.getV0Autobid': [quota(5, 1, 1)],
+  'promotion.putV0Autobid': [singlePerSecond],
 };
 
 /** Promotion rate limits updated from the published WB specification. */
