@@ -3468,6 +3468,50 @@ paths:
           $ref: '#/components/responses/AccessDenied'
         '429':
           $ref: '#/components/responses/429'
+    delete:
+      x-readonly-method: false
+      x-category: advert
+      servers:
+        - url: https://advert-api.wildberries.ru
+      tags:
+        - Поисковые кластеры
+      summary: Удалить ставки поисковых кластеров
+      operationId: deleteV0NormqueryBids
+      description: |
+        Метод удаляет ставки поисковых кластеров.<br>
+        Применимо только для кампаний с кастомной ставкой и моделью оплаты cpm (за показы).<br>
+        Лимит: Personal/Service/Base with secret — 5 запросов/с (интервал 200 мс, всплеск 10); Base — 5 запросов/ч (интервал 12 мин, всплеск 1).
+        (Добавлено по живой спеке 2026-12-21)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/V0DeleteNormQueryBidsRequest'
+            example:
+              bids:
+                - advert_id: 1825035
+                  nm_id: 983512347
+                  norm_query: Фраза 1
+      responses:
+        '200':
+          description: Успешно
+        '400':
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/response400'
+              example:
+                detail: invalid payload
+                status: 400
+                title: invalid payload
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/AccessDenied'
+        '429':
+          $ref: '#/components/responses/429'
   /adv/v0/normquery/get-minus:
     post:
       x-readonly-method: true
@@ -5484,6 +5528,8 @@ components:
         - nm_id
         - bid
         - norm_query
+        - bid_kopecks
+        - currency
       properties:
         advert_id:
           type: integer
@@ -5497,6 +5543,15 @@ components:
         bid:
           type: integer
           description: Текущая ставка за тысячу показов, ₽
+        bid_kopecks:
+          type: integer
+          description: >-
+            Текущая ставка в минорных единицах валюты — 0.01 базовой единицы
+            валюты кабинета продавца за тысячу показов (подтверждено живой спекой 2026-12-21)
+        currency:
+          type: string
+          format: ISO 4217
+          description: Валюта кабинета продавца (подтверждено живой спекой 2026-12-21)
     V0GetNormQueryBidsResponse:
       type: object
       required:
@@ -5506,6 +5561,32 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/V0GetNormQueryBidsItem'
+    V0DeleteNormQueryBidsRequest:
+      type: object
+      required:
+        - bids
+      properties:
+        bids:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/V0DeleteNormQueryBidsRequestItem'
+    V0DeleteNormQueryBidsRequestItem:
+      type: object
+      required:
+        - advert_id
+        - nm_id
+        - norm_query
+      properties:
+        advert_id:
+          type: integer
+          description: ID кампании
+        nm_id:
+          type: integer
+          description: Артикул WB
+        norm_query:
+          type: string
+          description: Поисковый кластер
     V0GetNormQueryMinusRequestItem:
       type: object
       required:

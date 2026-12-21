@@ -132,6 +132,9 @@ function enrichWithFinance(
 
   for (const line of financeLines) {
     const amount = line.forPay !== undefined ? parseMoneyAmount(line.forPay) : 0;
+    // A malformed forPay parses to NaN (parseMoneyAmount contract). Skip it
+    // instead of letting a single bad line poison the whole aggregated sum.
+    if (!Number.isFinite(amount)) continue;
     if (line.srid) {
       sumBySrid.set(line.srid, (sumBySrid.get(line.srid) ?? 0) + amount);
     }

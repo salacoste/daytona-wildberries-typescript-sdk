@@ -513,6 +513,28 @@ describe('ReturnsModule.getReturns', () => {
   });
 
   // -------------------------------------------------------------------------
+  // TC8b — malformed forPay (parseMoneyAmount → NaN) must not poison the sum
+  // -------------------------------------------------------------------------
+  it('TC8b: malformed forPay line is skipped, valid sibling line still enriches', async () => {
+    vi.mocked(mockReports.getAnalyticsV1GoodsReturn).mockResolvedValue(
+      makeGoodsReturnResponse([
+        { nmId: 400, orderId: 40, srid: 'srid-DUP', completedDt: '2026-04-20' },
+      ])
+    );
+    vi.mocked(mockFinances.getSalesReportsDetailed).mockResolvedValue(
+      makeFinanceLines([
+        { nmId: 400, orderId: 40, srid: 'srid-DUP', forPay: 'not-a-number' },
+        { nmId: 400, orderId: 40, srid: 'srid-DUP', forPay: '600.00' },
+      ])
+    );
+
+    const result = await returns.getReturns({ dateFrom: '2026-04-01', dateTo: '2026-04-30' });
+
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0].returnAmount).toBe(600);
+  });
+
+  // -------------------------------------------------------------------------
   // TC9 — orderType:'fbo' → FBS mock not called; FBO calls happen
   // -------------------------------------------------------------------------
   it('TC9: orderType fbo → ordersFBS.orders NOT called, FBO source fetched', async () => {
