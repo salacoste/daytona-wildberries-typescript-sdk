@@ -162,7 +162,7 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
   },
   /**
    * GET /api/advert/v4/fullstats - Campaign full stats, flat format (V4; migration target
-   * for `getAdvFullstats`, whose v3 endpoint WB plans to announce disabling separately)
+   * for `getAdvFullstats`, whose v3 endpoint WB disables on 2027-02-08)
    *
    * Personal / Service / Base-with-secret tokens: 3 req/min, 20 s interval, burst 1.
    * Base token class (no secret): only 1 req/hour — see `promotionQuotas` in

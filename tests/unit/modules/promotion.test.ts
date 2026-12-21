@@ -219,12 +219,20 @@ describe('PromotionModule', () => {
 
   describe('Statistics Methods', () => {
     it('getAdvFullstats - should get campaign statistics', async () => {
-      mockClient.get.mockResolvedValue([]);
-      await module.getAdvFullstats({
-        ids: '123,456',
-        beginDate: '2025-01-01',
-        endDate: '2025-01-31',
-      });
+      resetDeprecationWarnings();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.get.mockResolvedValue([]);
+        await module.getAdvFullstats({
+          ids: '123,456',
+          beginDate: '2025-01-01',
+          endDate: '2025-01-31',
+        });
+        // Deprecated in task-263: WB disables GET /adv/v3/fullstats on 2027-02-08
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        warnSpy.mockRestore();
+      }
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v3/fullstats',
         expect.objectContaining({
@@ -1011,7 +1019,7 @@ describe('PromotionModule', () => {
       expect(basicWithSecret?.burstLimit).toBe(1);
     });
 
-    it('keeps the v3 fullstats method and its rate-limit key untouched (deprecation is a separate task)', () => {
+    it('keeps the deprecated v3 fullstats method, its rate-limit key and config entry (removal is a separate task)', () => {
       expect(operationMetadata['promotion.getAdvFullstats']).toEqual({
         readonly: true,
         category: 'advert',
@@ -1021,6 +1029,96 @@ describe('PromotionModule', () => {
         requests: 3,
         seconds: 60,
       });
+    });
+  });
+
+  describe('getAdvFullstats deprecation (task-263)', () => {
+    beforeEach(() => {
+      resetDeprecationWarnings();
+    });
+
+    it('warns once per process that WB disables the endpoint on 2027-02-08 and points to getAdvV4Fullstats', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const options = { ids: '123,456', beginDate: '2026-12-01', endDate: '2026-12-21' };
+        await module.getAdvFullstats(options);
+        await module.getAdvFullstats(options);
+
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvFullstats'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('/adv/v3/fullstats'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('2027-02-08'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvV4Fullstats'));
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('still calls the v3 endpoint with its original params and rate-limit key, returning the response untouched', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const response = [
+          {
+            advertId: 123,
+            views: 10,
+            clicks: 2,
+            ctr: 20,
+            cpc: 11.5,
+            sum: 23,
+            atbs: 1,
+            orders: 1,
+            cr: 50,
+            shks: 1,
+            sum_price: 1000,
+            canceled: 0,
+            days: [],
+            boosterStats: [],
+          },
+        ];
+        mockClient.get.mockResolvedValue(response);
+
+        const result = await module.getAdvFullstats({
+          ids: '123,456',
+          beginDate: '2026-12-01',
+          endDate: '2026-12-21',
+        });
+
+        expect(mockClient.get).toHaveBeenCalledTimes(1);
+        expect(mockClient.get).toHaveBeenCalledWith(
+          'https://advert-api.wildberries.ru/adv/v3/fullstats',
+          {
+            params: { ids: '123,456', beginDate: '2026-12-01', endDate: '2026-12-21' },
+            rateLimitKey: 'promotion.advFullstats',
+          }
+        );
+        expect(result).toEqual(response);
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('getAdvV4Fullstats (the migration target) emits no deprecation warning', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.get.mockResolvedValue({ rows: [] });
+
+        await module.getAdvV4Fullstats({
+          advertIds: [123, 456],
+          beginDate: '2026-12-01',
+          endDate: '2026-12-21',
+        });
+
+        expect(warnSpy).not.toHaveBeenCalled();
+        expect(mockClient.get).toHaveBeenCalledWith(
+          'https://advert-api.wildberries.ru/api/advert/v4/fullstats',
+          {
+            params: { beginDate: '2026-12-01', endDate: '2026-12-21', advertIds: '123,456' },
+            rateLimitKey: 'promotion.advV4Fullstats',
+          }
+        );
+      } finally {
+        warnSpy.mockRestore();
+      }
     });
   });
 

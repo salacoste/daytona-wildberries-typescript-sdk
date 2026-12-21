@@ -548,8 +548,12 @@ for (const payment of payments) {
 
 ### Полная статистика кампаний
 
+::: warning getAdvFullstats() депрекирован — дедлайн 2027-02-08
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()`: `ids: string` становится `advertIds: number[]`, `beginDate` / `endDate` не меняются, а вложенный ответ `days[]` / `boosterStats[]` становится плоскими строками с измерениями `date`, `nmId`, `placement` и `conversionType`. Полная таблица соответствия: [Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
+
 ```typescript
-// Получаем комплексную статистику по кампаниям
+// Получаем комплексную статистику по кампаниям (v3 — депрекирован, до 2027-02-08 перейдите на getAdvV4Fullstats())
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345,23456',  // ID кампаний
   beginDate: '2025-01-01',
@@ -561,7 +565,7 @@ console.log('Эффективность кампаний:', stats);
 
 ### Плоская статистика кампаний (V4 — рекомендуется для новых интеграций)
 
-`getAdvV4Fullstats()` возвращает плоские строки — кампания × товар × дата × размещение (`search` / `recommendation`) × тип конверсии (`direct` / `multicard` / `associated`) — вместо вложенной структуры `days[]`. Это цель миграции для `getAdvFullstats()` (v3): v3 пока не депрекирован, Wildberries объявит его отключение отдельно.
+`getAdvV4Fullstats()` возвращает плоские строки — кампания × товар × дата × размещение (`search` / `recommendation`) × тип конверсии (`direct` / `multicard` / `associated`) — вместо вложенной структуры `days[]`. Заменяет `getAdvFullstats()` (v3), который Wildberries отключает **2027-02-08**.
 
 ```typescript
 const { rows } = await sdk.promotion.getAdvV4Fullstats({

@@ -528,8 +528,12 @@ for (const payment of payments) {
 
 ### Full Campaign Statistics
 
+::: warning getAdvFullstats() is deprecated — deadline 2027-02-08
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. `getAdvFullstats()` keeps working until then and logs a once-per-process deprecation warning. Migrate to [`getAdvV4Fullstats()`](#flat-campaign-statistics-v4---recommended-for-new-integrations): `ids: string` becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` / `boosterStats[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Full mapping: [Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
+
 ```typescript
-// Get comprehensive statistics for campaigns
+// Get comprehensive statistics for campaigns (v3 — deprecated, use getAdvV4Fullstats() before 2027-02-08)
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345,23456',  // Campaign IDs
   beginDate: '2025-01-01',
@@ -541,7 +545,7 @@ console.log('Campaign performance:', stats);
 
 ### Flat Campaign Statistics (V4 - Recommended for New Integrations)
 
-`getAdvV4Fullstats()` returns one flat row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`) instead of the nested `days[]` structure. It is the migration target for `getAdvFullstats()` (v3) — v3 is not deprecated yet, WB will announce its disablement separately.
+`getAdvV4Fullstats()` returns one flat row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`) instead of the nested `days[]` structure. It replaces `getAdvFullstats()` (v3), which WB disables on **2027-02-08**.
 
 ```typescript
 const { rows } = await sdk.promotion.getAdvV4Fullstats({

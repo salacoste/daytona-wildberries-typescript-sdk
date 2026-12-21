@@ -24,8 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gets 1 req/hour. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`,
   `V4FullStatsPlacement`, `V4FullStatsConversionType`. New rate-limit key
   `promotion.advV4Fullstats` and operation-metadata entry `promotion.getAdvV4Fullstats`.
-  This is the migration target for `getAdvFullstats()` (v3) — v3 is not deprecated yet, WB
-  will announce its disablement separately (task-255).
+  This is the migration target for `getAdvFullstats()` (v3) — v3 is deprecated, WB disables it
+  on 2027-02-08 (see Deprecated below; task-255).
 - **promotion**: `getAdvertsV3()` — `GET /api/advert/v3/adverts`. Returns `V3GetAdvertsResponse`
   (`adverts[]` + `next`) with camelCase fields (`advertId`, `settings.paymentType`, `nms[].nmId`,
   `currency`, `restrictions.canChangeNms`), per-placement bids (`nms[].bids[]` of
@@ -74,6 +74,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `{ dateFrom, dateTo, campaignIds? }`, the result is paginated with `limit`/`next`, attribution
   metrics move to `attribution.postClick` / `attribution.postView`, and the money fields
   (`sum`, `cpc`, `cpm`) are strings. Removal is queued for the next major release (task-262).
+- **promotion**: `getAdvFullstats()` (`GET /adv/v3/fullstats`). WB disables the endpoint on
+  **2027-02-08**. The method keeps working until then and logs a once-per-process deprecation
+  warning. Migrate to `getAdvV4Fullstats()`: `ids` (comma-separated string) → `advertIds`
+  (`number[]`), `beginDate` / `endDate` are unchanged, and the nested per-campaign response
+  (`days[]` / `boosterStats[]`, `sum_price`) becomes flat `rows[]` with `date`, `nmId`,
+  `placement` and `conversionType` dimensions (`sumPrice`) — one v3 campaign maps to many v4
+  rows. `computeROAS()` still takes the v3 shape only. The rate-limit key `promotion.advFullstats`,
+  the `ResponseFullStats` types and the method itself stay in place; removal is scheduled for
+  the next major release after the deadline (task-263).
 
 ## [7.0.0] - 2026-12-21
 

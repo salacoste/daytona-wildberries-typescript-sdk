@@ -179,7 +179,7 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Deposit budget | `sdk.promotion.createBudgetDeposit(data, { id })` | Add funds to campaign |
 | Start campaign | `sdk.promotion.startCampaign(id)` | Start/resume campaign |
 | Pause campaign | `sdk.promotion.pauseCampaign(id)` | Pause campaign |
-| Get full stats | `sdk.promotion.getAdvFullstats({ ids, beginDate, endDate })` | Full statistics |
+| Get full stats | `sdk.promotion.getAdvV4Fullstats({ advertIds, beginDate, endDate })` | Flat campaign statistics. `getAdvFullstats()` (v3) is deprecated — WB disables it on 2027-02-08 |
 
 ### Tariffs
 

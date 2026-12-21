@@ -19,7 +19,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 
 ### What's New (Unreleased)
 
-- **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **not deprecated yet**, WB will announce its disablement separately. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
+- **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **deprecated**, WB disables it on **2027-02-08**. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
 - **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmediastats).
 - **`createAdvStat()` deprecated**: WB disables `POST /adv/v1/stats` on **2027-02-15**. The method still works and logs a once-per-process deprecation warning. Removal is queued for the next major release. [Migration table](#migrating-from-createadvstat-to-getmediastats).
 - **NEW `getAdvertsV3()`**: `GET /api/advert/v3/adverts` — campaign list with camelCase fields and `limit`/`next` pagination. New types: `GetV3AdvertsParams`, `V3GetAdverts`, `V3GetAdvertsResponse`, `V3AdvertSettings`, `V3AdvertNm`, `V3AdvertRestrictions`, `V3AdvertStatus`, `V3Placements`, `V3AdvertBidsKopecks`.
@@ -69,14 +69,14 @@ for (const advert of page.adverts) {
 // Get account balance
 const balance = await sdk.promotion.getAdvBalance();
 
-// Get full campaign statistics
+// Get full campaign statistics (v3 — deprecated, WB disables it on 2027-02-08)
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345,23456',
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
 });
 
-// NEW: Flat campaign statistics (V4) — the migration target for getAdvFullstats()
+// Flat campaign statistics (V4) — use this instead of the deprecated getAdvFullstats()
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
   advertIds: [12345, 23456],
   beginDate: '2025-01-01',
@@ -247,7 +247,7 @@ possible.
 
 | Method | HTTP | Endpoint | Description | Status |
 |--------|------|----------|-------------|--------|
-| `getAdvFullstats()` | GET | `/adv/v3/fullstats` | Get full statistics for all campaign types (nested `days` / `boosterStats`). V3 — migration target for it is `getAdvV4Fullstats()`; no disablement date announced yet | Active |
+| `getAdvFullstats()` | GET | `/adv/v3/fullstats` | Get full statistics for all campaign types (nested `days` / `boosterStats`). **Deprecated** — WB disables the endpoint on **2027-02-08**; use `getAdvV4Fullstats()` | Deprecated |
 | `getAdvV4Fullstats()` | GET | `/api/advert/v4/fullstats` | Get campaign statistics in the flat format (V4). Returns `V4FullStatsResponse` — one row per campaign × item × date × placement × conversion type | Active |
 | `createAdvStat()` | POST | `/adv/v1/stats` | Get WB Media campaign statistics. **Deprecated** — WB disables the endpoint on **2027-02-15**; use the `getMedia*Stats()` methods | Deprecated |
 
@@ -255,11 +255,11 @@ possible.
 Wildberries disables `POST /adv/v1/stats` on **2027-02-15**. Calling `createAdvStat()` logs a once-per-process deprecation warning. Migrate to [`getMediaCampaignsStats()`](#wb-media-statistics-getmediastats), `getMediaGroupsStats()` or `getMediaCreativesStats()`.
 :::
 
-::: info V4 fullstats — new format, v3 still works
-`getAdvV4Fullstats()` (`GET /api/advert/v4/fullstats`) returns flat rows instead of the nested `days` / `boosterStats` structure of `getAdvFullstats()` (`GET /adv/v3/fullstats`). It is the **migration target** for the v3 method: Wildberries will announce the v3 disablement separately, so `getAdvFullstats()` is not deprecated yet and emits no warning. See [Usage](#campaign-statistics-v4-getadvv4fullstats) and the [v3 → v4 migration table](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+::: warning getAdvFullstats() is deprecated
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. Calling `getAdvFullstats()` logs a once-per-process deprecation warning. Migrate to `getAdvV4Fullstats()` (`GET /api/advert/v4/fullstats`) — see [Usage](#campaign-statistics-v4-getadvv4fullstats) and the [v3 → v4 migration table](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
-> **Removed in v4.0.0** — `getStatsKeywords()` (`GET /adv/v0/stats/keywords`) was deleted (WB disabled the v0 advert API 2026-02-02). Use `getAdvFullstats()` for keyword/campaign statistics. See `docs/guides/migration-v4.md`.
+> **Removed in v4.0.0** — `getStatsKeywords()` (`GET /adv/v0/stats/keywords`) was deleted (WB disabled the v0 advert API 2026-02-02). Use `getAdvFullstats()` for keyword/campaign statistics — it is itself deprecated (WB disables it on 2027-02-08), so new code should start with `getAdvV4Fullstats()`. See `docs/guides/migration-v4.md`.
 
 ### WB Media Statistics (3 methods) - NEW
 
@@ -309,7 +309,7 @@ The following 6 legacy advert methods were **removed in v4.0.0** (WB disabled th
 | `getPromotionAdverts()` | `getAdvertsV2()` |
 | `getAuctionAdverts()` | `getAdvertsV2()` |
 | `updateAuctionBid()` | `updateBids()` (kopeck-based) |
-| `getStatsKeywords()` | `getAdvFullstats()` |
+| `getStatsKeywords()` | `getAdvFullstats()` (itself deprecated since WB disables it on 2027-02-08 — use `getAdvV4Fullstats()`) |
 | `createAutoSetExcluded()` | `setMinusPhrases()` / `setNormqueryMinus()` |
 | `createAutoUpdatenm()` | `updateCampaignProducts()` / `updateAuctionNm()` |
 
@@ -330,9 +330,9 @@ These endpoints are deprecated in the Swagger spec and intentionally not impleme
 - `/adv/v0/bids` (PATCH) - Use `updateBidsV2()` instead
 - `/adv/v1/search/set-plus` (GET/POST) - Removed January 15, 2025
 - `/adv/v1/search/set-excluded` (POST) - Use `setNormqueryMinus()` instead
-- `/adv/v2/fullstats` (POST) - Use `getAdvFullstats()` instead
-- `/adv/v2/auto/stat-words` (GET) - Use `getAdvFullstats()` instead
-- `/adv/v1/stat/words` (GET) - Use `getAdvFullstats()` instead
+- `/adv/v2/fullstats` (POST) - Use `getAdvFullstats()` instead (deprecated — WB disables it on 2027-02-08; use `getAdvV4Fullstats()`)
+- `/adv/v2/auto/stat-words` (GET) - Use `getAdvFullstats()` instead (deprecated — WB disables it on 2027-02-08; use `getAdvV4Fullstats()`)
+- `/adv/v1/stat/words` (GET) - Use `getAdvFullstats()` instead (deprecated — WB disables it on 2027-02-08; use `getAdvV4Fullstats()`)
 
 ---
 
@@ -377,7 +377,7 @@ Quota per seller account, identical for v3 and v4 full statistics.
 
 | Method | Personal / Service / Base-with-secret | Interval | Burst | Base token class (no secret) |
 |--------|---------------------------------------|----------|-------|------------------------------|
-| `getAdvFullstats()` | 3 req/min | 20s | 1 | 1 req/hour |
+| `getAdvFullstats()` (deprecated, disabled by WB on 2027-02-08) | 3 req/min | 20s | 1 | 1 req/hour |
 | `getAdvV4Fullstats()` | 3 req/min | 20s | 1 | 1 req/hour |
 
 With a burst of 1 the limiter spaces consecutive calls ~20 s apart for Personal / Service tokens.
@@ -604,7 +604,7 @@ for (const advert of campaigns.adverts) {
 
 ### Campaign Statistics (V4): getAdvV4Fullstats()
 
-Statistics for campaigns of any type in a **flat format**: one row per campaign × item × date × placement × conversion type. Endpoint: `GET /api/advert/v4/fullstats` (`advert-api` host). This is the migration target for `getAdvFullstats()` (`GET /adv/v3/fullstats`).
+Statistics for campaigns of any type in a **flat format**: one row per campaign × item × date × placement × conversion type. Endpoint: `GET /api/advert/v4/fullstats` (`advert-api` host). This is the replacement for `getAdvFullstats()` (`GET /adv/v3/fullstats`), which WB disables on **2027-02-08**.
 
 **Query parameters** (all required):
 
@@ -684,8 +684,8 @@ for (const { beginDate, endDate } of dateWindows('2026-09-01', '2026-12-21')) {
 
 ### Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()
 
-::: info v3 is not deprecated yet
-Wildberries will announce the disablement of `GET /adv/v3/fullstats` separately (no date as of 2026-12-21). `getAdvFullstats()` keeps working without a deprecation warning. New integrations should start with [`getAdvV4Fullstats()`](#campaign-statistics-v4-getadvv4fullstats).
+::: warning Deadline: 2027-02-08
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. `getAdvFullstats()` is `@deprecated`: it keeps working until then and logs a once-per-process `console.warn` (suppress in tests with `resetDeprecationWarnings()`). After that date every call fails. The method is removed from the SDK in the next major release after the deadline.
 :::
 
 | getAdvFullstats() (v3) | getAdvV4Fullstats() (v4) | Notes |
@@ -700,6 +700,8 @@ Wildberries will announce the disablement of `GET /adv/v3/fullstats` separately 
 | — | `placement`: `search` / `recommendation` | New split by placement |
 | — | `conversionType`: `direct` / `multicard` / `associated` | New split by conversion type; `clicks` and `sum` are populated for `direct` only |
 | — | `avgPos?` | Only for `search` + `direct` rows |
+
+The deadline does not affect request quotas: `advertIds` and `ids` both take at most 50 campaigns and both methods allow a 31-day period, so one v3 call maps to one v4 call. The response is not a drop-in: one v3 campaign becomes many v4 rows, so aggregate them to the level you need. `clicks` and `sum` are populated on `direct` rows only:
 
 ```typescript
 // Before (v3) — nested
@@ -723,6 +725,25 @@ for (const row of rows) {
   spendByAdvert.set(row.advertId, (spendByAdvert.get(row.advertId) ?? 0) + row.sum);
 }
 ```
+
+::: details Per-day per-campaign totals (the old `days[]` view)
+```typescript
+const byAdvertAndDay = new Map<string, { views: number; clicks: number; sum: number }>();
+for (const row of rows) {
+  if (row.conversionType !== 'direct') continue;
+  const key = `${row.advertId}|${row.date}`;
+  const acc = byAdvertAndDay.get(key) ?? { views: 0, clicks: 0, sum: 0 };
+  acc.views += row.views;
+  acc.clicks += row.clicks;
+  acc.sum += row.sum;
+  byAdvertAndDay.set(key, acc);
+}
+```
+:::
+
+::: warning computeROAS() still takes the v3 shape
+`computeROAS()` accepts `FullStatsItem` or `DaysV3Item[]` — the nested v3 response. V4 rows (`V4FullStatsRow[]`) are not accepted (it is a type error to pass them), so aggregate the flat rows yourself until the helper learns the v4 shape.
+:::
 
 ---
 

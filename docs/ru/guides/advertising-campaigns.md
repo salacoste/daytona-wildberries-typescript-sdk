@@ -441,16 +441,20 @@ for (const payment of payments) {
 
 ### Полная статистика кампаний
 
+::: warning getAdvFullstats() депрекирован — дедлайн 2027-02-08
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()` (следующий раздел): `ids: string` → `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` → плоские строки с измерениями `date`, `nmId`, `placement`, `conversionType`. Полная таблица: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
+
 ```typescript
-// Получить статистику за период (макс. 31 день)
+// Получить статистику за период (макс. 31 день) — v3, депрекирован
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345,23456',
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
 });
 
-for (const campaign of stats.adverts ?? []) {
-  console.log(`\n=== Кампания ${campaign.advert_id} ===`);
+for (const campaign of stats) {
+  console.log(`\n=== Кампания ${campaign.advertId} ===`);
 
   for (const day of campaign.days ?? []) {
     console.log(`${day.date}:`);
@@ -467,7 +471,7 @@ for (const campaign of stats.adverts ?? []) {
 
 ### Статистика кампаний в плоском формате (V4)
 
-`getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats`. Возвращает плоские строки вместо вложенных `days[]`: кампания × товар × дата × размещение (`placement`) × тип конверсии (`conversionType`). Это цель миграции для `getAdvFullstats()` (v3); дата отключения v3 пока не объявлена, v3 работает без предупреждения.
+`getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats`. Возвращает плоские строки вместо вложенных `days[]`: кампания × товар × дата × размещение (`placement`) × тип конверсии (`conversionType`). Заменяет `getAdvFullstats()` (v3), который Wildberries отключает **2027-02-08**.
 
 ```typescript
 const { rows } = await sdk.promotion.getAdvV4Fullstats({

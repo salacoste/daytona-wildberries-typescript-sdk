@@ -387,6 +387,10 @@ stats.forEach(campaign => {
 
 ### Full Campaign Statistics (getAdvFullstats)
 
+::: danger getAdvFullstats() is deprecated — deadline 2027-02-08
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. The examples in this section keep working until then and log a once-per-process deprecation warning. Migrate to `getAdvV4Fullstats()`: `ids` (comma-separated string) becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Mapping table: [Promotion module — migrating from v3 to v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
+
 ::: warning Strict Rate Limit
 This endpoint has very strict rate limits: **3 requests per minute** with **20 second intervals**.
 If you call it faster, you'll get 429 errors.

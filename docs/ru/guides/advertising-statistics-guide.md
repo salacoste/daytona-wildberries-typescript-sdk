@@ -18,13 +18,30 @@ description: Получение и анализ статистики рекла�
 
 | Метод | Описание |
 |-------|----------|
-| `getAdvFullstats()` | Полная статистика кампаний (v3; цель миграции — `getAdvV4Fullstats()`, дата отключения v3 пока не объявлена) |
-| `getAdvV4Fullstats()` | Статистика кампаний в плоском формате (`GET /api/advert/v4/fullstats`): кампания × товар × дата × размещение × тип конверсии |
+| `getAdvFullstats()` | Полная статистика кампаний (v3). **Deprecated** — WB отключает метод 2027-02-08; используйте `getAdvV4Fullstats()` |
+| `getAdvV4Fullstats()` | Статистика кампаний в плоском формате (`GET /api/advert/v4/fullstats`): кампания × товар × дата × размещение × тип конверсии. Замена для `getAdvFullstats()` |
 | `getStatsKeywords()` | Статистика по ключевым словам |
 | `getSearchClusterStats()` | Статистика поисковых кластеров |
 | `getMediaCampaignsStats()` | Статистика медиакампаний WB Медиа по кампаниям |
 | `getMediaGroupsStats()` | Статистика медиакампаний WB Медиа по группам |
 | `getMediaCreativesStats()` | Статистика медиакампаний WB Медиа по креативам |
+
+::: danger getAdvFullstats() отключается 2027-02-08
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Метод `getAdvFullstats()` работает до этой даты и выводит предупреждение о депрекации. Переходите на `getAdvV4Fullstats()`:
+
+```typescript
+// До (v3): ids — строка через запятую, вложенные days[]
+const stats = await sdk.promotion.getAdvFullstats({ ids: '1234567', beginDate: '2026-12-01', endDate: '2026-12-21' });
+
+// После (v4): advertIds — массив, beginDate / endDate без изменений, плоские строки
+const { rows } = await sdk.promotion.getAdvV4Fullstats({ advertIds: [1234567], beginDate: '2026-12-01', endDate: '2026-12-21' });
+for (const row of rows) {
+  // row.advertId, row.nmId, row.date, row.placement, row.conversionType — новая гранулярность
+}
+```
+
+Полная таблица соответствия — в [руководстве по статистике](/guides/advertising-statistics-guide#отличия-от-getadvfullstats-v3) и в [Promotion Module](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
 
 ::: danger createAdvStat() отключается 2027-02-15
 Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. Метод `createAdvStat()` работает до этой даты и выводит предупреждение о депрекации. Переходите на `getMediaCampaignsStats()`, `getMediaGroupsStats()` или `getMediaCreativesStats()`:

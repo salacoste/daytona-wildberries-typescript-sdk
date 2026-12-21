@@ -616,15 +616,35 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @deprecated Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**.
+   * Метод остаётся на месте до этой даты и выводит одно предупреждение о
+   * депрекации на процесс; удаление запланировано в следующем мажорном релизе.
+   * Переходите на {@link PromotionModule.getAdvV4Fullstats}
+   * (`GET /api/advert/v4/fullstats`): `ids` (строка) → `advertIds` (массив),
+   * вместо вложенной статистики `days[]` — плоские строки с полями `date`,
+   * `placement`, `conversionType`.
    * @example
-  const result = await sdk.promotion.getAdvFullstats({});
-  console.log(result);
+   * ```typescript
+   * // Deprecated: use getAdvV4Fullstats() before 2027-02-08
+   * const stats = await sdk.promotion.getAdvFullstats({
+   *   ids: '123,456',
+   *   beginDate: '2026-12-01',
+   *   endDate: '2026-12-21',
+   * });
+   * console.log(stats);
+   * ```
+   * @see {@link PromotionModule.getAdvV4Fullstats}
    */
   async getAdvFullstats(options?: {
     ids: string;
     beginDate: string;
     endDate: string;
   }): Promise<ResponseFullStats> {
+    warnOnce(
+      'promotion.getAdvFullstats:deprecated',
+      'promotion.getAdvFullstats (GET /adv/v3/fullstats) is deprecated — WB disables the ' +
+        'endpoint on 2027-02-08. Migrate to sdk.promotion.getAdvV4Fullstats().'
+    );
     return this.client.get<ResponseFullStats>(
       'https://advert-api.wildberries.ru/adv/v3/fullstats',
       { params: options, rateLimitKey: 'promotion.advFullstats' }
@@ -637,8 +657,7 @@ export class PromotionModule {
    * Метод формирует статистику для кампаний независимо от типа — по одной строке
    * на комбинацию кампания × артикул × дата × размещение (`placement`) × тип конверсии
    * (`conversionType`). Это цель миграции для {@link PromotionModule.getAdvFullstats}
-   * (`GET /adv/v3/fullstats`): Wildberries объявит отключение v3 отдельной новостью,
-   * дата пока не названа.
+   * (`GET /adv/v3/fullstats`), который Wildberries отключает 2027-02-08.
    *
    * Отличия от v3 `getAdvFullstats()`:
    * - `ids` (строка) → `advertIds` (массив, 1–50 значений)

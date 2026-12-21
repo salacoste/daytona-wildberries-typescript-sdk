@@ -256,7 +256,11 @@ Advertising funnel data comes from the Promotion module. While the Analytics mod
 
 ### Full Campaign Statistics: getAdvFullstats()
 
-The primary method for retrieving advertising performance data.
+::: danger getAdvFullstats() is deprecated — deadline 2027-02-08
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. The examples in this section keep working until then and log a once-per-process deprecation warning. Migrate to `getAdvV4Fullstats()`: `ids` (comma-separated string) becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Mapping table: [Promotion module — migrating from v3 to v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
+
+The primary method for retrieving advertising performance data (v3; deprecated — see above).
 
 **Rate limit**: 3 requests/minute, 20-second interval
 

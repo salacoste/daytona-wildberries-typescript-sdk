@@ -12,8 +12,12 @@
 
 | Метод | Что возвращает | Rate Limit | HTTP |
 |-------|---------------|------------|------|
-| [`getAdvFullstats()`](#getadvfullstats) | Полная статистика кампаний (клики, показы, заказы, по дням/платформам/SKU) | **3 req/min, интервал 20с** | GET |
-| [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат) | Статистика кампаний в плоском формате (кампания × товар × дата × размещение × тип конверсии). Цель миграции для `getAdvFullstats()` | **3 req/min, интервал 20с** | GET |
+| [`getAdvFullstats()`](#getadvfullstats) | Полная статистика кампаний (клики, показы, заказы, по дням/платформам/SKU). **Deprecated** — WB отключает метод **2027-02-08**; используйте `getAdvV4Fullstats()` | **3 req/min, интервал 20с** | GET |
+| [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат) | Статистика кампаний в плоском формате (кампания × товар × дата × размещение × тип конверсии). Замена для `getAdvFullstats()` | **3 req/min, интервал 20с** | GET |
+
+::: warning getAdvFullstats() депрекирован — дедлайн 2027-02-08
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат): `ids: string` → `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` → плоские строки с измерениями `date`, `nmId`, `placement`, `conversionType`. Полная таблица соответствия — [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
 | [`getMediaCampaignsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по кампаниям (замена `createAdvStat()`) | **10 req/min, интервал 6с** | POST |
 | [`getMediaGroupsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по группам | **10 req/min, интервал 6с** | POST |
 | [`getMediaCreativesStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по креативам | **10 req/min, интервал 6с** | POST |
@@ -49,7 +53,11 @@ const sdk = new WildberriesSDK({
 
 ## getAdvFullstats
 
-**Основной метод получения рекламной статистики.** Возвращает полные данные по кампаниям: клики, показы, CTR, CPC, заказы, расходы — с разбивкой по дням, платформам и SKU.
+::: danger Депрекирован — Wildberries отключает метод 2027-02-08
+`getAdvFullstats()` (`GET /adv/v3/fullstats`) помечен `@deprecated`: метод работает до **2027-02-08** и выводит одно предупреждение о депрекации на процесс, после даты каждый вызов завершается ошибкой. Для новых интеграций используйте [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат); таблица соответствия — [ниже](#отличия-от-getadvfullstats-v3). Разделы ниже описывают v3-метод для существующих интеграций.
+:::
+
+Возвращает полные данные по кампаниям: клики, показы, CTR, CPC, заказы, расходы — с разбивкой по дням, платформам и SKU.
 
 ### Параметры
 
@@ -342,7 +350,7 @@ for (const campaign of stats) {
 
 ## getAdvV4Fullstats: новый плоский формат
 
-**Новый формат статистики кампаний** — `GET /api/advert/v4/fullstats`, тот же домен `advert-api.wildberries.ru`. Это **цель миграции для `getAdvFullstats()`** (v3): Wildberries объявит отключение v3 отдельной новостью, поэтому v3 пока **не депрекирован** и предупреждение не выводит.
+**Новый формат статистики кампаний** — `GET /api/advert/v4/fullstats`, тот же домен `advert-api.wildberries.ru`. Это **замена для `getAdvFullstats()`** (v3), который Wildberries отключает **2027-02-08**.
 
 ### Параметры
 
@@ -363,8 +371,10 @@ for (const campaign of stats) {
 
 | getAdvFullstats() (v3) | getAdvV4Fullstats() (v4) |
 |------------------------|--------------------------|
+| `GET /adv/v3/fullstats` | `GET /api/advert/v4/fullstats` — тот же домен `advert-api` |
+| `beginDate`, `endDate` (`YYYY-MM-DD`, период до 31 дня) | `beginDate`, `endDate` — без изменений |
 | вложенные `days[]` и `boosterStats[]` | плоские строки: `date` и `nmId` в каждой строке |
-| `ids: string` через запятую | `advertIds: number[]` (1–50) |
+| `ids: string` через запятую | `advertIds: number[]` (1–50) — передаётся массив, SDK склеивает через запятую |
 | `sum_price` | `sumPrice` |
 | нет разбивки по размещению | `placement`: `search` \| `recommendation` |
 | нет типа конверсии | `conversionType`: `direct` \| `multicard` \| `associated` |
@@ -416,6 +426,24 @@ for (const row of rows) {
   if (row.conversionType !== 'direct') continue;
   spendByAdvert.set(row.advertId, (spendByAdvert.get(row.advertId) ?? 0) + row.sum);
 }
+```
+
+### Миграция: до и после
+
+```typescript
+// До (v3) — вложенная структура
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: '1234567,2345678',
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21',
+});
+
+// После (v4) — плоские строки, те же даты и те же ID кампаний
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [1234567, 2345678],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21',
+});
 ```
 
 Подробная таблица миграции — в [Promotion Module](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).

@@ -256,7 +256,11 @@ for (const entry of grouped) {
 
 ### Полная статистика кампаний: getAdvFullstats()
 
-Основной метод получения данных по эффективности рекламы.
+::: danger getAdvFullstats() депрекирован — дедлайн 2027-02-08
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Примеры в этом разделе работают до этой даты и выводят одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()`: `ids` (строка через запятую) становится `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` становится плоскими строками с измерениями `date`, `nmId`, `placement`, `conversionType`. Таблица соответствия: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
+
+Основной метод получения данных по эффективности рекламы (v3; депрекирован — см. выше).
 
 **Rate-лимит**: 3 запроса/мин, интервал 20 секунд
 

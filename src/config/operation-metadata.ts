@@ -1870,7 +1870,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
-   * Get campaign full stats (V3)
+   * Get campaign full stats (V3) — deprecated, WB disables the endpoint on 2027-02-08
    * x-readonly-method: true, x-category: advert
    */
   'promotion.getAdvFullstats': {
