@@ -299,25 +299,33 @@ manageTeam().catch(console.error);
 
 ## Access Codes Reference
 
-The following access codes control what sections a user can access:
+The following access codes control what sections a user can access. The list matches
+the `AccessCode` union (21 codes) in `src/types/user-management.types.ts`; the
+**Section** column groups the codes by seller-cabinet area for navigation only.
 
 | Access Code | Description | Section |
 |-------------|-------------|---------|
-| `balance` | View account balance and withdraw funds | Finance |
-| `brands` | Manage brand settings | Settings |
-| `changeJam` | Modify Jam subscription settings | Subscription |
-| `discountPrice` | Change prices, set discounts, run promotions | Pricing |
-| `finance` | View financial analytics and reports | Finance |
-| `showcase` | Manage store showcase and appearance | Store |
+| `balance` | View balance and withdraw funds | Finance |
+| `brands` | Manage brands | Brands |
+| `changeJam` | Access to connecting the Jam subscription | Subscription |
+| `discountPrice` | Change product prices, manage discounts and promotions | Pricing |
+| `finance` | Financial analytics | Finance |
+| `showcase` | Manage the store showcase | Store |
 | `suppliersDocuments` | View and download documents | Documents |
 | `supply` | Create and manage FBW supplies | Logistics |
-| `feedbacksQuestions` | View and respond to questions and reviews | Communications |
-| `questions` | View and respond to customer questions | Communications |
-| `pinFeedbacks` | Pin/unpin reviews on product cards | Communications |
-| `pointsForReviews` | Manage points-for-reviews campaigns | Communications |
-| `feedbacks` | View and respond to product reviews | Communications |
-| `wbPoint` | Manage WB Point settings | Settings |
-| `reportRating` | View the Item Rating report (added 2026-12-21) | Analytics |
+| `questions` | View and answer customer questions | Communications |
+| `pinFeedbacks` | Pin and unpin reviews | Communications |
+| `pointsForReviews` | Points for reviews | Communications |
+| `feedbacks` | View and answer customer reviews | Communications |
+| `oldAnalyticsReports` | Reports | Analytics |
+| `marketplace` | Seller's warehouse | Logistics |
+| `brandsFlow` | "My brands" | Brands |
+| `copyrightComplaints` | Copyright-holder complaints | Legal |
+| `pretrialClaims` | Pre-trial claims | Legal |
+| `sellersChat` | Chat with customers | Communications |
+| `brandzone` | Brand zone | Marketing |
+| `brandzoneSubscribe` | Manage the Brand zone subscription | Marketing |
+| `reportRating` | Item Rating report (added 2026-12-21) | Analytics |
 
 ### Permission Logic
 
