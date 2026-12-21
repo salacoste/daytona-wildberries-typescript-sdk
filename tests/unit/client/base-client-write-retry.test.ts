@@ -110,6 +110,10 @@ describe('SDK-01 state-changing request retries', () => {
     ['finances.salesReportsList', 'https://finance-api.wildberries.ru/x'],
     ['products.postListGoodsFilter', 'https://discounts-prices-api.wildberries.ru/x'],
     ['orders-dbs.getOrdersFinalPrice', 'https://marketplace-api.wildberries.ru/x'],
+    [
+      'orders-fbs.postSuppliesWaybillStatus',
+      'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/supplies/waybill/status',
+    ],
   ])('retries the read-only POST %s after a 503', async (rateLimitKey, url) => {
     const { client, mock, limiter } = setup();
     // Isolate retry classification from the endpoint's production quota.
@@ -230,15 +234,18 @@ describe('SDK-01 per-request retryWrites override', () => {
     [undefined, 1],
     [false, 1],
     [true, 2],
-  ] as const)('uses the global setting when the request omits it (%s → %i attempts)', async (retryWrites, attempts) => {
-    const { client, mock } = setup({ retryWrites });
-    mock.onPost(endpoint).replyOnce(503).onPost(endpoint).reply(200, { ok: true });
+  ] as const)(
+    'uses the global setting when the request omits it (%s → %i attempts)',
+    async (retryWrites, attempts) => {
+      const { client, mock } = setup({ retryWrites });
+      mock.onPost(endpoint).replyOnce(503).onPost(endpoint).reply(200, { ok: true });
 
-    const result = client.post(endpoint, undefined, writeOptions);
-    if (attempts === 1) await expect(result).rejects.toMatchObject({ statusCode: 503 });
-    else await expect(result).resolves.toEqual({ ok: true });
-    expect(mock.history.post).toHaveLength(attempts);
-  });
+      const result = client.post(endpoint, undefined, writeOptions);
+      if (attempts === 1) await expect(result).rejects.toMatchObject({ statusCode: 503 });
+      else await expect(result).resolves.toEqual({ ok: true });
+      expect(mock.history.post).toHaveLength(attempts);
+    }
+  );
 
   it.each([
     [false, true],
@@ -262,11 +269,7 @@ describe('SDK-01 per-request retryWrites override', () => {
 
   it('does not change retry behavior of read-only requests', async () => {
     const { client, mock } = setup();
-    mock
-      .onGet(endpoint)
-      .replyOnce(503)
-      .onGet(endpoint)
-      .reply(200, { ok: true });
+    mock.onGet(endpoint).replyOnce(503).onGet(endpoint).reply(200, { ok: true });
 
     await expect(client.get(endpoint, { retryWrites: false })).resolves.toEqual({ ok: true });
     expect(mock.history.get).toHaveLength(2);

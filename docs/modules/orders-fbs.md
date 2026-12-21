@@ -141,6 +141,7 @@ Ensure your API key has the following permissions enabled:
 | `getSupplyShippingPoints(supplyId, params)` | Shipping points available for the specified supply, with per-point `available` flag (task-240) | 300 req/min |
 | `updateShippingMethod(data)` | Set shipping type/date/point for up to 100 supplies (mandatory from 2026-10-01) | 300 req/min |
 | `updateSuppliesWaybill(data)` | Attach electronic waybill (ETrN) IDs for up to 100 transport-company supplies (mandatory from 2026-10-01; WB may still 404 until it enables the method) | 300 req/min |
+| `getSuppliesWaybillStatus(data)` | Electronic waybill (ETrN) processing status for up to 100 supplies — read-only POST, RF sellers only (task-260) | 300 req/min |
 
 ---
 
@@ -303,7 +304,11 @@ point (sorting center, warehouse or pickup point) the supply is shipped to.
    and `shippingPointId` for up to **100 supplies per request**; the result is returned
    per supply (`results[]` with `success` or `error`, e.g. `NotFound`,
    `InvalidShippingDt`, `FulfillmentRequired`, `SupplyAlreadyScanned`).
-3. **Deliver** — call `updateSuppliesDeliver()` as usual; from 2026-10-01 it fails
+3. **Check the waybill status** — for transport-company deliveries,
+   `getSuppliesWaybillStatus({ supplyIds: [...] })` reports the electronic waybill
+   processing state per supply (`processing`, `complete`, `error`,
+   `inconsistentTareType`).
+4. **Deliver** — call `updateSuppliesDeliver()` as usual; from 2026-10-01 it fails
    with 409 if the shipping parameters are missing.
 
 The shipping method can be updated only **until the supply and its boxes are scanned**
@@ -334,6 +339,41 @@ Prerequisites and lifecycle:
 > ETrN ID is **mandatory** for transport-company deliveries: `updateSuppliesDeliver()`
 > returns 409 without it.
 
+#### Waybill processing status
+
+**`getSuppliesWaybillStatus({ supplyIds: [...] })`**
+(POST `/api/marketplace/v3/fbs/supplies/waybill/status`, up to **100 supplies per request**)
+returns the electronic waybill processing status per supply. It is a read-only POST — it
+changes nothing, so poll it instead of re-sending `updateSuppliesWaybill()` while a
+waybill is still processing. The waybill ID must be set first, otherwise the supply
+comes back with a per-supply `409 WaybillUUIDNotSpecified`.
+
+The result is returned per supply in `results[]`:
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `supplyId` | `string` | Supply ID (always present) |
+| `status?` | `'processing' \| 'complete' \| 'error' \| 'inconsistentTareType'` | `processing` — being processed; `complete` — processing completed; `error` — processing or signing error; `inconsistentTareType` — the declared shipping-unit type mismatches the actual type at acceptance |
+| `waybillUuid?` | `string` (UUID) | Electronic waybill ID attached to the supply |
+| `success?` | `true` | Present only as `true` |
+| `error?` | `{ code: number, detail: string }` | Per-supply request error — `400 IncorrectRequestBody` (malformed supply ID), `404 NotFound`, `409 WaybillUUIDNotSpecified` (no waybill ID set) |
+
+Per-supply errors are returned **in the response body** — the promise resolves; filter
+`results` by `error` instead of catching:
+
+```typescript
+const { results } = await sdk.ordersFBS.getSuppliesWaybillStatus({
+  supplyIds: ['WB-GI-123456789', 'WB-GI-123456790'],
+});
+for (const row of results) {
+  if (row.error) console.warn(row.supplyId, row.error.code, row.error.detail);
+  else console.log(row.supplyId, row.status);
+}
+const ready = results.filter(r => r.status === 'complete');
+```
+
+**Availability**: for sellers registered in the Russian Federation only.
+
 ### Example
 
 ```typescript
@@ -363,11 +403,17 @@ await sdk.ordersFBS.updateSuppliesWaybill({
   data: [{ supplyId: 'WB-GI-123456789', waybillUuid: '550e8400-e29b-41d4-a716-445676543567' }],
 });
 
+// 2b. Poll the electronic waybill processing status (read-only POST)
+const { results } = await sdk.ordersFBS.getSuppliesWaybillStatus({
+  supplyIds: ['WB-GI-123456789'],
+});
+const ready = results.every(r => r.status === 'complete' && !r.error);
+
 // 3. Deliver as usual (409 from 2026-10-01 without shipping parameters + ETrN)
 await sdk.ordersFBS.updateSuppliesDeliver('WB-GI-123456789');
 ```
 
-**Rate limit penalty**: all three methods are on the standard FBS tier
+**Rate limit penalty**: all four methods are on the standard FBS tier
 (300 req/min, 200 ms interval, burst 20), and **one request with a 4XX response counts
 as 10 requests** — the per-supply 409 `SupplyAlreadyScanned` results already burn that
 budget via the batch call.

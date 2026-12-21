@@ -237,6 +237,22 @@ describe('operationMetadata - Orders FBS module entries', () => {
       expect(['supplies', 'marketplace']).toContain(meta.category);
     });
   });
+
+  it('registers ordersFBS.getSuppliesWaybillStatus as a read-only marketplace POST (WB news 2026-12-21, task-260)', () => {
+    const expected = {
+      readonly: true,
+      category: 'marketplace',
+      rateLimitKey: 'orders-fbs.postSuppliesWaybillStatus',
+    };
+
+    expect(operationMetadata['ordersFBS.getSuppliesWaybillStatus']).toEqual(expected);
+    expect(getOperationMetadata('ordersFBS.getSuppliesWaybillStatus')).toEqual(expected);
+    expect(isOperationReadonly('ordersFBS.getSuppliesWaybillStatus')).toBe(true);
+    expect(getOperationCategory('ordersFBS.getSuppliesWaybillStatus')).toBe('marketplace');
+    expect(getOperationRateLimitKey('ordersFBS.getSuppliesWaybillStatus')).toBe(
+      'orders-fbs.postSuppliesWaybillStatus'
+    );
+  });
 });
 
 describe('operationMetadata - Orders FBW module entries', () => {

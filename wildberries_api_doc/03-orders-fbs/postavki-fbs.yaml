@@ -1521,3 +1521,78 @@ paths:
                   $ref: "#/components/examples/WaybillUUIDConflict"
         "429":
           $ref: "#/components/responses/429"
+  /api/marketplace/v3/fbs/supplies/waybill/status:
+    servers:
+      - url: https://marketplace-api.wildberries.ru
+    post:
+      operationId: postV3FbsSuppliesWaybillStatus
+      x-readonly-method: true
+      x-category: marketplace
+      security:
+        - HeaderApiKey: []
+      tags:
+        - Поставки FBS
+      summary: Get Supply Waybill Status
+      description: |
+        This method returns the processing status of the electronic waybill. The waybill ID must be set first with the [supply waybill ID](./orders-fbs#tag/fbsSupplies/operation/patchV3FbsSuppliesWaybill) method.<br><br>
+
+        You can specify a maximum of 100 supplies in the request. The result is returned separately for each supply.<br><br>
+
+        The method is available to sellers registered in the Russian Federation only.
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account for <strong>FBS assembly orders, supplies, passes and auto-return settings</strong> methods:
+
+        | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- |
+        | 1 минута | 300 запросов | 200 миллисекунд | 20 запросов |
+
+        One request with <code>4XX</code> response codes is counted as 10 requests
+
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/GetSuppliesWaybillStatusRequest"
+                - description: Supply IDs
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetSuppliesWaybillStatusResponse"
+              examples:
+                GetSuppliesWaybillStatus:
+                  $ref: "#/components/examples/GetSuppliesWaybillStatus"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                IncorrectParameter:
+                  $ref: "#/components/examples/IncorrectParameter"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                AccessDenied:
+                  $ref: "#/components/examples/AccessDenied"
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Response4XX"
+              examples:
+                Response403TokenCategory:
+                  $ref: "#/components/examples/Response403TokenCategory"
+        "429":
+          $ref: "#/components/responses/429"

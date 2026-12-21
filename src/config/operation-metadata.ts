@@ -1127,6 +1127,16 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'orders-fbs.postSuppliesTrbxStickers',
   },
 
+  /**
+   * Get supply electronic waybill (ETrN) processing status
+   * x-readonly-method: true, x-category: marketplace
+   */
+  'ordersFBS.getSuppliesWaybillStatus': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.postSuppliesWaybillStatus',
+  },
+
   // ============================================================================
   // Orders DBS Module (from 04-orders-dbs.yaml)
   // ============================================================================

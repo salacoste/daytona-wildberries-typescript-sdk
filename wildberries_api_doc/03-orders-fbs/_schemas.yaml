@@ -1211,6 +1211,77 @@ components:
           type: string
           description: |
             Additional error data
+    GetSuppliesWaybillStatusRequest:
+      type: object
+      required:
+        - supplyIds
+      properties:
+        supplyIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            example: WB-GI-100
+          description: Supply IDs
+    SupplyWaybillStatusError:
+      description: Per-supply request error
+      type: object
+      required:
+        - code
+        - detail
+      properties:
+        code:
+          type: integer
+          description: Error code
+        detail:
+          type: string
+          description: |
+            Additional error data:
+              - `IncorrectRequestBody` — 400, incorrect supply ID
+              - `NotFound` — 404, supply not found
+              - `WaybillUUIDNotSpecified` — 409, the waybill ID is not set for the supply
+    SupplyWaybillStatus:
+      type: object
+      required:
+        - supplyId
+      properties:
+        error:
+          $ref: "#/components/schemas/SupplyWaybillStatusError"
+        status:
+          type: string
+          enum:
+            - processing
+            - complete
+            - error
+            - inconsistentTareType
+          description: |
+            Electronic waybill processing status:
+              - `processing` — the waybill is being processed
+              - `complete` — processing completed
+              - `error` — processing or signing error
+              - `inconsistentTareType` — the declared shipping-unit type mismatches the actual type at acceptance
+        success:
+          type: boolean
+          description: Whether the request was processed successfully for this supply. Can only be `true`
+        supplyId:
+          type: string
+          description: Supply ID
+          example: WB-GI-100
+        waybillUuid:
+          type: string
+          format: uuid
+          description: Electronic waybill ID
+          example: 550e8400-e29b-41d4-a716-445676543567
+    GetSuppliesWaybillStatusResponse:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SupplyWaybillStatus"
     ApiErrorV3:
       required:
         - title
@@ -1849,6 +1920,29 @@ components:
         origin: ag-marketplace
         timestamp: "2026-09-03T13:55:15Z"
       description: Invalid token category
+    GetSuppliesWaybillStatus:
+      value:
+        results:
+          - supplyId: WB-GI-100
+            status: complete
+            success: true
+            waybillUuid: 550e8400-e29b-41d4-a716-445676543567
+          - supplyId: WB-GI-400
+            status: processing
+            success: true
+            waybillUuid: 660e8400-e29b-41d4-a716-445676543567
+          - supplyId: ax12
+            error:
+              code: 400
+              detail: IncorrectRequestBody
+          - supplyId: WB-GI-99999999
+            error:
+              code: 404
+              detail: NotFound
+          - supplyId: WB-GI-700
+            error:
+              code: 409
+              detail: WaybillUUIDNotSpecified
     WaybillUUIDConflict:
       value:
         code: WaybillUUIDConflict

@@ -3256,6 +3256,81 @@ paths:
                   $ref: '#/components/examples/Response403TokenCategory'
         '429':
           $ref: '#/components/responses/429'
+  /api/marketplace/v3/fbs/supplies/waybill/status:
+    servers:
+      - url: https://marketplace-api.wildberries.ru
+    post:
+      operationId: postV3FbsSuppliesWaybillStatus
+      x-readonly-method: true
+      x-category: marketplace
+      security:
+        - HeaderApiKey: []
+      tags:
+        - Поставки FBS
+      summary: Get Supply Waybill Status
+      description: |
+        This method returns the processing status of the electronic waybill. The waybill ID must be set first with the [supply waybill ID](./orders-fbs#tag/fbsSupplies/operation/patchV3FbsSuppliesWaybill) method.<br><br>
+
+        You can specify a maximum of 100 supplies in the request. The result is returned separately for each supply.<br><br>
+
+        The method is available to sellers registered in the Russian Federation only.
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account for <strong>FBS assembly orders, supplies, passes and auto-return settings</strong> methods:
+
+        | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- |
+        | 1 минута | 300 запросов | 200 миллисекунд | 20 запросов |
+
+        One request with <code>4XX</code> response codes is counted as 10 requests
+
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/GetSuppliesWaybillStatusRequest'
+                - description: Supply IDs
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSuppliesWaybillStatusResponse'
+              examples:
+                GetSuppliesWaybillStatus:
+                  $ref: '#/components/examples/GetSuppliesWaybillStatus'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                IncorrectParameter:
+                  $ref: '#/components/examples/IncorrectParameter'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AccessDenied:
+                  $ref: '#/components/examples/AccessDenied'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+        '429':
+          $ref: '#/components/responses/429'
   /api/marketplace/v3/fbs/orders/archive:
     servers:
       - url: https://marketplace-api.wildberries.ru
@@ -3599,6 +3674,29 @@ components:
         origin: ag-marketplace
         timestamp: '2026-09-03T13:55:15Z'
       description: Invalid token category
+    GetSuppliesWaybillStatus:
+      value:
+        results:
+          - supplyId: WB-GI-100
+            status: complete
+            success: true
+            waybillUuid: 550e8400-e29b-41d4-a716-445676543567
+          - supplyId: WB-GI-400
+            status: processing
+            success: true
+            waybillUuid: 660e8400-e29b-41d4-a716-445676543567
+          - supplyId: ax12
+            error:
+              code: 400
+              detail: IncorrectRequestBody
+          - supplyId: WB-GI-99999999
+            error:
+              code: 404
+              detail: NotFound
+          - supplyId: WB-GI-700
+            error:
+              code: 409
+              detail: WaybillUUIDNotSpecified
     WaybillUUIDConflict:
       value:
         code: WaybillUUIDConflict
@@ -4956,6 +5054,77 @@ components:
           type: string
           description: |
             Additional error data
+    GetSuppliesWaybillStatusRequest:
+      type: object
+      required:
+        - supplyIds
+      properties:
+        supplyIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            example: WB-GI-100
+          description: Supply IDs
+    SupplyWaybillStatusError:
+      description: Per-supply request error
+      type: object
+      required:
+        - code
+        - detail
+      properties:
+        code:
+          type: integer
+          description: Error code
+        detail:
+          type: string
+          description: |
+            Additional error data:
+              - `IncorrectRequestBody` — 400, incorrect supply ID
+              - `NotFound` — 404, supply not found
+              - `WaybillUUIDNotSpecified` — 409, the waybill ID is not set for the supply
+    SupplyWaybillStatus:
+      type: object
+      required:
+        - supplyId
+      properties:
+        error:
+          $ref: '#/components/schemas/SupplyWaybillStatusError'
+        status:
+          type: string
+          enum:
+            - processing
+            - complete
+            - error
+            - inconsistentTareType
+          description: |
+            Electronic waybill processing status:
+              - `processing` — the waybill is being processed
+              - `complete` — processing completed
+              - `error` — processing or signing error
+              - `inconsistentTareType` — the declared shipping-unit type mismatches the actual type at acceptance
+        success:
+          type: boolean
+          description: Whether the request was processed successfully for this supply. Can only be `true`
+        supplyId:
+          type: string
+          description: Supply ID
+          example: WB-GI-100
+        waybillUuid:
+          type: string
+          format: uuid
+          description: Electronic waybill ID
+          example: 550e8400-e29b-41d4-a716-445676543567
+    GetSuppliesWaybillStatusResponse:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyWaybillStatus'
     ApiErrorV3:
       required:
         - title

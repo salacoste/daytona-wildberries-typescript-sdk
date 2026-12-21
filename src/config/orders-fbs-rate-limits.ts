@@ -314,4 +314,11 @@ export const ordersFbsRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 20,
     penaltyMultiplier: 10,
   },
+  /** POST /api/marketplace/v3/fbs/supplies/waybill/status — Get supply electronic waybill (ETrN) processing status (read-only POST, task-260) */
+  'orders-fbs.postSuppliesWaybillStatus': {
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
+    burstLimit: 20,
+    penaltyMultiplier: 10,
+  },
 };

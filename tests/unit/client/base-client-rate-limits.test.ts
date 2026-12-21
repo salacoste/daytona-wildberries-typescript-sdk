@@ -244,6 +244,34 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
     expect(limiter.getRemainingTokens('orders-fbs.patchSuppliesDeliver')).toBe(10);
   });
 
+  // The limiter books `penaltyMultiplier` on HTTP 409 only (rate-limiter.ts applyConflictPenalty),
+  // while WB documents any 4XX as 10 requests for this method — see task-260 report.
+  it('books ten FBS supplies slots for a 409 on the read-only waybill status POST (task-260)', async () => {
+    const { client, mock, limiter } = setup();
+    const fbs = new OrdersFbsModule(client);
+    mock.onPost(marketplace + '/api/marketplace/v3/fbs/supplies/waybill/status').reply(409, {});
+
+    await expect(fbs.getSuppliesWaybillStatus({ supplyIds: ['WB-GI-1'] })).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    expect(mock.history.post).toHaveLength(1);
+    expect(limiter.getRemainingTokens('orders-fbs.postSuppliesWaybillStatus')).toBe(10);
+  });
+
+  it('spends a single slot when the waybill status POST succeeds (task-260)', async () => {
+    const { client, mock, limiter } = setup();
+    const fbs = new OrdersFbsModule(client);
+    mock
+      .onPost(marketplace + '/api/marketplace/v3/fbs/supplies/waybill/status')
+      .reply(200, { results: [{ supplyId: 'WB-GI-1', status: 'processing', success: true }] });
+
+    await expect(fbs.getSuppliesWaybillStatus({ supplyIds: ['WB-GI-1'] })).resolves.toEqual({
+      results: [{ supplyId: 'WB-GI-1', status: 'processing', success: true }],
+    });
+    expect(mock.history.post).toHaveLength(1);
+    expect(limiter.getRemainingTokens('orders-fbs.postSuppliesWaybillStatus')).toBe(19);
+  });
+
   it('reschedules an already queued stock call until the conflict debt refills', async () => {
     const { client, mock, limiter } = setup();
     mock

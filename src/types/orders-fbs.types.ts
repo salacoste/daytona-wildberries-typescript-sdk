@@ -1208,7 +1208,6 @@ export interface ShippingPoint {
   fulfillment: boolean;
 }
 
-
 /**
  * Shipping point type for the per-supply shipping-points method:
  * - `sc` — sorting center
@@ -1373,4 +1372,66 @@ export interface UpdateSupplyWaybill {
 export interface UpdateSuppliesWaybillRequest {
   /** Electronic waybill (ETrN) data (1-100 items); the result is returned per supply */
   data: UpdateSupplyWaybill[];
+}
+
+/**
+ * Electronic waybill (ETrN) processing status of a supply:
+ * - `processing` — the waybill is being processed
+ * - `complete` — processing completed
+ * - `error` — processing or signing error
+ * - `inconsistentTareType` — the declared shipping-unit type mismatches the actual type at acceptance
+ * Maps to swagger schema: SupplyWaybillStatus.status
+ */
+export type SupplyWaybillProcessingStatus =
+  | 'processing'
+  | 'complete'
+  | 'error'
+  | 'inconsistentTareType';
+
+/**
+ * Per-supply error entry in the waybill-status response.
+ * `detail` is one of: `IncorrectRequestBody` (400 — malformed supply ID),
+ * `NotFound` (404), `WaybillUUIDNotSpecified` (409 — no waybill ID set for the supply).
+ * Maps to swagger schema: SupplyWaybillStatus.error
+ */
+export interface SupplyWaybillStatusError {
+  /** Error code (400, 404 or 409) */
+  code: number;
+  /** Machine-readable error name (e.g. 'IncorrectRequestBody', 'NotFound', 'WaybillUUIDNotSpecified') */
+  detail: string;
+}
+
+/**
+ * Per-supply electronic waybill (ETrN) processing status.
+ * Maps to swagger schema: SupplyWaybillStatus
+ */
+export interface SupplyWaybillStatus {
+  /** Supply ID */
+  supplyId: string;
+  /** Waybill processing status (optional in the WB response) */
+  status?: SupplyWaybillProcessingStatus;
+  /** Per-supply request error — present when the status was not returned for this supply */
+  error?: SupplyWaybillStatusError;
+  /** Whether the status was retrieved successfully for this supply. Can only be `true` */
+  success?: boolean;
+  /** Electronic waybill (ETrN) ID attached to the supply, UUID format */
+  waybillUuid?: string;
+}
+
+/**
+ * Request body for POST /api/marketplace/v3/fbs/supplies/waybill/status
+ * Maps to swagger schema: GetSuppliesWaybillStatusRequest
+ */
+export interface GetSuppliesWaybillStatusRequest {
+  /** Supply IDs (1-100 items); the status is returned per supply */
+  supplyIds: string[];
+}
+
+/**
+ * Response for POST /api/marketplace/v3/fbs/supplies/waybill/status
+ * Maps to swagger schema: GetSuppliesWaybillStatusResponse
+ */
+export interface GetSuppliesWaybillStatusResponse {
+  /** Processing status for each requested supply */
+  results: SupplyWaybillStatus[];
 }

@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **orders-fbs**: `getSuppliesWaybillStatus()` — `POST /api/marketplace/v3/fbs/supplies/waybill/status`
+  (WB news 2026-12-21). Read-only POST that returns the electronic waybill (ETrN) processing
+  status per supply; complements `updateSuppliesWaybill()` (set the ID) — the waybill ID must be
+  set first. Body `{ supplyIds: string[] }` (1–100 items). Response
+  `GetSuppliesWaybillStatusResponse { results: SupplyWaybillStatus[] }`, where each row has a
+  required `supplyId` and optional `status` (`'processing' | 'complete' | 'error' |
+  'inconsistentTareType'`), `waybillUuid` (UUID), `success` (only ever `true`) and `error`
+  (`{ code, detail }`: `400 IncorrectRequestBody` — malformed supply ID, `404 NotFound`,
+  `409 WaybillUUIDNotSpecified` — no waybill ID set for the supply). Per-supply errors are
+  returned in the body, the promise resolves. RF sellers only. Rate limit: 300 req/min
+  (200 ms interval, burst 20), `penaltyMultiplier: 10` (WB: one request with a 4XX response
+  counts as 10 requests — note the limiter books the penalty on HTTP 409 only). New types:
+  `SupplyWaybillProcessingStatus`, `SupplyWaybillStatusError`, `SupplyWaybillStatus`,
+  `GetSuppliesWaybillStatusRequest`, `GetSuppliesWaybillStatusResponse`. New rate-limit key
+  `orders-fbs.postSuppliesWaybillStatus` and operation-metadata entry
+  `ordersFBS.getSuppliesWaybillStatus` (read-only, category `marketplace`), so the POST is
+  retried on transient failures like a GET (task-260).
 - **products**: `getMediaUploadStatus()` — `GET /api/content/v3/media/{taskId}/status` (Content API,
   WB news 2026-12-21). Reports whether WB has finished placing the media files of an upload task.
   `taskId` is the UUID from the `data.taskId` of `createMediaFile()` / `createMediaSave()`. WB

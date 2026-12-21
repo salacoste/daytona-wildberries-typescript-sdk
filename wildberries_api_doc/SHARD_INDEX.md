@@ -141,7 +141,7 @@ Large OpenAPI YAML files have been sharded into smaller, domain-organized module
 | `sborochnye-zadaniya-fbs-part3.yaml` | FBS Assembly Tasks (Part 3) | 3 | 739 | Assembly task operations continued |
 | `sborochnye-zadaniya-fbs-part4.yaml` | FBS Assembly Tasks (Part 4) | 1 | 508 | Assembly task operations final |
 | `metadannye-fbs.yaml` | FBS Metadata | 8 | 623 | Metadata operations |
-| `postavki-fbs.yaml` | FBS Supplies | 12 | 965 | Supply management |
+| `postavki-fbs.yaml` | FBS Supplies | 20 | 1598 | Supply management, shipping parameters, waybill (ETrN) and waybill status |
 | `propuska-fbs.yaml` | FBS Passes | 5 | 389 | Pass management |
 
 **Supporting Files**:

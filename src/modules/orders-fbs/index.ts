@@ -62,6 +62,8 @@ import type {
   UpdateSuppliesShippingMethodRequest,
   UpdateSuppliesResponse,
   UpdateSuppliesWaybillRequest,
+  GetSuppliesWaybillStatusRequest,
+  GetSuppliesWaybillStatusResponse,
 } from '../../types/orders-fbs.types';
 
 export class OrdersFbsModule {
@@ -1444,7 +1446,8 @@ export class OrdersFbsModule {
    * point — after that this method returns a 409 error.
    *
    * For `"shippingType":"transportCompany"` the electronic waybill ID (ETrN)
-   * must be attached to the supply as well — see `updateSuppliesWaybill()`.
+   * must be attached to the supply as well — see `updateSuppliesWaybill()` and
+   * `getSuppliesWaybillStatus()` to read the waybill processing status.
    * The waybill ID added to a supply is reset when the shipping type
    * changes from `transportCompany` to `selfShipping`; changing it back to
    * `transportCompany` requires re-adding the waybill ID.
@@ -1513,6 +1516,8 @@ export class OrdersFbsModule {
    *
    * While a previously submitted waybill UUID is still being processed, a new
    * request for the same supply returns a `409` `WaybillUUIDIsProcessing`.
+   * Check the processing state with `getSuppliesWaybillStatus()` instead of
+   * re-sending the waybill ID.
    * The waybill ID is reset when the shipping type changes from
    * `transportCompany` to `selfShipping`; changing it back requires re-adding
    * the waybill ID.
@@ -1556,6 +1561,64 @@ export class OrdersFbsModule {
       'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/supplies/waybill',
       data,
       { rateLimitKey: 'orders-fbs.patchSuppliesWaybill' }
+    );
+  }
+
+  /**
+   * Get the supply electronic waybill (ETrN) processing status
+   *
+   * Returns the electronic waybill (ЭТрН) processing status for up to 100
+   * supplies per request; the result is returned for each supply separately
+   * (`results[]` with `status` and `waybillUuid`, or with `error`).
+   *
+   * `status` values:
+   * - `processing` — the waybill is being processed;
+   * - `complete` — processing completed;
+   * - `error` — processing or signing error;
+   * - `inconsistentTareType` — the declared shipping-unit type mismatches the
+   *   actual type at acceptance.
+   *
+   * Per-supply errors (in `error`, they do not throw):
+   * - `400` `IncorrectRequestBody` — malformed supply ID;
+   * - `404` `NotFound` — supply not found;
+   * - `409` `WaybillUUIDNotSpecified` — no waybill ID is set for the supply.
+   *
+   * The waybill ID must be attached first with `updateSuppliesWaybill()` —
+   * this method only reads the status and changes nothing. Poll it instead of
+   * re-sending `updateSuppliesWaybill()` while a waybill is `processing`.
+   *
+   * **Availability**: for sellers registered in the Russian Federation only.
+   *
+   * **Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a 4XX
+   * response counts as 10 requests.
+   *
+   * @param data - Supply IDs (1-100 items)
+   * @returns Promise resolving to the per-supply waybill statuses
+   * @throws {WBAPIError} 400 — incorrect request body
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400)
+   * @throws {NetworkError} When network request fails or times out
+   * @see {@link OrdersFbsModule.updateSuppliesWaybill}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/postV3FbsSuppliesWaybillStatus}
+   * @since task-260
+   *
+   * @example
+   * ```typescript
+   * const { results } = await sdk.ordersFBS.getSuppliesWaybillStatus({
+   *   supplyIds: ['WB-GI-100', 'WB-GI-400'],
+   * });
+   * const ready = results.filter(r => r.status === 'complete');
+   * const failed = results.filter(r => r.error);
+   * ```
+   */
+  async getSuppliesWaybillStatus(
+    data: GetSuppliesWaybillStatusRequest
+  ): Promise<GetSuppliesWaybillStatusResponse> {
+    return this.client.post<GetSuppliesWaybillStatusResponse>(
+      'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/supplies/waybill/status',
+      data,
+      { rateLimitKey: 'orders-fbs.postSuppliesWaybillStatus' }
     );
   }
 }

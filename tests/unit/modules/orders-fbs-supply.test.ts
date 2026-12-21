@@ -15,7 +15,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import type { BaseClient } from '../../../src/client/base-client';
 
-
 describe('OrdersFbsModule — Supply Management & Specialized Operations', () => {
   let mockClient: {
     get: ReturnType<typeof vi.fn>;
@@ -558,7 +557,6 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
   // ============================================================================
 
   describe('Shipping methods', () => {
-
     it('getSupplyShippingPoints should fetch per-supply shipping points filtered by city + officeType', async () => {
       const mockResponse = {
         shippingPoints: [
@@ -744,6 +742,161 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
     });
   });
 
+  // ============================================================================
+  // WAYBILL STATUS (task-260, WB news 2026-12-21) — read-only POST
+  // ============================================================================
+
+  describe('getSuppliesWaybillStatus (task-260)', () => {
+    const statusUrl =
+      'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/supplies/waybill/status';
+
+    it('should POST the supplyIds body to the waybill status URL with its own rate-limit key', async () => {
+      mockClient.post.mockResolvedValue({ results: [] });
+
+      const request = { supplyIds: ['WB-GI-100', 'WB-GI-400'] };
+
+      await ordersFbs.getSuppliesWaybillStatus(request);
+
+      expect(mockClient.post).toHaveBeenCalledTimes(1);
+      expect(mockClient.post).toHaveBeenCalledWith(
+        statusUrl,
+        { supplyIds: ['WB-GI-100', 'WB-GI-400'] },
+        expect.objectContaining({ rateLimitKey: 'orders-fbs.postSuppliesWaybillStatus' })
+      );
+    });
+
+    it('should not wrap supplyIds into a `data` field like the PATCH siblings', async () => {
+      mockClient.post.mockResolvedValue({ results: [] });
+
+      await ordersFbs.getSuppliesWaybillStatus({ supplyIds: ['WB-GI-100'] });
+
+      const body = mockClient.post.mock.calls[0][1] as Record<string, unknown>;
+      expect(Object.keys(body)).toEqual(['supplyIds']);
+    });
+
+    it('should return per-supply statuses with waybillUuid and typed status enum', async () => {
+      const mockResponse = {
+        results: [
+          {
+            supplyId: 'WB-GI-100',
+            status: 'processing',
+            success: true,
+            waybillUuid: '550e8400-e29b-41d4-a716-445676543567',
+          },
+          {
+            supplyId: 'WB-GI-200',
+            status: 'complete',
+            success: true,
+            waybillUuid: '660e8400-e29b-41d4-a716-445676543567',
+          },
+          { supplyId: 'WB-GI-300', status: 'error' },
+          { supplyId: 'WB-GI-350', status: 'inconsistentTareType' },
+        ],
+      };
+      mockClient.post.mockResolvedValue(mockResponse);
+
+      const result = await ordersFbs.getSuppliesWaybillStatus({
+        supplyIds: ['WB-GI-100', 'WB-GI-200', 'WB-GI-300', 'WB-GI-350'],
+      });
+
+      expect(result).toEqual(mockResponse);
+      expect(result.results.map((r) => r.status)).toEqual([
+        'processing',
+        'complete',
+        'error',
+        'inconsistentTareType',
+      ]);
+      expect(result.results[0].waybillUuid).toBe('550e8400-e29b-41d4-a716-445676543567');
+      expect(result.results[0].success).toBe(true);
+      // Optional fields stay absent rather than null/undefined-filled
+      expect(result.results[2]).not.toHaveProperty('waybillUuid');
+      expect(result.results[2]).not.toHaveProperty('error');
+    });
+
+    it('should surface per-supply errors (400 IncorrectRequestBody / 404 NotFound / 409 WaybillUUIDNotSpecified)', async () => {
+      const mockResponse = {
+        results: [
+          { supplyId: 'WB-GI-100', status: 'complete', success: true },
+          { supplyId: 'ax12', error: { code: 400, detail: 'IncorrectRequestBody' } },
+          { supplyId: 'WB-GI-99999999', error: { code: 404, detail: 'NotFound' } },
+          { supplyId: 'WB-GI-700', error: { code: 409, detail: 'WaybillUUIDNotSpecified' } },
+        ],
+      };
+      mockClient.post.mockResolvedValue(mockResponse);
+
+      const result = await ordersFbs.getSuppliesWaybillStatus({
+        supplyIds: ['WB-GI-100', 'ax12', 'WB-GI-99999999', 'WB-GI-700'],
+      });
+
+      // Per-supply errors are returned in the body — the promise resolves
+      expect(mockClient.post).toHaveBeenCalledTimes(1);
+      const failed = result.results.filter((r) => r.error !== undefined);
+      expect(failed.map((r) => r.error?.code)).toEqual([400, 404, 409]);
+      expect(failed.map((r) => r.error?.detail)).toEqual([
+        'IncorrectRequestBody',
+        'NotFound',
+        'WaybillUUIDNotSpecified',
+      ]);
+      expect(result.results.filter((r) => r.success)).toEqual([
+        { supplyId: 'WB-GI-100', status: 'complete', success: true },
+      ]);
+    });
+
+    it('should return `success` only on rows that carry it, and only as true', async () => {
+      const waybillUuid = '550e8400-e29b-41d4-a716-445676543567';
+      mockClient.post.mockResolvedValue({
+        results: [
+          { supplyId: 'WB-GI-100', status: 'processing', success: true, waybillUuid },
+          { supplyId: 'WB-GI-700', error: { code: 409, detail: 'WaybillUUIDNotSpecified' } },
+        ],
+      });
+
+      const result = await ordersFbs.getSuppliesWaybillStatus({
+        supplyIds: ['WB-GI-100', 'WB-GI-700'],
+      });
+
+      const successRows = result.results.filter((r) => r.success === true);
+      expect(successRows.map((r) => r.supplyId)).toEqual(['WB-GI-100']);
+      expect(result.results[0]).toEqual({
+        supplyId: 'WB-GI-100',
+        status: 'processing',
+        success: true,
+        waybillUuid,
+      });
+      // Error rows: no `success: false`, the failure is reported via `error`
+      expect(result.results[1]).not.toHaveProperty('success');
+      expect(result.results[1]).toEqual({
+        supplyId: 'WB-GI-700',
+        error: { code: 409, detail: 'WaybillUUIDNotSpecified' },
+      });
+    });
+
+    it('should register the 4XX-as-10-requests penalty under the neighbouring FBS supplies limits', async () => {
+      const { ordersFbsRateLimits } = await import('../../../src/config/orders-fbs-rate-limits');
+
+      expect(ordersFbsRateLimits['orders-fbs.postSuppliesWaybillStatus']).toEqual({
+        requestsPerMinute: 300,
+        intervalSeconds: 0.2,
+        burstLimit: 20,
+        penaltyMultiplier: 10,
+      });
+      // Same bucket parameters as the sibling waybill / shipping-method methods
+      expect(ordersFbsRateLimits['orders-fbs.postSuppliesWaybillStatus']).toEqual(
+        ordersFbsRateLimits['orders-fbs.patchSuppliesWaybill']
+      );
+    });
+
+    it('should be classified as a read-only POST (safe to retry, no write effect)', async () => {
+      const { getOperationEffect } = await import('../../../src/client/operation-effect');
+
+      expect(
+        getOperationEffect('POST', statusUrl, {
+          rateLimitKey: 'orders-fbs.postSuppliesWaybillStatus',
+        })
+      ).toBe('read');
+    });
+  });
+
   describe('transferSupplyOrders (task-241)', () => {
     it('should PATCH orders back to assembly with orderIds + newSupplyId', async () => {
       const mockResponse = {
@@ -789,5 +942,4 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
   // ============================================================================
   // SHIPPING POINTS DEPRECATION (task-240, WB disables old endpoint 2026-11-20)
   // ============================================================================
-
 });
