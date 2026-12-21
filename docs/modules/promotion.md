@@ -24,6 +24,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 - **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmediastats).
 - **`createAdvStat()` deprecated**: WB disables `POST /adv/v1/stats` on **2027-02-15**. The method still works and logs a once-per-process deprecation warning. Removal is queued for the next major release. [Migration table](#migrating-from-createadvstat-to-getmediastats).
 - **NEW `getAutobidSettings()` / `manageAutobidder()`**: `GET` / `PUT /api/advert/v0/autobid` — **autobidder** for CPC campaigns (WB news 2026-12-21). The autobidder maintains a search position range (`1–2`, `3–10` or `11–34`) for an item without exceeding a maximum bid per click (`maxBid`, **minor currency units**). `manageAutobidder()` is a **bidding WRITE** — it moves real money. For campaigns in statuses `4` / `9` / `11` only; Personal / Service / Base-with-secret tokens only. New types: `V0AutobidPositionRange`, `V0AutobidSetting`, `V0GetAutobidResponse`, `V0PutAutobidRequest`, `V0PutAutobidSetting`. `getV1Config()` additionally returns the optional `cpcMaxBid` / `cpmMaxBid` fields. [Usage](#cpc-campaign-autobidder)
+- **NEW `getV0Positions()`**: `GET /api/advert/v0/positions` — positions in search results (WB news 2026-12-21, `#promotion`): one row per campaign × item × date with the **median position with boost** (`posMedian`), **without boost** (`posNoboostMedian`), their difference (`posMedianDiff = posNoboostMedian - posMedian`) and the view distribution across fixed position ranges (`ranges`: `1-2` | `3-10` | `11-34` | `35-50` | `51-100` | `101-300` | `301+`). Query: `{ advertIds: number[] (max 50), nmIds?: number[], beginDate, endDate }`. The `views` / `viewsShare` / `viewsNoBoost` fields of a range are returned for **CPM campaigns only**. **Personal / Service tokens only** — Base tokens (with or without secret) get `403`. New types: `GetV0PositionsParams`, `V0PositionsResponse`, `V0PositionsRow`, `V0PositionsRange`, `V0PositionsRangeBucket`. [Usage](#search-positions-getv0positions)
 - **NEW `getAdvertsV3()`**: `GET /api/advert/v3/adverts` — campaign list with camelCase fields and `limit`/`next` pagination. New types: `GetV3AdvertsParams`, `V3GetAdverts`, `V3GetAdvertsResponse`, `V3AdvertSettings`, `V3AdvertNm`, `V3AdvertRestrictions`, `V3AdvertStatus`, `V3Placements`, `V3AdvertBidsKopecks`.
 - **`getAdvertsV2()` deprecated**: WB disables `GET /api/advert/v2/adverts` on **2027-01-10**. The method still works and logs a once-per-process deprecation warning. Removal is a separate task after the deadline.
 
@@ -80,6 +81,13 @@ const stats = await sdk.promotion.getAdvFullstats({
 
 // Flat campaign statistics (V4) — use this instead of the deprecated getAdvFullstats()
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345, 23456],
+  beginDate: '2025-01-01',
+  endDate: '2025-01-31'
+});
+
+// Positions in search results: median position with / without boost (Personal / Service tokens only)
+const { rows: positions } = await sdk.promotion.getV0Positions({
   advertIds: [12345, 23456],
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
@@ -295,12 +303,13 @@ not derive an autobidder ceiling from it without a fallback.
 | `getAdvAdverts()` | GET | `/adv/v1/adverts` | Get all media campaigns |
 | `getAdvAdvert()` | GET | `/adv/v1/advert` | Get WB Media campaign info |
 
-### Statistics (3 methods)
+### Statistics (4 methods)
 
 | Method | HTTP | Endpoint | Description | Status |
 |--------|------|----------|-------------|--------|
 | `getAdvFullstats()` | GET | `/adv/v3/fullstats` | Get full statistics for all campaign types (nested `days` / `boosterStats`). **Deprecated** — WB disables the endpoint on **2027-02-08**; use `getAdvV4Fullstats()` | Deprecated |
 | `getAdvV4Fullstats()` | GET | `/api/advert/v4/fullstats` | Get campaign statistics in the flat format (V4). Returns `V4FullStatsResponse` — one row per campaign × item × date × placement × conversion type | Active |
+| `getV0Positions()` | GET | `/api/advert/v0/positions` | Get positions in search results: median position with / without boost and the view distribution across fixed position ranges. Returns `V0PositionsResponse` — one row per campaign × item × date. Personal / Service tokens only | Active |
 | `createAdvStat()` | POST | `/adv/v1/stats` | Get WB Media campaign statistics. **Deprecated** — WB disables the endpoint on **2027-02-15**; use the `getMedia*Stats()` methods | Deprecated |
 
 ::: warning createAdvStat() is deprecated
@@ -447,6 +456,17 @@ not allowed for these methods at all.
 
 With a burst of 1 the limiter never sends two autobidder writes back to back:
 the second `manageAutobidder()` call waits a full second.
+
+### Search Positions Rate Limits
+
+Quota per seller account. **Personal / Service tokens only** — WB publishes no
+row for either Base token class, and those tokens are not allowed for the method (`403`).
+
+| Method | Limit | Interval | Burst |
+|--------|-------|----------|-------|
+| `getV0Positions()` | 10 req/min | 6s | 1 |
+
+With a burst of 1 the limiter spaces consecutive `getV0Positions()` calls 6 s apart.
 
 ---
 
@@ -1319,6 +1339,72 @@ await sdk.promotion.manageAutobidder({
 if (config.cpcMaxBid !== undefined) {
   console.log(`Max CPC bid: ${config.cpcMaxBid}, max CPM bid: ${config.cpmMaxBid}`);
 }
+```
+
+### Search Positions: getV0Positions()
+
+Positions of the items in search results for a period: the median position **with boost** (`posMedian`) and **without boost** (`posNoboostMedian`), plus how the impressions are distributed over fixed position ranges. Endpoint: `GET /api/advert/v0/positions` (`advert-api` host). One row per campaign × item × date.
+
+**Query parameters:**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| advertIds | number[] | yes | Campaign IDs, max 50 items. Serialized comma-separated (`advertIds=1,2,3`) |
+| nmIds | number[] | no | Item IDs filter. Serialized comma-separated (`nmIds=1,2,3`); omitted from the query when not passed |
+| beginDate | string | yes | Period start, `YYYY-MM-DD` |
+| endDate | string | yes | Period end, `YYYY-MM-DD` |
+
+**Response:** `V0PositionsResponse { rows: V0PositionsRow[] }`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| rows[].advertId | number | Campaign ID |
+| rows[].nmId | number | Item ID |
+| rows[].date | string | Date, `YYYY-MM-DD` |
+| rows[].posMedian | number | Median position **with** boost |
+| rows[].posNoboostMedian | number | Median position **without** boost |
+| rows[].posMedianDiff | number | `posNoboostMedian - posMedian` — how much lower the item sits without the boost |
+| rows[].ranges | V0PositionsRange[] | Distribution over the fixed position ranges |
+| rows[].ranges[].range | `'1-2'` \| `'3-10'` \| `'11-34'` \| `'35-50'` \| `'51-100'` \| `'101-300'` \| `'301+'` | Position range |
+| rows[].ranges[].clicks | number | Clicks in the range |
+| rows[].ranges[].clicksShare | number | Share of range clicks of all listing clicks for the day, % |
+| rows[].ranges[].ctr | number | Click-through rate — the ratio of clicks to displays, % |
+| rows[].ranges[].views | number? | Number of views in the range **with boost**. **CPM campaigns only** |
+| rows[].ranges[].viewsShare | number? | Share of range views of all listing views for the day, %. **CPM campaigns only** |
+| rows[].ranges[].viewsNoBoost | number? | Number of views in the range **without boost**. **CPM campaigns only** |
+
+**Tokens:** Personal / Service only. A Base token (with or without secret) gets `403` as an `AuthenticationError`.
+
+**Errors:** `400` returns a `StandardizedBatchError` body (`title`, `detail`, `request_id`, `origin`, `status`) surfaced as `ValidationError`; `401` / `403` as `AuthenticationError`; `429` as `RateLimitError`.
+
+**Rate Limit:** 10 requests/minute (6s interval, burst 1) per seller account.
+
+```typescript
+const { rows } = await sdk.promotion.getV0Positions({
+  advertIds: [1234567], // max 50 IDs
+  beginDate: '2026-12-01',
+  endDate: '2026-12-07',
+});
+
+for (const row of rows) {
+  console.log(
+    `${row.date} advert=${row.advertId} nm=${row.nmId}: ` +
+      `median with boost=${row.posMedian}, without boost=${row.posNoboostMedian} (+${row.posMedianDiff})`
+  );
+  for (const range of row.ranges) {
+    // views / viewsShare / viewsNoBoost are present for CPM campaigns only
+    const views = range.views !== undefined ? ` views=${range.views}` : '';
+    console.log(`  positions ${range.range}: clicks=${range.clicks} ctr=${range.ctr}%${views}`);
+  }
+}
+
+// Optional item filter — up to 50 campaigns per call; consecutive calls are paced 6 s apart
+const byItem = await sdk.promotion.getV0Positions({
+  advertIds: [1234567, 2345678],
+  nmIds: [9876543231],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-07',
+});
 ```
 
 ### Calendar Promotions

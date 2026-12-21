@@ -87,6 +87,8 @@ import type {
   V0PutDailyLimitsResponse,
   V0GetAutobidResponse,
   V0PutAutobidRequest,
+  GetV0PositionsParams,
+  V0PositionsResponse,
   V0DeleteNormQueryBidsRequest,
   V0SetMinusNormQueryRequest,
   V0SetNormQueryBidsRequest,
@@ -2348,5 +2350,69 @@ export class PromotionModule {
     await this.client.put('https://advert-api.wildberries.ru/api/advert/v0/autobid', data, {
       rateLimitKey: 'promotion.putV0Autobid',
     });
+  }
+
+  /**
+   * Позиции в поисковой выдаче (V0)
+   *
+   * Метод возвращает позиции товаров в поисковой выдаче за период: медианные
+   * позиции с бустом (`posMedian`) и без него (`posNoboostMedian`) и распределение
+   * показов по фиксированным диапазонам позиций (`ranges`: `1-2`, `3-10`, `11-34`,
+   * `35-50`, `51-100`, `101-300`, `301+`). По одной строке на комбинацию
+   * кампания × артикул × дата.
+   *
+   * `posMedianDiff = posNoboostMedian - posMedian` — насколько позиция без буста
+   * ниже позиции с бустом.
+   *
+   * Поля показов в `ranges` (`views`, `viewsShare`, `viewsNoBoost`) заполняются
+   * только для CPM-кампаний (оплата за показы); для CPC-кампаний они отсутствуют.
+   * Процентные поля (`clicksShare`, `ctr`, `viewsShare`) приходят числами.
+   *
+   * **Токены**: только Personal и Service. Токены класса Base (в том числе
+   * Base с секретом) не подходят — метод вернёт `403`.
+   *
+   * Ошибки валидации приходят как 400 `StandardizedBatchError`
+   * (`title`, `detail`, `request_id`, `origin`, `status`).
+   *
+   * Rate limit: 10 requests per minute, 6 second interval, burst 1
+   *
+   * @param options - Query parameters
+   * @param options.advertIds - Campaign IDs, 1–50 values (serialized comma-separated)
+   * @param options.nmIds - Optional item IDs filter (serialized comma-separated)
+   * @param options.beginDate - Start of the period, `YYYY-MM-DD`
+   * @param options.endDate - End of the period, `YYYY-MM-DD`
+   * @returns Position rows per campaign × item × date
+   * @throws {AuthenticationError} When API key is invalid or the token category is not allowed (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-256
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v0~1positions/get}
+   * @example
+   * ```typescript
+   * const { rows } = await sdk.promotion.getV0Positions({
+   *   advertIds: [1234567],
+   *   beginDate: '2026-12-01',
+   *   endDate: '2026-12-07',
+   * });
+   * for (const row of rows) {
+   *   console.log(row.date, row.nmId, `с бустом: ${row.posMedian}`, `без буста: ${row.posNoboostMedian}`);
+   * }
+   * ```
+   */
+  async getV0Positions(options: GetV0PositionsParams): Promise<V0PositionsResponse> {
+    // OpenAPI: style form, explode=false → advertIds=1,2,3 (axios default would send advertIds[]=1&advertIds[]=2)
+    const { advertIds, nmIds, ...rest } = options;
+    return this.client.get<V0PositionsResponse>(
+      'https://advert-api.wildberries.ru/api/advert/v0/positions',
+      {
+        params: {
+          ...rest,
+          advertIds: advertIds.join(','),
+          ...(nmIds ? { nmIds: nmIds.join(',') } : {}),
+        },
+        rateLimitKey: 'promotion.getV0Positions',
+      }
+    );
   }
 }

@@ -3109,3 +3109,114 @@ export interface V0PutDailyLimitsResponse {
   /** Результаты по каждой запрошенной кампании */
   adverts: V0PutDailyLimitsAdvertResult[];
 }
+
+// ============================================================================
+// V0 Positions Types - NEW in task-256
+// ============================================================================
+
+/**
+ * Query-параметры метода getV0Positions (GET /api/advert/v0/positions).
+ */
+export interface GetV0PositionsParams {
+  /**
+   * ID кампаний, от 1 до 50 значений.
+   * SDK сериализует массив через запятую (`style: form, explode: false`).
+   */
+  advertIds: number[];
+  /**
+   * Артикулы WB (необязательный параметр).
+   * SDK сериализует массив через запятую (`style: form, explode: false`).
+   */
+  nmIds?: number[];
+  /** Начало периода, `YYYY-MM-DD` */
+  beginDate: string;
+  /** Конец периода, `YYYY-MM-DD` */
+  endDate: string;
+}
+
+/**
+ * Диапазон поисковых позиций — фиксированный интервал выдачи, для которого
+ * считается распределение показов (перечисление WB).
+ * - `1-2` — позиции 1–2
+ * - `3-10` — позиции 3–10
+ * - `11-34` — позиции 11–34
+ * - `35-50` — позиции 35–50
+ * - `51-100` — позиции 51–100
+ * - `101-300` — позиции 101–300
+ * - `301+` — позиции 301 и далее
+ */
+export type V0PositionsRangeBucket =
+  | '1-2'
+  | '3-10'
+  | '11-34'
+  | '35-50'
+  | '51-100'
+  | '101-300'
+  | '301+';
+
+/**
+ * Распределение показов и кликов по одному диапазону поисковых позиций —
+ * элемент массива `ranges` ответа метода GET /api/advert/v0/positions.
+ *
+ * Процентные поля (`clicksShare`, `ctr`, `viewsShare`) приходят числами (double).
+ * Поля показов (`views`, `viewsShare`, `viewsNoBoost`) публикуются только
+ * для CPM-кампаний (оплата за показы), поэтому в типе они необязательные.
+ *
+ * @since task-256
+ */
+export interface V0PositionsRange {
+  /** Диапазон поисковых позиций */
+  range: V0PositionsRangeBucket;
+  /** Количество показов в диапазоне с бустом (только для CPM-кампаний) */
+  views?: number;
+  /**
+   * Доля показов диапазона от всех показов листинга за день, %
+   * (только для CPM-кампаний)
+   */
+  viewsShare?: number;
+  /** Количество показов в диапазоне без буста (только для CPM-кампаний) */
+  viewsNoBoost?: number;
+  /** Количество кликов в диапазоне */
+  clicks: number;
+  /** Доля кликов диапазона от всех кликов листинга за день, % */
+  clicksShare: number;
+  /** CTR — отношение кликов к показам, % */
+  ctr: number;
+}
+
+/**
+ * Позиции в поисковой выдаче по одной кампании × артикул × дата —
+ * строка ответа метода GET /api/advert/v0/positions.
+ *
+ * Медианные позиции — целые числа. `posMedianDiff` — насколько медианная позиция
+ * без буста (`posNoboostMedian`) ниже позиции с бустом (`posMedian`):
+ * `posNoboostMedian - posMedian`.
+ *
+ * @since task-256
+ */
+export interface V0PositionsRow {
+  /** ID кампании */
+  advertId: number;
+  /** Артикул WB */
+  nmId: number;
+  /** Дата, за которую приведена информация, `YYYY-MM-DD` */
+  date: string;
+  /** Медианная позиция листинга в поиске с бустом */
+  posMedian: number;
+  /** Медианная позиция листинга в поиске без буста */
+  posNoboostMedian: number;
+  /** Насколько буст поднял листинг в выдаче: `posNoboostMedian - posMedian` */
+  posMedianDiff: number;
+  /** Диапазоны позиций */
+  ranges: V0PositionsRange[];
+}
+
+/**
+ * Ответ метода getV0Positions (GET /api/advert/v0/positions).
+ *
+ * @since task-256
+ */
+export interface V0PositionsResponse {
+  /** Позиции в поисковой выдаче по каждой комбинации кампания × артикул × дата */
+  rows: V0PositionsRow[];
+}

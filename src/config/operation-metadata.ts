@@ -1943,6 +1943,18 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'promotion.putV0Autobid',
   },
 
+  // --- Search positions (statistika.yaml, task-256) ---
+
+  /**
+   * Get search positions: median positions and view distribution across position ranges
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getV0Positions': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getV0Positions',
+  },
+
   /**
    * Get campaign full stats, flat format (V4 — migration target for `promotion.getAdvFullstats`)
    * x-readonly-method: true, x-category: advert

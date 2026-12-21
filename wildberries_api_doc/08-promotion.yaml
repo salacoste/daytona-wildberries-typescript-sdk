@@ -4554,6 +4554,130 @@ paths:
           $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+  # GET /api/advert/v0/positions — task-256 (WB news 2026-12-21), merged verbatim from the live-spec capture of the
+  # EN portal (portal HTML wrappers and the `{{ path }}` summary suffix dropped; response descriptions follow the
+  # other entries). EN rate-limit table verbatim; the RU table is the standard WB wording of the same row (not in
+  # the EN capture), in full unit words.
+  /api/advert/v0/positions:
+    servers:
+      - url: "https://advert-api.wildberries.ru"
+    get:
+      x-readonly-method: true
+      x-category: "advert"
+      x-token-types:
+        - "personal"
+        - "service"
+      operationId: "getV0Positions"
+      security:
+        - HeaderApiKey: []
+      summary: "Listing Positions in Search Results"
+      description: |
+        The method returns the median positions of listings in search results and the distribution of views across fixed position ranges.
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account:
+
+
+        | Type | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- | --- |
+        | Personal | 1 min | 10 requests | 6 s | 1 request |
+        | Service | 1 min | 10 requests | 6 s | 1 request |
+        </div>
+
+
+        <div class="description_limit">
+        <a href='/openapi/api-information#tag/Vvedenie/Limity-zaprosov'>Лимит запросов</a> на один аккаунт продавца
+        (токены Personal и Service):
+
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 10 запросов | 6 секунд | 1 запрос |
+        </div>
+      tags:
+        - "Статистика"
+      parameters:
+        - name: "advertIds"
+          in: "query"
+          description: "Campaign IDs"
+          required: true
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            maxItems: 50
+            items:
+              type: "integer"
+              format: "int64"
+          example:
+            - 13456789
+            - 987654321
+        - name: "nmIds"
+          in: "query"
+          description: "WB item numbers"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+          example:
+            - 1
+            - 2
+            - 3
+        - name: "beginDate"
+          in: "query"
+          description: "Start date for the interval"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+          example: "2026-09-01"
+        - name: "endDate"
+          in: "query"
+          description: "End date for the interval"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+          example: "2026-09-07"
+      responses:
+        "200":
+          description: "Успешно"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/V0PositionsResponse'
+        "400":
+          description: "Неправильный запрос"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardizedBatchError'
+              examples:
+                InvalidAdvertIdsFormat:
+                  $ref: '#/components/examples/InvalidAdvertIdsFormat'
+                InvalidBeginDateFormat:
+                  $ref: '#/components/examples/InvalidBeginDateFormat'
+                InvalidEndDateFormat:
+                  $ref: '#/components/examples/InvalidEndDateFormat'
+        "401":
+          $ref: '#/components/responses/401'
+        "403":
+          description: "Доступ запрещён"
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        "429":
+          $ref: '#/components/responses/429'
   /adv/v3/fullstats:
     servers:
       - url: https://advert-api.wildberries.ru
@@ -8691,6 +8815,132 @@ components:
           type: string
           format: date-time
           description: Request date and time
+    # Search positions GET /api/advert/v0/positions (task-256, WB news 2026-12-21) — verbatim from the live-spec
+    # capture of the EN portal (2026-12-21): property order, nullable flags, examples and descriptions as published.
+    V0PositionsRange:
+      type: "object"
+      required:
+        - "range"
+        - "clicks"
+        - "clicksShare"
+        - "ctr"
+      properties:
+        range:
+          type: "string"
+          nullable: false
+          enum:
+            - "1-2"
+            - "3-10"
+            - "11-34"
+            - "35-50"
+            - "51-100"
+            - "101-300"
+            - "301+"
+          example: "3-10"
+          description: "Position range in search results"
+        views:
+          nullable: false
+          type: "integer"
+          example: 100
+          description: |
+            Number of views in the range with boost.
+             <br>
+            For CPM campaigns only
+        viewsShare:
+          nullable: false
+          type: "number"
+          format: "double"
+          example: 38.5
+          description: |
+            Share of range views of all listing views for the day, %.
+            <br>
+            For CPM campaigns only
+        viewsNoBoost:
+          nullable: false
+          type: "integer"
+          example: 15
+          description: |
+            Number of views in the range without boost.
+            <br>
+            For CPM campaigns only
+        clicks:
+          nullable: false
+          type: "integer"
+          example: 2
+          description: "Number of clicks in the range"
+        clicksShare:
+          nullable: false
+          type: "number"
+          format: "double"
+          example: 40
+          description: "Share of range clicks of all listing clicks for the day, %"
+        ctr:
+          nullable: false
+          type: "number"
+          format: "double"
+          example: 2
+          description: "Click-through rate — the ratio of clicks to displays, %"
+    V0PositionsRow:
+      type: "object"
+      required:
+        - "advertId"
+        - "nmId"
+        - "date"
+        - "posMedian"
+        - "posNoboostMedian"
+        - "posMedianDiff"
+        - "ranges"
+      properties:
+        advertId:
+          nullable: false
+          type: "integer"
+          format: "int64"
+          example: 28449281
+          description: "Advertising campaign ID"
+        nmId:
+          nullable: false
+          type: "integer"
+          format: "int64"
+          example: 398309059
+          description: "WB item number"
+        date:
+          nullable: false
+          type: "string"
+          format: "date"
+          example: "2026-09-05"
+          description: "Date the information is provided for"
+        posMedian:
+          nullable: false
+          type: "integer"
+          example: 12
+          description: "Median listing position in search with boost"
+        posNoboostMedian:
+          nullable: false
+          type: "integer"
+          example: 40
+          description: "Median listing position in search without boost"
+        posMedianDiff:
+          nullable: false
+          type: "integer"
+          example: 28
+          description: |
+            How much the boost raised the listing in the results: `posNoboostMedian` - `posMedian`
+        ranges:
+          nullable: false
+          description: "Ranges"
+          type: "array"
+          items:
+            $ref: '#/components/schemas/V0PositionsRange'
+    V0PositionsResponse:
+      type: "object"
+      required:
+        - "rows"
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/V0PositionsRow'
+
+
   parameters:
     inAction:
       in: query
@@ -10062,6 +10312,33 @@ components:
         statusText: Forbidden
         timestamp: '2026-05-25T02:47:09Z'
       description: Invalid token type
+    # GET /api/advert/v0/positions (task-256, WB news 2026-12-21). The three example NAMES are verbatim from the
+    # live-spec capture of the EN portal (2026-12-21); the bodies are reconstructed from the names and the parameter
+    # rules — not captured verbatim.
+    InvalidAdvertIdsFormat:
+      summary: Некорректный формат ID кампаний
+      value:
+        detail: advertIds must be a comma-separated list of campaign IDs
+        origin: camp-api-public-cache
+        request_id: 5b4c3d2e-1f0a-4b9c-8d7e-6f5a4b3c2d1e
+        status: 400
+        title: bad request
+    InvalidBeginDateFormat:
+      summary: Некорректный формат даты начала
+      value:
+        detail: beginDate must be in the YYYY-MM-DD format
+        origin: camp-api-public-cache
+        request_id: 6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f
+        status: 400
+        title: bad request
+    InvalidEndDateFormat:
+      summary: Некорректный формат даты окончания
+      value:
+        detail: endDate must be in the YYYY-MM-DD format
+        origin: camp-api-public-cache
+        request_id: 7d6e4f5a-3b2c-4d1e-9f0a-8b7c6d5e4f3a
+        status: 400
+        title: bad request
   securitySchemes:
     HeaderApiKey:
       type: apiKey

@@ -34,14 +34,14 @@ _shards:
     description: Media campaign count, list, details
   - file: statistika.yaml
     domain: Статистика
-    endpoints: 7
-    description: Campaign statistics (full stats, keyword stats, media stats)
+    endpoints: 8
+    description: Campaign statistics (full stats, keyword stats, media stats, search positions)
   - file: kalendar-aktsiy.yaml
     domain: Календарь акций
     endpoints: 4
     description: Promotions calendar (list, details, nomenclatures, upload)
 _shared_schemas: _schemas.yaml
-_total_endpoints: 56
+_total_endpoints: 57
 _deprecated_endpoints: 17
 _new_endpoints_feb_2026: 9
 _base_urls:

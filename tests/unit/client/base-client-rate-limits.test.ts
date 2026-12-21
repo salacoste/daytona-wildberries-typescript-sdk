@@ -24,6 +24,7 @@ function setup(config: Partial<SDKConfig> = {}) {
   };
   return {
     client,
+    axios,
     mock: new MockAdapter(axios),
     limiter: rateLimiter,
     promotion: new PromotionModule(client),
@@ -148,6 +149,68 @@ describe('SDK-07 burst and refill interval', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(mock.history.put).toHaveLength(2);
     await Promise.all(requests);
+  });
+
+  // Search positions (task-256): burst 1, 10 req/min — the second call waits the full 6 s interval.
+  it('admits one positions read immediately and the second after 6 s (task-256)', async () => {
+    const { mock, promotion } = setup();
+    mock.onGet(advert + '/api/advert/v0/positions').reply(200, { rows: [] });
+    const params = { advertIds: [1, 2], beginDate: '2026-12-01', endDate: '2026-12-07' };
+    const requests = Array.from({ length: 2 }, () => promotion.getV0Positions(params));
+
+    await vi.advanceTimersByTimeAsync(5999);
+    expect(mock.history.get).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.get).toHaveLength(2);
+    await Promise.all(requests);
+  });
+
+  it('sends advertIds / nmIds on the wire as comma-joined values, not repeated keys (task-256)', async () => {
+    const { axios, mock, promotion } = setup();
+    mock.onGet(advert + '/api/advert/v0/positions').reply(200, { rows: [] });
+
+    await promotion.getV0Positions({
+      advertIds: [1234567, 2345678],
+      nmIds: [9876543231, 5555555],
+      beginDate: '2026-12-01',
+      endDate: '2026-12-07',
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    // The mock adapter records params next to the bare URL — re-encode them with the
+    // axios instance's own serializer to see the exact query the transport would send.
+    const sent = mock.history.get[0];
+    const url = new URL(axios.getUri({ url: sent.url, params: sent.params }), advert);
+    expect(url.pathname).toBe('/api/advert/v0/positions');
+    expect(url.searchParams.get('advertIds')).toBe('1234567,2345678');
+    expect(url.searchParams.get('nmIds')).toBe('9876543231,5555555');
+    expect(url.searchParams.get('beginDate')).toBe('2026-12-01');
+    expect(url.searchParams.get('endDate')).toBe('2026-12-07');
+    // form + explode=false: one key per array, no `advertIds[]=`
+    expect([...url.searchParams.keys()].sort()).toEqual([
+      'advertIds',
+      'beginDate',
+      'endDate',
+      'nmIds',
+    ]);
+  });
+
+  it('omits nmIds from the wire query when the filter is not requested (task-256)', async () => {
+    const { axios, mock, promotion } = setup();
+    mock.onGet(advert + '/api/advert/v0/positions').reply(200, { rows: [] });
+
+    await promotion.getV0Positions({
+      advertIds: [1],
+      beginDate: '2026-12-01',
+      endDate: '2026-12-07',
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    const sent = mock.history.get[0];
+    const query = new URL(axios.getUri({ url: sent.url, params: sent.params }), advert)
+      .searchParams;
+    expect(query.get('advertIds')).toBe('1');
+    expect([...query.keys()].sort()).toEqual(['advertIds', 'beginDate', 'endDate']);
   });
 
   it.each([

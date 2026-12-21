@@ -83,6 +83,9 @@ const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   // Basic-without-secret row for either method, so there is no per-hour quota to model.
   'promotion.getV0Autobid': [quota(5, 1, 1)],
   'promotion.putV0Autobid': [singlePerSecond],
+  // Search positions (task-256): Personal / Service only — WB publishes no Basic row
+  // (neither with nor without secret), so there is no per-hour quota to model.
+  'promotion.getV0Positions': [quota(10, 60, 1)],
 };
 
 /** Promotion rate limits updated from the published WB specification. */

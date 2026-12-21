@@ -11,6 +11,7 @@
  * - V3 API: getAdvertsV3 with limit/next pagination
  * - V4 fullstats: getAdvV4Fullstats (flat rows; migration target for the v3 getAdvFullstats)
  * - Autobidder: getAutobidSettings / manageAutobidder (task-264)
+ * - Search positions: getV0Positions (task-256)
  * - WB Media stats: getMediaCampaignsStats / getMediaGroupsStats / getMediaCreativesStats
  *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
  */
@@ -42,6 +43,9 @@ import type {
   V0PutAutobidSetting,
   V2GetConfigResponse,
   V4FullStatsRow,
+  V0PositionsRangeBucket,
+  V0PositionsResponse,
+  V0PositionsRow,
 } from '../../../src/types/promotion.types';
 
 /* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing deprecated methods */
@@ -2122,6 +2126,296 @@ describe('PromotionModule', () => {
       const legacy: V2GetConfigResponse = { ...config, cpcMaxBid: undefined, cpmMaxBid: undefined };
       expect(legacy.cpcMaxBid).toBeUndefined();
       expect(legacy.cpmMaxBid).toBeUndefined();
+    });
+  });
+
+  describe('getV0Positions (task-256)', () => {
+    const positionsUrl = 'https://advert-api.wildberries.ru/api/advert/v0/positions';
+    const params = {
+      advertIds: [1234567, 2345678],
+      beginDate: '2026-12-01',
+      endDate: '2026-12-07',
+    };
+
+    const cpmRow: V0PositionsRow = {
+      advertId: 1234567,
+      nmId: 9876543231,
+      date: '2026-12-01',
+      posMedian: 4,
+      posNoboostMedian: 27,
+      posMedianDiff: 23,
+      ranges: [
+        {
+          range: '1-2',
+          clicks: 12,
+          clicksShare: 20.5,
+          ctr: 3.1,
+          views: 900,
+          viewsShare: 15.25,
+          viewsNoBoost: 100,
+        },
+        {
+          range: '3-10',
+          clicks: 30,
+          clicksShare: 51.2,
+          ctr: 2.4,
+          views: 2000,
+          viewsShare: 33.8,
+          viewsNoBoost: 250,
+        },
+        {
+          range: '11-34',
+          clicks: 10,
+          clicksShare: 17.1,
+          ctr: 1.2,
+          views: 1500,
+          viewsShare: 25.35,
+          viewsNoBoost: 600,
+        },
+        {
+          range: '35-50',
+          clicks: 4,
+          clicksShare: 6.8,
+          ctr: 0.8,
+          views: 700,
+          viewsShare: 11.85,
+          viewsNoBoost: 400,
+        },
+        {
+          range: '51-100',
+          clicks: 2,
+          clicksShare: 3.4,
+          ctr: 0.5,
+          views: 500,
+          viewsShare: 8.45,
+          viewsNoBoost: 350,
+        },
+        {
+          range: '101-300',
+          clicks: 1,
+          clicksShare: 0.85,
+          ctr: 0.3,
+          views: 180,
+          viewsShare: 3.05,
+          viewsNoBoost: 120,
+        },
+        {
+          range: '301+',
+          clicks: 0,
+          clicksShare: 0,
+          ctr: 0,
+          views: 70,
+          viewsShare: 1.2,
+          viewsNoBoost: 50,
+        },
+      ],
+    };
+
+    const cpcRow: V0PositionsRow = {
+      advertId: 2345678,
+      nmId: 5555555,
+      date: '2026-12-01',
+      posMedian: 12,
+      posNoboostMedian: 12,
+      posMedianDiff: 0,
+      // CPC campaign: views / viewsShare / viewsNoBoost are absent
+      ranges: [{ range: '3-10', clicks: 7, clicksShare: 100, ctr: 2.2 }],
+    };
+
+    it('should GET the positions endpoint with comma-joined advertIds, dates and the rate-limit key', async () => {
+      mockClient.get.mockResolvedValue({ rows: [cpmRow] });
+
+      const result: V0PositionsResponse = await module.getV0Positions(params);
+
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).toHaveBeenCalledWith(
+        positionsUrl,
+        expect.objectContaining({
+          params: { advertIds: '1234567,2345678', beginDate: '2026-12-01', endDate: '2026-12-07' },
+          rateLimitKey: 'promotion.getV0Positions',
+        })
+      );
+      expect(result).toEqual({ rows: [cpmRow] });
+    });
+
+    it('should serialize the optional nmIds filter comma-joined and keep it out of the query when omitted', async () => {
+      mockClient.get.mockResolvedValue({ rows: [cpcRow] });
+
+      await module.getV0Positions({ ...params, nmIds: [9876543231, 5555555] });
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        positionsUrl,
+        expect.objectContaining({
+          params: {
+            advertIds: '1234567,2345678',
+            nmIds: '9876543231,5555555',
+            beginDate: '2026-12-01',
+            endDate: '2026-12-07',
+          },
+        })
+      );
+
+      mockClient.get.mockClear();
+      await module.getV0Positions({ ...params, nmIds: undefined });
+
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      // No `nmIds[]=` / `nmIds=` key at all — an empty array would be sent as `nmIds=`
+      const query = mockClient.get.mock.calls[0]?.[1]?.params as Record<string, unknown>;
+      expect(Object.keys(query).sort()).toEqual(['advertIds', 'beginDate', 'endDate']);
+      expect(query).not.toHaveProperty('nmIds');
+    });
+
+    it('should pass a single advert ID through as a plain value', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+
+      await module.getV0Positions({ ...params, advertIds: [1234567] });
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        positionsUrl,
+        expect.objectContaining({
+          params: { advertIds: '1234567', beginDate: '2026-12-01', endDate: '2026-12-07' },
+        })
+      );
+    });
+
+    it('should not mutate the caller options object', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+      const options = { ...params, nmIds: [9876543231] };
+      const snapshot = structuredClone(options);
+
+      await module.getV0Positions(options);
+
+      expect(options).toEqual(snapshot);
+    });
+
+    it('should not use any other HTTP verb', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+
+      await module.getV0Positions(params);
+
+      expect(mockClient.post).not.toHaveBeenCalled();
+      expect(mockClient.put).not.toHaveBeenCalled();
+      expect(mockClient.patch).not.toHaveBeenCalled();
+      expect(mockClient.delete).not.toHaveBeenCalled();
+    });
+
+    it('should return typed rows: medians, their diff and every fixed position range for a CPM campaign', async () => {
+      mockClient.get.mockResolvedValue({ rows: [cpmRow, cpcRow] });
+
+      const { rows } = await module.getV0Positions(params);
+
+      expect(rows).toHaveLength(2);
+      const [cpm, cpc] = rows;
+      expect(cpm.posMedian).toBe(4);
+      expect(cpm.posNoboostMedian).toBe(27);
+      // posMedianDiff = posNoboostMedian - posMedian
+      expect(cpm.posMedianDiff).toBe(cpm.posNoboostMedian - cpm.posMedian);
+      // All seven fixed buckets are members of the range enum, and rows carry exactly them
+      const buckets: V0PositionsRangeBucket[] = [
+        '1-2',
+        '3-10',
+        '11-34',
+        '35-50',
+        '51-100',
+        '101-300',
+        '301+',
+      ];
+      const rowBuckets: V0PositionsRangeBucket[] = cpm.ranges.map((entry) => entry.range);
+      expect(rowBuckets).toEqual(buckets);
+      expect(cpm.ranges.map((entry) => entry.range)).toEqual([
+        '1-2',
+        '3-10',
+        '11-34',
+        '35-50',
+        '51-100',
+        '101-300',
+        '301+',
+      ]);
+      // CPM-only optional fields are present for a CPM campaign
+      expect(cpm.ranges[0].views).toBe(900);
+      expect(cpm.ranges[0].viewsShare).toBe(15.25);
+      expect(cpm.ranges[0].viewsNoBoost).toBe(100);
+      expect(cpm.ranges[0].clicksShare).toBe(20.5);
+      expect(cpm.ranges[0].ctr).toBe(3.1);
+      // ...and absent for a CPC campaign
+      expect(cpc.ranges[0].views).toBeUndefined();
+      expect(cpc.ranges[0].viewsShare).toBeUndefined();
+      expect(cpc.ranges[0].viewsNoBoost).toBeUndefined();
+      expect(cpc.posMedianDiff).toBe(0);
+    });
+
+    it('should accept an empty rows array', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+
+      await expect(module.getV0Positions(params)).resolves.toEqual({ rows: [] });
+    });
+
+    it.each([
+      [
+        400,
+        'ValidationError — StandardizedBatchError',
+        () => new ValidationError('positions failed'),
+      ],
+      [
+        401,
+        'AuthenticationError — invalid token',
+        () => new AuthenticationError('positions failed', 401),
+      ],
+      [
+        403,
+        'AuthenticationError — problem+json (Base token category / token type)',
+        () => new AuthenticationError('positions failed', 403),
+      ],
+      [
+        429,
+        'RateLimitError — 10 req/min exceeded',
+        () => new RateLimitError('positions failed', 1),
+      ],
+    ])('should propagate the %i error (%s)', async (_status, _label, makeError) => {
+      mockClient.get.mockRejectedValue(makeError());
+
+      await expect(module.getV0Positions(params)).rejects.toThrow(makeError());
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('registers the operation as readonly with category advert', () => {
+      expect(operationMetadata['promotion.getV0Positions']).toEqual({
+        readonly: true,
+        category: 'advert',
+        rateLimitKey: 'promotion.getV0Positions',
+      });
+      expect(isOperationReadonly('promotion.getV0Positions')).toBe(true);
+      expect(getOperationRateLimitKey('promotion.getV0Positions')).toBe('promotion.getV0Positions');
+      expect(getOperationCategory('promotion.getV0Positions')).toBe('advert');
+      expect(getWriteOperations()).not.toContain('promotion.getV0Positions');
+    });
+
+    it('classifies the operation as a read by rate-limit key alone', () => {
+      // Module methods pass rateLimitKey, not operationKey — classification must work from the key.
+      expect(
+        getOperationEffect('GET', positionsUrl, { rateLimitKey: 'promotion.getV0Positions' })
+      ).toBe('read');
+      expect(
+        getOperationEffect('GET', positionsUrl, { operationKey: 'promotion.getV0Positions' })
+      ).toBe('read');
+    });
+
+    it('publishes 10 req/min (6 s interval, burst 1) for the positions read', () => {
+      expect(promotionRateLimits['promotion.getV0Positions'].window).toEqual({
+        requests: 10,
+        seconds: 60,
+      });
+      expect(promotionRateLimits['promotion.getV0Positions'].requestsPerMinute).toBe(10);
+      expect(promotionRateLimits['promotion.getV0Positions'].intervalSeconds).toBe(6);
+      expect(promotionRateLimits['promotion.getV0Positions'].burstLimit).toBe(1);
+    });
+
+    it('models no Basic token quota — Personal / Service tokens only', () => {
+      expect(basicRateLimits.has('promotion.getV0Positions')).toBe(false);
+    });
+
+    it('does not apply a penalty multiplier to the positions key (none published by WB)', () => {
+      expect(promotionRateLimits['promotion.getV0Positions'].penaltyMultiplier).toBeUndefined();
     });
   });
 });

@@ -489,4 +489,15 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 1,
     burstLimit: 1,
   },
+
+  // ============================================================================
+  // V0 Positions Rate Limits - NEW in task-256
+  // ============================================================================
+
+  /** GET /api/advert/v0/positions - Search positions (Personal/Service tokens only) */
+  'promotion.getV0Positions': {
+    requestsPerMinute: 10,
+    intervalSeconds: 6,
+    burstLimit: 1,
+  },
 };

@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion**: `getV0Positions()` — positions in search results (WB news 2026-12-21, `#promotion`).
+  `GET /api/advert/v0/positions` returns `V0PositionsResponse { rows: V0PositionsRow[] }` — one row
+  per campaign × item × date with `advertId`, `nmId`, `date`, the median position **with boost**
+  (`posMedian`) and **without boost** (`posNoboostMedian`), their difference
+  (`posMedianDiff = posNoboostMedian - posMedian`) and `ranges: V0PositionsRange[]` — the view
+  distribution over the fixed position ranges `1-2` | `3-10` | `11-34` | `35-50` | `51-100` |
+  `101-300` | `301+` (`clicks`, `clicksShare` %, `ctr` %; `views`, `viewsShare` %, `viewsNoBoost`
+  are returned for **CPM campaigns only** and are optional in the type). Query:
+  `GetV0PositionsParams { advertIds: number[] (required, max 50), nmIds?: number[],
+  beginDate, endDate }` — both arrays are serialized comma-separated (`style: form, explode:
+  false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal / Service only** —
+  Base tokens (with or without secret) are not allowed (`403`). `400` is a `StandardizedBatchError`.
+  Read-only: registered as `promotion.getV0Positions` (readonly, category `advert`) in the operation
+  metadata. Rate limit 10 req/min (6 s interval, burst 1) under the new key
+  `promotion.getV0Positions`; no Base token quota. New types: `GetV0PositionsParams`,
+  `V0PositionsResponse`, `V0PositionsRow`, `V0PositionsRange`, `V0PositionsRangeBucket`.
+  Mirrored verbatim from the live-spec capture of 2026-12-21 (EN portal) into
+  `wildberries_api_doc/08-promotion.yaml` and the `08-promotion/statistika.yaml` shard; the bodies of the three
+  published `400` example names (`InvalidAdvertIdsFormat`, `InvalidBeginDateFormat`, `InvalidEndDateFormat`) are
+  reconstructed, and the Russian rate-limit table is the standard wording of the captured English row (task-256).
 - **reports**: `getAnalyticsV1GoodsReturn()` (`GET /api/analytics/v1/item-returns`) gains the
   optional `locale` query parameter (WB news 2026-12-21, `#reports`) — `ru` (default) | `en` |
   `zh` | `hy` (Armenian) | `ka` (Georgian) | `kk` (Kazakh) | `tg` (Tajik) | `tr` (Turkish) | `uz`
