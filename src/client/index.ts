@@ -18,5 +18,10 @@
 export { BaseClient } from './base-client';
 export { RateLimiter } from './rate-limiter';
 export { RetryHandler } from './retry-handler';
-export type { RateLimitConfig, EndpointLimits } from './rate-limiter';
+export type {
+  EndpointLimits,
+  QueueWarningEvent,
+  RateLimitConfig,
+  RateLimiterOptions,
+} from './rate-limiter';
 export type { RetryConfig, RetryContext } from './retry-handler';

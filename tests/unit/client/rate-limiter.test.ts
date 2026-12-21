@@ -12,6 +12,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { RateLimiter } from '../../../src/client/rate-limiter';
+import { RequestDeadlineError } from '../../../src/client/request-timing';
 
 describe('RateLimiter', () => {
   beforeEach(() => {
@@ -327,6 +328,278 @@ describe('RateLimiter', () => {
       // Both should be reset
       expect(limiter.getRemainingTokens('test1')).toBe(6);
       expect(limiter.getRemainingTokens('test2')).toBe(10);
+    });
+
+    it('moves queued requests onto the fresh bucket of the reset endpoint', async () => {
+      const limiter = new RateLimiter({ test: { requestsPerMinute: 6, burstLimit: 1 } });
+      const admitted: number[] = [];
+      await limiter.waitForSlot('test');
+      const queued = [1, 2, 3].map((id) =>
+        limiter.waitForSlot('test').then(() => admitted.push(id))
+      );
+
+      limiter.reset('test');
+      await vi.advanceTimersByTimeAsync(0);
+
+      // The fresh bucket holds one token; the rest keep their arrival order.
+      expect(admitted).toEqual([1]);
+      expect(limiter.getRemainingTokens('test')).toBe(0);
+      await vi.advanceTimersByTimeAsync(9999);
+      expect(admitted).toEqual([1]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(admitted).toEqual([1, 2]);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(admitted).toEqual([1, 2, 3]);
+      await Promise.all(queued);
+    });
+
+    it('moves queued requests onto fresh buckets when all endpoints are reset', async () => {
+      const limiter = new RateLimiter(
+        {
+          test: { requestsPerMinute: 6, burstLimit: 1 },
+          other: { requestsPerMinute: 6, burstLimit: 1 },
+        },
+        undefined,
+        { requestsPerMinute: 100 }
+      );
+      await Promise.all([limiter.waitForSlot('test'), limiter.waitForSlot('other')]);
+      const queued = Promise.all([
+        limiter.waitForSlot('test'),
+        limiter.waitForSlot('other'),
+        limiter.waitForSlot(undefined),
+      ]);
+
+      limiter.reset();
+      await queued;
+
+      expect(limiter.getRemainingTokens('test')).toBe(0);
+      expect(limiter.getRemainingTokens('other')).toBe(0);
+    });
+
+    it('leaves queued requests of other endpoints untouched', async () => {
+      const limiter = new RateLimiter({
+        test: { requestsPerMinute: 6, burstLimit: 1 },
+        other: { requestsPerMinute: 6, burstLimit: 1 },
+      });
+      await limiter.waitForSlot('test');
+      const queued = limiter.waitForSlot('test');
+
+      limiter.reset('other');
+      await vi.advanceTimersByTimeAsync(9999);
+      let resolved = false;
+      void queued.then(() => {
+        resolved = true;
+      });
+      await vi.advanceTimersByTimeAsync(1);
+      await queued;
+      expect(resolved).toBe(true);
+    });
+  });
+
+  describe('Deadline fast-fail', () => {
+    const hourly = { requestsPerMinute: 1, intervalSeconds: 3600, burstLimit: 1 };
+
+    it('rejects at once when the next slot falls after the deadline', async () => {
+      const limiter = new RateLimiter({ test: hourly });
+      await limiter.waitForSlot('test');
+      const outcome = limiter.waitForSlot('test', Date.now() + 30_000).then(
+        () => 'resolved',
+        (error: unknown) => (error instanceof RequestDeadlineError ? 'deadline' : 'other')
+      );
+
+      // No wait until the deadline: the request cannot be admitted in time.
+      expect(await outcome).toBe('deadline');
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(await outcome).toBe('deadline');
+    });
+
+    it('rejects at once when only the global budget cannot admit the request in time', async () => {
+      const limiter = new RateLimiter({}, undefined, { requestsPerSecond: 1 });
+      await limiter.waitForSlot(undefined);
+
+      await expect(limiter.waitForSlot(undefined, Date.now() + 999)).rejects.toBeInstanceOf(
+        RequestDeadlineError
+      );
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('still queues a request whose slot arrives before its deadline', async () => {
+      const limiter = new RateLimiter({ test: hourly });
+      await limiter.waitForSlot('test');
+      const queued = limiter.waitForSlot('test', Date.now() + 3_600_001);
+
+      let resolved = false;
+      void queued.then(() => {
+        resolved = true;
+      });
+      await vi.advanceTimersByTimeAsync(3_599_999);
+      expect(resolved).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await queued;
+      expect(resolved).toBe(true);
+    });
+
+    it('does not let a rejected request delay or consume the slot of a later one', async () => {
+      const limiter = new RateLimiter({ test: hourly });
+      await limiter.waitForSlot('test');
+      await expect(limiter.waitForSlot('test', Date.now() + 30_000)).rejects.toBeInstanceOf(
+        RequestDeadlineError
+      );
+      const later = limiter.waitForSlot('test');
+
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      await later;
+      expect(limiter.getRemainingTokens('test')).toBe(0);
+    });
+  });
+
+  describe('Long queue warning', () => {
+    const hourly = { requestsPerMinute: 1, intervalSeconds: 3600, burstLimit: 1 };
+
+    it('reports once when a request stays queued past the threshold', async () => {
+      const onQueueWarning = vi.fn();
+      const limiter = new RateLimiter({ test: hourly }, undefined, undefined, {
+        queueWarningMs: 60_000,
+        onQueueWarning,
+      });
+      await limiter.waitForSlot('test');
+      const queued = limiter.waitForSlot('test');
+
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(onQueueWarning).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(onQueueWarning).toHaveBeenCalledTimes(1);
+      expect(onQueueWarning).toHaveBeenLastCalledWith({
+        rateLimitKey: 'test',
+        queuedMs: 60_000,
+        nextSlotInMs: 3_540_000,
+      });
+      await vi.advanceTimersByTimeAsync(1_800_000);
+      expect(onQueueWarning).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_740_000);
+      await queued;
+      expect(onQueueWarning).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports each queued request separately', async () => {
+      const onQueueWarning = vi.fn();
+      const limiter = new RateLimiter({ test: hourly }, undefined, undefined, {
+        queueWarningMs: 1000,
+        onQueueWarning,
+      });
+      await limiter.waitForSlot('test');
+      const queued = Promise.all([limiter.waitForSlot('test'), limiter.waitForSlot('test')]);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      // The estimate is per bucket, so both report the next refill of the endpoint.
+      expect(onQueueWarning.mock.calls.map(([event]) => event.nextSlotInMs)).toEqual([
+        3_599_000, 3_599_000,
+      ]);
+      await vi.advanceTimersByTimeAsync(7_199_000);
+      await queued;
+      expect(onQueueWarning).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays silent for requests admitted before the threshold and without a listener', async () => {
+      const onQueueWarning = vi.fn();
+      const limiter = new RateLimiter(
+        { test: { requestsPerMinute: 6, burstLimit: 1 }, quiet: hourly },
+        undefined,
+        undefined,
+        { queueWarningMs: 60_000, onQueueWarning }
+      );
+      await limiter.waitForSlot('test');
+      const quick = limiter.waitForSlot('test');
+      await vi.advanceTimersByTimeAsync(10_000);
+      await quick;
+      expect(onQueueWarning).not.toHaveBeenCalled();
+
+      await limiter.waitForSlot('quiet');
+      const slow = limiter.waitForSlot('quiet');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(onQueueWarning).toHaveBeenCalledTimes(1);
+      expect(onQueueWarning).toHaveBeenLastCalledWith({
+        rateLimitKey: 'quiet',
+        queuedMs: 60_000,
+        nextSlotInMs: 3_540_000,
+      });
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      await slow;
+    });
+
+    it('does not schedule a warning wake-up without a listener', async () => {
+      const limiter = new RateLimiter({ test: hourly });
+      await limiter.waitForSlot('test');
+      const queued = limiter.waitForSlot('test');
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      await queued;
+    });
+
+    it.each([0, -1, 1.5, NaN, Infinity])('rejects an invalid threshold of %s', (queueWarningMs) => {
+      expect(
+        () => new RateLimiter({}, undefined, undefined, { queueWarningMs, onQueueWarning: vi.fn() })
+      ).toThrow(RangeError);
+    });
+
+    it('defaults to a one-minute threshold', async () => {
+      const onQueueWarning = vi.fn();
+      const limiter = new RateLimiter({ test: hourly }, undefined, undefined, { onQueueWarning });
+      await limiter.waitForSlot('test');
+      const queued = limiter.waitForSlot('test');
+
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(onQueueWarning).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(onQueueWarning).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      await queued;
+    });
+  });
+
+  describe('Global budget history', () => {
+    interface LimiterInternals {
+      globalBudget?: { history: number[] };
+    }
+
+    it('drops timestamps older than the longest window regardless of the cap', async () => {
+      const limiter = new RateLimiter({}, undefined, { requestsPerMinute: 1_000_000 });
+      const { globalBudget } = limiter as unknown as LimiterInternals;
+      const historyLength = () => globalBudget?.history.length;
+
+      for (let request = 0; request < 3; request++) await limiter.waitForSlot(undefined);
+      expect(historyLength()).toBe(3);
+
+      await vi.advanceTimersByTimeAsync(59_999);
+      await limiter.waitForSlot(undefined);
+      expect(historyLength()).toBe(4);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await limiter.waitForSlot(undefined);
+      // The three timestamps from the start are older than the window; the fourth is not.
+      expect(historyLength()).toBe(2);
+    });
+
+    it('keeps enforcing the rolling window across a trim', async () => {
+      const limiter = new RateLimiter({}, undefined, { requestsPerMinute: 2 });
+      await Promise.all([limiter.waitForSlot(undefined), limiter.waitForSlot(undefined)]);
+      const third = limiter.waitForSlot(undefined);
+
+      await vi.advanceTimersByTimeAsync(59_999);
+      let resolved = false;
+      void third.then(() => {
+        resolved = true;
+      });
+      expect(resolved).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await third;
+      await limiter.waitForSlot(undefined);
+      await expect(limiter.waitForSlot(undefined, Date.now() + 59_999)).rejects.toBeInstanceOf(
+        RequestDeadlineError
+      );
     });
   });
 

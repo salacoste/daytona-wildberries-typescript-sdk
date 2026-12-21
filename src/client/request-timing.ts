@@ -33,6 +33,17 @@ function parseRetryAfterHeader(header: unknown): number | undefined {
   return Number.isFinite(timestamp) ? Math.max(0, timestamp - Date.now()) : undefined;
 }
 
+/**
+ * WB's `X-Ratelimit-Retry` header from a 429 response: whole seconds until the API accepts the
+ * request again. Unlike `Retry-After` it never carries an HTTP date. Capped like `Retry-After`.
+ *
+ * @see https://dev.wildberries.ru/en/docs/openapi/api-information (Rate Limits)
+ */
+export function parseRateLimitRetry(header: unknown): number | undefined {
+  if (typeof header !== 'string' || !/^\d+$/.test(header.trim())) return undefined;
+  return Math.min(Number(header) * 1000, MAX_RETRY_AFTER_MS);
+}
+
 export function startAttemptDeadline(
   deadlineAt?: number
 ): { signal: AbortSignal; dispose: () => void } | undefined {

@@ -29,10 +29,17 @@ import { getOperationEffect, type HttpMethod } from './operation-effect';
 import {
   MAX_TIMER_DELAY_MS,
   startAttemptDeadline,
+  parseRateLimitRetry,
   parseRetryAfter,
   RequestDeadlineError,
 } from './request-timing';
-import { credentialRedactor, diagnosticResponse, diagnosticUrl } from './transport-diagnostics';
+import {
+  credentialRedactor,
+  decodeBinaryErrorBody,
+  diagnosticResponse,
+  diagnosticUrl,
+  parseErrorBody,
+} from './transport-diagnostics';
 import { getTokenRateLimits, RATE_LIMIT_ALIASES } from '../config/rate-limits';
 
 // Map default API hosts to config keys in order of precedence. Several modules
@@ -198,7 +205,16 @@ export class BaseClient {
     this.rateLimiter = new RateLimiter(
       getTokenRateLimits(config),
       RATE_LIMIT_ALIASES,
-      config.rateLimitConfig
+      config.rateLimitConfig,
+      {
+        onQueueWarning: ({ rateLimitKey, queuedMs, nextSlotInMs }) => {
+          this.log('warn', 'Request is waiting for a rate limit slot', {
+            ...(rateLimitKey !== undefined && { rateLimitKey }),
+            queuedMs,
+            ...(nextSlotInMs !== undefined && { nextSlotInMs }),
+          });
+        },
+      }
     );
 
     // Initialize retry handler with configuration and log level
@@ -209,7 +225,8 @@ export class BaseClient {
    * Make a GET request
    *
    * Read-only operations retry transient failures. Known state-changing GET
-   * operations only retry after 429 unless `retryConfig.retryWrites` is enabled.
+   * operations only retry after 429 unless `retryConfig.retryWrites` or the
+   * per-request `retryWrites` option is enabled.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -243,7 +260,7 @@ export class BaseClient {
    * Make a POST request
    *
    * Writes retry after 429. Repeating a dispatched write after network or server
-   * failure requires `retryConfig.retryWrites`.
+   * failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -282,7 +299,7 @@ export class BaseClient {
    * Make a PUT request
    *
    * Writes retry after 429. Repeating a dispatched write after network or server
-   * failure requires `retryConfig.retryWrites`.
+   * failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -312,7 +329,7 @@ export class BaseClient {
    * Make a PATCH request
    *
    * Writes retry after 429. Repeating a dispatched write after network or server
-   * failure requires `retryConfig.retryWrites`.
+   * failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -342,7 +359,7 @@ export class BaseClient {
    * Make a DELETE request
    *
    * Writes retry after 429. Repeating a dispatched write after network or server
-   * failure requires `retryConfig.retryWrites`.
+   * failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
    * Does NOT retry on authentication errors (401/403) or validation errors (400/422).
    *
    * @typeParam T - Expected response type
@@ -411,6 +428,7 @@ export class BaseClient {
       `${method} ${safeUrl}`,
       {
         operationEffect: getOperationEffect(method, url, options),
+        retryWrites: options?.retryWrites,
         deadlineAt,
         beforeAttempt: () => this.rateLimiter.waitForSlot(rateLimitKey, deadlineAt),
       }
@@ -418,10 +436,11 @@ export class BaseClient {
   }
 
   /**
-   * Set up Axios interceptors for routing, authentication, and redirect handling
+   * Set up Axios interceptors for routing, authentication, and error body handling
    *
-   * Automatically injects the Authorization header on all requests
-   * and logs request details in debug mode.
+   * Automatically injects the Authorization header on all requests,
+   * logs request details in debug mode, blocks opaque redirects and decodes
+   * binary error bodies to text.
    *
    * @private
    */
@@ -448,13 +467,23 @@ export class BaseClient {
       return config;
     });
 
-    this.axios.interceptors.response.use((response) => {
-      // Browsers hide the status and headers of a manual redirect.
-      if (response.status === 0) {
-        throw new RedirectError('HTTP redirect blocked (status unavailable)', false, 0);
+    this.axios.interceptors.response.use(
+      (response) => {
+        // Browsers hide the status and headers of a manual redirect.
+        if (response.status === 0) {
+          throw new RedirectError('HTTP redirect blocked (status unavailable)', false, 0);
+        }
+        return response;
+      },
+      async (error: unknown) => {
+        // Binary responses (file downloads) carry their error payload as bytes.
+        const { response } = axios.isAxiosError(error) ? error : { response: undefined };
+        if (response && response.status >= 400) {
+          response.data = await decodeBinaryErrorBody(response.data);
+        }
+        throw error;
       }
-      return response;
-    });
+    );
   }
 
   /**
@@ -547,7 +576,8 @@ export class BaseClient {
       throw new NetworkError(message, false, status, diagnosticCause(message));
     }
 
-    const responseData = diagnosticResponse(response.data, redact);
+    // Text and binary bodies are parsed when they hold JSON; an empty body is undefined.
+    const responseData = diagnosticResponse(parseErrorBody(response.data), redact);
 
     // Detect RFC 7807 problem+json responses
     const contentTypeHeader = readHeader('content-type');
@@ -571,7 +601,11 @@ export class BaseClient {
     }
 
     if (status === 429) {
-      const serverDelay = parseRetryAfter(readHeader('retry-after'));
+      // WB also reports the wait in X-Ratelimit-Retry (seconds), and does not always send
+      // Retry-After. The standard header wins when both are present and valid.
+      const serverDelay =
+        parseRetryAfter(readHeader('retry-after')) ??
+        parseRateLimitRetry(readHeader('x-ratelimit-retry'));
       if (rateLimitKey && serverDelay !== undefined) {
         this.rateLimiter.applyCooldown(rateLimitKey, serverDelay);
       }

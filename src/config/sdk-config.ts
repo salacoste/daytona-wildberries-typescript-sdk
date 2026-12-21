@@ -129,6 +129,7 @@ export interface SDKConfig {
      *
      * Repeating a write may apply it twice. Enable only when writes are safe to
      * repeat. HTTP 429 responses remain eligible for retry regardless of this setting.
+     * A single request can override this value with `RequestOptions.retryWrites`.
      *
      * @defaultValue false
      */
@@ -317,4 +318,31 @@ export interface RequestOptions {
    * ```
    */
   responseType?: 'json' | 'blob' | 'text' | 'arraybuffer' | 'document' | 'stream';
+
+  /**
+   * Retry dispatched writes after transient network failures, timeouts or 5xx for this request
+   *
+   * Overrides the global `retryConfig.retryWrites` for this single request. It has the
+   * same meaning as the global setting and applies only to state-changing operations:
+   *
+   * - `true` repeats a write that already reached the server and then failed, even when
+   *   `retryConfig.retryWrites` is disabled.
+   * - `false` keeps such a write single-attempt, even when `retryConfig.retryWrites` is enabled.
+   * - Omitted: the global `retryConfig.retryWrites` applies.
+   *
+   * HTTP 429 responses stay eligible for retry regardless of this value, and read-only
+   * operations keep their normal retry behavior.
+   *
+   * Repeating a write may apply it twice. Set `true` only when the operation is safe to repeat.
+   *
+   * @example
+   * ```typescript
+   * // One idempotent write opts in although writes are not retried globally
+   * await client.put(url, payload, { retryWrites: true });
+   *
+   * // One critical write stays single-attempt although writes are retried globally
+   * await client.post(url, payload, { retryWrites: false });
+   * ```
+   */
+  retryWrites?: boolean;
 }

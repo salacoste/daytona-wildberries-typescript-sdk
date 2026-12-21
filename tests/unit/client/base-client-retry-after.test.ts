@@ -82,6 +82,108 @@ describe('SDK-04 Retry-After scheduling', () => {
     }
   );
 
+  describe('X-Ratelimit-Retry', () => {
+    it('waits the reported seconds when Retry-After is absent', async () => {
+      const { client, mock } = setup();
+      mock
+        .onGet(url)
+        .replyOnce(
+          429,
+          {},
+          { 'X-Ratelimit-Reset': '29', 'X-Ratelimit-Retry': '2', 'X-Ratelimit-Limit': '10' }
+        )
+        .onGet(url)
+        .reply(200, { ok: true });
+
+      const result = client.get(url);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(mock.history.get).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toEqual({ ok: true });
+      expect(mock.history.get).toHaveLength(2);
+    });
+
+    it('exposes the reported delay on the error and shares it as a bucket cooldown', async () => {
+      const { client, mock, limiter } = setup({ retryConfig: { maxRetries: 0 } });
+      mock.onGet(url).reply(429, {}, { 'X-Ratelimit-Retry': '60' });
+
+      await expect(client.get(url, { rateLimitKey })).rejects.toMatchObject({
+        name: 'RateLimitError',
+        retryAfter: 60_000,
+      });
+      expect(limiter.canProceed(rateLimitKey)).toBe(false);
+      await vi.advanceTimersByTimeAsync(59_999);
+      expect(limiter.canProceed(rateLimitKey)).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(limiter.canProceed(rateLimitKey)).toBe(true);
+    });
+
+    it('is used when Retry-After is present but invalid', async () => {
+      const { client, mock } = setup();
+      mock
+        .onGet(url)
+        .replyOnce(429, {}, { 'Retry-After': 'soon', 'X-Ratelimit-Retry': '3' })
+        .onGet(url)
+        .reply(200, { ok: true });
+
+      const result = client.get(url);
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(mock.history.get).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toEqual({ ok: true });
+    });
+
+    it('caps the reported delay at the 5-minute ceiling', async () => {
+      const { client, mock } = setup({ requestDeadlineMs: 10 * 60_000 });
+      mock.onGet(url).reply(429, {}, { 'X-Ratelimit-Retry': '86400' });
+
+      const result = client.get(url).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(MAX_RETRY_AFTER_MS - 1);
+      expect(mock.history.get).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(mock.history.get).toHaveLength(2);
+      expect(await result).toMatchObject({ retryAfter: MAX_RETRY_AFTER_MS });
+    });
+
+    it('keeps the internal backoff when X-Ratelimit-Retry is 0', async () => {
+      const { client, mock } = setup();
+      mock
+        .onGet(url)
+        .replyOnce(429, {}, { 'X-Ratelimit-Retry': '0' })
+        .onGet(url)
+        .reply(200, { ok: true });
+
+      const result = client.get(url);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(mock.history.get).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toEqual({ ok: true });
+    });
+
+    it.each([
+      ['missing', {}],
+      ['empty', { 'X-Ratelimit-Retry': '' }],
+      ['not whole seconds', { 'X-Ratelimit-Retry': '1.5' }],
+      ['an HTTP date', { 'X-Ratelimit-Retry': 'Mon, 30 Nov 2026 05:00:18 GMT' }],
+    ])(
+      'falls back to the default delay when X-Ratelimit-Retry is %s and X-Ratelimit-Reset is present',
+      async (_case, headers) => {
+        const { client, mock } = setup();
+        mock
+          .onGet(url)
+          .replyOnce(429, {}, { 'X-Ratelimit-Reset': '29', 'X-Ratelimit-Limit': '10', ...headers })
+          .onGet(url)
+          .reply(200, { ok: true });
+
+        const result = client.get(url);
+        await vi.advanceTimersByTimeAsync(4999);
+        expect(mock.history.get).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(result).resolves.toEqual({ ok: true });
+      }
+    );
+  });
+
   it.each(['0', 'Sun, 29 Nov 2026 05:00:00 GMT'])(
     'still honors the internal backoff when Retry-After is %s',
     async (value) => {
@@ -143,11 +245,11 @@ describe('SDK-04 Retry-After scheduling', () => {
     mock.onGet(siblingUrl).reply(200);
 
     await expect(client.get(url, { rateLimitKey })).rejects.toBeInstanceOf(RateLimitError);
-    const sibling = client.get(siblingUrl, { rateLimitKey }).catch((error: unknown) => error);
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(await sibling).toBeInstanceOf(NetworkError);
-    expect(await sibling).toMatchObject({ isTimeout: true, message: 'Request deadline exceeded' });
-    await vi.advanceTimersByTimeAsync(50_000);
+    // The 60 s cooldown outlasts the 10 s deadline, so the call fails without waiting.
+    const sibling = await client.get(siblingUrl, { rateLimitKey }).catch((error: unknown) => error);
+    expect(sibling).toBeInstanceOf(NetworkError);
+    expect(sibling).toMatchObject({ isTimeout: true, message: 'Request deadline exceeded' });
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(mock.history.get.map((request) => request.url)).toEqual([url]);
   });
   it('reports a timeout when a write retry was dispatched after 429 and then aborted', async () => {

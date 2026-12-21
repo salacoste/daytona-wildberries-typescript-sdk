@@ -6,6 +6,7 @@ import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
 import { NetworkError } from '../../../src/errors';
 import { PromotionModule } from '../../../src/modules/promotion';
+import { RetryHandler } from '../../../src/client/retry-handler';
 
 const endpoint = 'https://api.example.test/resource';
 const advertOrigin = 'https://advert-api.wildberries.ru';
@@ -188,5 +189,132 @@ describe('SDK-01 state-changing request retries', () => {
       client.post(endpoint, undefined, { rateLimitKey: 'products.postContentGetCardsList' })
     ).resolves.toEqual({ ok: true });
     expect(mock.history.post).toHaveLength(2);
+  });
+});
+
+describe('SDK-01 per-request retryWrites override', () => {
+  const transientWriteFailures = [
+    ['a 503', (mock: ReturnType<typeof setup>['mock']) => mock.onPost(endpoint).replyOnce(503)],
+    ['a timeout', (mock: ReturnType<typeof setup>['mock']) => mock.onPost(endpoint).timeoutOnce()],
+  ] as const;
+
+  it.each(transientWriteFailures)(
+    'retries a write after %s when the request opts in',
+    async (_case, fail) => {
+      const { client, mock } = setup();
+      fail(mock);
+      mock.onPost(endpoint).reply(200, { ok: true });
+
+      await expect(
+        client.post(endpoint, undefined, { ...writeOptions, retryWrites: true })
+      ).resolves.toEqual({ ok: true });
+      expect(mock.history.post).toHaveLength(2);
+    }
+  );
+
+  it.each(transientWriteFailures)(
+    'keeps a write single-attempt after %s when the request opts out',
+    async (_case, fail) => {
+      const { client, mock } = setup({ retryWrites: true });
+      fail(mock);
+      mock.onPost(endpoint).reply(200, { ok: true });
+
+      await expect(
+        client.post(endpoint, undefined, { ...writeOptions, retryWrites: false })
+      ).rejects.toBeInstanceOf(NetworkError);
+      expect(mock.history.post).toHaveLength(1);
+    }
+  );
+
+  it.each([
+    [undefined, 1],
+    [false, 1],
+    [true, 2],
+  ] as const)('uses the global setting when the request omits it (%s → %i attempts)', async (retryWrites, attempts) => {
+    const { client, mock } = setup({ retryWrites });
+    mock.onPost(endpoint).replyOnce(503).onPost(endpoint).reply(200, { ok: true });
+
+    const result = client.post(endpoint, undefined, writeOptions);
+    if (attempts === 1) await expect(result).rejects.toMatchObject({ statusCode: 503 });
+    else await expect(result).resolves.toEqual({ ok: true });
+    expect(mock.history.post).toHaveLength(attempts);
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ] as const)(
+    'keeps a write retryable after 429 with global retryWrites %s and request retryWrites %s',
+    async (global, perRequest) => {
+      const { client, mock } = setup({ retryWrites: global });
+      mock
+        .onPost(endpoint)
+        .replyOnce(429, {}, { 'Retry-After': '0' })
+        .onPost(endpoint)
+        .reply(200, { ok: true });
+
+      await expect(
+        client.post(endpoint, undefined, { ...writeOptions, retryWrites: perRequest })
+      ).resolves.toEqual({ ok: true });
+      expect(mock.history.post).toHaveLength(2);
+    }
+  );
+
+  it('does not change retry behavior of read-only requests', async () => {
+    const { client, mock } = setup();
+    mock
+      .onGet(endpoint)
+      .replyOnce(503)
+      .onGet(endpoint)
+      .reply(200, { ok: true });
+
+    await expect(client.get(endpoint, { retryWrites: false })).resolves.toEqual({ ok: true });
+    expect(mock.history.get).toHaveLength(2);
+  });
+
+  it('throws the final error when an opted-in write keeps failing', async () => {
+    const { client, mock } = setup({ maxRetries: 2 });
+    mock.onPost(endpoint).reply(503);
+
+    await expect(
+      client.post(endpoint, undefined, { ...writeOptions, retryWrites: true })
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(mock.history.post).toHaveLength(3);
+  });
+
+  it('overrides the handler configuration on RetryHandler itself', async () => {
+    const operation = vi
+      .fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new NetworkError('Synthetic 503', false, 503))
+      .mockResolvedValue({ ok: true });
+    const read = { operationEffect: 'read' } as const;
+    const write = { operationEffect: 'write' } as const;
+
+    await expect(
+      new RetryHandler({ maxRetries: 1, retryDelay: 0 }).executeWithRetry(operation, 'opt-in', {
+        ...write,
+        retryWrites: true,
+      })
+    ).resolves.toEqual({ ok: true });
+    operation.mockClear();
+    operation.mockRejectedValueOnce(new NetworkError('Synthetic 503', false, 503));
+
+    await expect(
+      new RetryHandler({ maxRetries: 1, retryDelay: 0, retryWrites: true }).executeWithRetry(
+        operation,
+        'opt-out',
+        { ...write, retryWrites: false }
+      )
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(operation).toHaveBeenCalledTimes(1);
+    operation.mockClear();
+
+    await expect(
+      new RetryHandler({ maxRetries: 1, retryDelay: 0, retryWrites: true }).executeWithRetry(
+        operation,
+        'reads ignore the flag',
+        { ...read, retryWrites: false }
+      )
+    ).resolves.toEqual({ ok: true });
   });
 });

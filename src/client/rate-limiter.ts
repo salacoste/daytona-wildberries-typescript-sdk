@@ -127,11 +127,39 @@ export interface RateLimitConfig {
  */
 export type EndpointLimits = Record<string, RateLimitConfig>;
 
+/** A request that has waited in the queue longer than `queueWarningMs`. */
+export interface QueueWarningEvent {
+  /** Endpoint key passed to {@link RateLimiter.waitForSlot}, or absent for a globally limited request. */
+  rateLimitKey?: string;
+  /** Time already spent in the queue, in milliseconds. */
+  queuedMs: number;
+  /** Estimated time until the next slot, in milliseconds, when the bucket refills. */
+  nextSlotInMs?: number;
+}
+
+/** Optional tuning for {@link RateLimiter}. */
+export interface RateLimiterOptions {
+  /**
+   * Queue time after which {@link onQueueWarning} reports a still-waiting request.
+   * Use a positive safe integer.
+   * @defaultValue 60000
+   */
+  queueWarningMs?: number;
+  /**
+   * Listener called once per request that stays queued past `queueWarningMs`.
+   * Without a listener, long waits are not reported and no warning timers are scheduled.
+   */
+  onQueueWarning?: (event: QueueWarningEvent) => void;
+}
+
 interface PendingRequest {
+  key: string | undefined;
   bucket: _TokenBucket | null;
   resolve: () => void;
   reject: (error: Error) => void;
   deadlineAt: number;
+  enqueuedAt: number;
+  warned?: boolean;
 }
 
 /**
@@ -250,9 +278,11 @@ function getRequestWindows(config?: SDKConfig['rateLimitConfig']): RequestWindow
 class _GlobalBudget {
   private history: number[] = [];
   private readonly maxHistory: number;
+  private readonly longestPeriodMs: number;
 
   constructor(private readonly windows: RequestWindow[]) {
     this.maxHistory = Math.max(...windows.map(({ limit }) => limit));
+    this.longestPeriodMs = Math.max(...windows.map(({ periodMs }) => periodMs));
   }
 
   nextAvailableAt(now: number): number {
@@ -269,6 +299,20 @@ class _GlobalBudget {
     this.history.push(Math.max(previous, now));
     if (this.history.length > this.maxHistory * 2) {
       this.history = this.history.slice(-this.maxHistory);
+    }
+    // The count limit scales with the configured cap, so also drop timestamps
+    // that are older than every window and can no longer defer admission.
+    const cutoff = now - this.longestPeriodMs;
+    if (this.history[0] <= cutoff) {
+      // Timestamps are non-decreasing, so binary-search the first live entry.
+      let low = 0;
+      let high = this.history.length;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (this.history[middle] <= cutoff) low = middle + 1;
+        else high = middle;
+      }
+      this.history.splice(0, low);
     }
   }
 
@@ -287,6 +331,8 @@ class _GlobalBudget {
  * Features:
  * - Automatic request queueing when rate limit reached
  * - FIFO admission among eligible requests
+ * - Immediate rejection of requests whose slot cannot arrive before their deadline
+ * - Optional report for requests that stay queued for a long time
  * - Per-endpoint configuration
  * - Optional global rolling request caps
  * - Dynamic configuration updates
@@ -346,6 +392,8 @@ export class RateLimiter {
   private readonly globalBudget?: _GlobalBudget;
   private readonly queue = new Set<PendingRequest>();
   private releaseTimer?: ReturnType<typeof setTimeout>;
+  private readonly queueWarningMs: number;
+  private readonly onQueueWarning?: (event: QueueWarningEvent) => void;
 
   /**
    * Creates a new RateLimiter instance.
@@ -355,6 +403,9 @@ export class RateLimiter {
    *                 Defaults to empty object (no limits).
    * @param aliases - Optional mapping from alternate keys to canonical quota keys.
    * @param globalLimits - Optional rolling request caps shared by all endpoints.
+   * @param options - Optional long-queue reporting, see {@link RateLimiterOptions}.
+   *
+   * @throws {RangeError} If `options.queueWarningMs` is not a positive safe integer
    *
    * @example
    * ```typescript
@@ -370,11 +421,18 @@ export class RateLimiter {
   constructor(
     config?: EndpointLimits,
     private readonly aliases?: ReadonlyMap<string, string>,
-    globalLimits?: SDKConfig['rateLimitConfig']
+    globalLimits?: SDKConfig['rateLimitConfig'],
+    options?: RateLimiterOptions
   ) {
     this.config = { ...config };
     const windows = getRequestWindows(globalLimits);
     if (windows.length > 0) this.globalBudget = new _GlobalBudget(windows);
+    const queueWarningMs = options?.queueWarningMs ?? 60_000;
+    if (!Number.isSafeInteger(queueWarningMs) || queueWarningMs < 1) {
+      throw new RangeError('options.queueWarningMs must be a positive safe integer');
+    }
+    this.queueWarningMs = queueWarningMs;
+    this.onQueueWarning = options?.onQueueWarning;
   }
 
   /**
@@ -386,11 +444,13 @@ export class RateLimiter {
    * Behavior:
    * - Admission requires a slot in each applicable budget.
    * - Queued requests that can proceed are admitted in arrival order.
+   * - A request whose earliest possible slot falls after `deadlineAt` is rejected
+   *   at once instead of waiting for the deadline.
    *
    * @param key - Endpoint identifier, or undefined for a request subject only to global limits
    * @param deadlineAt - Optional absolute deadline in Unix milliseconds
    * @returns Promise that resolves when a rate limit slot is available
-   * @throws {NetworkError} If a configured bucket cannot admit the request before the deadline
+   * @throws {RequestDeadlineError} If no slot can become available before the deadline
    *
    * @example
    * ```typescript
@@ -431,13 +491,17 @@ export class RateLimiter {
 
     const bucket = key === undefined ? null : this.getOrCreateBucket(key);
     if (!bucket && !this.globalBudget) return;
-    if (this.queue.size === 0 && this.nextAvailableAt(bucket, now) <= now) {
+    const readyAt = this.nextAvailableAt(bucket, now);
+    if (this.queue.size === 0 && readyAt <= now) {
       this.consume(bucket, now);
       return;
     }
+    // Requests ahead in the queue can only delay this one further, so waiting
+    // until the deadline would end in the same rejection.
+    if (readyAt > deadlineAt) throw new RequestDeadlineError();
 
     return new Promise<void>((resolve, reject) => {
-      this.queue.add({ bucket, deadlineAt, resolve, reject });
+      this.queue.add({ key, bucket, deadlineAt, enqueuedAt: now, resolve, reject });
       this.releasePending();
     });
   }
@@ -475,8 +539,21 @@ export class RateLimiter {
         this.consume(request.bucket, now);
         this.queue.delete(request);
         request.resolve();
+        continue;
+      }
+
+      nextWakeAt = Math.min(nextWakeAt, readyAt, request.deadlineAt);
+      if (this.onQueueWarning === undefined || request.warned) continue;
+      const warnAt = request.enqueuedAt + this.queueWarningMs;
+      if (warnAt <= now) {
+        request.warned = true;
+        this.onQueueWarning({
+          ...(request.key !== undefined && { rateLimitKey: request.key }),
+          queuedMs: now - request.enqueuedAt,
+          ...(Number.isFinite(readyAt) && { nextSlotInMs: readyAt - now }),
+        });
       } else {
-        nextWakeAt = Math.min(nextWakeAt, readyAt, request.deadlineAt);
+        nextWakeAt = Math.min(nextWakeAt, warnAt);
       }
     }
     if (Number.isFinite(nextWakeAt)) {
@@ -663,8 +740,10 @@ export class RateLimiter {
   /**
    * Reset rate limiting state for an endpoint or all endpoints.
    *
-   * Queued requests keep their original endpoint buckets. When called
-   * without a key, this also clears the shared global budget.
+   * Requests queued for a reset endpoint move to its fresh bucket, so they no
+   * longer wait on the discarded refill, cooldown or conflict debt. They are
+   * still admitted in arrival order and limited by the fresh capacity. When
+   * called without a key, this also clears the shared global budget.
    *
    * This is primarily a testing utility.
    *
@@ -680,12 +759,22 @@ export class RateLimiter {
    * ```
    */
   reset(key?: string): void {
+    const discarded = new Map<_TokenBucket, string>();
     if (key) {
-      this.buckets.delete(this.canonicalKey(key));
+      const canonicalKey = this.canonicalKey(key);
+      const bucket = this.buckets.get(canonicalKey);
+      if (bucket) discarded.set(bucket, canonicalKey);
+      this.buckets.delete(canonicalKey);
     } else {
+      for (const [bucketKey, bucket] of this.buckets) discarded.set(bucket, bucketKey);
       this.buckets.clear();
       this.globalBudget?.reset();
-      this.releasePending();
     }
+    // Queued requests hold their bucket object and would never see the reset.
+    for (const request of this.queue) {
+      const bucketKey = request.bucket && discarded.get(request.bucket);
+      if (bucketKey) request.bucket = this.getOrCreateBucket(bucketKey);
+    }
+    this.releasePending();
   }
 }

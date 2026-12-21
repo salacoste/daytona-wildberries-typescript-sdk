@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
+import type { MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BaseClient } from '../../../src/client/base-client';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
@@ -363,21 +364,96 @@ describe('SDK-19 global admission', () => {
     await expect(result).resolves.toEqual({ ok: true });
   });
 
-  it('expires a queued unkeyed call at its existing request deadline', async () => {
+  it('rejects a queued unkeyed call at once when no slot frees up before its deadline', async () => {
     const { client, mock } = setup({
       rateLimitConfig: { requestsPerSecond: 1 },
       requestDeadlineMs: 500,
     });
     mock.onGet().reply(200, {});
     await client.get(firstUrl);
-    const rejected = expect(client.get(secondUrl)).rejects.toThrow(/deadline/i);
-
-    await vi.advanceTimersByTimeAsync(500);
-    await rejected;
+    // The per-second budget frees up at 1000 ms, after the 500 ms deadline.
+    await expect(client.get(secondUrl)).rejects.toThrow(/deadline/i);
+    expect(mock.history.get).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(mock.history.get).toHaveLength(1);
   });
 
   it.each([0, -1, 0.5, NaN, Infinity])('rejects an invalid global limit of %s', (limit) => {
     expect(() => setup({ rateLimitConfig: { requestsPerMinute: limit } })).toThrow(RangeError);
+  });
+});
+
+describe('TASK-246 long queue warning', () => {
+  const firstUrl = 'https://api.example.test/first';
+  const secondUrl = 'https://api.example.test/second';
+  const slowKey = 'test.hourly';
+  let warn: MockInstance<typeof console.warn>;
+  const queuedLogs = () =>
+    warn.mock.calls.map(([line]) => JSON.parse(line as string) as Record<string, unknown>);
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('warns once per request after a minute in the queue at the default log level', async () => {
+    // logLevel is left unset to exercise the SDK default.
+    const { client, mock, limiter } = setup({ logLevel: undefined });
+    limiter.configure(slowKey, { requestsPerMinute: 1, intervalSeconds: 3600, burstLimit: 1 });
+    mock.onGet().reply(200, {});
+    const options = { rateLimitKey: slowKey };
+    await client.get(firstUrl, options);
+    const queued = client.get(firstUrl, options);
+
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(queuedLogs()).toEqual([
+      expect.objectContaining({
+        level: 'warn',
+        service: 'WildberriesSDK',
+        message: 'Request is waiting for a rate limit slot',
+        meta: { rateLimitKey: slowKey, queuedMs: 60_000, nextSlotInMs: 3_540_000 },
+      }),
+    ]);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    await queued;
+    expect(mock.history.get).toHaveLength(2);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits the endpoint key for a request limited only by the global budget', async () => {
+    const { client, mock } = setup({
+      rateLimitConfig: { requestsPerMinute: 1 },
+      logLevel: undefined,
+    });
+    mock.onGet().reply(200, {});
+    await client.get(firstUrl);
+    const queued = Promise.all([client.get(secondUrl), client.get(secondUrl)]);
+
+    // The first of the two takes the 60 s slot; the second is still waiting.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(queuedLogs()).toEqual([
+      expect.objectContaining({ meta: { queuedMs: 60_000, nextSlotInMs: 60_000 } }),
+    ]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await queued;
+  });
+
+  it('stays silent when the log level is error', async () => {
+    const { client, mock, limiter } = setup({ logLevel: 'error' });
+    limiter.configure(slowKey, { requestsPerMinute: 1, intervalSeconds: 3600, burstLimit: 1 });
+    mock.onGet().reply(200, {});
+    const options = { rateLimitKey: slowKey };
+    await client.get(firstUrl, options);
+    const queued = client.get(firstUrl, options);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    await queued;
   });
 });

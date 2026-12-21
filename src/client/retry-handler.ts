@@ -157,6 +157,16 @@ export interface RetryOptions {
    * @default false
    */
   forceRetry?: boolean;
+
+  /**
+   * Retry dispatched writes after transient failures for this operation
+   *
+   * Overrides the handler-level `RetryConfig.retryWrites` for this call.
+   * Leave it undefined to use the handler configuration.
+   *
+   * @default undefined
+   */
+  retryWrites?: boolean;
 }
 
 /**
@@ -215,7 +225,8 @@ function isPreConnectFailure(error: NetworkError): boolean {
  * **Exponential Backoff:**
  * - Formula: `delay = retryDelay * 2^attempt * jitter`
  * - Jitter: Random ±10% to prevent thundering herd
- * - Local backoff is capped at 30 seconds. Retry-After can require a longer wait.
+ * - Local backoff is capped at 30 seconds. A server delay (`Retry-After` or WB's
+ *   `X-Ratelimit-Retry`) can require a longer wait, up to 5 minutes.
  *
  * @example
  * ```typescript
@@ -321,7 +332,8 @@ export class RetryHandler {
     const isWrite = options?.operationEffect
       ? options.operationEffect === 'write'
       : Boolean(options?.operationKey && !isOperationReadonly(options.operationKey));
-    const protectWrite = isWrite && !options?.forceRetry && !this.config.retryWrites;
+    const retryWrites = options?.retryWrites ?? this.config.retryWrites;
+    const protectWrite = isWrite && !options?.forceRetry && !retryWrites;
 
     for (let attempt = 0; attempt <= this.config.maxRetries; attempt++) {
       let dispatched = false;

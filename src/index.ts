@@ -680,7 +680,12 @@ export {
   getReadonlyOperations,
   getWriteOperations,
 } from './config';
-export type { RateLimitConfig, EndpointLimits } from './client/rate-limiter';
+export type {
+  EndpointLimits,
+  QueueWarningEvent,
+  RateLimitConfig,
+  RateLimiterOptions,
+} from './client/rate-limiter';
 export type { OperationMetadata } from './config';
 
 // Core infrastructure
