@@ -47,7 +47,7 @@ The **Promotion module** provides complete control over Wildberries advertising 
 | **Search Clusters** | Keyword cluster targeting | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Minus-Phrases** | Negative keyword management | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Finances** | Balance and budget management | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
-| **Statistics** | Performance metrics | `getAdvFullstats()`, `getNormqueryStats()` |
+| **Statistics** | Performance metrics | `getAdvFullstats()`, `getAdvV4Fullstats()`, `getNormqueryStats()` |
 
 ## Prerequisites
 
@@ -539,6 +539,25 @@ const stats = await sdk.promotion.getAdvFullstats({
 console.log('Campaign performance:', stats);
 ```
 
+### Flat Campaign Statistics (V4 - Recommended for New Integrations)
+
+`getAdvV4Fullstats()` returns one flat row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`) instead of the nested `days[]` structure. It is the migration target for `getAdvFullstats()` (v3) — v3 is not deprecated yet, WB will announce its disablement separately.
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345, 23456],  // array, 1-50 IDs (v3 takes a comma-separated string)
+  beginDate: '2025-01-01',
+  endDate: '2025-01-31'       // max 31 days
+});
+
+for (const row of rows) {
+  console.log(
+    `${row.date} campaign=${row.advertId} item=${row.nmId} ${row.placement}/${row.conversionType}: ` +
+      `views=${row.views} clicks=${row.clicks} orders=${row.orders} spend=${row.sum} ${row.currency}`
+  );
+}
+```
+
 ### Keyword Statistics
 
 > The standalone `getStatsKeywords()` method was **removed in v4.0.0** (WB disabled the underlying v0/v1 advert API). Use `getAdvFullstats()` for campaign performance — it returns per-day, per-platform, and per-SKU breakdowns including clicks, views, CTR, and spend.
@@ -690,13 +709,13 @@ The Promotion API uses different rate limits for different endpoint categories:
 | **NormQuery Stats** | 10 | 6s | 20 | `getNormqueryStats` |
 | **NormQuery Bids** | 300 | 200ms | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **NormQuery Set Bids** | 120 | 500ms | 4 | `setNormqueryBids` |
-| **Full Statistics** | 3 | 20s | 1 | `getAdvFullstats` |
+| **Full Statistics** | 3 | 20s | 1 | `getAdvFullstats`, `getAdvV4Fullstats` (Base token class: 1 req/hour) |
 | **WB Media Statistics** | 10 | 6s | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (replace deprecated `createAdvStat`) |
 
 ### Rate Limit Tips
 
 - The SDK handles rate limiting automatically with queuing and retry
-- **Statistics methods are slowest** - `getAdvFullstats()` allows only 3 requests per minute
+- **Statistics methods are slowest** - `getAdvFullstats()` and `getAdvV4Fullstats()` allow only 3 requests per minute
 - **NormQuery stats** are also limited at 10 requests per minute
 - **Batch your operations** when possible to reduce API calls
 - Use `getAdvertsV2()` filtering to reduce the number of campaigns returned
@@ -740,7 +759,7 @@ const campaigns = await sdk.promotion.getAdvertsV2({
 });
 
 // Don't poll statistics too frequently
-// getAdvFullstats has a 20-second interval limit
+// getAdvFullstats and getAdvV4Fullstats have a 20-second interval limit
 ```
 
 ### 3. Handle Type 9 Campaigns

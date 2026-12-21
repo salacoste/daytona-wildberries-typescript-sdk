@@ -65,6 +65,8 @@ const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.advAdverts': [tenPerSecond, 1],
   'promotion.advAdvert': [tenPerSecond, 5],
   'promotion.advFullstats': [quota(3, 60, 1), 1],
+  // GET /api/advert/v4/fullstats — same published quota as v3 (task-255)
+  'promotion.advV4Fullstats': [quota(3, 60, 1), 1],
   'promotion.postAdvStats': [tenPerSecond, 1],
   'promotion.mediaCampaignsStats': [mediaStats],
   'promotion.mediaGroupsStats': [mediaStats],

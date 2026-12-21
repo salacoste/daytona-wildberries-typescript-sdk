@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion**: `getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats` (advert-api host).
+  Campaign statistics in a flat format: `V4FullStatsResponse { rows: V4FullStatsRow[] }`, one
+  row per campaign × item × date × `placement` (`'search' | 'recommendation'`) ×
+  `conversionType` (`'direct' | 'multicard' | 'associated'`). Query params: `advertIds`
+  (`number[]`, 1–50 items, serialized comma-separated), `beginDate`, `endDate` (max period
+  31 days, not validated client-side). Rows carry `advertId`, `nmId`, `date`, `currency`
+  (ISO 4217) and the metrics `views`, `clicks`, `ctr`, `cpc`, `sum`, `atbs`, `orders`, `cr`,
+  `shks`, `sumPrice`, `canceled` — money fields are **numbers**; `clicks` / `sum` are
+  populated for `direct` rows only, `views` is `0` for `multicard` / `associated` rows when
+  the impression was counted on another item, and `avgPos?` is present for `search` + `direct`
+  rows only. `400` returns a `StandardizedBatchError` body. Rate limit: 3 req/min (20 s
+  interval, burst 1) for Personal / Service / Base-with-secret tokens; the Base token class
+  gets 1 req/hour. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`,
+  `V4FullStatsPlacement`, `V4FullStatsConversionType`. New rate-limit key
+  `promotion.advV4Fullstats` and operation-metadata entry `promotion.getAdvV4Fullstats`.
+  This is the migration target for `getAdvFullstats()` (v3) — v3 is not deprecated yet, WB
+  will announce its disablement separately (task-255).
 - **promotion**: `getAdvertsV3()` — `GET /api/advert/v3/adverts`. Returns `V3GetAdvertsResponse`
   (`adverts[]` + `next`) with camelCase fields (`advertId`, `settings.paymentType`, `nms[].nmId`,
   `currency`, `restrictions.canChangeNms`), per-placement bids (`nms[].bids[]` of

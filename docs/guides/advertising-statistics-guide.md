@@ -13,6 +13,7 @@
 | Метод | Что возвращает | Rate Limit | HTTP |
 |-------|---------------|------------|------|
 | [`getAdvFullstats()`](#getadvfullstats) | Полная статистика кампаний (клики, показы, заказы, по дням/платформам/SKU) | **3 req/min, интервал 20с** | GET |
+| [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат) | Статистика кампаний в плоском формате (кампания × товар × дата × размещение × тип конверсии). Цель миграции для `getAdvFullstats()` | **3 req/min, интервал 20с** | GET |
 | [`getMediaCampaignsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по кампаниям (замена `createAdvStat()`) | **10 req/min, интервал 6с** | POST |
 | [`getMediaGroupsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по группам | **10 req/min, интервал 6с** | POST |
 | [`getMediaCreativesStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по креативам | **10 req/min, интервал 6с** | POST |
@@ -336,6 +337,88 @@ for (const campaign of stats) {
 :::
 
 Ранее метод возвращал кластеры ключевых фраз для кампаний с единой ставкой (type 8). Замена — `getAdvFullstats()`.
+
+---
+
+## getAdvV4Fullstats: новый плоский формат
+
+**Новый формат статистики кампаний** — `GET /api/advert/v4/fullstats`, тот же домен `advert-api.wildberries.ru`. Это **цель миграции для `getAdvFullstats()`** (v3): Wildberries объявит отключение v3 отдельной новостью, поэтому v3 пока **не депрекирован** и предупреждение не выводит.
+
+### Параметры
+
+| Параметр | Тип | Обязательный | Описание |
+|----------|-----|:---:|-----------|
+| `advertIds` | `number[]` | Да | ID кампаний, от **1 до 50** значений. SDK сериализует массив через запятую |
+| `beginDate` | `string` | Да | Начало периода, формат `YYYY-MM-DD` |
+| `endDate` | `string` | Да | Конец периода, формат `YYYY-MM-DD` |
+
+::: warning Ограничения
+- Максимальный период: **31 день** от `beginDate` (SDK не проверяет на клиенте — режьте длинные диапазоны сами)
+- Работает только для кампаний в статусах: **7** (завершена), **9** (активна), **11** (на паузе)
+- Rate limit: **3 запроса в минуту**, интервал **20 секунд**, всплеск 1 (для токенов класса Base без секретного ключа — 1 запрос в час)
+- Ошибка `400` возвращает тело `StandardizedBatchError` (`title`, `detail`, `request_id`, `origin`, `status`) → в SDK это `ValidationError`
+:::
+
+### Отличия от getAdvFullstats (v3)
+
+| getAdvFullstats() (v3) | getAdvV4Fullstats() (v4) |
+|------------------------|--------------------------|
+| вложенные `days[]` и `boosterStats[]` | плоские строки: `date` и `nmId` в каждой строке |
+| `ids: string` через запятую | `advertIds: number[]` (1–50) |
+| `sum_price` | `sumPrice` |
+| нет разбивки по размещению | `placement`: `search` \| `recommendation` |
+| нет типа конверсии | `conversionType`: `direct` \| `multicard` \| `associated` |
+| `currency?` | `currency` (обязателен) |
+
+### Структура ответа
+
+`V4FullStatsResponse { rows: V4FullStatsRow[] }` — одна строка на комбинацию кампания × товар × дата × размещение × тип конверсии.
+
+| Поле | Тип | Заполнение |
+|------|-----|-----------|
+| `advertId`, `nmId`, `date` | `number`, `number`, `string` | всегда |
+| `placement` | `'search'` \| `'recommendation'` | всегда |
+| `conversionType` | `'direct'` \| `'multicard'` \| `'associated'` | всегда |
+| `currency` | `string` | всегда, ISO 4217 (напр. `RUB`) |
+| `views` | `number` | `0` для `multicard` / `associated`, если показ засчитан на другом товаре |
+| `clicks`, `sum` | `number` | только для `direct` |
+| `ctr`, `cpc`, `atbs`, `orders`, `cr`, `shks`, `sumPrice`, `canceled` | `number` | всегда |
+| `avgPos` | `number?` | только `placement = 'search'` **и** `conversionType = 'direct'` |
+
+::: tip Денежные поля — числа
+`sum`, `cpc`, `sumPrice` в V4 приходят **числами** (как в v3 `getAdvFullstats()`), а не строками, как в статистике WB Медиа (`getMedia*Stats()`).
+:::
+
+### Пример
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [1234567, 2345678],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21', // не более 31 дня
+});
+
+for (const row of rows) {
+  console.log(
+    row.date,
+    row.advertId,
+    row.nmId,
+    row.placement,
+    row.conversionType,
+    `views=${row.views} clicks=${row.clicks} orders=${row.orders} sum=${row.sum} ${row.currency}`,
+  );
+  if (row.avgPos !== undefined) console.log('  средняя позиция:', row.avgPos);
+}
+
+// Расход по кампаниям: списания несут только строки direct
+const spendByAdvert = new Map<number, number>();
+for (const row of rows) {
+  if (row.conversionType !== 'direct') continue;
+  spendByAdvert.set(row.advertId, (spendByAdvert.get(row.advertId) ?? 0) + row.sum);
+}
+```
+
+Подробная таблица миграции — в [Promotion Module](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 
 ---
 
@@ -1022,6 +1105,7 @@ try {
 | Метод | Минимальный интервал |
 |-------|---------------------|
 | `getAdvFullstats()` | 21 секунда |
+| `getAdvV4Fullstats()` | 21 секунда |
 | `getAdvBalance()` | 1 секунда |
 | `getAdvUpd()` | 1 секунда |
 | `postV2Budget()` | 3 секунды |
@@ -1084,11 +1168,12 @@ await sdk.promotion.getAdvFullstats({
 | Метод | Параметр даты начала | Параметр даты конца | Параметр ID | Макс. период |
 |-------|---------------------|--------------------|----|--------------|
 | `getAdvFullstats()` | `beginDate` | `endDate` | `ids` (строка) | 31 день |
+| `getAdvV4Fullstats()` | `beginDate` | `endDate` | `advertIds` (массив, 1–50) | 31 день |
 | `getAdvUpd()` | `from` | `to` | — | без лимита |
 | `getAdvPayments()` | `from` | `to` | — | без лимита |
 
 ::: danger ЗАПОМНИТЕ
-У каждого метода **свои имена параметров**! Это самая частая причина ошибок HTTP 400. Не путайте `beginDate` с `from`, `ids` с `id`, `advert_id` с `id`.
+У каждого метода **свои имена параметров**! Это самая частая причина ошибок HTTP 400. Не путайте `beginDate` с `from`, `ids` (строка, v3) с `advertIds` (массив, v4 и `getAdvertsV3`), `advert_id` с `id`.
 :::
 
 ---
@@ -1125,7 +1210,7 @@ await sdk.promotion.getAdvFullstats({
 
 | Домен | Методы |
 |-------|--------|
-| `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvBalance`, `postV2Budget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2` |
+| `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvV4Fullstats`, `getAdvBalance`, `postV2Budget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2` |
 | `advert-media-api.wildberries.ru` | `createAdvStat` (deprecated), `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats`, `getAdvCount`, `getAdvAdverts`, `getAdvAdvert` |
 
 ::: info

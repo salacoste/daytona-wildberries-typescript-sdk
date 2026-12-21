@@ -9,6 +9,7 @@
  * - Search cluster (NormQuery) methods
  * - V2 API replacement methods (getAdvertsV2 is deprecated — WB disables it 2027-01-10)
  * - V3 API: getAdvertsV3 with limit/next pagination
+ * - V4 fullstats: getAdvV4Fullstats (flat rows; migration target for the v3 getAdvFullstats)
  * - WB Media stats: getMediaCampaignsStats / getMediaGroupsStats / getMediaCreativesStats
  *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
  */
@@ -27,6 +28,7 @@ import type {
   MediaCreativesStatsRequest,
   MediaGroupsStatsRequest,
   MediaStatsBaseRequest,
+  V4FullStatsRow,
 } from '../../../src/types/promotion.types';
 
 /* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing deprecated methods */
@@ -813,6 +815,212 @@ describe('PromotionModule', () => {
       expect(basic?.window).toEqual({ requests: 1, seconds: 3600 });
       expect(basic?.burstLimit).toBe(1);
       expect(basicWithSecret?.window).toEqual({ requests: 5, seconds: 1 });
+    });
+  });
+
+  describe('getAdvV4Fullstats (task-255)', () => {
+    const v4Row: V4FullStatsRow = {
+      advertId: 1234567,
+      nmId: 139312996,
+      date: '2026-12-20',
+      placement: 'search',
+      conversionType: 'direct',
+      currency: 'RUB',
+      views: 1200,
+      clicks: 34,
+      ctr: 2.83,
+      cpc: 12.5,
+      sum: 425,
+      atbs: 9,
+      orders: 4,
+      cr: 11.76,
+      shks: 5,
+      sumPrice: 6800.5,
+      canceled: 1,
+      avgPos: 7.4,
+    };
+
+    beforeEach(() => {
+      resetDeprecationWarnings();
+    });
+
+    it('should request the advert-api v4 endpoint with the v4 rate-limit key', async () => {
+      mockClient.get.mockResolvedValue({ rows: [v4Row] });
+
+      const result = await module.getAdvV4Fullstats({
+        advertIds: [1234567],
+        beginDate: '2026-12-01',
+        endDate: '2026-12-21',
+      });
+
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://advert-api.wildberries.ru/api/advert/v4/fullstats',
+        {
+          params: { advertIds: '1234567', beginDate: '2026-12-01', endDate: '2026-12-21' },
+          rateLimitKey: 'promotion.advV4Fullstats',
+        }
+      );
+      expect(result).toEqual({ rows: [v4Row] });
+    });
+
+    it('serializes advertIds comma-separated (form, explode=false), not as repeated params', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+
+      await module.getAdvV4Fullstats({
+        advertIds: [1, 22, 333],
+        beginDate: '2026-12-01',
+        endDate: '2026-12-31',
+      });
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://advert-api.wildberries.ru/api/advert/v4/fullstats',
+        expect.objectContaining({
+          params: { advertIds: '1,22,333', beginDate: '2026-12-01', endDate: '2026-12-31' },
+        })
+      );
+      const [, options] = mockClient.get.mock.calls[0];
+      expect(Object.keys(options.params)).toEqual(['beginDate', 'endDate', 'advertIds']);
+      expect(options.params.advertIds).not.toEqual(expect.any(Array));
+    });
+
+    it('accepts up to 50 advert ids and passes the dates through untouched', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+      const advertIds = Array.from({ length: 50 }, (_, i) => i + 1);
+
+      await module.getAdvV4Fullstats({ advertIds, beginDate: '2026-11-01', endDate: '2026-12-01' });
+
+      const [, options] = mockClient.get.mock.calls[0];
+      expect(options.params.advertIds.split(',')).toHaveLength(50);
+      expect(options.params.beginDate).toBe('2026-11-01');
+      expect(options.params.endDate).toBe('2026-12-01');
+    });
+
+    it('does not mutate the caller options object', async () => {
+      mockClient.get.mockResolvedValue({ rows: [] });
+      const options = { advertIds: [1, 2], beginDate: '2026-12-01', endDate: '2026-12-21' };
+
+      await module.getAdvV4Fullstats(options);
+
+      expect(options).toEqual({
+        advertIds: [1, 2],
+        beginDate: '2026-12-01',
+        endDate: '2026-12-21',
+      });
+    });
+
+    it('returns typed flat rows with numeric money fields and the placement / conversionType enums', async () => {
+      // avgPos is optional: rows without it are valid V4FullStatsRow
+      const { avgPos: _avgPos, ...rowWithoutAvgPos } = v4Row;
+      const multicardRow: V4FullStatsRow = {
+        ...rowWithoutAvgPos,
+        placement: 'recommendation',
+        conversionType: 'multicard',
+        views: 0,
+        clicks: 0,
+        sum: 0,
+      };
+      const associatedRow: V4FullStatsRow = { ...multicardRow, conversionType: 'associated' };
+      mockClient.get.mockResolvedValue({ rows: [v4Row, multicardRow, associatedRow] });
+
+      const { rows } = await module.getAdvV4Fullstats({
+        advertIds: [1234567],
+        beginDate: '2026-12-01',
+        endDate: '2026-12-21',
+      });
+
+      expect(rows).toHaveLength(3);
+      expect(rows[0].placement).toBe('search');
+      expect(rows[0].conversionType).toBe('direct');
+      expect(rows[0].avgPos).toBe(7.4);
+      expect(typeof rows[0].sum).toBe('number');
+      expect(rows[0].sum).toBe(425);
+      expect(rows[0].cpc).toBe(12.5);
+      expect(rows[0].sumPrice).toBe(6800.5);
+      expect(rows[0].currency).toBe('RUB');
+      expect(rows[0].nmId).toBe(139312996);
+      expect(rows[0].date).toBe('2026-12-20');
+      expect(rows[0].views).toBe(1200);
+      expect(rows[0].clicks).toBe(34);
+      expect(rows[0].ctr).toBe(2.83);
+      expect(rows[0].atbs).toBe(9);
+      expect(rows[0].orders).toBe(4);
+      expect(rows[0].cr).toBe(11.76);
+      expect(rows[0].shks).toBe(5);
+      expect(rows[0].canceled).toBe(1);
+      expect(rows[1].placement).toBe('recommendation');
+      expect(rows[1].conversionType).toBe('multicard');
+      expect(rows[1].views).toBe(0);
+      expect(rows[2].conversionType).toBe('associated');
+      expect(rows[1].avgPos).toBeUndefined();
+      expect(rows[2].avgPos).toBeUndefined();
+      expect('avgPos' in rows[1]).toBe(false);
+    });
+
+    it('propagates errors thrown by the client (e.g. 400 StandardizedBatchError → ValidationError)', async () => {
+      mockClient.get.mockRejectedValue(new ValidationError('Invalid Params'));
+
+      await expect(
+        module.getAdvV4Fullstats({
+          advertIds: [1234567],
+          beginDate: '2026-12-01',
+          endDate: '2026-12-21',
+        })
+      ).rejects.toThrow(ValidationError);
+    });
+
+    it('does not emit a deprecation warning (v4 is the current fullstats endpoint)', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.get.mockResolvedValue({ rows: [] });
+        await module.getAdvV4Fullstats({
+          advertIds: [1234567],
+          beginDate: '2026-12-01',
+          endDate: '2026-12-21',
+        });
+
+        expect(warnSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('registers the readonly operation with the v4 rate-limit key', () => {
+      expect(operationMetadata['promotion.getAdvV4Fullstats']).toEqual({
+        readonly: true,
+        category: 'advert',
+        rateLimitKey: 'promotion.advV4Fullstats',
+      });
+    });
+
+    it('publishes 3 req/min, 20 s interval, burst 1 for Personal/Service tokens and 1 req/hour for the Base token class', () => {
+      // Personal / Service / Base-with-secret: 3 requests per minute, 20 s interval, burst 1
+      expect(promotionRateLimits['promotion.advV4Fullstats'].window).toEqual({
+        requests: 3,
+        seconds: 60,
+      });
+      expect(promotionRateLimits['promotion.advV4Fullstats'].burstLimit).toBe(1);
+      expect(promotionRateLimits['promotion.advV4Fullstats'].intervalSeconds).toBe(20);
+
+      // Base token class without secret: 1 request per hour, 1 h interval, burst 1
+      const [basic, basicWithSecret] = basicRateLimits.get('promotion.advV4Fullstats') ?? [];
+      expect(basic?.window).toEqual({ requests: 1, seconds: 3600 });
+      expect(basic?.burstLimit).toBe(1);
+      expect(basic?.intervalSeconds).toBe(3600);
+      expect(basicWithSecret?.window).toEqual({ requests: 3, seconds: 60 });
+      expect(basicWithSecret?.burstLimit).toBe(1);
+    });
+
+    it('keeps the v3 fullstats method and its rate-limit key untouched (deprecation is a separate task)', () => {
+      expect(operationMetadata['promotion.getAdvFullstats']).toEqual({
+        readonly: true,
+        category: 'advert',
+        rateLimitKey: 'promotion.advFullstats',
+      });
+      expect(promotionRateLimits['promotion.advFullstats'].window).toEqual({
+        requests: 3,
+        seconds: 60,
+      });
     });
   });
 

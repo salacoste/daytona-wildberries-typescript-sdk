@@ -47,7 +47,7 @@ layout: doc
 | **Поисковые кластеры** | Таргетирование кластеров ключевых слов | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Управление негативными ключевыми словами | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Финансы** | Управление балансом и бюджетом | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
-| **Статистика** | Метрики эффективности | `getAdvFullstats()`, `getNormqueryStats()` |
+| **Статистика** | Метрики эффективности | `getAdvFullstats()`, `getAdvV4Fullstats()`, `getNormqueryStats()` |
 
 ## Предварительные требования
 
@@ -559,6 +559,25 @@ const stats = await sdk.promotion.getAdvFullstats({
 console.log('Эффективность кампаний:', stats);
 ```
 
+### Плоская статистика кампаний (V4 — рекомендуется для новых интеграций)
+
+`getAdvV4Fullstats()` возвращает плоские строки — кампания × товар × дата × размещение (`search` / `recommendation`) × тип конверсии (`direct` / `multicard` / `associated`) — вместо вложенной структуры `days[]`. Это цель миграции для `getAdvFullstats()` (v3): v3 пока не депрекирован, Wildberries объявит его отключение отдельно.
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345, 23456],  // массив, 1–50 ID (в v3 — строка через запятую)
+  beginDate: '2025-01-01',
+  endDate: '2025-01-31'       // макс. 31 день
+});
+
+for (const row of rows) {
+  console.log(
+    `${row.date} кампания=${row.advertId} товар=${row.nmId} ${row.placement}/${row.conversionType}: ` +
+      `показы=${row.views} клики=${row.clicks} заказы=${row.orders} расход=${row.sum} ${row.currency}`
+  );
+}
+```
+
 ### Статистика по ключевым словам
 
 ```typescript
@@ -704,14 +723,14 @@ API рекламы использует различные лимиты запр
 | **Статистика NormQuery** | 10 | 6 с | 20 | `getNormqueryStats` |
 | **Ставки NormQuery** | 300 | 200 мс | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **Установка ставок NormQuery** | 120 | 500 мс | 4 | `setNormqueryBids` |
-| **Полная статистика** | 3 | 20 с | 1 | `getAdvFullstats` |
+| **Полная статистика** | 3 | 20 с | 1 | `getAdvFullstats`, `getAdvV4Fullstats` (класс токена Base — 1 req/час) |
 | **Статистика WB Медиа** | 10 | 6 с | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (замена устаревшего `createAdvStat`) |
 | **Конфигурация** | 1 | 60 с | 1 | `getAdvConfig` |
 
 ### Советы по лимитам
 
 - SDK автоматически управляет лимитами с помощью очередей и повторных попыток
-- **Методы статистики самые медленные** — `getAdvFullstats()` допускает всего 3 запроса в минуту
+- **Методы статистики самые медленные** — `getAdvFullstats()` и `getAdvV4Fullstats()` допускают всего 3 запроса в минуту
 - **Статистика NormQuery** также ограничена 10 запросами в минуту
 - **Объединяйте операции в пакеты** по возможности для сокращения обращений к API
 - Используйте фильтрацию `getAdvertsV2()` для уменьшения количества возвращаемых кампаний
@@ -754,7 +773,7 @@ const campaigns = await sdk.promotion.getAdvertsV2({
 });
 
 // Не запрашивайте статистику слишком часто
-// getAdvFullstats имеет интервал 20 секунд
+// getAdvFullstats и getAdvV4Fullstats имеют интервал 20 секунд
 ```
 
 ### 3. Работайте с кампаниями типа 9

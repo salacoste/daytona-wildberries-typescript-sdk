@@ -37,7 +37,7 @@ SDK предоставляет полный доступ к рекламным �
 | **Поисковые кластеры** | Таргетинг по ключевым фразам | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Исключение нежелательных запросов | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `postV2Budget()` |
-| **Статистика** | Аналитика эффективности | `getAdvFullstats()`, `getStatsKeywords()` |
+| **Статистика** | Аналитика эффективности | `getAdvFullstats()`, `getAdvV4Fullstats()`, `getStatsKeywords()` |, `getStatsKeywords()` |
 | **Акции** | Участие в акциях WB | `getCalendarPromotions()` |
 
 ### Типы кампаний
@@ -465,6 +465,27 @@ for (const campaign of stats.adverts ?? []) {
 }
 ```
 
+### Статистика кампаний в плоском формате (V4)
+
+`getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats`. Возвращает плоские строки вместо вложенных `days[]`: кампания × товар × дата × размещение (`placement`) × тип конверсии (`conversionType`). Это цель миграции для `getAdvFullstats()` (v3); дата отключения v3 пока не объявлена, v3 работает без предупреждения.
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345, 23456],   // массив, 1–50 ID
+  beginDate: '2025-01-01',
+  endDate: '2025-01-31'        // макс. 31 день
+});
+
+for (const row of rows) {
+  console.log(
+    `${row.date} кампания=${row.advertId} товар=${row.nmId} ` +
+    `${row.placement}/${row.conversionType}: показы=${row.views} клики=${row.clicks} ` +
+    `заказы=${row.orders} расход=${row.sum} ${row.currency}`
+  );
+}
+```
+
+
 ### Статистика по ключевым фразам
 
 ```typescript
@@ -629,6 +650,7 @@ do {
 | `getAdvUpd()`, `getAdvPayments()` | 60 req/min | 1 сек |
 | **Статистика** | | |
 | `getAdvFullstats()` | 3 req/min | 20 сек |
+| `getAdvV4Fullstats()` | 3 req/min | 20 сек (класс токена Base — 1 req/час) |
 | `getStatsKeywords()` | 240 req/min | 250 мс |
 | **Акции** | | |
 | `getCalendarPromotions()` | 100 req/min | 600 мс |

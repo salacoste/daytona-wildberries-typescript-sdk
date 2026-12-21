@@ -44,6 +44,7 @@ import type {
   GetSearchClusterStatsRequest,
   GetSearchClusterStatsResponse,
   GetSupplierSubjectsParams,
+  GetV4FullStatsParams,
   ListRecommendationsRequest,
   ListRecommendationsResponse,
   MediaCampaignsStatsRequest,
@@ -68,6 +69,7 @@ import type {
   SupplierNmItem,
   SupplierSubject,
   V3GetAdvertsResponse,
+  V4FullStatsResponse,
   UpdateBidsRequest,
   UpdateBidsResponse,
   UpdateCampaignProductsRequest,
@@ -626,6 +628,69 @@ export class PromotionModule {
     return this.client.get<ResponseFullStats>(
       'https://advert-api.wildberries.ru/adv/v3/fullstats',
       { params: options, rateLimitKey: 'promotion.advFullstats' }
+    );
+  }
+
+  /**
+   * Статистика кампаний (V4, плоский формат)
+   *
+   * Метод формирует статистику для кампаний независимо от типа — по одной строке
+   * на комбинацию кампания × артикул × дата × размещение (`placement`) × тип конверсии
+   * (`conversionType`). Это цель миграции для {@link PromotionModule.getAdvFullstats}
+   * (`GET /adv/v3/fullstats`): Wildberries объявит отключение v3 отдельной новостью,
+   * дата пока не названа.
+   *
+   * Отличия от v3 `getAdvFullstats()`:
+   * - `ids` (строка) → `advertIds` (массив, 1–50 значений)
+   * - вместо вложенной статистики `days[]` — плоские строки с полем `date`
+   * - появились `placement`, `conversionType`, `nmId`; `currency` стал обязательным
+   * - `sum_price` → `sumPrice`
+   *
+   * Максимальный период в запросе — 31 день; SDK не проверяет это на клиенте.
+   * Ошибки валидации приходят как 400 `StandardizedBatchError`
+   * (`title`, `detail`, `request_id`, `origin`, `status`).
+   * Для кампаний в статусах `7`, `9` и `11`.
+   *
+   * Денежные поля `sum`, `cpc`, `sumPrice` приходят числами (double) в валюте `currency`.
+   * `clicks` и `sum` заполняются только для `conversionType = 'direct'`;
+   * `views = 0` для `multicard` / `associated`, если показ был засчитан на другом товаре;
+   * `avgPos` присутствует только для `placement = 'search'` и `conversionType = 'direct'`.
+   *
+   * Rate limit: 3 requests per minute, 20 second interval, burst 1
+   * Для токенов класса Base (без секретного ключа) — 1 request per hour.
+   *
+   * @param options - Query parameters
+   * @param options.advertIds - Campaign IDs, 1–50 values (serialized comma-separated)
+   * @param options.beginDate - Start of the period, `YYYY-MM-DD`
+   * @param options.endDate - End of the period, `YYYY-MM-DD` (max 31 days per request)
+   * @returns Flat statistics rows
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400/422)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-255
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v4~1fullstats/get}
+   * @example
+   * ```typescript
+   * const { rows } = await sdk.promotion.getAdvV4Fullstats({
+   *   advertIds: [1234567, 2345678],
+   *   beginDate: '2026-12-01',
+   *   endDate: '2026-12-21',
+   * });
+   * for (const row of rows) {
+   *   console.log(row.advertId, row.nmId, row.date, row.placement, row.conversionType, `${row.sum} ${row.currency}`);
+   * }
+   * ```
+   */
+  async getAdvV4Fullstats(options: GetV4FullStatsParams): Promise<V4FullStatsResponse> {
+    // OpenAPI: style form, explode=false → advertIds=1,2,3 (axios default would send advertIds[]=1&advertIds[]=2)
+    const { advertIds, ...rest } = options;
+    return this.client.get<V4FullStatsResponse>(
+      'https://advert-api.wildberries.ru/api/advert/v4/fullstats',
+      {
+        params: { ...rest, advertIds: advertIds.join(',') },
+        rateLimitKey: 'promotion.advV4Fullstats',
+      }
     );
   }
 

@@ -717,6 +717,103 @@ export interface ErrorResponse {
  */
 export type ResponseFullStats = FullStatsItem[];
 
+// ============================================================================
+// V4 Fullstats Types - NEW in task-255
+// ============================================================================
+
+/**
+ * Размещение, на котором был показ, — строка статистики V4 fullstats.
+ * - `search` — поиск
+ * - `recommendation` — рекомендации
+ */
+export type V4FullStatsPlacement = 'search' | 'recommendation';
+
+/**
+ * Тип конверсии — строка статистики V4 fullstats.
+ * - `direct` — переход в карточку товара
+ * - `multicard` — мультикарточка
+ * - `associated` — связанная карточка
+ */
+export type V4FullStatsConversionType = 'direct' | 'multicard' | 'associated';
+
+/**
+ * Query-параметры метода getAdvV4Fullstats (GET /api/advert/v4/fullstats).
+ */
+export interface GetV4FullStatsParams {
+  /**
+   * ID кампаний, от 1 до 50 значений.
+   * SDK сериализует массив через запятую (`style: form, explode: false`).
+   */
+  advertIds: number[];
+  /** Начало периода, `YYYY-MM-DD` (включительно) */
+  beginDate: string;
+  /**
+   * Конец периода, `YYYY-MM-DD` (включительно).
+   * Максимальный период в запросе — 31 день; SDK не проверяет это на клиенте.
+   */
+  endDate: string;
+}
+
+/**
+ * Строка статистики V4 fullstats: кампания × артикул × дата × размещение × тип конверсии.
+ *
+ * В отличие от {@link FullStatsItem} ответ плоский (без вложенных `days`), а денежные
+ * поля (`sum`, `cpc`, `sumPrice`) приходят числами в валюте `currency` — не строками,
+ * как в статистике WB Медиа ({@link MediaCampaignStats}).
+ */
+export interface V4FullStatsRow {
+  /** ID кампании */
+  advertId: number;
+  /** ID артикула */
+  nmId: number;
+  /** Дата, `YYYY-MM-DD` */
+  date: string;
+  /** Размещение: `search` или `recommendation` */
+  placement: V4FullStatsPlacement;
+  /** Тип конверсии: `direct`, `multicard` или `associated` */
+  conversionType: V4FullStatsConversionType;
+  /** Валюта кабинета продавца (ISO 4217, напр. `'RUB'`) */
+  currency: string;
+  /**
+   * Количество просмотров.
+   * `0` для `multicard` / `associated`, если показ был засчитан на другом товаре.
+   */
+  views: number;
+  /** Количество кликов. Заполняется только для `conversionType = 'direct'` */
+  clicks: number;
+  /** CTR (click-through rate) */
+  ctr: number;
+  /** Средняя стоимость клика в валюте `currency` */
+  cpc: number;
+  /** Затраты в валюте `currency`. Заполняется только для `conversionType = 'direct'` */
+  sum: number;
+  /** Количество добавлений товаров в корзину */
+  atbs: number;
+  /** Количество заказов */
+  orders: number;
+  /** CR (conversion rate) */
+  cr: number;
+  /** Количество заказанных товаров, шт. */
+  shks: number;
+  /** Сумма заказов в валюте `currency` */
+  sumPrice: number;
+  /** Отмены, шт. */
+  canceled: number;
+  /**
+   * Средняя позиция.
+   * Присутствует только при `placement = 'search'` и `conversionType = 'direct'`.
+   */
+  avgPos?: number;
+}
+
+/**
+ * Ответ метода getAdvV4Fullstats (GET /api/advert/v4/fullstats).
+ */
+export interface V4FullStatsResponse {
+  /** Плоские строки статистики по кампаниям, артикулам и датам */
+  rows: V4FullStatsRow[];
+}
+
 /**
  * Статистика по одной кампании за период, указанный в запросе. По всем артикулам WB и платформам
  */

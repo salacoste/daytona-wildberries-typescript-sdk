@@ -160,6 +160,19 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 20,
     burstLimit: 1,
   },
+  /**
+   * GET /api/advert/v4/fullstats - Campaign full stats, flat format (V4; migration target
+   * for `getAdvFullstats`, whose v3 endpoint WB plans to announce disabling separately)
+   *
+   * Personal / Service / Base-with-secret tokens: 3 req/min, 20 s interval, burst 1.
+   * Base token class (no secret): only 1 req/hour — see `promotionQuotas` in
+   * `src/config/token-quota-policy.ts`, which overrides this entry for `tokenType: 'basic'`.
+   */
+  'promotion.advV4Fullstats': {
+    requestsPerMinute: 3,
+    intervalSeconds: 20,
+    burstLimit: 1,
+  },
   'promotion.advAutoStatWords': {
     requestsPerMinute: 240,
     intervalSeconds: 0.25,

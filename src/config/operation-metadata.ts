@@ -1880,6 +1880,16 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
+   * Get campaign full stats, flat format (V4 — migration target for `promotion.getAdvFullstats`)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getAdvV4Fullstats': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.advV4Fullstats',
+  },
+
+  /**
    * Get auto campaign stat words
    * x-readonly-method: true, x-category: advert
    */
