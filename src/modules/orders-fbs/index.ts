@@ -807,6 +807,19 @@ export class OrdersFbsModule {
    * Check `metaDetails` via `getOrdersMetaBulk()` before calling deliver.
    * Each metaDetail has `key`, `value`, and `decision` (filled/optional/required/invalid).
    *
+   * **⚠️ 409 supply checks (WB news 2026-12-21, effective 2026-12-15).** Besides the
+   * metadata 409s above, the method returns **409** when:
+   * - `SupplyNeedBoxes` — the supply is dispatched to a pickup point (ПВЗ) but has no
+   *   shipping units (грузоместа). Create them first with `createSuppliesTrbx()`
+   *   (max units = half the orders in the supply; add the orders first);
+   * - `WaybillRequired` — the supply is delivered by a transport company
+   *   (`"shippingType":"transportCompany"`) but the mandatory electronic waybill ID
+   *   (ЭТрН) is missing or has not passed validation. Attach it with
+   *   `updateSuppliesWaybill()`; its processing state is reported by
+   *   `getSuppliesWaybillStatus()`.
+   * Both come as a plain {@link WBAPIError} (no `metaDetails`); the code is in the
+   * response body (`error.response`, shape `{ code, message }`).
+   *
    * **Rate limit penalty**: each 409 response counts as 10 requests against the
    * FBS supply/order rate-limit budget. Use pre-flight validation to avoid burning budget.
    *
@@ -815,7 +828,9 @@ export class OrdersFbsModule {
    * @throws {MetaValidationFailError} 409 — Metadata validation failed (thrown as MetaValidationFailError exposes
    *   `metaDetails[]` with per-code diagnostics), including `decision: 'required'` on the
    *   `customsDeclaration` key when a required ДТ is missing. Falls back to {@link WBAPIError} for 409s
-   *   without `metaDetails` (e.g. supply has zero orders).
+   *   without `metaDetails` (e.g. supply has zero orders, `SupplyNeedBoxes` — pickup-point
+   *   supply without shipping units, `WaybillRequired` — transport-company supply without
+   *   a validated waybill).
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -918,16 +933,31 @@ export class OrdersFbsModule {
   /**
    * Add boxes to a supply
    *
-   * Adds the required number of boxes to a supply. Only for supplies shipped to pickup points (PVZ).
-   * Can only be added to an open supply.
+   * Adds the required number of boxes (shipping units) to a supply. Only for supplies
+   * shipped to pickup points (ПВЗ). Can only be added to an open supply.
+   *
+   * **⚠️ Count rule (WB news 2026-12-21, effective 2026-12-15).** The number of shipping
+   * units must be **at most half the number of orders** in the supply: 10 orders →
+   * max 5 units, 20 → 10, 21 → 11 (one unit may hold several orders). WB does not say
+   * whether the limit applies to the units added per request or to the total in the
+   * supply — keep the total within the limit.
+   *
+   * **Add the orders to the supply FIRST** (`addOrdersToSupply()`), then create the
+   * units. A supply dispatched to a pickup point with no shipping units cannot be
+   * delivered: `updateSuppliesDeliver()` returns a 409 `SupplyNeedBoxes`.
+   *
+   * Exceeding the limit returns a **409** `FailedToAddSupplyTrbx`.
    *
    * @param supplyId - ID of the supply
-   * @param data - Request body containing the number of boxes to add
+   * @param data - Request body containing the number of boxes to add (`amount`, 1..1000)
    * @returns Promise resolving to created box IDs
+   * @throws {WBAPIError} 409 — shipping-unit count exceeded (`FailedToAddSupplyTrbx`)
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link OrdersFbsModule.addOrdersToSupply}
+   * @see {@link OrdersFbsModule.updateSuppliesDeliver}
    * @see {@link https://openapi.wildberries.ru/#tag/Postavki-FBS/paths/~1api~1v3~1supplies~1%7BsupplyId%7D~1trbx/post}
    *
    * @example
@@ -1452,6 +1482,17 @@ export class OrdersFbsModule {
    * changes from `transportCompany` to `selfShipping`; changing it back to
    * `transportCompany` requires re-adding the waybill ID.
    *
+   * **`shippingDt` is optional since 2026-12-15** (WB news 2026-12-21): the planned
+   * date is required ONLY for supplies containing small-sized items
+   * (`cargoType: 1`, МГТ) and dimensional cargo+ (`cargoType: 3`, КГТ+) orders — for
+   * the rest it may be omitted.
+   *
+   * **The method applies only to supplies with at least one order.** A supply without
+   * orders is not processed: it comes back in `results[]` with `success: false` and
+   * `error.code` `409` inside the usual `200` response (the promise resolves — check
+   * `results[]`; the exact `error.detail` string is not published by WB). The same empty
+   * supply cannot be delivered — `updateSuppliesDeliver()` returns 409.
+   *
    * **Availability**: for sellers registered in the Russian Federation only,
    * since 2026-09-01.
    *
@@ -1463,8 +1504,10 @@ export class OrdersFbsModule {
    * **Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a 4XX
    * response (including the 409s below) counts as 10 requests.
    *
-   * @param data - Shipping parameters per supply (1-100 items)
-   * @returns Promise resolving to the per-supply processing results
+   * @param data - Shipping parameters per supply (1-100 items). `shippingDt` is optional
+   *   since 2026-12-15 — required only for supplies with cargoType 1 (МГТ) / 3 (КГТ+) orders
+   * @returns Promise resolving to the per-supply processing results. For a supply with
+   *   zero orders the entry carries `success: false` and `error.code` `409`
    * @throws {WBAPIError} 409 — supply already scanned at the shipping point, or the waybill UUID is already used (`WaybillUUIDConflict`)
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)

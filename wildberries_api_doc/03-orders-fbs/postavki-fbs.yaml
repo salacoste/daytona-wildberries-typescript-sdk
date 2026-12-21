@@ -471,6 +471,10 @@ paths:
         <br><br>
         Передать поставку в доставку можно только если в ней:
           - есть хотя бы одно сборочное задания
+        <br>
+        С 15 декабря 2026 года метод также возвращает ошибку <code>409</code>, если:
+          - поставка отгружается на ПВЗ и в ней нет грузомест — <code>SupplyNeedBoxes</code>. Добавьте короба методом [добавления коробов](/openapi/orders-fbs#tag/Postavki-FBS/paths/~1api~1v3~1supplies~1%7BsupplyId%7D~1trbx/post)
+          - поставка доставляется транспортной компанией (<code>"shippingType":"transportCompany"</code>) и в ней не указан или не прошёл проверку обязательный идентификатор ЭТрН — <code>WaybillRequired</code>
 
         <div class="description_limit">
         <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для методов <strong>сборочных заданий, поставок и пропусков FBS</strong>:
@@ -514,6 +518,10 @@ paths:
                   $ref: "#/components/examples/UinIsNotFilled"
                 MetaValidationFailed:
                   $ref: "#/components/examples/MetaValidationFailed"
+                SupplyNeedBoxes:
+                  $ref: "#/components/examples/SupplyNeedBoxes"
+                WaybillRequired:
+                  $ref: "#/components/examples/WaybillRequired"
         "429":
           $ref: "#/components/responses/429"
   /api/v3/supplies/{supplyId}/barcode:
@@ -675,6 +683,10 @@ paths:
         Короба необходимо добавлять только в поставки, отгружаемые на ПВЗ.
         <br>
         Можно добавить только в открытую поставку.
+        <br>
+        Сначала добавьте сборочные задания в поставку, затем добавляйте короба.
+        <br>
+        Максимальное количество грузомест в поставке — половина от числа сборочных заданий в ней: например, для 10 заданий — не более 5 грузомест, для 20 — 10, для 21 — 11. В одном грузоместе может быть несколько сборочных заданий.
 
         <div class="description_limit">
         <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для методов <strong>сборочных заданий, поставок и пропусков FBS</strong>:
@@ -731,7 +743,16 @@ paths:
           $ref: "#/components/responses/AccessDenied"
         "404":
           $ref: "#/components/responses/NotFound"
-        "429":
+        "409":
+          description: Ошибка добавления коробов
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                FailedToAddSupplyTrbx:
+                  $ref: "#/components/examples/FailedToAddSupplyTrbx"
+    "429":
           $ref: "#/components/responses/429"
     delete:
       x-readonly-method: false
@@ -1453,6 +1474,9 @@ paths:
         </div>
 
         You can update the shipping method until the supply and its boxes are scanned at the shipping point. Once the supply has been scanned, this method will start returning a `409` error.<br><br>
+        The method applies only to supplies with at least one assembly order. A supply without orders is not processed and is returned in the `200` response in `results[]` with `success: false` and `error.code` `409`.<br><br>
+
+        `shippingDt` is required only for supplies of small-sized items (`cargoType: 1`) and dimensional cargo+ (`cargoType: 3`) orders. For other supplies it can be omitted.<br><br>
 
         You can specify a maximum of 100 supplies per request. The processing result is returned for each supply separately.
 

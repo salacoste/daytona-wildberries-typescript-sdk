@@ -132,7 +132,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **products**: `createMediaFile()` and `createMediaSave()` now return the upload task id.
+- **orders-fbs**: behavioural validation changes in four supply methods (WB news 2026-12-21, `#fbs`,
+  effective **2026-12-15**) — JSDoc/type-level, all methods already existed. (1)
+  `updateSuppliesDeliver()` documents two new **409** codes: `SupplyNeedBoxes` — the supply is
+  dispatched to a pickup point (ПВЗ) but has no shipping units (грузоместа), and `WaybillRequired`
+  — the supply is delivered by a transport company (`"shippingType":"transportCompany"`)
+  without the mandatory ЭТрН ID or with one that failed validation. Both come as a plain
+  `WBAPIError` without `metaDetails` (the code is in `error.response`), cross-linked to
+  `createSuppliesTrbx()` / `updateSuppliesWaybill()`. (2) `createSuppliesTrbx()` documents the
+  count rule: the number of shipping units must be **at most half the number of orders** in the
+  supply (10 orders → max 5, 20 → 10, 21 → 11; one unit may hold several orders), orders are
+  added to the supply **first**; WB's follow-up news of 2026-12-21 cancelled the earlier
+  "equal number" wording. (3) Exceeding that limit returns **409 `FailedToAddSupplyTrbx`**
+  (confirmed by WB news; not yet seen in the published spec components). (4)
+  `UpdateSupplyShippingMethod.shippingDt` is now **optional** — the live spec `required` list is
+  `supplyId`, `shippingPointId`, `shippingType`; the date is required only for supplies with
+  cargoType 1 (МГТ) and cargoType 3 (КГТ+) orders. This is non-breaking for callers that pass
+  it; code that _read_ the field from a value typed as `UpdateSupplyShippingMethod` now gets
+  `string | undefined`. (5) `updateShippingMethod()` documents that it applies only to supplies
+  with at least one order: a supply with zero orders is reported in `results[]` with
+  `success: false` and `error.code` `409` inside the `200` response (the promise resolves; the
+  exact `detail` string is not published by WB — branch on `error.code`). Rate limits unchanged
+  (300 req/min family; a 409 still counts as 10 requests). Spec mirrored in
+  `wildberries_api_doc/03-orders-fbs.yaml` and the `postavki-fbs` / `_schemas` shards: deliver
+  409 examples, trbx POST `409` response and description, `UpdateSupplyShippingMethod.required`
+  (task-266).
   `data` changed from an optional empty object (`Record<string, never>`) to the required
   `{ taskId: string }` (UUID) envelope `MediaFilesUploadResponse` — WB added the field to both
   upload responses on 2026-12-21. `data.taskId` is the input for the new

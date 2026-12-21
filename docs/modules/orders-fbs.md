@@ -73,7 +73,7 @@ Ensure your API key has the following permissions enabled:
 | `supplies(options?)` | List supplies with pagination | 300 req/min |
 | `getSupply(supplyId)` | Get supply details | 300 req/min |
 | `deleteSupply(supplyId)` | Delete an empty supply | 300 req/min |
-| `updateSuppliesDeliver(supplyId)` | Transfer supply to delivery (validates metadata, see below) | 300 req/min |
+| `updateSuppliesDeliver(supplyId)` | Transfer supply to delivery (validates metadata, see below; since 2026-12-15 also 409 for a pickup-point supply without boxes or a transport-company supply without a validated waybill) | 300 req/min |
 | `getSuppliesBarcode(supplyId, options?)` | Get supply QR code | 300 req/min |
 | `addOrdersToSupply(supplyId, data)` | Add multiple orders to supply (bulk) | 300 req/min |
 | `transferSupplyOrders(supplyId, data)` | Move assembly orders from delivery (`complete`) back to assembly (`confirm`) — e.g. to an open supply; check `isTransferable` in statuses first (task-241) | 300 req/min |
@@ -121,7 +121,7 @@ Ensure your API key has the following permissions enabled:
 | Method | Description | Rate Limit |
 |--------|-------------|------------|
 | `getSuppliesTrbx(supplyId)` | List boxes in a supply | 300 req/min |
-| `createSuppliesTrbx(supplyId, data?)` | Create boxes for a supply | 300 req/min |
+| `createSuppliesTrbx(supplyId, data?)` | Create boxes for a supply (pickup-point supplies only; since 2026-12-15 at most half as many boxes as orders) | 300 req/min |
 | `deleteSuppliesTrbx(supplyId, data?)` | Delete boxes from a supply | 300 req/min |
 | `createTrbxSticker(supplyId, options?, data?)` | Get box stickers | 300 req/min |
 
@@ -139,7 +139,7 @@ Ensure your API key has the following permissions enabled:
 | Method | Description | Rate Limit |
 |--------|-------------|------------|
 | `getSupplyShippingPoints(supplyId, params)` | Shipping points available for the specified supply, with per-point `available` flag (task-240) | 300 req/min |
-| `updateShippingMethod(data)` | Set shipping type/date/point for up to 100 supplies (mandatory from 2026-10-01) | 300 req/min |
+| `updateShippingMethod(data)` | Set shipping type/date/point for up to 100 supplies (mandatory from 2026-10-01; `shippingDt` required only for cargoType 1/3 supplies) | 300 req/min |
 | `updateSuppliesWaybill(data)` | Attach electronic waybill (ETrN) IDs for up to 100 transport-company supplies (mandatory from 2026-10-01; WB may still 404 until it enables the method) | 300 req/min |
 | `getSuppliesWaybillStatus(data)` | Electronic waybill (ETrN) processing status for up to 100 supplies — read-only POST, RF sellers only (task-260) | 300 req/min |
 
@@ -181,6 +181,33 @@ Starting in spring 2026, `updateSuppliesDeliver()` returns **409 Conflict** when
 | Marking codes (B2B orders) | April 9, 2026 |
 
 Always inspect `metaDetails` via `getOrdersMetaBulk()` before calling deliver. Any `MetaDetail` with `decision === 'required'` and an empty `value` will cause a 409.
+
+#### 409 supply checks (since 2026-12-15)
+
+WB news of 2026-12-21 (`#fbs`) added two more reasons for `updateSuppliesDeliver()` to return **409 Conflict**. Unlike the metadata 409s they carry no `metaDetails[]`, so the SDK throws a plain `WBAPIError` — read the code from `error.response`:
+
+| Code | When | Fix |
+|------|------|-----|
+| `SupplyNeedBoxes` | The supply is dispatched to a pickup point (ПВЗ) but has no shipping units (грузоместа). | Create boxes with `createSuppliesTrbx()` — **after** adding the orders, and at most half as many boxes as orders. |
+| `WaybillRequired` | The supply is delivered by a transport company (`"shippingType":"transportCompany"`) and the mandatory electronic waybill ID (ЭТрН) is missing or has not passed validation. | Attach it with `updateSuppliesWaybill()`; `getSuppliesWaybillStatus()` reports its processing state. |
+
+Each of these 409s still counts as **10 requests** against the FBS supply/order rate-limit budget, so check the supply before calling deliver:
+
+```typescript
+try {
+  await sdk.ordersFBS.updateSuppliesDeliver(supplyId);
+} catch (err) {
+  if (err instanceof WBAPIError && err.statusCode === 409) {
+    const code = (err.response as { code?: string } | undefined)?.code;
+    if (code === 'SupplyNeedBoxes') {
+      // pickup-point supply without boxes: addOrdersToSupply() first, then createSuppliesTrbx()
+    } else if (code === 'WaybillRequired') {
+      // transport-company supply: updateSuppliesWaybill(), then getSuppliesWaybillStatus()
+    }
+  }
+  throw err;
+}
+```
 
 ### Supply.isB2b field
 
@@ -304,6 +331,12 @@ point (sorting center, warehouse or pickup point) the supply is shipped to.
    and `shippingPointId` for up to **100 supplies per request**; the result is returned
    per supply (`results[]` with `success` or `error`, e.g. `NotFound`,
    `InvalidShippingDt`, `FulfillmentRequired`, `SupplyAlreadyScanned`).
+   Since **2026-12-15** `shippingDt` is **optional**: it is required only for supplies
+   containing cargoType 1 (МГТ) or cargoType 3 (КГТ+) orders — for the rest it may be
+   omitted. The method applies only to supplies with **at least one order**: a supply
+   without orders is reported in `results[]` with `success: false` and `error.code`
+   `409` inside the usual `200` response (WB does not publish the `detail` string, so
+   branch on the code).
 3. **Check the waybill status** — for transport-company deliveries,
    `getSuppliesWaybillStatus({ supplyIds: [...] })` reports the electronic waybill
    processing state per supply (`processing`, `complete`, `error`,
@@ -313,6 +346,10 @@ point (sorting center, warehouse or pickup point) the supply is shipped to.
 
 The shipping method can be updated only **until the supply and its boxes are scanned**
 at the shipping point — after scanning, `updateShippingMethod()` itself returns 409.
+
+Since **2026-12-15** a pickup-point supply must also contain shipping units (boxes)
+before delivery — create them with `createSuppliesTrbx()`, at most **half as many as
+there are orders** (see [Managing Transport Boxes](#managing-transport-boxes-trbx)).
 
 ### Waybill (ETrN)
 
@@ -384,7 +421,8 @@ const { shippingPoints } = await sdk.ordersFBS.getSupplyShippingPoints('WB-GI-12
 });
 const point = shippingPoints.find(p => p.fulfillment) ?? shippingPoints[0];
 
-// 2. Set the shipping method (before deliver — mandatory from 2026-10-01)
+// 2. Set the shipping method (before deliver — mandatory from 2026-10-01).
+//    shippingDt is required only for cargoType 1 / 3 supplies (optional since 2026-12-15).
 const result = await sdk.ordersFBS.updateShippingMethod({
   data: [
     {
@@ -767,7 +805,10 @@ const orders = await getAllOrdersForPeriod(sevenDaysAgo, new Date());
 
 ```typescript
 async function manageTransportBoxes(supplyId: string) {
-  // 1. Create boxes for a supply (for PVZ deliveries)
+  // 1. Create boxes for a supply (for PVZ deliveries).
+  //    Since 2026-12-15: add the orders to the supply FIRST, then create at most
+  //    half as many boxes as there are orders (10 orders -> max 5, 21 -> 11);
+  //    exceeding the limit returns 409 FailedToAddSupplyTrbx.
   const { trbxIds } = await sdk.ordersFBS.createSuppliesTrbx(supplyId, { amount: 5 });
   console.log(`Created ${trbxIds?.length} boxes`);
 
@@ -976,6 +1017,9 @@ interface OrderMetaItem {
 | DT missing (deliver) | Delivering a supply containing an order that requires a customs declaration → `MetaValidationFail` with `customsDeclaration` `decision: 'required'` | Attach the ДТ via `setCustomsDeclaration()` (`confirm` status only) and retry |
 | Invalid status transition | Canceling a completed order | Check order status before operation |
 | Supply not delivered | Requesting QR code before delivery | Call `updateSuppliesDeliver()` first |
+| Supply need boxes | Delivering a pickup-point supply that has no shipping units (since 2026-12-15) | Add the orders, then `createSuppliesTrbx()` (max half as many boxes as orders) |
+| Waybill required | Delivering a transport-company supply without a validated ЭТрН (since 2026-12-15) | `updateSuppliesWaybill()`, then check `getSuppliesWaybillStatus()` |
+| Failed to add supply trbx | `createSuppliesTrbx()` exceeds the limit — more than half as many boxes as orders (since 2026-12-15) | Add more orders first or request fewer boxes |
 
 ### Error Handling Example
 

@@ -11,9 +11,25 @@
  * @module tests/unit/modules/orders-fbs-supply.test
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import type { BaseClient } from '../../../src/client/base-client';
+import type { UpdateSuppliesShippingMethodRequest } from '../../../src/types/orders-fbs.types';
+import { WBAPIError } from '../../../src/errors/base-error';
+
+const moduleSource = readFileSync(
+  resolve(__dirname, '../../../src/modules/orders-fbs/index.ts'),
+  'utf8'
+);
+
+/** JSDoc block that precedes the given method signature in the module source */
+function jsdocOf(methodSignature: string): string {
+  const at = moduleSource.indexOf(methodSignature);
+  expect(at, `${methodSignature} not found in module source`).toBeGreaterThan(-1);
+  return moduleSource.slice(moduleSource.lastIndexOf('/**', at), at);
+}
 
 describe('OrdersFbsModule — Supply Management & Specialized Operations', () => {
   let mockClient: {
@@ -277,6 +293,38 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
       );
       expect(result).toEqual(mockResponse);
       expect(result.trbxIds).toHaveLength(3);
+    });
+
+    it('should propagate 409 FailedToAddSupplyTrbx when the shipping-unit count exceeds the limit', async () => {
+      // Rule since 2026-12-21: max shipping units = half the orders in the supply
+      // (10 orders -> 5, 20 -> 10, 21 -> 11)
+      const error = new WBAPIError('Failed to add supply trbx', 409, {
+        code: 'FailedToAddSupplyTrbx',
+        message: 'Shipping units count exceeded',
+      });
+      mockClient.post.mockRejectedValue(error);
+
+      await expect(
+        ordersFbs.createSuppliesTrbx('WB-GI-12345', { amount: 6 }) // 10 orders -> max 5
+      ).rejects.toBe(error);
+      await expect(ordersFbs.createSuppliesTrbx('WB-GI-12345', { amount: 6 })).rejects.toThrow(
+        WBAPIError
+      );
+      expect(error.statusCode).toBe(409);
+    });
+
+    it('JSDoc documents the half-of-orders count rule, orders-first workflow and the 409 code', () => {
+      const jsdoc = jsdocOf('async createSuppliesTrbx(');
+
+      expect(jsdoc).toMatch(/at most half the number of orders/);
+      expect(jsdoc).toMatch(/10 orders →[^]*?max 5 units, 20 → 10, 21 → 11/);
+      expect(jsdoc).toMatch(/one unit may hold several orders/i);
+      expect(jsdoc).toMatch(/Add the orders to the supply FIRST/);
+      expect(jsdoc).toMatch(/updateSuppliesDeliver\(\)` returns a 409 `SupplyNeedBoxes`/);
+      expect(jsdoc).toMatch(
+        /@throws \{WBAPIError\} 409 — shipping-unit count exceeded \(`FailedToAddSupplyTrbx`\)/
+      );
+      expect(jsdoc).toMatch(/effective 2026-12-15/);
     });
   });
 
@@ -667,6 +715,110 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
       expect(result.results).toHaveLength(2);
       expect(result.results[0].success).toBe(true);
       expect(result.results[1].error?.detail).toBe('SupplyAlreadyScanned');
+    });
+
+    // task-266 (WB news 2026-12-21, effective 2026-12-15)
+
+    it('updateShippingMethod should accept a supply without shippingDt and omit it from the request body', async () => {
+      // shippingDt is optional: required only for cargoType 1 (МГТ) / 3 (КГТ+) orders
+      mockClient.patch.mockResolvedValue({ results: [{ supplyId: 'WB-GI-100', success: true }] });
+
+      const request: UpdateSuppliesShippingMethodRequest = {
+        data: [
+          {
+            supplyId: 'WB-GI-100',
+            shippingPointId: 100,
+            shippingType: 'selfShipping',
+          },
+        ],
+      };
+
+      const result = await ordersFbs.updateShippingMethod(request);
+
+      expect(mockClient.patch).toHaveBeenCalledWith(
+        'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/supplies/shipping-method',
+        {
+          data: [{ supplyId: 'WB-GI-100', shippingPointId: 100, shippingType: 'selfShipping' }],
+        },
+        expect.objectContaining({ rateLimitKey: 'orders-fbs.patchSuppliesShippingMethod' })
+      );
+      expect(request.data[0]).not.toHaveProperty('shippingDt');
+      expect(result.results).toEqual([{ supplyId: 'WB-GI-100', success: true }]);
+    });
+
+    it('updateShippingMethod should still pass shippingDt through when provided', async () => {
+      mockClient.patch.mockResolvedValue({ results: [] });
+
+      await ordersFbs.updateShippingMethod({
+        data: [
+          {
+            supplyId: 'WB-GI-100',
+            shippingDt: '2026-12-25',
+            shippingPointId: 100,
+            shippingType: 'transportCompany',
+          },
+        ],
+      });
+
+      expect(mockClient.patch).toHaveBeenCalledWith(
+        expect.any(String),
+        {
+          data: [
+            {
+              supplyId: 'WB-GI-100',
+              shippingDt: '2026-12-25',
+              shippingPointId: 100,
+              shippingType: 'transportCompany',
+            },
+          ],
+        },
+        expect.anything()
+      );
+    });
+
+    it('updateShippingMethod should resolve (not throw) with a per-supply 409 for a supply without orders', async () => {
+      // The method applies only to supplies with at least one order: an empty supply is
+      // reported in results[].error (code 409) of the 200 response. WB does not publish
+      // the exact `detail` string, so consumers must branch on `error.code`.
+      const mockResults = {
+        results: [
+          { supplyId: 'WB-GI-100', success: true },
+          {
+            supplyId: 'WB-GI-EMPTY',
+            success: false,
+            error: { code: 409, detail: 'SupplyHasZeroOrders' },
+          },
+        ],
+      };
+      mockClient.patch.mockResolvedValue(mockResults);
+
+      const result = await ordersFbs.updateShippingMethod({
+        data: [
+          { supplyId: 'WB-GI-100', shippingPointId: 100, shippingType: 'selfShipping' },
+          { supplyId: 'WB-GI-EMPTY', shippingPointId: 100, shippingType: 'selfShipping' },
+        ],
+      });
+
+      expect(mockClient.patch).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(mockResults);
+      const failed = result.results.find((r) => r.supplyId === 'WB-GI-EMPTY');
+      expect(failed?.success).toBe(false);
+      expect(failed?.error?.code).toBe(409);
+      // consumers branch on the code, not on the unpublished detail string
+      expect(result.results.filter((r) => r.error?.code === 409)).toHaveLength(1);
+    });
+
+    it('JSDoc documents the optional shippingDt and the empty-supply 409', () => {
+      const jsdoc = jsdocOf('async updateShippingMethod(');
+
+      expect(jsdoc).toMatch(/`shippingDt` is optional since 2026-12-15/);
+      expect(jsdoc).toMatch(/required ONLY for supplies containing small-sized items/);
+      expect(jsdoc).toMatch(
+        /`cargoType: 1`, МГТ\) and dimensional cargo\+ \(`cargoType: 3`, КГТ\+\)/
+      );
+      expect(jsdoc).toMatch(/applies only to supplies with at least one order/);
+      expect(jsdoc).toMatch(/`error\.code` `409` inside the usual `200` response/);
+      expect(jsdoc).toMatch(/exact `error\.detail` string is not published by WB/);
     });
 
     it('updateSuppliesWaybill should PATCH electronic waybill (ETrN) IDs for a list of supplies', async () => {

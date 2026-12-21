@@ -191,7 +191,14 @@ export interface TransferOrdersToAssemblyResponse {
 
 /** Request body for creating boxes (trbx) in a supply */
 export interface TrbxCreateRequest {
-  /** Number of boxes to create */
+  /**
+   * Number of boxes (shipping units) to create, 1..1000.
+   *
+   * Count rule (WB news 2026-12-21, effective 2026-12-15): the total number of
+   * shipping units in the supply must be **at most half the number of orders** in
+   * it — 10 orders → max 5 units, 20 → 10, 21 → 11. One unit may hold several
+   * orders. Exceeding the limit returns `409` `FailedToAddSupplyTrbx`
+   */
   amount: number;
 }
 
@@ -1304,8 +1311,15 @@ export type SupplyShippingType = 'selfShipping' | 'transportCompany';
 export interface UpdateSupplyShippingMethod {
   /** Supply ID */
   supplyId: string;
-  /** Planned supply shipping date, format `YYYY-MM-DD` */
-  shippingDt: string;
+  /**
+   * Planned supply shipping date, format `YYYY-MM-DD`.
+   *
+   * Optional since 2026-12-15 (WB news 2026-12-21): required ONLY for supplies of
+   * small-sized items (`cargoType: 1`, МГТ) and dimensional cargo+ (`cargoType: 3`,
+   * КГТ+) — otherwise the API may omit it. Pass it whenever the supply contains
+   * such orders, otherwise `updateSuppliesDeliver()` returns 409
+   */
+  shippingDt?: string;
   /** Shipping point ID — get it via `getSupplyShippingPoints()` */
   shippingPointId: number;
   /** Type of shipping to the shipping point */
@@ -1328,7 +1342,13 @@ export interface UpdateSuppliesShippingMethodRequest {
 export interface SupplyShippingMethodError {
   /** Error code (e.g. 400, 404, 409) */
   code: number;
-  /** Additional error data (e.g. 'NotFound', 'SupplyAlreadyScanned', 'InvalidShippingDt') */
+  /**
+   * Additional error data (e.g. 'NotFound', 'SupplyAlreadyScanned', 'InvalidShippingDt').
+   *
+   * For a supply without orders the API returns `409` here (since 2026-12-15) — the
+   * exact `detail` string is not published by WB, so branch on `error.code === 409`
+   * rather than on a specific detail value
+   */
   detail: string;
 }
 

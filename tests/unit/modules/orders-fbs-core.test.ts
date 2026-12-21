@@ -16,11 +16,18 @@
 /* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing deprecated methods */
 /* eslint-disable @typescript-eslint/no-confusing-void-expression -- void assertions in tests */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import type { BaseClient } from '../../../src/client/base-client';
 import type { APIErrorV2 } from '../../../src/types/orders-fbs.types';
 import { WBAPIError } from '../../../src/errors/base-error';
+
+const moduleSource = readFileSync(
+  resolve(__dirname, '../../../src/modules/orders-fbs/index.ts'),
+  'utf8'
+);
 
 describe('OrdersFbsModule — Core Order & Supply Lifecycle', () => {
   let mockClient: {
@@ -481,6 +488,51 @@ describe('OrdersFbsModule — Core Order & Supply Lifecycle', () => {
       await expect(ordersFbs.updateSuppliesDeliver('WB-GI-12345')).rejects.toThrow(WBAPIError);
       await expect(ordersFbs.updateSuppliesDeliver('WB-GI-12345')).rejects.toThrow(
         'Metadata validation failed'
+      );
+    });
+
+    // task-266 — 409 supply checks (WB news 2026-12-21, effective 2026-12-15)
+
+    it('should propagate 409 SupplyNeedBoxes for a pickup-point supply without shipping units', async () => {
+      const error = new WBAPIError('Supply need boxes', 409, {
+        code: 'SupplyNeedBoxes',
+        message: 'Не удалось обработать поставку. Добавьте в неё грузоместа (короба).',
+      });
+      mockClient.patch.mockRejectedValue(error);
+
+      await expect(ordersFbs.updateSuppliesDeliver('WB-GI-12345')).rejects.toBe(error);
+      expect(error.statusCode).toBe(409);
+      expect(error.name).toBe('WBAPIError'); // no metaDetails -> not a MetaValidationFailError
+      expect((error.response as { code: string }).code).toBe('SupplyNeedBoxes');
+    });
+
+    it('should propagate 409 WaybillRequired for a transport-company supply without a validated waybill', async () => {
+      const error = new WBAPIError('Waybill required', 409, {
+        code: 'WaybillRequired',
+        message: 'Укажите идентификатор ЭТрН',
+      });
+      mockClient.patch.mockRejectedValue(error);
+
+      await expect(ordersFbs.updateSuppliesDeliver('WB-GI-12345')).rejects.toThrow(WBAPIError);
+      expect((error.response as { code: string }).code).toBe('WaybillRequired');
+    });
+
+    it('JSDoc documents the two new 409 codes and cross-links the fixing methods', () => {
+      const at = moduleSource.indexOf('async updateSuppliesDeliver(');
+      expect(at).toBeGreaterThan(-1);
+      const jsdoc = moduleSource.slice(moduleSource.lastIndexOf('/**', at), at);
+
+      expect(jsdoc).toMatch(/effective 2026-12-15/);
+      expect(jsdoc).toMatch(/`SupplyNeedBoxes`/);
+      expect(jsdoc).toMatch(/pickup point \(ПВЗ\) but has no[^]*?shipping units/);
+      expect(jsdoc).toMatch(/`WaybillRequired`/);
+      expect(jsdoc).toMatch(/"shippingType":"transportCompany"/);
+      expect(jsdoc).toMatch(/`updateSuppliesWaybill\(\)`/);
+      expect(jsdoc).toMatch(/`getSuppliesWaybillStatus\(\)`/);
+      expect(jsdoc).toMatch(/`createSuppliesTrbx\(\)`/);
+      // the plain-409 fallback of the @throws clause lists both codes
+      expect(jsdoc).toMatch(
+        /Falls back to \{@link WBAPIError\} for 409s[^]*?without `metaDetails`[^]*?`SupplyNeedBoxes`[^]*?`WaybillRequired`/
       );
     });
   });

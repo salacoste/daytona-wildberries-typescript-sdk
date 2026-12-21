@@ -1156,13 +1156,14 @@ components:
     UpdateSupplyShippingMethod:
       type: object
       required:
-        - shippingDt
         - shippingPointId
         - shippingType
         - supplyId
       properties:
         shippingDt:
-          description: Planned supply shipping date, format `YYYY-MM-DD`
+          description: |
+            Planned supply shipping date, format `YYYY-MM-DD`.
+            Required only for supplies of small-sized items (`cargoType: 1`) and dimensional cargo+ (`cargoType: 3`) orders
           type: string
           example: 2026-08-31
         shippingPointId:
@@ -1841,6 +1842,21 @@ components:
             error:
               title: SpotActionNotAllowed
               detail: Spot Action Not Allowed
+    # task-266 (WB news 2026-12-21, effective 2026-12-15). Codes are confirmed by WB news;
+    # SupplyNeedBoxes / WaybillRequired are in the published spec examples, FailedToAddSupplyTrbx
+    # is news-only so far. Message texts are illustrative — re-check on the next spec sync.
+    SupplyNeedBoxes:
+      value:
+        code: SupplyNeedBoxes
+        message: Не удалось обработать поставку. Добавьте в неё грузоместа (короба).
+    WaybillRequired:
+      value:
+        code: WaybillRequired
+        message: Не удалось обработать поставку. Укажите идентификатор ЭТрН для доставки транспортной компанией.
+    FailedToAddSupplyTrbx:
+      value:
+        code: FailedToAddSupplyTrbx
+        message: Не удалось добавить грузоместа. Количество грузомест в поставке не должно превышать половину от числа сборочных заданий в ней.
     UpdatedSuppliesShippingMethod:
       value:
         results:
