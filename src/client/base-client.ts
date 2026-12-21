@@ -576,6 +576,12 @@ export class BaseClient {
       throw new NetworkError(message, false, status, diagnosticCause(message));
     }
 
+    // WB counts a failed response as several requests on some endpoints: 409 by default,
+    // any 4XX where the rate-limit key follows that wording (task-275).
+    if (rateLimitKey && status >= 400 && status < 500) {
+      this.rateLimiter.applyConflictPenalty(rateLimitKey, status);
+    }
+
     // Text and binary bodies are parsed when they hold JSON; an empty body is undefined.
     const responseData = diagnosticResponse(parseErrorBody(response.data), redact);
 
@@ -623,8 +629,6 @@ export class BaseClient {
     }
 
     if (status === 409) {
-      if (rateLimitKey) this.rateLimiter.applyConflictPenalty(rateLimitKey);
-
       // WB FBS customs-declaration (ДТ) required — POST /api/v3/orders/stickers returns this
       // when at least one assembly order lacks a required DT number. Detected by an exact
       // match on the WB error code, so unrelated 409s (e.g. SupplyHasZeroOrders) fall through.

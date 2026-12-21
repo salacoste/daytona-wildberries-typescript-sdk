@@ -271,8 +271,8 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
     expect(limiter.getRemainingTokens('orders-fbs.patchSuppliesDeliver')).toBe(10);
   });
 
-  // The limiter books `penaltyMultiplier` on HTTP 409 only (rate-limiter.ts applyConflictPenalty),
-  // while WB documents any 4XX as 10 requests for this method — see task-260 report.
+  // WB documents any 4XX as 10 requests for this method; the key opts in via
+  // `penaltyStatuses: 'all4xx'` (see the task-275 block below).
   it('books ten FBS supplies slots for a 409 on the read-only waybill status POST (task-260)', async () => {
     const { client, mock, limiter } = setup();
     const fbs = new OrdersFbsModule(client);
@@ -299,8 +299,8 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
     expect(limiter.getRemainingTokens('orders-fbs.postSuppliesWaybillStatus')).toBe(19);
   });
 
-  // DBW bulk confirm / cancel (task-261): WB counts one 4XX answer as 10 requests; as with the
-  // sibling above the limiter books the penalty on HTTP 409 only.
+  // DBW bulk confirm / cancel (task-261): WB counts one 4XX answer as 10 requests
+  // (`penaltyStatuses: 'all4xx'` on both keys).
   it.each([
     ['confirmBulk', '/api/marketplace/v3/dbw/orders/status/confirm', 'orders-fbw.dbwConfirmBulk'],
     ['cancelBulk', '/api/marketplace/v3/dbw/orders/status/cancel', 'orders-fbw.dbwCancelBulk'],
@@ -358,6 +358,130 @@ describe('SDK-08 weighted HTTP 409 responses', () => {
     expect(mock.history.put).toHaveLength(20);
     await vi.advanceTimersByTimeAsync(1);
     expect(mock.history.put).toHaveLength(21);
+    expect((await requests).map(({ status }) => status)).toEqual([
+      'rejected',
+      ...Array.from({ length: 20 }, () => 'fulfilled'),
+    ]);
+  });
+});
+
+// task-275: WB publishes the x10 penalty in two wordings — «one request with response code 409
+// counts as 10 requests» and «one request with response code 4XX counts as 10 requests». Each
+// rate-limit key follows its own wording through `penaltyStatuses` (default: 409 only).
+describe('SDK-08 weighted 4XX responses (task-275)', () => {
+  const marketplace = 'https://marketplace-api.wildberries.ru';
+  const waybillStatusUrl = marketplace + '/api/marketplace/v3/fbs/supplies/waybill/status';
+  const waybillStatusKey = 'orders-fbs.postSuppliesWaybillStatus';
+  const stockUrl = marketplace + '/api/v3/stocks/1';
+  const stockKey = 'products.putStocks';
+  const updateStock = (client: BaseClient) =>
+    new ProductsModule(client).updateStock(1, { stocks: [] });
+
+  // 4XX is read literally: every status from 400 to 499 costs ten slots on these keys.
+  it.each([400, 404, 422, 429, 401])(
+    'books ten FBS waybill status slots for a %s (task-275)',
+    async (status) => {
+      const { client, mock, limiter } = setup();
+      mock.onPost(waybillStatusUrl).reply(status, {});
+
+      await expect(
+        new OrdersFbsModule(client).getSuppliesWaybillStatus({ supplyIds: ['WB-GI-1'] })
+      ).rejects.toMatchObject({ statusCode: status });
+      expect(mock.history.post).toHaveLength(1);
+      expect(limiter.getRemainingTokens(waybillStatusKey)).toBe(10);
+    }
+  );
+
+  it.each([
+    [
+      'confirmBulk',
+      400,
+      '/api/marketplace/v3/dbw/orders/status/confirm',
+      'orders-fbw.dbwConfirmBulk',
+    ],
+    [
+      'confirmBulk',
+      404,
+      '/api/marketplace/v3/dbw/orders/status/confirm',
+      'orders-fbw.dbwConfirmBulk',
+    ],
+    ['cancelBulk', 400, '/api/marketplace/v3/dbw/orders/status/cancel', 'orders-fbw.dbwCancelBulk'],
+    ['cancelBulk', 404, '/api/marketplace/v3/dbw/orders/status/cancel', 'orders-fbw.dbwCancelBulk'],
+  ] as const)(
+    'books ten DBW %s slots for a %s (task-275)',
+    async (method, status, path, rateLimitKey) => {
+      const { client, mock, limiter } = setup();
+      mock.onPost(marketplace + path).reply(status, {});
+
+      await expect(new OrdersFbwModule(client)[method]([111])).rejects.toMatchObject({
+        statusCode: status,
+      });
+      expect(mock.history.post).toHaveLength(1);
+      expect(limiter.getRemainingTokens(rateLimitKey)).toBe(10);
+    }
+  );
+
+  it('books ten FBS waybill slots for a 422 on the waybill PATCH (task-275)', async () => {
+    const { client, mock, limiter } = setup();
+    mock.onPatch(marketplace + '/api/marketplace/v3/fbs/supplies/waybill').reply(422, {});
+
+    await expect(
+      new OrdersFbsModule(client).updateSuppliesWaybill({ data: [] })
+    ).rejects.toMatchObject({ statusCode: 422 });
+    expect(mock.history.patch).toHaveLength(1);
+    expect(limiter.getRemainingTokens('orders-fbs.patchSuppliesWaybill')).toBe(10);
+  });
+
+  // WB documents the stocks tier with the 409 wording only, so other 4XX responses cost one slot.
+  it.each([400, 404])('spends one stock slot for a %s (task-275)', async (status) => {
+    const { client, mock, limiter } = setup();
+    mock.onPut(stockUrl).reply(status, {});
+
+    await expect(updateStock(client)).rejects.toMatchObject({ statusCode: status });
+    expect(limiter.getRemainingTokens(stockKey)).toBe(19);
+  });
+
+  // Keys without penaltyMultiplier are never charged extra, whatever the status.
+  it.each([400, 404, 409])(
+    'spends one slot for a %s on a key without penaltyMultiplier (task-275)',
+    async (status) => {
+      const { client, mock, limiter } = setup();
+      const rateLimitKey = 'test.no-penalty';
+      const url = 'https://api.example.test/no-penalty';
+      limiter.configure(rateLimitKey, { requestsPerMinute: 60 });
+      mock.onGet(url).reply(status, {});
+
+      await expect(client.get(url, { rateLimitKey })).rejects.toMatchObject({ statusCode: status });
+      expect(limiter.getRemainingTokens(rateLimitKey)).toBe(59);
+    }
+  );
+
+  it('reschedules an already queued waybill status call until a 404 debt refills (task-275)', async () => {
+    const { client, mock, limiter } = setup();
+    mock
+      .onPost(waybillStatusUrl)
+      .replyOnce(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              resolve([404, {}]);
+            }, 50);
+          })
+      )
+      .onPost(waybillStatusUrl)
+      .reply(200, { results: [] });
+    const fbs = new OrdersFbsModule(client);
+
+    const requests = Promise.allSettled(
+      Array.from({ length: 21 }, () => fbs.getSuppliesWaybillStatus({ supplyIds: ['WB-GI-1'] }))
+    );
+    await vi.advanceTimersByTimeAsync(50);
+    expect(mock.history.post).toHaveLength(20);
+    expect(limiter.getRemainingTokens(waybillStatusKey)).toBe(0);
+    await vi.advanceTimersByTimeAsync(1949);
+    expect(mock.history.post).toHaveLength(20);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.post).toHaveLength(21);
     expect((await requests).map(({ status }) => status)).toEqual([
       'rejected',
       ...Array.from({ length: 20 }, () => 'fulfilled'),

@@ -42,8 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   strict `DBWStatusSetResponses { requestId, results: DBWStatusSetResult[] }`; `400` is a
   `BatchError` body (`title`, `detail`, `origin: 'dbw-public-api'`, `requestId`). Rate limit (all
   DBW methods): 300 req/min (200 ms interval, burst 20), `penaltyMultiplier: 10` — WB counts one
-  request answered with a 4XX code as 10 requests, while the limiter books the penalty on HTTP 409
-  only. New types: `DBWOrdersRequestV2`, `DBWBatchErrorResponse`, `DBWStatusSetResult`,
+  request answered with a 4XX code as 10 requests. New types: `DBWOrdersRequestV2`, `DBWBatchErrorResponse`, `DBWStatusSetResult`,
   `DBWStatusSetResponses`. New rate-limit keys `orders-fbw.dbwConfirmBulk` /
   `orders-fbw.dbwCancelBulk` and operation-metadata entries `ordersFBW.confirmBulk` /
   `ordersFBW.cancelBulk` (write, category `marketplace`). These bulk methods replace the legacy
@@ -60,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `409 WaybillUUIDNotSpecified` — no waybill ID set for the supply). Per-supply errors are
   returned in the body, the promise resolves. RF sellers only. Rate limit: 300 req/min
   (200 ms interval, burst 20), `penaltyMultiplier: 10` (WB: one request with a 4XX response
-  counts as 10 requests — note the limiter books the penalty on HTTP 409 only). New types:
+  counts as 10 requests). New types:
   `SupplyWaybillProcessingStatus`, `SupplyWaybillStatusError`, `SupplyWaybillStatus`,
   `GetSuppliesWaybillStatusRequest`, `GetSuppliesWaybillStatusResponse`. New rate-limit key
   `orders-fbs.postSuppliesWaybillStatus` and operation-metadata entry
@@ -223,6 +222,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so this only affects in-repo use. The other four supplemental methods are unchanged (their
   generated rate-limit entries are now aggregated but no method passes those keys); their JSDoc
   examples no longer claim to live on `sdk.general` (task-271).
+
+### Fixed
+
+- **client**: the rate limiter books `penaltyMultiplier` on every 4XX response for the endpoints
+  WB documents with that wording. WB publishes the x10 penalty in two wordings — «one request
+  with response code 409 counts as 10 requests» and «one request with response code 4XX counts as
+  10 requests» — and the limiter followed the first one for all keys, so a `400` / `404` / `422`
+  on a 4XX-documented endpoint spent one local slot where WB counts ten. `RateLimitConfig` gains
+  the optional `penaltyStatuses`: `'all4xx'` charges 400–499 (read literally, so `401` and `429`
+  included), a status array charges the listed codes, and the default stays `[409]`. Shipped keys
+  set to `'all4xx'` (spec snapshot 2026-12-21): `orders-fbs.ordersArchive`, the four SPOT keys
+  (`getSpotCountries`, `putSupplySpot`, `postSuppliesSpotList`, `getSupplySpotStickers`),
+  `patchSuppliesOrdersTransfer`, `getSupplyShippingPoints`, `patchSuppliesShippingMethod`,
+  `patchSuppliesWaybill`, `postSuppliesWaybillStatus`, `orders-fbw.dbwConfirmBulk` /
+  `dbwCancelBulk`, and `orders-dbs` / `in-store-pickup` `getOrdersFinalPrice`. All other keys
+  keep the 409-only rule WB documents for them, and keys without `penaltyMultiplier` are never
+  charged. `RateLimiter.applyConflictPenalty(key, status = 409)` keeps its name and gains the
+  status argument (task-275).
 
 ## [7.0.0] - 2026-12-21
 

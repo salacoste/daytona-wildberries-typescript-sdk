@@ -1075,6 +1075,8 @@ try {
 
 **Important**: When an operation returns a 409 (Conflict) error, it counts as **10 requests** against your rate limit quota instead of 1. This applies to all supply operations.
 
+WB documents a broader rule for the newer endpoints: **any 4XX response** counts as 10 requests for `getOrdersArchive()`, the SPOT methods (`getSpotCountries()`, `updateSupplySpot()`, `getSuppliesSpotList()`, `getSupplySpotStickers()`), `transferSupplyOrders()`, `getSupplyShippingPoints()`, `updateShippingMethod()`, `updateSuppliesWaybill()` and `getSuppliesWaybillStatus()`. The SDK limiter follows both wordings: ten local slots are booked for every 4XX response on these methods (`penaltyStatuses: 'all4xx'`) and for 409 on the others.
+
 ### Rate Limit Handling
 
 ```typescript

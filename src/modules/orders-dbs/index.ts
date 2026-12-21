@@ -853,7 +853,7 @@ export class OrdersDbsModule {
    * status/deliver to identify orders that would get 409 MetaValidationFail.
    * Replaces the deprecated getMetaBulk() (meta/info, shutdown July 27).
    *
-   * Rate limit: 300 req/min, 200ms interval, burst 20 (4XX×10 penalty)
+   * Rate limit: 300 req/min, 200ms interval, burst 20 (409×10 penalty)
    *
    * @param request - Request with DBS order IDs (max 1000)
    * @returns Per-order validation details

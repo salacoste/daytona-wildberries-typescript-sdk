@@ -156,7 +156,9 @@ All amounts are multiplied by 100.
 
 ## Rate Limits
 
-All methods have a **10x penalty multiplier** on 409 Conflict responses.
+All methods have a **10x penalty multiplier** on 409 Conflict responses, except
+`getOrdersFinalPrice()`: WB documents its penalty for **any 4XX** response
+(`penaltyStatuses: 'all4xx'`), and the limiter books ten requests for each one.
 
 | Tier | Operations | Limit | Interval |
 |------|-----------|-------|----------|

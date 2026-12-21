@@ -147,11 +147,13 @@ export const ordersFbwRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+    penaltyStatuses: 'all4xx',
   },
   'orders-fbw.dbwCancelBulk': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+    penaltyStatuses: 'all4xx',
   },
 };

@@ -294,5 +294,6 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.4,
     burstLimit: 20,
     penaltyMultiplier: 10,
+    penaltyStatuses: 'all4xx',
   },
 };

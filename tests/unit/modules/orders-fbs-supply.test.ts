@@ -1031,6 +1031,7 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
         intervalSeconds: 0.2,
         burstLimit: 20,
         penaltyMultiplier: 10,
+        penaltyStatuses: 'all4xx',
       });
       // Same bucket parameters as the sibling waybill / shipping-method methods
       expect(ordersFbsRateLimits['orders-fbs.postSuppliesWaybillStatus']).toEqual(

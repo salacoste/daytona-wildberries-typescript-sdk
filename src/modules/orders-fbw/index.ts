@@ -706,7 +706,7 @@ export class OrdersFbwModule {
    * order's current status, e.g. the order is not in `new`).
    *
    * Rate limit: 300 requests/min, 200ms interval, burst 20. One request answered with a 4XX
-   * counts as 10 requests (`penaltyMultiplier: 10`; the limiter books it on HTTP 409 only).
+   * counts as 10 requests (`penaltyMultiplier: 10`, booked by the limiter on any 4XX response).
    *
    * @param orderIds - Array of DBW order IDs to confirm (1–1000 items)
    * @returns Per-order results — check `results[].isError` and `results[].errors[]` for each order
@@ -758,7 +758,7 @@ export class OrdersFbwModule {
    * `results[].errors[]` (`404 NotFound` | `409 StatusMismatch`) for each order.
    *
    * Rate limit: 300 requests/min, 200ms interval, burst 20. One request answered with a 4XX
-   * counts as 10 requests (`penaltyMultiplier: 10`; the limiter books it on HTTP 409 only).
+   * counts as 10 requests (`penaltyMultiplier: 10`, booked by the limiter on any 4XX response).
    *
    * @param orderIds - Array of DBW order IDs to cancel (1–1000 items)
    * @returns Per-order results — check `results[].isError` and `results[].errors[]` for each order

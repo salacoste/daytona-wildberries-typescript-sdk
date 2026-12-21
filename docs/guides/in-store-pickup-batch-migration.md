@@ -74,7 +74,7 @@ pre-flight lens; use `getMetaBulk` for the raw label-identifier lens.
 
 ## Rate Limits
 
-All batch endpoints follow the marketplace-api convention: a request with a `4XX`
+All batch endpoints follow the marketplace-api convention: a request with a `409`
 response counts as **10 requests** (`penaltyMultiplier: 10`).
 
 | Bucket | Methods | RPM | Interval | Burst |

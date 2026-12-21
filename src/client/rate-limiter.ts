@@ -88,17 +88,42 @@ export interface RateLimitConfig {
   burstLimit?: number;
 
   /**
-   * Optional penalty multiplier for 409 (Conflict) responses.
+   * Optional penalty multiplier for the responses listed in {@link penaltyStatuses}.
    *
-   * When a request receives a 409 response, this many tokens are consumed from the bucket
-   * instead of the default 1. This accounts for API-level penalties where conflict responses
+   * When a request receives such a response, this many tokens are consumed from the bucket
+   * instead of the default 1. This accounts for API-level penalties where failed responses
    * count as multiple requests toward the rate limit.
    *
    * @example 10 // In-store pickup: one 409 counts as 10 requests
-   * @example 10 // FBS/FBW: one 409 counts as 10 requests
-   * @default undefined // No penalty (409 counts as 1 request like any other)
+   * @example 10 // FBS supplies waybill status: one 4XX counts as 10 requests
+   * @default undefined // No penalty (each response counts as 1 request like any other)
    */
   penaltyMultiplier?: number;
+
+  /**
+   * Optional HTTP status codes that {@link penaltyMultiplier} applies to.
+   *
+   * WB publishes the penalty per endpoint in two wordings: «one request with response
+   * code 409 counts as 10 requests» and «one request with response code 4XX counts as
+   * 10 requests». Each rate-limit config shipped with the SDK follows the wording WB
+   * documents for that endpoint.
+   *
+   * - `'all4xx'` — every response from 400 to 499, inclusive, is charged
+   * - an array of status codes — only the listed codes are charged
+   *
+   * @example 'all4xx' // FBS supplies waybill status: WB counts any 4XX as 10 requests
+   * @example [409] // Same as the default
+   * @defaultValue [409] // Only conflicts are charged
+   */
+  penaltyStatuses?: number[] | 'all4xx';
+}
+
+/**
+ * Whether a response status is charged with `penaltyMultiplier`.
+ * WB documents the penalty for 409 unless a key opts into a broader rule.
+ */
+function isPenalizedStatus(status: number, statuses: number[] | 'all4xx' = [409]): boolean {
+  return statuses === 'all4xx' ? status >= 400 && status < 500 : statuses.includes(status);
 }
 
 /**
@@ -582,14 +607,19 @@ export class RateLimiter {
   }
 
   /**
-   * Charge the remaining quota weight of an HTTP 409 response.
+   * Charge the remaining quota weight of a penalized HTTP response.
    * The attempt already consumed one slot at admission.
    *
+   * `penaltyMultiplier` applies to HTTP 409 unless the key sets `penaltyStatuses`.
+   * Keys without `penaltyMultiplier` are never charged extra.
+   *
    * @param key - Endpoint rate limit key
+   * @param status - HTTP status code of the response
    */
-  applyConflictPenalty(key: string): void {
-    const weight = this.getConfiguration(key)?.penaltyMultiplier ?? 1;
-    if (weight > 1) {
+  applyConflictPenalty(key: string, status = 409): void {
+    const config = this.getConfiguration(key);
+    const weight = config?.penaltyMultiplier ?? 1;
+    if (weight > 1 && isPenalizedStatus(status, config?.penaltyStatuses)) {
       this.getOrCreateBucket(key)?.chargeExtraTokens(weight - 1);
       this.releasePending();
     }

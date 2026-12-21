@@ -1243,13 +1243,14 @@ describe('OrdersFbwModule', () => {
     });
 
     it.each(bulkMethods)(
-      '$method should be registered with 300 req/min, 200 ms interval, burst 20, penaltyMultiplier 10',
+      '$method should be registered with 300 req/min, 200 ms interval, burst 20, 4XX penalty x10',
       ({ rateLimitKey }) => {
         expect(ordersFbwRateLimits[rateLimitKey]).toEqual({
           requestsPerMinute: 300,
           intervalSeconds: 0.2,
           burstLimit: 20,
           penaltyMultiplier: 10,
+          penaltyStatuses: 'all4xx',
         });
       }
     );

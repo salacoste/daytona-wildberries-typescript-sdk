@@ -12,6 +12,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { RateLimiter } from '../../../src/client/rate-limiter';
+import type { RateLimitConfig } from '../../../src/client/rate-limiter';
 import { RequestDeadlineError } from '../../../src/client/request-timing';
 
 describe('RateLimiter', () => {
@@ -650,6 +651,86 @@ describe('RateLimiter', () => {
 // ============================================================================
 
 import { applyBasicTokenMultipliers } from '../../../src/config/rate-limits';
+
+// task-275: `penaltyMultiplier` applies to the statuses a key documents in `penaltyStatuses`.
+describe('Penalized response statuses (task-275)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Slots taken from a 20-token bucket by one attempt answered with `status`.
+  const spent = async (config: Partial<RateLimitConfig>, status?: number): Promise<number> => {
+    const limiter = new RateLimiter({ test: { requestsPerMinute: 60, burstLimit: 20, ...config } });
+    await limiter.waitForSlot('test');
+    if (status === undefined) limiter.applyConflictPenalty('test');
+    else limiter.applyConflictPenalty('test', status);
+    return 20 - limiter.getRemainingTokens('test');
+  };
+  const penalized = { penaltyMultiplier: 10 };
+  const all4xx = { ...penalized, penaltyStatuses: 'all4xx' as const };
+
+  // WB documents most keys with the 409 wording; that stays the default.
+  it.each([409, undefined])(
+    'charges ten slots for a %s without penaltyStatuses',
+    async (status) => {
+      expect(await spent(penalized, status)).toBe(10);
+    }
+  );
+
+  it.each([400, 404, 422, 429])(
+    'charges one slot for a %s without penaltyStatuses',
+    async (status) => {
+      expect(await spent(penalized, status)).toBe(1);
+    }
+  );
+
+  it.each([400, 401, 404, 409, 422, 429, 499])(
+    'charges ten slots for a %s with penaltyStatuses all4xx',
+    async (status) => {
+      expect(await spent(all4xx, status)).toBe(10);
+    }
+  );
+
+  it.each([200, 399, 500, 503])(
+    'charges one slot for a %s with penaltyStatuses all4xx',
+    async (status) => {
+      expect(await spent(all4xx, status)).toBe(1);
+    }
+  );
+
+  it('charges only the listed statuses for an explicit status list', async () => {
+    const listed = { ...penalized, penaltyStatuses: [409, 404] };
+    expect(await spent(listed, 404)).toBe(10);
+    expect(await spent(listed, 409)).toBe(10);
+    expect(await spent(listed, 400)).toBe(1);
+  });
+
+  it('never charges a key without penaltyMultiplier', async () => {
+    expect(await spent({ penaltyStatuses: 'all4xx' }, 404)).toBe(1);
+    expect(await spent({ penaltyStatuses: 'all4xx' }, 409)).toBe(1);
+  });
+
+  it('delays a queued request until the debt of a 400 refills', async () => {
+    const limiter = new RateLimiter({
+      test: { requestsPerMinute: 60, burstLimit: 2, ...all4xx },
+    });
+    await limiter.waitForSlot('test');
+    const queued = limiter.waitForSlot('test');
+    limiter.applyConflictPenalty('test', 400);
+
+    // Two burst tokens minus the admitted attempt minus nine for the penalty leaves an
+    // eight-token debt, so the next slot arrives after nine refill intervals.
+    await vi.advanceTimersByTimeAsync(8999);
+    expect(limiter.canProceed('test')).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await queued;
+    expect(limiter.getRemainingTokens('test')).toBe(0);
+  });
+});
 
 describe('applyBasicTokenMultipliers', () => {
   const sampleLimits = {

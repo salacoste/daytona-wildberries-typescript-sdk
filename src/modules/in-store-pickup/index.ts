@@ -524,7 +524,7 @@ export class InStorePickupModule {
    * MetaValidationFail. WB deprecated bulk `POST .../meta/info` on July 15 —
    * use this `meta/details` method instead.
    *
-   * Rate limit: 150 req/min, 400ms interval, burst 20 (4XX×10 penalty)
+   * Rate limit: 150 req/min, 400ms interval, burst 20 (409×10 penalty)
    *
    * @param orders - Array of assembly order IDs (max 1000)
    * @returns Per-order label identifiers + validation statuses
@@ -562,7 +562,7 @@ export class InStorePickupModule {
    * for a B2B order → HTTP 200 with `InvalidOriginCountryCode` in that order's
    * `errors[]` (partial success — check `results[].isError`).
    *
-   * Rate limit: 20 req/min, 3s interval, burst 500 (4XX×10 penalty)
+   * Rate limit: 20 req/min, 3s interval, burst 500 (409×10 penalty)
    *
    * @param request - Orders with customs declarations + origin country codes
    * @returns Per-order results

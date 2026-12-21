@@ -53,7 +53,7 @@ export const inStorePickupRateLimits: Record<string, RateLimitConfig> = {
   // ============================================================================
   // Batch click-collect API (task-147, since 3.17.0)
   // POST /api/marketplace/v3/click-collect/* — WB shut down single-order paths.
-  // Tiers mirror the marketplace-api rate-limit convention (4XX×10 penalty):
+  // Tiers mirror the marketplace-api rate-limit convention (409×10 penalty):
   //   - Status write (confirm/prepare/receive/reject/cancel): 100/min, 0.6s, burst 20
   //   - Status info + meta read/details: 150/min, 0.4s, burst 20
   //   - Meta delete: 150/min, 0.4s, burst 20
@@ -144,5 +144,6 @@ export const inStorePickupRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.4,
     burstLimit: 20,
     penaltyMultiplier: 10,
+    penaltyStatuses: 'all4xx',
   },
 };

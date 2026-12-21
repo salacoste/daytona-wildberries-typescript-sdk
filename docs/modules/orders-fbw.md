@@ -681,13 +681,13 @@ interface ModelsErrorModel {
 | `orders-fbw.setSgtinBulkDBW` | Set DBW SGTIN codes (bulk) | 500 req/min | 120ms | 20 | 10x on 409 |
 | `orders-fbw.checkMetaValidationDBW` | DBW pre-flight metadata check | 300 req/min | 200ms | 20 | 10x on 409 |
 | `orders-fbw.deliverBulkDBW` | DBW deliver (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
-| `orders-fbw.dbwConfirmBulk` | DBW confirm (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
-| `orders-fbw.dbwCancelBulk` | DBW cancel (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
+| `orders-fbw.dbwConfirmBulk` | DBW confirm (bulk) | 300 req/min | 200ms | 20 | 10x on any 4XX |
+| `orders-fbw.dbwCancelBulk` | DBW cancel (bulk) | 300 req/min | 200ms | 20 | 10x on any 4XX |
 
 > **409 Penalty**: A single 409 response from any DBW method counts as **10 requests** against the rate limit quota due to `penaltyMultiplier: 10`.
 
 ::: warning 4XX penalty on confirmBulk() / cancelBulk()
-WB documents that **any** request answered with a 4XX code counts as 10 requests for the DBW assembly-order methods. The SDK limiter books the `penaltyMultiplier` on HTTP 409 only, so a `400` is counted locally as one request.
+WB documents that **any** request answered with a 4XX code counts as 10 requests for `confirmBulk()` and `cancelBulk()`. The SDK limiter books the `penaltyMultiplier` on every 4XX response for these two keys (`penaltyStatuses: 'all4xx'`), so a `400` is counted locally as ten requests. The other DBW methods keep the 409-only rule.
 :::
 
 ---
