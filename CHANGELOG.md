@@ -304,6 +304,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   charged. `RateLimiter.applyConflictPenalty(key, status = 409)` keeps its name and gains the
   status argument (task-275).
 
+### Documentation
+
+- **analytics**, **reports**: JSDoc notes on the new display of WB warehouses — a JSDoc-only
+  change in this entry, SDK types are not touched here (`warehouseName` / `officeName` are
+  free-form `string`s). WB news 2026-11-03, effective **2026-11-09**: ODC shipments across RF
+  get a dedicated warehouse «Склад WB СГТ РФ» — `warehouseId` `-999998` with `regionName`
+  «Россия» in WB-warehouses stock lines, `officeID` `-999998` in the stocks-report size and
+  warehouse lines. It is noted on `reports.getSupplierOrders()` /
+  `getSupplierSales()` (for orders / sales dated 2026-11-09 and later),
+  `analytics.createProductsSize()`, `createStocksReportOffice()` and `getWbWarehousesStock()`.
+  WB news 2026-12-21, effective **2026-12-21**: stocks history (Stocks Report) displays WB
+  warehouses differently again — noted on `analytics.createProductsProduct()`,
+  `createProductsSize()`, `createStocksReportOffice()` and `getWbWarehousesStock()`. Do not
+  match warehouse names against a hard-coded list (task-250).
+
 ## [7.0.0] - 2026-12-21
 
 ### Added

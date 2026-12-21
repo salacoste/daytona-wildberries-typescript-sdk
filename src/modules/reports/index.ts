@@ -72,6 +72,11 @@ export class ReportsModule {
    * GET /api/v1/supplier/orders will be disabled in the future
    * (no date announced yet).
    *
+   * NOTE (WB news 2026-11-03): since 2026-11-09 warehouses are displayed differently
+   * in this report — ODC shipments across RF get a dedicated warehouse with
+   * `warehouseName = "Склад WB СГТ РФ"` (for orders dated 2026-11-09 and later).
+   * `warehouseName` is a free-form string: do not match it against a hard-coded list.
+   *
    * @param [options] - Query parameters
    * @returns Успешно
    * @throws {AuthenticationError} When API key is invalid (401/403)
@@ -100,6 +105,11 @@ export class ReportsModule {
    * with statuses, cancel reasons and a B2B flag, updated in real time.
    * GET /api/v1/supplier/sales will be disabled in the future
    * (no date announced yet).
+   *
+   * NOTE (WB news 2026-11-03): since 2026-11-09 warehouses are displayed differently
+   * in this report — ODC shipments across RF get a dedicated warehouse with
+   * `warehouseName = "Склад WB СГТ РФ"` (for sales dated 2026-11-09 and later).
+   * `warehouseName` is a free-form string: do not match it against a hard-coded list.
    *
    * @param [options] - Query parameters
    * @returns Успешно
