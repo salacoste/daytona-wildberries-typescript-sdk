@@ -2,6 +2,10 @@
 
 Подробная инструкция по получению всех данных рекламной статистики через SDK для фронт-энд и бэк-энд сервисов.
 
+::: tip Language note — это руководство написано на русском
+This page lives in the English docs tree (`docs/guides/`) but its text is **Russian**; it has not been translated. A short Russian summary lives at [/ru/guides/advertising-statistics-guide](/ru/guides/advertising-statistics-guide). Method names, parameters and code samples are language-neutral.
+:::
+
 ## Содержание
 
 [[toc]]
@@ -29,7 +33,7 @@ Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До эт
 | [`getCampaignCount()`](#getcampaigncount) | Список всех кампаний с ID | 300 req/min | GET |
 
 ::: danger Методы удалены в v4.0.0
-Методы `createAdvFullstat()` (v2, POST), `getStatsKeywords()`, `getStatWords()`, `getAutoStatWords()`, `getPromotionCount()` и `getAuctionAdverts()` **удалены в v4.0.0**. Используйте `getAdvFullstats()` (v3, GET) для статистики и `getCampaignCount()` / `getAdvertsV2()` для списка кампаний.
+Методы `createAdvFullstat()` (v2, POST), `getStatsKeywords()`, `getStatWords()`, `getAutoStatWords()`, `getPromotionCount()` и `getAuctionAdverts()` **удалены в v4.0.0**. Используйте `getAdvFullstats()` (v3, GET; сам метод депрекирован — для новых интеграций `getAdvV4Fullstats()`) для статистики и `getCampaignCount()` / `getAdvertsV2()` для списка кампаний.
 :::
 
 ---
@@ -63,7 +67,7 @@ const sdk = new WildberriesSDK({
 
 | Параметр | Тип | Обязательный | Описание |
 |----------|-----|:---:|-----------|
-| `ids` | `string` | Да | ID кампаний через запятую. Максимум **100** |
+| `ids` | `string` | Да | ID кампаний через запятую. Максимум **50** |
 | `beginDate` | `string` | Да | Начало периода, формат `YYYY-MM-DD` |
 | `endDate` | `string` | Да | Конец периода, формат `YYYY-MM-DD` |
 
@@ -255,7 +259,7 @@ for (const sku of sorted) {
 import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
 
 const DELAY_BETWEEN_REQUESTS = 21_000; // 21 секунда
-const MAX_IDS_PER_REQUEST = 100;
+const MAX_IDS_PER_REQUEST = 50;
 
 /**
  * Получает статистику для произвольного количества кампаний
@@ -268,7 +272,7 @@ async function getAllCampaignStats(
 ) {
   const results: FullStatsItem[] = [];
 
-  // Разбиваем на батчи по 100 ID
+  // Разбиваем на батчи по 50 ID
   for (let i = 0; i < campaignIds.length; i += MAX_IDS_PER_REQUEST) {
     const batch = campaignIds.slice(i, i + MAX_IDS_PER_REQUEST);
 
@@ -309,7 +313,7 @@ async function getAllCampaignStats(
 ## getStatsKeywords (удалён в v4.0.0)
 
 ::: danger Удалено в v4.0.0
-Метод `getStatsKeywords()` **удалён в v4.0.0** (WB отключил v0/v1 advert API). Для статистики по ключевым словам и SKU используйте [`getAdvFullstats()`](#getadvfullstats) — он возвращает данные по дням, платформам и SKU, включая показы, клики, CTR и расход.
+Метод `getStatsKeywords()` **удалён в v4.0.0** (WB отключил v0/v1 advert API). Для статистики по ключевым словам и SKU используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)) — он возвращает данные по дням, платформам и SKU, включая показы, клики, CTR и расход.
 :::
 
 Ранее метод возвращал статистику по ключевым словам из поиска (параметры `advert_id`, `from`, `to`, макс. 7 дней, домен `api.wildberries.ru`). Замена:
@@ -331,7 +335,7 @@ for (const campaign of stats) {
 ## getStatWords (удалён в v4.0.0)
 
 ::: danger Удалено в v4.0.0
-Метод `getStatWords()` **удалён в v4.0.0**. Для статистики по ключевым словам/SKU используйте [`getAdvFullstats()`](#getadvfullstats).
+Метод `getStatWords()` **удалён в v4.0.0**. Для статистики по ключевым словам/SKU используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)).
 :::
 
 Ранее метод возвращал статистику по ключевым словам для кампаний с ручной ставкой (параметр `id`, обновление каждые 30 минут). Замена — `getAdvFullstats()`, который возвращает универсальную статистику по дням, платформам и SKU.
@@ -341,7 +345,7 @@ for (const campaign of stats) {
 ## getAutoStatWords (удалён в v4.0.0)
 
 ::: danger Удалено в v4.0.0
-Метод `getAutoStatWords()` **удалён в v4.0.0**. Используйте [`getAdvFullstats()`](#getadvfullstats).
+Метод `getAutoStatWords()` **удалён в v4.0.0**. Используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)).
 :::
 
 Ранее метод возвращал кластеры ключевых фраз для кампаний с единой ставкой (type 8). Замена — `getAdvFullstats()`.
@@ -805,6 +809,10 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV2({ payment_type: 'cpm' });
 
 ## Полные рабочие примеры
 
+::: warning Примеры ниже используют депрекированный `getAdvFullstats()`
+Рабочие примеры 1–3 и раздел типичных ошибок построены на `getAdvFullstats()` (`GET /adv/v3/fullstats`), который Wildberries отключает **2027-02-08**. До этой даты они работают и выводят одно предупреждение о депрекации на процесс. Для новых интеграций берите [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат) — плоские строки `rows[]` вместо вложенных `days[]`.
+:::
+
 ### Пример 1: Ежедневный отчет по рекламе (бэк-энд сервис)
 
 ```typescript
@@ -826,9 +834,9 @@ async function generateDailyReport(date: string) {
     return [];
   }
 
-  // 2. Получаем статистику (батчами по 100)
-  for (let i = 0; i < activeIds.length; i += 100) {
-    const batch = activeIds.slice(i, i + 100);
+  // 2. Получаем статистику (батчами по 50)
+  for (let i = 0; i < activeIds.length; i += 50) {
+    const batch = activeIds.slice(i, i + 50);
 
     try {
       const stats = await sdk.promotion.getAdvFullstats({
@@ -878,14 +886,14 @@ async function generateDailyReport(date: string) {
     } catch (error) {
       if (error instanceof RateLimitError) {
         await new Promise(r => setTimeout(r, error.retryAfter ?? 21000));
-        i -= 100; // Повторяем этот батч
+        i -= 50; // Повторяем этот батч
         continue;
       }
       throw error;
     }
 
     // Пауза 21с между батчами
-    if (i + 100 < activeIds.length) {
+    if (i + 50 < activeIds.length) {
       await new Promise(r => setTimeout(r, 21000));
     }
   }

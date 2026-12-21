@@ -32,12 +32,12 @@ SDK предоставляет полный доступ к рекламным �
 
 | Функция | Описание | Ключевые методы |
 |---------|----------|-----------------|
-| **Кампании** | Создание, запуск, пауза, остановка | `getAdvertsV2()`, `getAdvStart()`, `getAdvPause()` |
-| **Ставки** | Управление ставками по товарам | `updateBidsV2()`, `getBidsMinV2()` |
+| **Кампании** | Создание, запуск, пауза, остановка | `getAdvertsV2()`, `startCampaign()`, `pauseCampaign()` |
+| **Ставки** | Управление ставками по товарам | `updateBids()`, `getBidsMinV2()` |
 | **Поисковые кластеры** | Таргетинг по ключевым фразам | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Исключение нежелательных запросов | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `postV2Budget()` |
-| **Статистика** | Аналитика эффективности | `getAdvFullstats()`, `getAdvV4Fullstats()`, `getStatsKeywords()` |, `getStatsKeywords()` |
+| **Статистика** | Аналитика эффективности | `getAdvFullstats()`, `getAdvV4Fullstats()` |
 | **Акции** | Участие в акциях WB | `getCalendarPromotions()` |
 
 ### Типы кампаний
@@ -492,17 +492,19 @@ for (const row of rows) {
 
 ### Статистика по ключевым фразам
 
+> Метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` (сам метод депрекирован — для новых интеграций `getAdvV4Fullstats()`, см. раздел выше) — он возвращает данные по дням, платформам и SKU (включая показы, клики, CTR и расход).
+
 ```typescript
-const keywordStats = await sdk.promotion.getStatsKeywords({
-  advert_id: 12345,
-  from: '2025-01-01',
-  to: '2025-01-07'
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: '12345',
+  beginDate: '2025-01-01',
+  endDate: '2025-01-07'
 });
 
-for (const day of keywordStats.days ?? []) {
-  console.log(`\n${day.date}:`);
-  for (const kw of day.keywords ?? []) {
-    console.log(`  "${kw.keyword}": ${kw.views} показов, ${kw.clicks} кликов`);
+for (const campaign of stats) {
+  console.log(`Кампания ${campaign.advertId}: ${campaign.views} показов, ${campaign.clicks} кликов`);
+  for (const day of campaign.days ?? []) {
+    console.log(`  ${day.date}: показы=${day.views}, клики=${day.clicks}`);
   }
 }
 ```
@@ -634,12 +636,12 @@ do {
 | **Кампании** | | |
 | `getAdvertsV3()` | 300 req/min | 200 мс (класс токена Base — 1 req/час) |
 | `getAdvertsV2()` (устарел, WB отключает 2027-01-10) | 300 req/min | 200 мс |
-| `getAdvStart()`, `getAdvPause()`, `getAdvStop()` | 300 req/min | 200 мс |
-| `createSeacatSaveAd()` | 5 req/min | 12 сек |
+| `startCampaign()`, `pauseCampaign()`, `getAdvStop()` | 300 req/min | 200 мс |
+| `createCampaign()` | 5 req/min | 12 сек |
 | `getAdvDelete()` | 300 req/min | 200 мс |
 | **Ставки** | | |
 | `getBidsMinV2()` | 20 req/min | 3 сек |
-| `updateAuctionBid()` | 300 req/min | 200 мс |
+| `updateBids()` | 300 req/min | 200 мс |
 | `updateAuctionPlacement()` | 60 req/min | 1 сек |
 | **Поисковые кластеры** | | |
 | `getNormqueryStats()` | 10 req/min | 6 сек |
@@ -655,7 +657,6 @@ do {
 | **Статистика** | | |
 | `getAdvFullstats()` | 3 req/min | 20 сек |
 | `getAdvV4Fullstats()` | 3 req/min | 20 сек (класс токена Base — 1 req/час) |
-| `getStatsKeywords()` | 240 req/min | 250 мс |
 | **Акции** | | |
 | `getCalendarPromotions()` | 100 req/min | 600 мс |
 | **Медиа** | | |

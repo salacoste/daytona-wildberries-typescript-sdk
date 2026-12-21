@@ -10,6 +10,10 @@ Wildberries is transitioning from standard bid campaigns (type 8) to campaigns w
 
 **Source**: [Wildberries Release Notes #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
+::: warning The replacement `getAdvFullstats()` is deprecated too — WB disables it on 2027-02-08
+This guide sends `getAutoStatWords()` users to `getAdvFullstats()` (`GET /adv/v3/fullstats`). That method is deprecated as well: Wildberries disables it on **2027-02-08**, and until then every call logs a once-per-process deprecation warning. Migrate to **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `ids: string` becomes `advertIds: number[]`, flat rows instead of the nested `days[]`) — see the [Advertising Statistics Guide](./advertising-statistics-guide.md) (written in Russian). The `getAdvFullstats()` examples below keep working until the deadline.
+:::
+
 ---
 
 ## Quick Start: How to Migrate in 3 Steps
@@ -65,7 +69,7 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |-------------------|--------------|---------------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 min |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 min |
-| `getAutoStatWords()` | `getAdvFullstats()` | 10 min |
+| `getAutoStatWords()` | `getAdvFullstats()` (deprecated — migrate to `getAdvV4Fullstats()`) | 10 min |
 | `createAutoSetExcluded()` | Type 9 campaign creation | 15 min |
 
 ### Step 3: Test and Deploy (15 minutes)

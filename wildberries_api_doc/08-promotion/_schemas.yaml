@@ -2343,6 +2343,470 @@ components:
             $ref: "#/components/schemas/V0PositionsRow"
 
 
+  # task-270: mirrored verbatim from 08-promotion.yaml (v3 adverts + WB Media stats paths in
+  # kampanii.yaml / media.yaml).
+    V3GetAdvertsResponse:
+      type: object
+      required:
+        - adverts
+        - next
+      properties:
+        adverts:
+          description: Кампании
+          type: array
+          items:
+            $ref: "#/components/schemas/V3GetAdverts"
+        next:
+          type: string
+          description: |
+            Курсор следующей страницы. Пустая строка — получены все кампании
+    MediaStatsBaseRequest:
+      description: Базовый запрос статистики WB Медиа
+      type: object
+      additionalProperties: false
+      required:
+        - dateFrom
+        - dateTo
+      properties:
+        dateFrom:
+          type: string
+          format: date
+          description: Начало периода (включительно)
+        dateTo:
+          type: string
+          format: date
+          description: Конец периода (включительно)
+        campaignIds:
+          description: ID кампаний
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: integer
+            format: int64
+    MediaCampaignsStatsResponse:
+      description: Ответ метода статистики по кампаниям
+      type: object
+      required:
+        - data
+        - next
+      properties:
+        data:
+          description: Статистика по кампаниям
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaCampaignStats"
+        next:
+          $ref: "#/components/schemas/MediaStatsNextCursor"
+    MediaGroupStatsRequest:
+      description: Запрос статистики WB Медиа по группам
+      allOf:
+        - $ref: "#/components/schemas/MediaStatsBaseRequest"
+        - type: object
+          properties:
+            groupIds:
+              description: ID групп
+              type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                type: integer
+                format: int64
+    MediaGroupsStatsResponse:
+      description: Ответ метода статистики по группам
+      type: object
+      required:
+        - data
+        - next
+      properties:
+        data:
+          description: Статистика по группам
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaGroupStats"
+        next:
+          $ref: "#/components/schemas/MediaStatsNextCursor"
+    MediaCreativesStatsRequest:
+      description: Запрос статистики WB Медиа по креативам
+      allOf:
+        - $ref: "#/components/schemas/MediaStatsBaseRequest"
+        - type: object
+          properties:
+            creativeIds:
+              description: ID креативов
+              type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                type: integer
+                format: int64
+    MediaCreativesStatsResponse:
+      description: Ответ метода статистики по креативам
+      type: object
+      required:
+        - data
+        - next
+      properties:
+        data:
+          description: Статистика по креативам
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaCreativeStats"
+        next:
+          $ref: "#/components/schemas/MediaStatsNextCursor"
+    V3GetAdverts:
+      type: object
+      required:
+        - advertId
+        - status
+        - timestamps
+        - settings
+        - nms
+        - currency
+        - restrictions
+      properties:
+        advertId:
+          type: integer
+          description: ID кампании
+        status:
+          description: |
+            Статус кампании:
+            - `4` — готова к запуску
+            - `7` — завершена
+            - `9` — активна
+            - `11` — на паузе
+          enum:
+            - 4
+            - 7
+            - 9
+            - 11
+          type: integer
+        timestamps:
+          $ref: "#/components/schemas/Timestamps"
+        settings:
+          $ref: "#/components/schemas/V3AdvertSettings"
+        nms:
+          description: Товары кампании
+          type: array
+          items:
+            $ref: "#/components/schemas/V3AdvertNMsSettings"
+        currency:
+          type: string
+          description: '[Seller account](https://cmp.wildberries.ru/campaigns/finances) currency'
+          format: ISO 4217
+          example: RUB
+        restrictions:
+          description: Ограничения кампании
+          type: object
+          properties:
+            canChangeNms:
+              type: boolean
+              description: Можно ли изменять список товаров кампании
+    MediaCampaignStats:
+      description: Статистика по кампании
+      type: object
+      required:
+        - campaignId
+        - views
+        - clicks
+        - ctr
+        - reach
+        - attribution
+        - sum
+        - currency
+        - cpc
+        - paymentType
+        - campaignType
+      properties:
+        campaignId:
+          description: ID кампании
+          type: integer
+          format: int64
+        views:
+          description: Количество показов. Заполняется только для кампаний с оплатой `cpm`
+          type: integer
+          format: int64
+        clicks:
+          description: Количество кликов
+          type: integer
+          format: int64
+        ctr:
+          description: CTR, %
+          type: number
+        reach:
+          description: Охват
+          type: integer
+          format: int64
+        attribution:
+          $ref: "#/components/schemas/CampaignAttribution"
+        sum:
+          description: Списания за период, строка в валюте кабинета продавца
+          type: string
+          example: '5000.00'
+        currency:
+          description: '[Валюта кабинета продавца](https://cmp.wildberries.ru/campaigns/finances)'
+          type: string
+          example: RUB
+        cpc:
+          description: Цена клика, строка в валюте кабинета продавца
+          type: string
+          example: '20.00'
+        paymentType:
+          $ref: "#/components/schemas/MediaStatsPaymentType"
+        campaignType:
+          $ref: "#/components/schemas/MediaCampaignType"
+        cpm:
+          description: Цена 1000 показов, строка в валюте кабинета продавца. Только для кампаний с оплатой `cpm`
+          type: string
+          example: '500.00'
+        video:
+          $ref: "#/components/schemas/VideoStats"
+    MediaStatsNextCursor:
+      description: |
+        Курсор следующей страницы. Пустая строка — все данные получены
+      type: string
+      maxLength: 512
+      example: ''
+    MediaGroupStats:
+      description: Статистика по группе
+      type: object
+      required:
+        - groupId
+        - views
+        - clicks
+        - ctr
+        - reach
+        - campaignId
+        - attribution
+      properties:
+        groupId:
+          description: ID группы
+          type: integer
+          format: int64
+        views:
+          description: Количество показов. Заполняется только для кампаний с оплатой `cpm`
+          type: integer
+          format: int64
+        clicks:
+          description: Количество кликов
+          type: integer
+          format: int64
+        ctr:
+          description: CTR, %
+          type: number
+        reach:
+          description: Охват
+          type: integer
+          format: int64
+        campaignId:
+          description: ID кампании
+          type: integer
+          format: int64
+        attribution:
+          $ref: "#/components/schemas/Attribution"
+        video:
+          $ref: "#/components/schemas/VideoStats"
+    MediaCreativeStats:
+      description: Статистика по креативу
+      allOf:
+        - $ref: "#/components/schemas/MediaGroupStats"
+        - type: object
+          required:
+            - creativeId
+          properties:
+            creativeId:
+              description: ID креатива
+              type: integer
+              format: int64
+    V3AdvertSettings:
+      description: Настройки кампании
+      type: object
+      required:
+        - paymentType
+        - name
+        - placements
+      properties:
+        paymentType:
+          type: string
+          description: |
+            Тип оплаты:
+            - `cpm` — за показы
+            - `cpc` — за клик
+        name:
+          type: string
+          description: Имя кампании
+        placements:
+          description: Места размещения
+          type: array
+          items:
+            $ref: "#/components/schemas/V3Placements"
+    V3AdvertNMsSettings:
+      description: Товары кампании
+      type: object
+      required:
+        - nmId
+        - subject
+        - bids
+      properties:
+        nmId:
+          type: integer
+          description: Артикул WB
+        subject:
+          $ref: "#/components/schemas/V3AdvertSubject"
+        bids:
+          description: Ставки
+          type: array
+          items:
+            $ref: "#/components/schemas/V3AdvertBidsKopecks"
+    CampaignAttribution:
+      description: Атрибуция по кампаниям
+      type: object
+      required:
+        - postClick
+        - postView
+      properties:
+        postClick:
+          $ref: "#/components/schemas/CampaignAttributionMetrics"
+        postView:
+          $ref: "#/components/schemas/CampaignAttributionMetrics"
+    MediaStatsPaymentType:
+      description: |
+        Тип оплаты:
+        - `cpm` — за показы
+        - `cpc` — за клик
+      type: string
+      enum:
+        - cpm
+        - cpc
+    MediaCampaignType:
+      description: |
+        Тип медиакампании:
+        - `video` — видео
+        - `banner` — баннер
+        - `context_banner` — контекстный баннер
+        - `push` — пуш
+        - `brand_shelf` — бренд-полка
+        - `pvz_banner` — баннер в пункте выдачи заказов
+        - `product_banner` — баннер товара
+      type: string
+      enum:
+        - video
+        - banner
+        - context_banner
+        - push
+        - brand_shelf
+        - pvz_banner
+        - product_banner
+    VideoStats:
+      description: Видеометрика
+      type: object
+      required:
+        - videoStarted
+        - vp25
+        - vp50
+        - vp75
+        - vp100
+        - completionRate
+      properties:
+        videoStarted:
+          description: Количество запусков видео
+          type: integer
+          format: int64
+        vp25:
+          description: Досмотры до 25%
+          type: integer
+          format: int64
+        vp50:
+          description: Досмотры до 50%
+          type: integer
+          format: int64
+        vp75:
+          description: Досмотры до 75%
+          type: integer
+          format: int64
+        vp100:
+          description: Досмотры до 100%
+          type: integer
+          format: int64
+        completionRate:
+          description: Доля досмотров до конца — `vp100 / videoStarted`, `0`, если не было запусков
+          type: number
+    Attribution:
+      description: Атрибуция по группам и креативам
+      type: object
+      required:
+        - postClick
+        - postView
+      properties:
+        postClick:
+          $ref: "#/components/schemas/AttributionMetrics"
+        postView:
+          $ref: "#/components/schemas/AttributionMetrics"
+    V3Placements:
+      description: |
+        Место размещения:
+        - `search` — поиск
+        - `recommendations` — рекомендации
+        - `combined` — поиск и рекомендации со стандартной ставкой
+      type: string
+      enum:
+        - search
+        - recommendations
+        - combined
+    V3AdvertSubject:
+      description: Предмет
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ID предмета
+        name:
+          type: string
+          description: Название предмета
+    V3AdvertBidsKopecks:
+      description: Ставка, копейки
+      type: object
+      required:
+        - type
+        - value
+      properties:
+        type:
+          $ref: "#/components/schemas/V3Placements"
+        value:
+          type: integer
+          format: int64
+          description: Ставка в минорных единицах валюты кабинета продавца — 0,01 базовой единицы
+    CampaignAttributionMetrics:
+      description: Метрики атрибуции по кампаниям
+      allOf:
+        - $ref: "#/components/schemas/AttributionMetrics"
+        - type: object
+          required:
+            - drr
+          properties:
+            drr:
+              description: ДРР (доля рекламных расходов), %
+              type: number
+    AttributionMetrics:
+      description: Метрики атрибуции для групп и креативов
+      type: object
+      required:
+        - orders
+        - atbs
+      properties:
+        orders:
+          description: Количество заказов
+          type: integer
+          format: int64
+        atbs:
+          description: Корзины (добавления в корзину)
+          type: integer
+          format: int64
+
   parameters:
     inAction:
       in: query
@@ -2438,6 +2902,26 @@ components:
         minimum: 1
         maximum: 1000
         example: 10
+  # task-270: mirrored verbatim from 08-promotion.yaml (v3 adverts + WB Media stats paths in
+  # kampanii.yaml / media.yaml).
+    mediaStatsNext:
+      in: query
+      name: next
+      description: Курсор следующей страницы из поля `next` предыдущего ответа. Пустая строка — с начала. При постраничном обходе передавайте без изменений
+      schema:
+        type: string
+        maxLength: 512
+        default: ''
+    mediaStatsLimit:
+      in: query
+      name: limit
+      description: Количество строк в ответе, от 1 до 50
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
   requestBodies:
     PromotionsSupplierTaskRequest:
       required: true
@@ -3592,6 +4076,151 @@ components:
         request_id: 7d6e4f5a-3b2c-4d1e-9f0a-8b7c6d5e4f3a
         status: 400
         title: bad request
+  # task-270: mirrored verbatim from 08-promotion.yaml (v3 adverts + WB Media stats paths in
+  # kampanii.yaml / media.yaml).
+    ConflictingModes:
+      summary: Недопустимо одновременное применение параметра advertIds с другими параметрами
+      value:
+        title: invalid payload
+        detail: advertIds cannot be used together with statuses, paymentType, next or limit
+        request_id: c948568b2849bdeed5b49e96873c1155
+        status: 400
+        origin: camp-api-public-cache
+    InvalidStatus:
+      description: Invalid value of `statuses`
+      value:
+        title: invalid payload
+        detail: invalid advert status value
+        request_id: c948568b2849bdeed5b49e96873c1155
+        status: 400
+        origin: camp-api-public-cache
+    InvalidId:
+      description: Invalid campaign ID
+      value:
+        title: invalid payload
+        detail: invalid id in advertIds param
+        request_id: c948568b2849bdeed5b49e96873c1155
+        status: 400
+        origin: camp-api-public-cache
+    MediaCampaignsStatsRequest:
+      description: Статистика по кампаниям за период
+      value:
+        dateFrom: '2026-12-01'
+        dateTo: '2026-12-21'
+        campaignIds:
+          - 1234567
+    MediaCampaignsStatsResponse:
+      description: Статистика по кампаниям
+      value:
+        data:
+          - campaignId: 1234567
+            views: 10000
+            clicks: 250
+            ctr: 2.5
+            reach: 8200
+            attribution:
+              postClick:
+                orders: 12
+                atbs: 40
+                drr: 8.1
+              postView:
+                orders: 3
+                atbs: 9
+                drr: 2.4
+            sum: '5000.00'
+            currency: RUB
+            cpc: '20.00'
+            cpm: '500.00'
+            paymentType: cpm
+            campaignType: video
+            video:
+              videoStarted: 4000
+              vp25: 3000
+              vp50: 2100
+              vp75: 1200
+              vp100: 800
+              completionRate: 0.2
+          - campaignId: 7654321
+            views: 0
+            clicks: 40
+            ctr: 2
+            reach: 900
+            attribution:
+              postClick:
+                orders: 2
+                atbs: 6
+                drr: 3.5
+              postView:
+                orders: 0
+                atbs: 1
+                drr: 0
+            sum: '40.00'
+            currency: RUB
+            cpc: '1.00'
+            paymentType: cpc
+            campaignType: brand_shelf
+        next: eyJwYWdlIjoyfQ
+    MediaGroupsStatsRequest:
+      description: Статистика по группам за период
+      value:
+        dateFrom: '2026-12-01'
+        dateTo: '2026-12-21'
+        campaignIds:
+          - 1234567
+        groupIds:
+          - 987654
+    MediaGroupsStatsResponse:
+      description: Статистика по группам
+      value:
+        data:
+          - groupId: 987654
+            views: 5000
+            clicks: 100
+            ctr: 2
+            reach: 4100
+            campaignId: 1234567
+            attribution:
+              postClick:
+                orders: 5
+                atbs: 20
+              postView:
+                orders: 1
+                atbs: 4
+        next: ''
+    MediaCreativesStatsRequest:
+      description: Статистика по креативам за период
+      value:
+        dateFrom: '2026-12-01'
+        dateTo: '2026-12-21'
+        creativeIds:
+          - 555
+    MediaCreativesStatsResponse:
+      description: Статистика по креативам
+      value:
+        data:
+          - creativeId: 555
+            groupId: 987654
+            views: 5000
+            clicks: 100
+            ctr: 2
+            reach: 4100
+            campaignId: 1234567
+            attribution:
+              postClick:
+                orders: 5
+                atbs: 20
+              postView:
+                orders: 1
+                atbs: 4
+            video:
+              videoStarted: 4000
+              vp25: 3000
+              vp50: 2100
+              vp75: 1200
+              vp100: 800
+              completionRate: 0.2
+        next: ''
+
   securitySchemes:
     HeaderApiKey:
       type: apiKey

@@ -287,7 +287,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                   { text: 'In-Store Pickup Guide', link: '/guides/in-store-pickup-getting-started' },
                   { text: 'Orders FBW (Supplies) Guide', link: '/guides/orders-fbw-getting-started' },
                   { text: 'DBS Migration Guide', link: '/guides/migration-dbs-legacy-to-bulk' },
-                  { text: '📊 Advertising Statistics Guide', link: '/guides/advertising-statistics-guide' },
+                  { text: '📊 Advertising Statistics Guide (RU)', link: '/guides/advertising-statistics-guide' },
                   { text: '🎯 Advertising Campaign Best Practices', link: '/guides/best-practices-advertising' },
                   { text: '📈 Sales Funnel Analytics Best Practices', link: '/guides/best-practices-sales-funnel' },
                   { text: '📋 Promotion Module Guide', link: '/guides/promotion-advertising' },

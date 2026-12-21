@@ -10,6 +10,10 @@ Wildberries осуществляет переход от кампаний со �
 
 **Источник**: [Примечания к релизу Wildberries #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
+::: warning Метод замены `getAdvFullstats()` тоже депрекирован — WB отключает его 2027-02-08
+Это руководство отправляет пользователей `getAutoStatWords()` в `getAdvFullstats()` (`GET /adv/v3/fullstats`). Этот метод тоже депрекирован: Wildberries отключает его **2027-02-08**, а до этой даты каждый вызов выводит одно предупреждение о депрекации на процесс. Переходите на **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `ids: string` становится `advertIds: number[]`, плоские строки вместо вложенных `days[]`) — подробнее в [руководстве по рекламной статистике](./advertising-statistics-guide.md). Примеры с `getAdvFullstats()` ниже работают до указанной даты.
+:::
+
 ---
 
 ## Быстрый старт: миграция за 3 шага
@@ -65,7 +69,7 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |------------------|--------|-------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 мин |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 мин |
-| `getAutoStatWords()` | `getAdvFullstats()` | 10 мин |
+| `getAutoStatWords()` | `getAdvFullstats()` (депрекирован — переходите на `getAdvV4Fullstats()`) | 10 мин |
 | `createAutoSetExcluded()` | Создание кампании типа 9 | 15 мин |
 
 ### Шаг 3: Тестирование и деплой (15 минут)

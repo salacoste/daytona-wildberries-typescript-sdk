@@ -41,7 +41,7 @@ The **Promotion module** provides complete control over Wildberries advertising 
 
 | Feature | Description | Key Methods |
 |---------|-------------|-------------|
-| **Campaign Listing** | Get all campaigns with filtering | `getAdvertsV2()`, `getCampaignCount()` |
+| **Campaign Listing** | Get all campaigns with filtering | `getAdvertsV3()` (`getAdvertsV2()` is deprecated), `getCampaignCount()` |
 | **Campaign Control** | Start, pause, stop, delete | `startCampaign()`, `pauseCampaign()`, `getAdvStop()`, `getAdvDelete()` |
 | **Bidding** | Bid management in kopecks | `getBidsMinV2()`, `updateBids()` |
 | **Search Clusters** | Keyword cluster targeting | `getNormqueryStats()`, `setNormqueryBids()` |
@@ -85,18 +85,18 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 async function main() {
-  // Get all active campaigns using V2 endpoint
-  const campaigns = await sdk.promotion.getAdvertsV2({
+  // Get all active campaigns using V3 endpoint (one page — up to 50 campaigns)
+  const campaigns = await sdk.promotion.getAdvertsV3({
     statuses: '9', // Status 9 = active
-    payment_type: 'cpm'
+    paymentType: 'cpm'
   });
 
-  console.log(`Found ${campaigns.adverts?.length ?? 0} active campaigns`);
+  console.log(`Found ${campaigns.adverts.length} active campaigns`);
 
-  for (const campaign of campaigns.adverts ?? []) {
-    console.log(`Campaign ${campaign.advert_id}: ${campaign.name}`);
+  for (const campaign of campaigns.adverts) {
+    console.log(`Campaign ${campaign.advertId}: ${campaign.settings.name}`);
     console.log(`  Status: ${campaign.status}`);
-    console.log(`  Payment type: ${campaign.payment_type}`);
+    console.log(`  Payment type: ${campaign.settings.paymentType}`);
   }
 }
 
@@ -182,32 +182,9 @@ do {
 
 Rate limit: 10 req/min (6s interval, burst 10) for each method. Details: [Promotion module — WB Media Statistics](/modules/promotion#wb-media-statistics-getmediastats).
 :::
-
-Use `getAdvertsV2()` for modern campaign retrieval with filtering:
-
-```typescript
-// Get all campaigns
-const allCampaigns = await sdk.promotion.getAdvertsV2();
-
-// Filter by status (9 = active, 11 = paused)
-const activeCampaigns = await sdk.promotion.getAdvertsV2({
-  statuses: '9,11'
-});
-
-// Filter by specific IDs
-const specificCampaigns = await sdk.promotion.getAdvertsV2({
-  ids: '12345,23456,34567'
-});
-
-// Filter by payment type
-const cpmCampaigns = await sdk.promotion.getAdvertsV2({
-  payment_type: 'cpm' // or 'cpc' for cost-per-click
-});
-```
-
 ### Campaign Count
 
-> **Note**: `getCampaignCount()` returns counts grouped by type and status. For filtered campaign details, use `getAdvertsV2()`.
+> **Note**: `getCampaignCount()` returns counts grouped by type and status. For filtered campaign details, use `getAdvertsV3()`.
 
 ```typescript
 // Get campaign counts grouped by type and status

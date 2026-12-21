@@ -76,7 +76,7 @@ In-depth guides for production deployment and advanced SDK usage.
 
 - **[Promotion & Advertising](/guides/promotion-advertising)** - Campaign management, bids, budget, and analytics
 - **[Promotion Module Getting Started](/guides/promotion-getting-started)** - Complete guide to managing advertising campaigns, bidding, and search clusters
-- **[Advertising Statistics Guide](/guides/advertising-statistics-guide)** - Detailed advertising performance metrics and reporting
+- **[Advertising Statistics Guide (RU)](/guides/advertising-statistics-guide)** - Detailed advertising performance metrics and reporting (written in Russian)
 - **[Advertising Campaign Best Practices](/guides/best-practices-advertising)** - Optimization strategies for advertising campaigns
 - **[Advertising Campaigns (RU)](/guides/advertising-campaigns)** - Complete advertising management guide in Russian
 - **[User Management](/guides/user-management)** - Managing user accounts and permissions

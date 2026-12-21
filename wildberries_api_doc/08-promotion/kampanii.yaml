@@ -330,7 +330,10 @@ paths:
       security:
         - HeaderApiKey: []
       summary: Информация о кампаниях
+      deprecated: true
       description: |
+        The deprecated method will be disabled on [10 January 2027](https://dev.wildberries.ru/en/release-notes?id=597). Use `GET /api/advert/v3/adverts`.
+
         Метод возвращает информацию о рекламных кампаниях с единой или ручной ставкой по их статусам, типам оплаты и ID.
 
         **Синхронизация данных:**
@@ -464,6 +467,112 @@ paths:
                 request_id: 7e5cb1f106cc6e85b5b29eb2e8815da2
                 status: 400
                 title: invalid payload
+        "401":
+          $ref: "#/components/responses/401"
+        "429":
+          $ref: "#/components/responses/429"
+
+  # GET /api/advert/v3/adverts — task-270 mirror of the monolithic 08-promotion.yaml (synced there from the live-spec
+  # capture in task-251, 2026-12-21). Replaces GET /api/advert/v2/adverts, which WB disables on 2027-01-10.
+  /api/advert/v3/adverts:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    get:
+      x-readonly-method: true
+      x-category: advert
+      operationId: getV3Adverts
+      security:
+        - HeaderApiKey: []
+      summary: Информация о кампаниях
+      description: |
+        Метод возвращает информацию о рекламных кампаниях по их ID, статусам и типу оплаты.
+
+        Ответ содержит не более `limit` кампаний. Для постраничного получения передавайте курсор `next` из предыдущего ответа. Пустая строка в `next` означает, что получены все кампании.
+
+        Параметр `advertIds` нельзя совмещать с другими параметрами — вернётся 400 (`ConflictingModes`).
+
+        <div class="description_limit">
+        <a href='/api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account:
+
+        | Type | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- | --- |
+        | Personal | 1 sec | 5 requests | 200 ms | 5 requests |
+        | Service | 1 sec | 5 requests | 200 ms | 5 requests |
+        | Base with secret | 1 sec | 5 requests | 200 ms | 5 requests |
+        | Base | 1 h | 1 request | 1 h | 1 request |
+        </div>
+      tags:
+        - Кампании
+      parameters:
+        - name: advertIds
+          in: query
+          description: |
+            ID кампаний. Нельзя совмещать с другими параметрами — вернётся 400 (`ConflictingModes`)
+          schema:
+            type: string
+          example: 12345,23456
+        - name: statuses
+          in: query
+          description: |
+            Статусы кампаний:
+            - `4` — готова к запуску
+            - `7` — завершена
+            - `9` — активна
+            - `11` — на паузе
+          schema:
+            enum:
+              - '4'
+              - '7'
+              - '9'
+              - '11'
+            type: string
+          example: '9,11'
+        - name: paymentType
+          in: query
+          description: |
+            Тип оплаты:
+            - `cpm` — за показы
+            - `cpc` — за клик
+          schema:
+            type: string
+            enum:
+              - cpm
+              - cpc
+        - name: next
+          in: query
+          description: |
+            Курсор следующей страницы из поля `next` предыдущего ответа. Пустая строка — с начала
+          schema:
+            type: string
+            default: ''
+        - name: limit
+          in: query
+          description: Количество кампаний в ответе, от 1 до 50
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V3GetAdvertsResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+              examples:
+                ConflictingModes:
+                  $ref: "#/components/examples/ConflictingModes"
+                InvalidStatus:
+                  $ref: "#/components/examples/InvalidStatus"
+                InvalidId:
+                  $ref: "#/components/examples/InvalidId"
         "401":
           $ref: "#/components/responses/401"
         "429":

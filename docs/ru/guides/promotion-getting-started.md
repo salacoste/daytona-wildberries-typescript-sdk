@@ -41,9 +41,9 @@ layout: doc
 
 | Функция | Описание | Ключевые методы |
 |---------|----------|-----------------|
-| **Список кампаний** | Получение всех кампаний с фильтрацией | `getAdvertsV2()`, `getPromotionCount()` |
-| **Управление кампаниями** | Запуск, пауза, остановка, удаление | `getAdvStart()`, `getAdvPause()`, `getAdvStop()`, `getAdvDelete()` |
-| **Ставки (V2)** | Современное управление ставками в копейках | `getBidsMinV2()`, `updateBidsV2()` |
+| **Список кампаний** | Получение всех кампаний с фильтрацией | `getAdvertsV3()` (`getAdvertsV2()` депрекирован), `getCampaignCount()` |
+| **Управление кампаниями** | Запуск, пауза, остановка, удаление | `startCampaign()`, `pauseCampaign()`, `getAdvStop()`, `getAdvDelete()` |
+| **Ставки** | Управление ставками в копейках | `getBidsMinV2()`, `updateBids()` |
 | **Поисковые кластеры** | Таргетирование кластеров ключевых слов | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Управление негативными ключевыми словами | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Финансы** | Управление балансом и бюджетом | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
@@ -85,18 +85,18 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 async function main() {
-  // Получаем все активные кампании через эндпоинт V2
-  const campaigns = await sdk.promotion.getAdvertsV2({
+  // Получаем все активные кампании через эндпоинт V3 (одна страница — до 50 кампаний)
+  const campaigns = await sdk.promotion.getAdvertsV3({
     statuses: '9', // Статус 9 = активная
-    payment_type: 'cpm'
+    paymentType: 'cpm'
   });
 
-  console.log(`Найдено ${campaigns.adverts?.length ?? 0} активных кампаний`);
+  console.log(`Найдено ${campaigns.adverts.length} активных кампаний`);
 
-  for (const campaign of campaigns.adverts ?? []) {
-    console.log(`Кампания ${campaign.advert_id}: ${campaign.name}`);
+  for (const campaign of campaigns.adverts) {
+    console.log(`Кампания ${campaign.advertId}: ${campaign.settings.name}`);
     console.log(`  Статус: ${campaign.status}`);
-    console.log(`  Тип оплаты: ${campaign.payment_type}`);
+    console.log(`  Тип оплаты: ${campaign.settings.paymentType}`);
   }
 }
 
@@ -182,39 +182,13 @@ do {
 
 Лимит: 10 req/min (интервал 6 с, всплеск 10) для каждого метода. Подробнее: [Модуль Promotion — статистика WB Медиа](/modules/promotion#wb-media-statistics-getmediastats).
 :::
+### Количество кампаний
 
-Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
-
-
-Используйте `getAdvertsV2()` для современного получения кампаний с фильтрацией:
+> **Примечание**: `getCampaignCount()` возвращает количество кампаний в разрезе типа и статуса. Для отфильтрованного списка кампаний используйте `getAdvertsV3()`.
 
 ```typescript
-// Получаем все кампании
-const allCampaigns = await sdk.promotion.getAdvertsV2();
-
-// Фильтрация по статусу (9 = активная, 11 = на паузе)
-const activeCampaigns = await sdk.promotion.getAdvertsV2({
-  statuses: '9,11'
-});
-
-// Фильтрация по конкретным ID
-const specificCampaigns = await sdk.promotion.getAdvertsV2({
-  ids: '12345,23456,34567'
-});
-
-// Фильтрация по типу оплаты
-const cpmCampaigns = await sdk.promotion.getAdvertsV2({
-  payment_type: 'cpm' // или 'cpc' для оплаты за клик
-});
-```
-
-### Количество кампаний (устаревший метод)
-
-> **Примечание**: `getPromotionCount()` является устаревшим методом. Используйте `getAdvertsV2()` вместо него.
-
-```typescript
-// Получаем количество кампаний по типам и статусам (устаревший метод)
-const counts = await sdk.promotion.getPromotionCount();
+// Получаем количество кампаний по типам и статусам
+const counts = await sdk.promotion.getCampaignCount();
 console.log(`Всего кампаний: ${counts.all}`);
 
 // Проверяем наличие кампаний типа 8, требующих миграции

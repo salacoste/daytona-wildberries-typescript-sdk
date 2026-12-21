@@ -927,6 +927,10 @@ async function keywordStrategy(advertId: number) {
 
 ### Полная статистика кампании
 
+::: warning getAdvFullstats() депрекирован — WB отключает метод 2027-02-08
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Для новых интеграций используйте **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `advertIds: number[]` вместо `ids: string`, плоские строки вместо вложенных `days[]`) — подробнее в [руководстве по рекламной статистике](./advertising-statistics-guide.md). Вызовы `getAdvFullstats()` на этой странице — устаревшие примеры, работающие до указанной даты.
+:::
+
 ```typescript
 async function getFullCampaignStats(
   advertIds: number[],
@@ -1173,7 +1177,7 @@ async function getStatsByPlatform(
 ```
 
 ::: tip Rate Limiting
-Метод `getAdvFullstats()` имеет строгий лимит: **3 запроса в минуту с интервалом 20 секунд**. Используйте для регулярного мониторинга `getStatsKeywords()` (240 зап/мин).
+Метод `getAdvFullstats()` имеет строгий лимит: **3 запроса в минуту с интервалом 20 секунд**. Для регулярного мониторинга используйте `getAdvV4Fullstats()`: `getStatsKeywords()` удалён в v4.0.0, а сам `getAdvFullstats()` депрекирован (WB отключает его 2027-02-08).
 :::
 
 ---
@@ -1338,13 +1342,19 @@ async function participateInPromotion(promotionId: number) {
 
 | Метод | Лимит | Интервал | Всплеск |
 |-------|-------|----------|---------|
-| `getAdvFullstats` | 3 зап/мин | 20 сек | 3 |
-| `getStatsKeywords` | 240 зап/мин | - | 240 |
-| `createSeacatSaveAd` | 1 зап/мин | 60 сек | 1 |
-| `createBudgetDeposit` | 10 зап/мин | 6 сек | 10 |
-| `updateAdvBid` | 60 зап/мин | 1 сек | 60 |
-| `createSearchSetExcluded` | 30 зап/мин | 2 сек | 30 |
-| `getCampaigns` | 60 зап/мин | 1 сек | 60 |
+| Большинство операций с кампаниями | 5 зап/сек | 200 мс | 5 |
+| `createCampaign` | 5 зап/мин | 12 сек | 5 |
+| `createBudgetDeposit` | 60 зап/мин | 1 сек | 5 |
+| `getAdvFullstats` (депрекирован, отключается 2027-02-08) | 3 зап/мин | 20 сек | 1 |
+| `getAdvV4Fullstats` | 3 зап/мин | 20 сек | 1 |
+| `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` | 10 зап/мин | 6 сек | 10 |
+| `createAdvStat` (депрекирован, отключается 2027-02-15) | 600 зап/мин | 100 мс | 10 |
+| `getBidsMinV2` | 20 зап/мин | 3 сек | 5 |
+| `getAdvBalance` | 60 зап/мин | 1 сек | 5 |
+| `postV2Budget` | 20 зап/мин | 3 сек | 4 |
+| `getCampaignCount` | 300 зап/мин | 200 мс | 5 |
+| `getAdvertsV3` | 300 зап/мин | 200 мс | 5 |
+| `getAdvertsV2` (депрекирован, отключается 2027-01-10) | 300 зап/мин | 200 мс | 5 |
 
 ### Обработка RateLimitError
 

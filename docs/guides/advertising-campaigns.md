@@ -2,6 +2,10 @@
 
 > Руководство по управлению рекламными кампаниями через Wildberries SDK
 
+::: tip Language note — это руководство написано на русском
+This page lives in the English docs tree (`docs/guides/`) but its text is **Russian**; it has not been translated. The Russian-tree copy of this guide is at [/ru/guides/advertising-campaigns](/ru/guides/advertising-campaigns). Method names, parameters and code samples are language-neutral.
+:::
+
 ## Содержание
 
 - [Обзор рекламных возможностей](#обзор-рекламных-возможностей)
@@ -485,7 +489,7 @@ for (const row of rows) {
 
 ### Статистика по ключевым фразам
 
-> Метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` — он возвращает данные по дням, платформам и SKU (включая показы, клики, CTR и расход).
+> Метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` (сам метод депрекирован — для новых интеграций `getAdvV4Fullstats()`, см. раздел выше) — он возвращает данные по дням, платформам и SKU (включая показы, клики, CTR и расход).
 
 ```typescript
 const stats = await sdk.promotion.getAdvFullstats({

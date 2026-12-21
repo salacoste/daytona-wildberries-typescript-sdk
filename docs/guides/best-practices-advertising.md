@@ -445,7 +445,7 @@ await sdk.promotion.updateCampaignProducts({
 
 ::: tip Iterative Keyword Optimization
 1. Launch campaign with broad targeting
-2. After 3–5 days, check `getAdvFullstats()` for keyword/SKU performance
+2. After 3–5 days, check `getAdvV4Fullstats()` for keyword/SKU performance
 3. Add low-performing keywords to minus-phrases via `setMinusPhrases()`
 4. Repeat every 1–2 weeks
 :::
@@ -456,8 +456,12 @@ await sdk.promotion.updateCampaignProducts({
 
 ### Full Campaign Statistics
 
+::: warning getAdvFullstats() is deprecated — WB disables it on 2027-02-08
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. Until then `getAdvFullstats()` keeps working and logs a once-per-process deprecation warning. For new integrations use **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `advertIds: number[]` instead of `ids: string`, flat rows instead of the nested `days[]`) — see the [Advertising Statistics Guide](./advertising-statistics-guide.md) (written in Russian). The `getAdvFullstats()` calls on this page are legacy examples that keep working until the deadline.
+:::
+
 ::: danger Strict Rate Limit
-`getAdvFullstats()` allows only **3 requests per minute** with **20-second intervals**. Exceeding this will result in 429 errors.
+`getAdvFullstats()` and its replacement `getAdvV4Fullstats()` allow only **3 requests per minute** with **20-second intervals**. Exceeding this will result in 429 errors.
 :::
 
 ```typescript
@@ -529,7 +533,7 @@ for (const [nmId, metrics] of skuMap) {
 
 ### Keyword Statistics
 
-> The standalone `getStatsKeywords()` method was **removed in v4.0.0**. Use `getAdvFullstats()` for keyword/SKU-level performance — it returns per-day, per-platform, and per-SKU breakdowns including clicks, views, CTR, and spend.
+> The standalone `getStatsKeywords()` method was **removed in v4.0.0**. Use `getAdvFullstats()` (deprecated — WB disables it on 2027-02-08; for new integrations `getAdvV4Fullstats()`) for keyword/SKU-level performance — it returns per-day, per-platform, and per-SKU breakdowns including clicks, views, CTR, and spend.
 
 ```typescript
 // Campaign performance for last 7 days
@@ -547,7 +551,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> The bid-type-specific stats methods `getStatWords()` (manual bid) and `getAutoStatWords()` (unified bid) were also **removed in v4.0.0**. `getAdvFullstats()` is now the universal statistics method for all campaign types.
+> The bid-type-specific stats methods `getStatWords()` (manual bid) and `getAutoStatWords()` (unified bid) were also **removed in v4.0.0**. `getAdvFullstats()` is now the universal statistics method for all campaign types — and is itself deprecated (WB disables it on 2027-02-08), so migrate to `getAdvV4Fullstats()`.
 
 ### Rate-Limit-Safe Polling Pattern
 
@@ -673,13 +677,16 @@ Participating in WB marketplace promotions while running advertising campaigns c
 | Most campaign operations | 5 req/sec | 200ms |
 | `createCampaign()` | 5 req/min | 12s |
 | `createBudgetDeposit()` | 1 req/sec | 1s |
-| `getAdvFullstats()` | 3 req/min | 20s |
-| `createAdvStat()` | 1 req/min | 60s |
+| `getAdvFullstats()` (deprecated, disabled 2027-02-08) | 3 req/min | 20s |
+| `getAdvV4Fullstats()` | 3 req/min | 20s |
+| `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | 10 req/min | 6s |
+| `createAdvStat()` (deprecated, disabled 2027-02-15) | 600 req/min | 100ms |
 | `getBidsMinV2()` | 20 req/min | 3s |
 | `getAdvBalance()` | 60 req/min | — |
 | `postV2Budget()` | 20 req/min | 3s |
 | `getCampaignCount()` | 300 req/min | — |
-| `getAdvertsV2()` | 300 req/min | — |
+| `getAdvertsV3()` | 300 req/min | 200ms |
+| `getAdvertsV2()` (deprecated, disabled 2027-01-10) | 300 req/min | 200ms |
 
 ### Rate Limit Error Handling
 
