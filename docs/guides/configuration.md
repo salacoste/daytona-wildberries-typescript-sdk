@@ -540,7 +540,7 @@ const sdk = new WildberriesSDK({
 
 ### Custom Retry Logic
 
-The SDK's `retryConfig` supports three fields: `maxRetries`, `retryDelay`, and `exponentialBackoff`. The SDK automatically retries on transient failures (network errors, 5xx, 429) and never retries on authentication (401/403) or validation errors (400/422).
+The SDK's `retryConfig` supports four fields: `maxRetries`, `retryDelay`, `exponentialBackoff`, and `retryWrites`. The SDK automatically retries on transient failures (network errors, 5xx, 429) and never retries on authentication (401/403) or validation errors (400/422).
 
 ```typescript
 interface RetryConfig {
@@ -561,6 +561,12 @@ const sdk = new WildberriesSDK({
 ```
 
 > **Note:** Set `logLevel: 'info'` to see retry attempts in the console, or `logLevel: 'debug'` for full retry context including error type and status code.
+
+#### Write Retry Protection
+
+By default, a write request (POST/PUT/PATCH/DELETE) that already reached the server and then failed is **not** repeated — repeating it could apply the change twice. Set `retryConfig.retryWrites: true` to opt writes into retries on transient network failures, timeouts and 5xx; 429 responses stay retryable regardless of this setting. Only enable it when your writes are safe to repeat.
+
+A single request can override the global setting via the BaseClient `RequestOptions.retryWrites` flag (`true` to retry this write even when the global setting is off, `false` to keep this write single-attempt even when the global setting is on).
 
 ### Conditional Retry
 

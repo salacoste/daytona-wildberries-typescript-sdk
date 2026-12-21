@@ -585,6 +585,8 @@ Retry after: 20000ms
    }
    ```
 
+   > **Note:** When retrying a 429, the SDK takes the wait time from the server's `Retry-After` header. If that header is missing or invalid, it falls back to WB's `X-Ratelimit-Retry` header (seconds), and only then to the configured backoff.
+
 2. **Check endpoint rate limits:**
 
    | Endpoint | Rate Limit | Interval |

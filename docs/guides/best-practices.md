@@ -309,6 +309,12 @@ const sdk = new WildberriesSDK({
 - Attempt 2: Wait 2s (2000ms)
 - Attempt 3: Wait 4s (4000ms)
 
+**Server-controlled retry timing:** For 429 responses the SDK prefers the server's `Retry-After` header; if it is missing or invalid it falls back to WB's `X-Ratelimit-Retry` header (seconds) before applying its own backoff.
+
+**Write safety:** Write requests (POST/PUT/PATCH/DELETE) that already reached the server and then failed are not retried unless you opt in via `retryConfig.retryWrites` or the per-request `RequestOptions.retryWrites` flag — see [Configuration → Write Retry Protection](/guides/configuration#write-retry-protection).
+
+**Error bodies:** When a request with a binary response type (ArrayBuffer/Blob) fails, the SDK decodes the error body to text and JSON-parses it when possible, with credentials redacted — so `error.response` carries readable data instead of raw bytes. Empty bodies surface as `undefined`.
+
 ### Custom Retry Implementation
 
 For advanced use cases requiring custom retry logic:
