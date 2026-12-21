@@ -1900,13 +1900,46 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
-   * Get media campaign statistics
+   * Get media campaign statistics (POST /adv/v1/stats)
    * x-readonly-method: true, x-category: advert
+   *
+   * Deprecated: WB disables the endpoint on 2027-02-15. Use
+   * `promotion.getMediaCampaignsStats` / `getMediaGroupsStats` / `getMediaCreativesStats`.
    */
   'promotion.createAdvStat': {
     readonly: true,
     category: 'advert',
     rateLimitKey: 'promotion.postAdvStats',
+  },
+
+  /**
+   * Get WB Media stats by campaigns (POST /advert/v1/media/campaigns/stats)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getMediaCampaignsStats': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.mediaCampaignsStats',
+  },
+
+  /**
+   * Get WB Media stats by groups (POST /advert/v1/media/groups/stats)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getMediaGroupsStats': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.mediaGroupsStats',
+  },
+
+  /**
+   * Get WB Media stats by creatives (POST /advert/v1/media/creatives/stats)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getMediaCreativesStats': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.mediaCreativesStats',
   },
 
   // --- Calendar Promotions (kalendar-aktsiy.yaml) ---

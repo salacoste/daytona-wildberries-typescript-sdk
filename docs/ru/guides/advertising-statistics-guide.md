@@ -21,6 +21,25 @@ description: Получение и анализ статистики рекла�
 | `getAdvFullstats()` | Полная статистика кампаний |
 | `getStatsKeywords()` | Статистика по ключевым словам |
 | `getSearchClusterStats()` | Статистика поисковых кластеров |
+| `getMediaCampaignsStats()` | Статистика медиакампаний WB Медиа по кампаниям |
+| `getMediaGroupsStats()` | Статистика медиакампаний WB Медиа по группам |
+| `getMediaCreativesStats()` | Статистика медиакампаний WB Медиа по креативам |
+
+::: danger createAdvStat() отключается 2027-02-15
+Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. Метод `createAdvStat()` работает до этой даты и выводит предупреждение о депрекации. Переходите на `getMediaCampaignsStats()`, `getMediaGroupsStats()` или `getMediaCreativesStats()`:
+
+```typescript
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    const spend = Number(row.sum); // денежные поля — строки, напр. '5000.00'
+  }
+  next = page.next; // '' — все данные получены
+} while (next !== '');
+```
+:::
 
 ### Пример
 

@@ -1505,6 +1505,247 @@ export interface V3GetAdvertsResponse {
 }
 
 // ============================================================================
+// WB Media Stats Types - NEW in task-262
+// ============================================================================
+
+/**
+ * Тип оплаты медиакампании.
+ * - `cpm` — за показы
+ * - `cpc` — за клик
+ */
+export type MediaStatsPaymentType = 'cpm' | 'cpc';
+
+/**
+ * Тип медиакампании.
+ */
+export type MediaCampaignType =
+  | 'video'
+  | 'banner'
+  | 'context_banner'
+  | 'push'
+  | 'brand_shelf'
+  | 'pvz_banner'
+  | 'product_banner';
+
+/**
+ * Query-параметры методов статистики WB Медиа
+ * (`getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()`).
+ * Серверные значения по умолчанию: `next = ''`, `limit = 20`.
+ */
+export interface MediaStatsParams {
+  /**
+   * Курсор следующей страницы из поля `next` предыдущего ответа
+   * (до 512 символов). Пустая строка — с начала.
+   * При постраничном обходе передавайте его без изменений.
+   */
+  next?: string;
+  /** Количество строк в ответе, от 1 до 50 (по умолчанию 20) */
+  limit?: number;
+}
+
+/**
+ * Базовое тело запроса статистики WB Медиа.
+ * `dateFrom` и `dateTo` включаются в период; при постраничном обходе
+ * передавайте в каждом запросе те же значения, что и в первом.
+ */
+export interface MediaStatsBaseRequest {
+  /** Начало периода, `YYYY-MM-DD` (включительно) */
+  dateFrom: string;
+  /** Конец периода, `YYYY-MM-DD` (включительно) */
+  dateTo: string;
+  /** ID кампаний, от 1 до 100 */
+  campaignIds?: number[];
+}
+
+/**
+ * Тело запроса метода getMediaCampaignsStats
+ * (POST /advert/v1/media/campaigns/stats).
+ */
+export type MediaCampaignsStatsRequest = MediaStatsBaseRequest;
+
+/**
+ * Тело запроса метода getMediaGroupsStats
+ * (POST /advert/v1/media/groups/stats).
+ */
+export interface MediaGroupsStatsRequest extends MediaStatsBaseRequest {
+  /** ID групп, от 1 до 100 */
+  groupIds?: number[];
+}
+
+/**
+ * Тело запроса метода getMediaCreativesStats
+ * (POST /advert/v1/media/creatives/stats).
+ */
+export interface MediaCreativesStatsRequest extends MediaStatsBaseRequest {
+  /** ID креативов, от 1 до 100 */
+  creativeIds?: number[];
+}
+
+/**
+ * Метрики атрибуции для групп и креативов.
+ */
+export interface AttributionMetrics {
+  /** Количество заказов */
+  orders: number;
+  /** Корзины (добавления в корзину) */
+  atbs: number;
+}
+
+/**
+ * Атрибуция по группам и креативам (без ДРР).
+ */
+export interface Attribution {
+  /** Атрибуция по кликам */
+  postClick: AttributionMetrics;
+  /** Атрибуция по просмотрам */
+  postView: AttributionMetrics;
+}
+
+/**
+ * Метрики атрибуции для кампаний — как {@link AttributionMetrics} плюс ДРР.
+ */
+export interface CampaignAttributionMetrics extends AttributionMetrics {
+  /** ДРР (доля рекламных расходов), % */
+  drr: number;
+}
+
+/**
+ * Атрибуция по кампаниям.
+ */
+export interface CampaignAttribution {
+  /** Атрибуция по кликам */
+  postClick: CampaignAttributionMetrics;
+  /** Атрибуция по просмотрам */
+  postView: CampaignAttributionMetrics;
+}
+
+/**
+ * Видеометрика. Заполняется для кампаний типа `video`;
+ * у остальных типов поле `video` отсутствует.
+ */
+export interface VideoStats {
+  /** Количество запусков видео */
+  videoStarted: number;
+  /** Досмотры до 25% */
+  vp25: number;
+  /** Досмотры до 50% */
+  vp50: number;
+  /** Досмотры до 75% */
+  vp75: number;
+  /** Досмотры до 100% */
+  vp100: number;
+  /** Доля досмотров до конца: `vp100 / videoStarted`, `0` — если не было запусков */
+  completionRate: number;
+}
+
+/**
+ * Строка статистики по кампании — ответ метода getMediaCampaignsStats.
+ *
+ * Денежные поля (`sum`, `cpc`, `cpm`) приходят строками в валюте `currency`,
+ * например `'5000.00'`, — не числами.
+ */
+export interface MediaCampaignStats {
+  /** ID кампании */
+  campaignId: number;
+  /** Количество показов. Заполняется только для кампаний с оплатой `cpm` */
+  views: number;
+  /** Количество кликов */
+  clicks: number;
+  /** CTR, % */
+  ctr: number;
+  /** Охват */
+  reach: number;
+  /** Атрибуция по кампании */
+  attribution: CampaignAttribution;
+  /** Списания за период, строка в валюте кабинета (напр. `'5000.00'`) */
+  sum: string;
+  /** Валюта кабинета продавца (ISO 4217, напр. `'RUB'`) */
+  currency: string;
+  /** Цена клика, строка в валюте кабинета */
+  cpc: string;
+  /** Тип оплаты */
+  paymentType: MediaStatsPaymentType;
+  /** Тип медиакампании */
+  campaignType: MediaCampaignType;
+  /** Цена 1000 показов, строка в валюте кабинета. Только для кампаний с оплатой `cpm` */
+  cpm?: string;
+  /** Видеометрика. Только для кампаний типа `video` */
+  video?: VideoStats;
+}
+
+/**
+ * Строка статистики по группе — ответ метода getMediaGroupsStats.
+ */
+export interface MediaGroupStats {
+  /** ID группы */
+  groupId: number;
+  /** Количество показов. Заполняется только для кампаний с оплатой `cpm` */
+  views: number;
+  /** Количество кликов */
+  clicks: number;
+  /** CTR, % */
+  ctr: number;
+  /** Охват */
+  reach: number;
+  /** ID кампании, в которую входит группа */
+  campaignId: number;
+  /** Атрибуция по группе */
+  attribution: Attribution;
+  /** Видеометрика */
+  video?: VideoStats;
+}
+
+/**
+ * Строка статистики по креативу — ответ метода getMediaCreativesStats.
+ */
+export interface MediaCreativeStats extends MediaGroupStats {
+  /** ID креатива. `groupId` — группа, в которую входит креатив */
+  creativeId: number;
+}
+
+/**
+ * Ответ метода getMediaCampaignsStats.
+ * `next` — пустая строка, когда все данные получены.
+ */
+export interface MediaCampaignsStatsResponse {
+  /** Статистика по кампаниям (не более `limit`) */
+  data: MediaCampaignStats[];
+  /**
+   * Курсор следующей страницы (до 512 символов).
+   * Пустая строка `''` — все данные получены.
+   */
+  next: string;
+}
+
+/**
+ * Ответ метода getMediaGroupsStats.
+ * `next` — пустая строка, когда все данные получены.
+ */
+export interface MediaGroupsStatsResponse {
+  /** Статистика по группам (не более `limit`) */
+  data: MediaGroupStats[];
+  /**
+   * Курсор следующей страницы (до 512 символов).
+   * Пустая строка `''` — все данные получены.
+   */
+  next: string;
+}
+
+/**
+ * Ответ метода getMediaCreativesStats.
+ * `next` — пустая строка, когда все данные получены.
+ */
+export interface MediaCreativesStatsResponse {
+  /** Статистика по креативам (не более `limit`) */
+  data: MediaCreativeStats[];
+  /**
+   * Курсор следующей страницы (до 512 символов).
+   * Пустая строка `''` — все данные получены.
+   */
+  next: string;
+}
+
+// ============================================================================
 // Promotion Calendar Types
 // ============================================================================
 

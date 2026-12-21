@@ -157,6 +157,32 @@ Rate limit: 5 req/s (200ms interval, burst 5) for Personal / Service / Base-with
 
 The examples below still show `getAdvertsV2()` until the V2 method is removed; they keep working until 2027-01-10.
 
+::: warning createAdvStat() is deprecated — WB disables it on 2027-02-15
+`POST /adv/v1/stats` is switched off by Wildberries on **2027-02-15**. Until then `createAdvStat()` keeps working and logs a once-per-process deprecation warning. Migrate to the new WB Media statistics API — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** or **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
+
+| `createAdvStat()` | `getMedia*Stats()` | Notes |
+|-------------------|--------------------|-------|
+| array body `[{ id, dates: [...] }]` / `[{ id, interval: { begin, end } }]` | object body `{ dateFrom, dateTo, campaignIds? }` | One closed date range per call |
+| — | `groupIds?` / `creativeIds?` | New breakdowns: by group and by creative |
+| whole result in one response | `limit` (1–50) + `next` | Loop until `next === ''`; keep the same body and `limit` |
+| money fields as numbers | `sum`, `cpc`, `cpm` as **strings** (`'5000.00'`) | Convert with `Number()` before arithmetic |
+| `stats[].orders`, `stats[].atbs` | `attribution.postClick` / `attribution.postView` (+ `drr` for campaigns) | Metrics are split by click and by view |
+
+```typescript
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    console.log(row.campaignId, row.clicks, row.attribution.postClick.orders, `${row.sum} ${row.currency}`);
+  }
+  next = page.next;
+} while (next !== ''); // '' — all rows received
+```
+
+Rate limit: 10 req/min (6s interval, burst 10) for each method. Details: [Promotion module — WB Media Statistics](/modules/promotion#wb-media-statistics-getmediastats).
+:::
+
 Use `getAdvertsV2()` for modern campaign retrieval with filtering:
 
 ```typescript
@@ -665,6 +691,7 @@ The Promotion API uses different rate limits for different endpoint categories:
 | **NormQuery Bids** | 300 | 200ms | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **NormQuery Set Bids** | 120 | 500ms | 4 | `setNormqueryBids` |
 | **Full Statistics** | 3 | 20s | 1 | `getAdvFullstats` |
+| **WB Media Statistics** | 10 | 6s | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (replace deprecated `createAdvStat`) |
 
 ### Rate Limit Tips
 

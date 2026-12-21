@@ -46,6 +46,13 @@ import type {
   GetSupplierSubjectsParams,
   ListRecommendationsRequest,
   ListRecommendationsResponse,
+  MediaCampaignsStatsRequest,
+  MediaCampaignsStatsResponse,
+  MediaCreativesStatsRequest,
+  MediaCreativesStatsResponse,
+  MediaGroupsStatsRequest,
+  MediaGroupsStatsResponse,
+  MediaStatsParams,
   PlacementType,
   RequestWithCampaignID,
   RequestWithDate,
@@ -627,6 +634,16 @@ export class PromotionModule {
    *
    * Метод формирует статистику кампаний сервиса [WB Медиа](https://cmp.wildberries.ru/cmpf/statistics). Статистику можно группировать по датам и/или интервалам. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
    *
+   * @deprecated Wildberries отключает `POST /adv/v1/stats` **2027-02-15**.
+   * Метод остаётся на месте до этой даты и выводит одно предупреждение о
+   * депрекации на процесс; удаление запланировано в следующем мажорном релизе.
+   * Переходите на новую статистику WB Медиа:
+   * {@link PromotionModule.getMediaCampaignsStats} (кампании),
+   * {@link PromotionModule.getMediaGroupsStats} (группы),
+   * {@link PromotionModule.getMediaCreativesStats} (креативы).
+   * Это POST-запросы с телом `{ dateFrom, dateTo, campaignIds? }` и постраничной
+   * выдачей `{ data, next }`; денежные поля приходят строками.
+   *
    * @param data - Request body data
    * @returns Успешно
    * @throws {AuthenticationError} When API key is invalid (401/403)
@@ -640,10 +657,171 @@ export class PromotionModule {
   async createAdvStat(
     data: RequestWithDate | RequestWithInterval | RequestWithCampaignID[]
   ): Promise<StatInterval | StatDate | Stat[]> {
+    warnOnce(
+      'promotion.createAdvStat:deprecated',
+      'promotion.createAdvStat (POST /adv/v1/stats) is deprecated — WB disables the ' +
+        'endpoint on 2027-02-15. Migrate to sdk.promotion.getMediaCampaignsStats(), ' +
+        'getMediaGroupsStats() or getMediaCreativesStats().'
+    );
     return this.client.post<StatInterval | StatDate | Stat[]>(
       'https://advert-media-api.wildberries.ru/adv/v1/stats',
       data,
       { rateLimitKey: 'promotion.postAdvStats' }
+    );
+  }
+
+  /**
+   * Статистика WB Медиа по кампаниям
+   *
+   * Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
+   * по кампаниям за период. Заменяет устаревший {@link PromotionModule.createAdvStat}
+   * (`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+   *
+   * Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
+   * пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
+   * `dateTo`, `campaignIds`) и тот же `limit`.
+   *
+   * Денежные поля `sum`, `cpc`, `cpm` — строки в валюте `currency` (`'5000.00'`).
+   *
+   * Rate limit: 10 requests per minute, 6 second interval, burst 10
+   *
+   * @param data - Период (`dateFrom`, `dateTo` включительно) и необязательные `campaignIds` (1–100)
+   * @param [options] - Query-параметры постраничной выдачи
+   * @param [options.next] - Курсор следующей страницы из предыдущего ответа (по умолчанию `''`)
+   * @param [options.limit] - Кампаний в ответе, 1–50 (по умолчанию 20)
+   * @returns Статистика по кампаниям и курсор `next` (пустая строка — все данные получены)
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400/422)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-262
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1campaigns~1stats/post}
+   * @example
+   * ```typescript
+   * const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+   * let next = '';
+   * do {
+   *   const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+   *   for (const row of page.data) {
+   *     console.log(row.campaignId, row.paymentType, row.campaignType, `${row.sum} ${row.currency}`);
+   *   }
+   *   next = page.next;
+   * } while (next !== '');
+   * ```
+   */
+  async getMediaCampaignsStats(
+    data: MediaCampaignsStatsRequest,
+    options?: MediaStatsParams
+  ): Promise<MediaCampaignsStatsResponse> {
+    return this.client.post<MediaCampaignsStatsResponse>(
+      'https://advert-media-api.wildberries.ru/advert/v1/media/campaigns/stats',
+      data,
+      {
+        params: options ? { ...options } : undefined,
+        rateLimitKey: 'promotion.mediaCampaignsStats',
+      }
+    );
+  }
+
+  /**
+   * Статистика WB Медиа по группам
+   *
+   * Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
+   * по группам за период. Заменяет устаревший {@link PromotionModule.createAdvStat}
+   * (`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+   *
+   * Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
+   * пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
+   * `dateTo`, `campaignIds`, `groupIds`) и тот же `limit`.
+   *
+   * `views` заполняется только для кампаний с оплатой `cpm`.
+   *
+   * Rate limit: 10 requests per minute, 6 second interval, burst 10
+   *
+   * @param data - Период (`dateFrom`, `dateTo` включительно), необязательные `campaignIds` и `groupIds` (1–100)
+   * @param [options] - Query-параметры постраничной выдачи
+   * @param [options.next] - Курсор следующей страницы из предыдущего ответа (по умолчанию `''`)
+   * @param [options.limit] - Групп в ответе, 1–50 (по умолчанию 20)
+   * @returns Статистика по группам и курсор `next` (пустая строка — все данные получены)
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400/422)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-262
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1groups~1stats/post}
+   * @example
+   * ```typescript
+   * const page = await sdk.promotion.getMediaGroupsStats(
+   *   { dateFrom: '2026-12-01', dateTo: '2026-12-21', groupIds: [987654] },
+   *   { limit: 50 }
+   * );
+   * for (const row of page.data) {
+   *   console.log(row.groupId, row.campaignId, row.clicks, row.attribution.postClick.orders);
+   * }
+   * ```
+   */
+  async getMediaGroupsStats(
+    data: MediaGroupsStatsRequest,
+    options?: MediaStatsParams
+  ): Promise<MediaGroupsStatsResponse> {
+    return this.client.post<MediaGroupsStatsResponse>(
+      'https://advert-media-api.wildberries.ru/advert/v1/media/groups/stats',
+      data,
+      {
+        params: options ? { ...options } : undefined,
+        rateLimitKey: 'promotion.mediaGroupsStats',
+      }
+    );
+  }
+
+  /**
+   * Статистика WB Медиа по креативам
+   *
+   * Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
+   * по креативам за период. Заменяет устаревший {@link PromotionModule.createAdvStat}
+   * (`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+   *
+   * Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
+   * пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
+   * `dateTo`, `campaignIds`, `creativeIds`) и тот же `limit`.
+   *
+   * `views` заполняется только для кампаний с оплатой `cpm`.
+   *
+   * Rate limit: 10 requests per minute, 6 second interval, burst 10
+   *
+   * @param data - Период (`dateFrom`, `dateTo` включительно), необязательные `campaignIds` и `creativeIds` (1–100)
+   * @param [options] - Query-параметры постраничной выдачи
+   * @param [options.next] - Курсор следующей страницы из предыдущего ответа (по умолчанию `''`)
+   * @param [options.limit] - Креативов в ответе, 1–50 (по умолчанию 20)
+   * @returns Статистика по креативам и курсор `next` (пустая строка — все данные получены)
+   * @throws {AuthenticationError} When API key is invalid (401/403)
+   * @throws {RateLimitError} When rate limit exceeded (429)
+   * @throws {ValidationError} When request data is invalid (400/422)
+   * @throws {NetworkError} When network request fails or times out
+   * @since task-262
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1creatives~1stats/post}
+   * @example
+   * ```typescript
+   * const page = await sdk.promotion.getMediaCreativesStats(
+   *   { dateFrom: '2026-12-01', dateTo: '2026-12-21', creativeIds: [555] },
+   *   { next: '', limit: 50 }
+   * );
+   * for (const row of page.data) {
+   *   console.log(row.creativeId, row.groupId, row.campaignId, row.video?.completionRate);
+   * }
+   * ```
+   */
+  async getMediaCreativesStats(
+    data: MediaCreativesStatsRequest,
+    options?: MediaStatsParams
+  ): Promise<MediaCreativesStatsResponse> {
+    return this.client.post<MediaCreativesStatsResponse>(
+      'https://advert-media-api.wildberries.ru/advert/v1/media/creatives/stats',
+      data,
+      {
+        params: options ? { ...options } : undefined,
+        rateLimitKey: 'promotion.mediaCreativesStats',
+      }
     );
   }
 

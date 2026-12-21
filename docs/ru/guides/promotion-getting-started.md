@@ -157,7 +157,34 @@ do {
 
 Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
 
+::: warning createAdvStat() устарел — WB отключает его 2027-02-15
+Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. До этой даты `createAdvStat()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на новую статистику WB Медиа — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** или **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
+
+| `createAdvStat()` | `getMedia*Stats()` | Примечание |
+|-------------------|--------------------|------------|
+| массив в теле `[{ id, dates: [...] }]` / `[{ id, interval: { begin, end } }]` | объект `{ dateFrom, dateTo, campaignIds? }` | Один закрытый период на запрос |
+| — | `groupIds?` / `creativeIds?` | Новые разрезы: по группам и по креативам |
+| весь результат одним ответом | `limit` (1–50) + `next` | Цикл до `next === ''`; тело и `limit` не меняются |
+| денежные поля — числа | `sum`, `cpc`, `cpm` — **строки** (`'5000.00'`) | Преобразуйте через `Number()` |
+| `stats[].orders`, `stats[].atbs` | `attribution.postClick` / `attribution.postView` (+ `drr` для кампаний) | Метрики разделены по клику и по просмотру |
+
+```typescript
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    console.log(row.campaignId, row.clicks, row.attribution.postClick.orders, `${row.sum} ${row.currency}`);
+  }
+  next = page.next;
+} while (next !== ''); // '' — все данные получены
+```
+
+Лимит: 10 req/min (интервал 6 с, всплеск 10) для каждого метода. Подробнее: [Модуль Promotion — статистика WB Медиа](/modules/promotion#wb-media-statistics-getmediastats).
+:::
+
 Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
+
 
 Используйте `getAdvertsV2()` для современного получения кампаний с фильтрацией:
 
@@ -678,6 +705,7 @@ API рекламы использует различные лимиты запр
 | **Ставки NormQuery** | 300 | 200 мс | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **Установка ставок NormQuery** | 120 | 500 мс | 4 | `setNormqueryBids` |
 | **Полная статистика** | 3 | 20 с | 1 | `getAdvFullstats` |
+| **Статистика WB Медиа** | 10 | 6 с | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (замена устаревшего `createAdvStat`) |
 | **Конфигурация** | 1 | 60 с | 1 | `getAdvConfig` |
 
 ### Советы по лимитам

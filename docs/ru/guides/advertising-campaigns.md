@@ -579,13 +579,25 @@ for (const item of mediaAd.items ?? []) {
 
 ### Статистика медиакампаний
 
-```typescript
-const mediaStats = await sdk.promotion.createAdvStat([
-  { id: 12345 },
-  { id: 23456 }
-]);
+Wildberries отключает `POST /adv/v1/stats` (метод `createAdvStat()`) **2027-02-15**. До этой даты метод работает и выводит одно предупреждение о депрекации на процесс. Используйте новую статистику WB Медиа — по кампаниям, группам или креативам:
 
-// Обработка статистики
+```typescript
+// Тело и limit не меняются внутри одной серии запросов — меняется только next
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [12345, 23456] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    // Денежные поля — строки, напр. '5000.00'
+    const spend = Number(row.sum);
+    console.log(
+      `Кампания ${row.campaignId} (${row.campaignType}, ${row.paymentType}): ` +
+        `клики=${row.clicks}, заказы=${row.attribution.postClick.orders}, ` +
+        `ДРР=${row.attribution.postClick.drr}%, расход=${spend} ${row.currency}`
+    );
+  }
+  next = page.next; // '' — все данные получены
+} while (next !== '');
 ```
 
 ---
@@ -622,7 +634,8 @@ const mediaStats = await sdk.promotion.createAdvStat([
 | `getCalendarPromotions()` | 100 req/min | 600 мс |
 | **Медиа** | | |
 | `getAdvCount()`, `getAdvAdverts()`, `getAdvAdvert()` | 600 req/min | 100 мс |
-| `createAdvStat()` | 600 req/min | 100 мс |
+| `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | 10 req/min | 6 сек (всплеск 10) |
+| `createAdvStat()` (устарел, WB отключает 2027-02-15) | 600 req/min | 100 мс |
 
 ---
 

@@ -298,6 +298,28 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 5,
   },
 
+  /**
+   * POST /advert/v1/media/{campaigns|groups|creatives}/stats - WB Media stats
+   * (replaces `promotion.postAdvStats`; WB disables POST /adv/v1/stats on 2027-02-15)
+   *
+   * Published quota: 10 req/min, 6 s interval, burst 10 (all three methods).
+   */
+  'promotion.mediaCampaignsStats': {
+    requestsPerMinute: 10,
+    intervalSeconds: 6,
+    burstLimit: 10,
+  },
+  'promotion.mediaGroupsStats': {
+    requestsPerMinute: 10,
+    intervalSeconds: 6,
+    burstLimit: 10,
+  },
+  'promotion.mediaCreativesStats': {
+    requestsPerMinute: 10,
+    intervalSeconds: 6,
+    burstLimit: 10,
+  },
+
   /** POST /api/advert/v1/bids/min - Get min bids (new API path) */
   'promotion.bidsMinV1': {
     requestsPerMinute: 20,

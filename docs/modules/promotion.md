@@ -13,12 +13,14 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 | **Base URLs** | `https://advert-api.wildberries.ru`, `https://advert-media-api.wildberries.ru`, `https://dp-calendar-api.wildberries.ru`, `https://api.wildberries.ru` |
 | **Source Swagger** | `wildberries_api_doc/08-promotion/` |
 | **Swagger Endpoints** | 50+ (34 active + 16 deprecated) |
-| **Implemented Methods** | 47 (all active) |
+| **Implemented Methods** | 51 (49 active + 2 deprecated: `getAdvertsV2`, `createAdvStat`) |
 | **Total Types** | 101+ TypeScript interfaces/types |
 | **Authentication** | API Key (Header) |
 
 ### What's New (Unreleased)
 
+- **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmediastats).
+- **`createAdvStat()` deprecated**: WB disables `POST /adv/v1/stats` on **2027-02-15**. The method still works and logs a once-per-process deprecation warning. Removal is queued for the next major release. [Migration table](#migrating-from-createadvstat-to-getmediastats).
 - **NEW `getAdvertsV3()`**: `GET /api/advert/v3/adverts` — campaign list with camelCase fields and `limit`/`next` pagination. New types: `GetV3AdvertsParams`, `V3GetAdverts`, `V3GetAdvertsResponse`, `V3AdvertSettings`, `V3AdvertNm`, `V3AdvertRestrictions`, `V3AdvertStatus`, `V3Placements`, `V3AdvertBidsKopecks`.
 - **`getAdvertsV2()` deprecated**: WB disables `GET /api/advert/v2/adverts` on **2027-01-10**. The method still works and logs a once-per-process deprecation warning. Removal is a separate task after the deadline.
 
@@ -238,12 +240,29 @@ possible.
 | Method | HTTP | Endpoint | Description | Status |
 |--------|------|----------|-------------|--------|
 | `getAdvFullstats()` | GET | `/adv/v3/fullstats` | Get full statistics for all campaign types | Active |
-| `createAdvStat()` | POST | `/adv/v1/stats` | Get WB Media campaign statistics | Active |
+| `createAdvStat()` | POST | `/adv/v1/stats` | Get WB Media campaign statistics. **Deprecated** — WB disables the endpoint on **2027-02-15**; use the `getMedia*Stats()` methods | Deprecated |
+
+::: warning createAdvStat() is deprecated
+Wildberries disables `POST /adv/v1/stats` on **2027-02-15**. Calling `createAdvStat()` logs a once-per-process deprecation warning. Migrate to [`getMediaCampaignsStats()`](#wb-media-statistics-getmediastats), `getMediaGroupsStats()` or `getMediaCreativesStats()`.
+:::
 
 > **Removed in v4.0.0** — `getStatsKeywords()` (`GET /adv/v0/stats/keywords`) was deleted (WB disabled the v0 advert API 2026-02-02). Use `getAdvFullstats()` for keyword/campaign statistics. See `docs/guides/migration-v4.md`.
 
-### Calendar Promotions (4 methods)
+### WB Media Statistics (3 methods) - NEW
 
+New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), which WB disables on **2027-02-15**. All three are `POST` with a JSON body and paginated output `{ data, next }`.
+
+| Method | HTTP | Endpoint | Description |
+|--------|------|----------|-------------|
+| `getMediaCampaignsStats()` | POST | `/advert/v1/media/campaigns/stats` | Statistics by campaign. Returns `MediaCampaignsStatsResponse` |
+| `getMediaGroupsStats()` | POST | `/advert/v1/media/groups/stats` | Statistics by group. Returns `MediaGroupsStatsResponse` |
+| `getMediaCreativesStats()` | POST | `/advert/v1/media/creatives/stats` | Statistics by creative. Returns `MediaCreativesStatsResponse` |
+
+::: warning Money fields are strings
+`sum`, `cpc` and `cpm` are **strings** in the seller account currency (for example `'5000.00'`), unlike the numeric money fields of `getAdvFullstats()`. Parse them with `Number()` or a decimal library before doing arithmetic.
+:::
+
+### Calendar Promotions (4 methods)
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getCalendarPromotions()` | GET | `/api/v1/calendar/promotions` | Get WB promotions list with dates |
@@ -308,7 +327,8 @@ These endpoints are deprecated in the Swagger spec and intentionally not impleme
 
 | Tier | Operations | Limit | Interval |
 |------|-----------|-------|----------|
-| T1 Ultra-High | Media campaigns (count, list, info, stats) | 600 req/min | 100ms |
+| T1 Ultra-High | Media campaigns (count, list, info, `createAdvStat()`) | 600 req/min | 100ms |
+| T1a Low | WB Media statistics (`getMedia*Stats()`) | 10 req/min | 6s (burst 10) |
 | T2 Very High | Campaign list, management, bid changes | 300 req/min | 200ms |
 | T3 High | Budget queries, keyword stats | 240 req/min | 250ms |
 | T4 Medium | Negative phrases (search) | 120 req/min | 500ms |
@@ -554,6 +574,144 @@ for (const advert of campaigns.adverts) {
     console.log(`  nmId=${nm.nm_id} search=${nm.bids_kopecks.search} reco=${nm.bids_kopecks.recommendations}`);
   }
 }
+```
+
+---
+
+### WB Media Statistics: getMedia*Stats()
+
+Statistics for WB Media campaigns (banners, video, brand shelf and other media formats) by campaign, by group or by creative over a date range. Replaces `createAdvStat()` (`POST /adv/v1/stats`), which WB disables on **2027-02-15**.
+
+**Endpoints:** `POST /advert/v1/media/campaigns/stats`, `POST /advert/v1/media/groups/stats`, `POST /advert/v1/media/creatives/stats`
+
+**Query parameters** (shared by all three):
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| next | string | No | Cursor from the previous response, up to 512 characters. `''` (default) starts from the beginning. Pass it back unchanged |
+| limit | number | No | Rows per response, 1–50 (default 20) |
+
+**Request body** (required, `YYYY-MM-DD` dates, both inclusive):
+
+| Field | Type | Required | Methods | Description |
+|-------|------|----------|---------|-------------|
+| dateFrom | string | **Yes** | all | Period start |
+| dateTo | string | **Yes** | all | Period end |
+| campaignIds | number[] | No | all | Campaign IDs, 1–100 items |
+| groupIds | number[] | No | `getMediaGroupsStats()` | Group IDs, 1–100 items |
+| creativeIds | number[] | No | `getMediaCreativesStats()` | Creative IDs, 1–100 items |
+
+When paginating, send the **same body** (`dateFrom`, `dateTo`, IDs) and the same `limit` in every request of the series; only `next` changes.
+
+**Response:** `{ data: T[]; next: string }`. `next === ''` means all rows were received.
+
+| Field | Type | Levels | Description |
+|-------|------|---------|-------------|
+| data[].campaignId | number | all | Campaign ID |
+| data[].groupId | number | groups, creatives | Group ID |
+| data[].creativeId | number | creatives | Creative ID |
+| data[].views | number | all | Impressions. Populated for `cpm` campaigns only |
+| data[].clicks | number | all | Clicks |
+| data[].ctr | number | all | CTR, % |
+| data[].reach | number | all | Reach |
+| data[].attribution | `CampaignAttribution` \| `Attribution` | all | `postClick` and `postView` metrics |
+| data[].attribution.postClick / postView | `CampaignAttributionMetrics` \| `AttributionMetrics` | all | `orders`, `atbs`; campaigns also get `drr` (%) |
+| data[].video | `VideoStats?` | campaigns (`video` type only), groups, creatives | `videoStarted`, `vp25`, `vp50`, `vp75`, `vp100`, `completionRate` (`vp100 / videoStarted`, `0` when there are no starts) |
+| data[].sum | **string** | campaigns | Spend for the period in `currency` |
+| data[].currency | string | campaigns | Seller account currency (ISO 4217), for example `RUB` |
+| data[].cpc | **string** | campaigns | Cost per click |
+| data[].cpm | **string?** | campaigns | Cost per 1000 impressions. `cpm` campaigns only |
+| data[].paymentType | `'cpm' \| 'cpc'` | campaigns | Payment type |
+| data[].campaignType | `'video' \| 'banner' \| 'context_banner' \| 'push' \| 'brand_shelf' \| 'pvz_banner' \| 'product_banner'` | campaigns | Media campaign type |
+| next | string | all | Cursor of the next page. **`''` — all data received** |
+
+**Rate Limit:** 10 requests/minute (6s interval, burst 10) for each of the three methods.
+
+::: details Pagination — read every page
+```typescript
+async function getAllMediaCampaignStats(sdk: WildberriesSDK) {
+  const rows = [];
+  const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21' };
+  let next = '';
+  do {
+    const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+    rows.push(...page.data);
+    next = page.next;
+  } while (next !== '');
+  return rows;
+}
+```
+:::
+
+```typescript
+// By campaign
+const campaigns = await sdk.promotion.getMediaCampaignsStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] },
+  { limit: 50 }
+);
+for (const row of campaigns.data) {
+  // Money fields are strings — convert before arithmetic
+  const spend = Number(row.sum);
+  console.log(
+    `${row.campaignId} ${row.campaignType}/${row.paymentType}: ` +
+      `views=${row.views} clicks=${row.clicks} ctr=${row.ctr}% ` +
+      `orders=${row.attribution.postClick.orders} drr=${row.attribution.postClick.drr}% ` +
+      `spend=${spend} ${row.currency}`
+  );
+}
+
+// By group and by creative — same shape, no money fields, attribution without drr
+const groups = await sdk.promotion.getMediaGroupsStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', groupIds: [987654] },
+  { limit: 50 }
+);
+for (const row of groups.data) {
+  console.log(row.groupId, row.campaignId, row.attribution.postClick.orders);
+}
+
+const creatives = await sdk.promotion.getMediaCreativesStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', creativeIds: [555] },
+  { limit: 50 }
+);
+for (const row of creatives.data) {
+  console.log(row.creativeId, row.groupId, row.video?.completionRate);
+}
+```
+
+---
+
+### Migrating from createAdvStat() to getMedia*Stats()
+
+::: warning Deprecated — WB disables `POST /adv/v1/stats` on 2027-02-15
+`createAdvStat()` keeps working until the deadline and logs a once-per-process deprecation warning. Its removal is queued for the next major release. Use [`getMedia*Stats()`](#wb-media-statistics-getmediastats) instead.
+:::
+
+| createAdvStat() | getMedia*Stats() | Notes |
+|-----------------|------------------|-------|
+| `POST /adv/v1/stats` with an **array** body | `POST /advert/v1/media/{level}/stats` with an **object** body | Choose the level: campaigns, groups or creatives |
+| `[{ id, dates: [...] }]` / `[{ id, interval: { begin, end } }]` | `{ dateFrom, dateTo }` | One closed date range per call, both dates inclusive |
+| one array item per campaign (up to 100 items) | `campaignIds: number[]` (1–100) | IDs move into the body |
+| — | `groupIds` / `creativeIds` (1–100) | New breakdown levels: by group and by creative |
+| whole result in one response | `limit` (1–50) + `next` | Loop until `next === ''`; keep the same body and `limit` |
+| `Stat` / `StatDate` / `StatInterval` unions | `MediaCampaignsStatsResponse` / `MediaGroupsStatsResponse` / `MediaCreativesStatsResponse` | `{ data, next }` |
+| `stats[].sum` and other money fields as numbers | `sum`, `cpc`, `cpm` as **strings** | Convert with `Number()` or a decimal library |
+| `stats[].atbs`, `stats[].orders`, `stats[].clicks` flat on the stats block | `attribution.postClick` / `attribution.postView` with `orders`, `atbs` | Metrics are split by click and by view; campaigns also carry `drr` |
+| — | `paymentType`, `campaignType`, `reach`, `video` | New fields |
+
+```typescript
+// Before (deprecated)
+const old = await sdk.promotion.createAdvStat([{ id: 1234567, dates: ['2026-12-20', '2026-12-21'] }]);
+
+// After
+const request = { dateFrom: '2026-12-20', dateTo: '2026-12-21', campaignIds: [1234567] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    const spend = Number(row.sum);
+  }
+  next = page.next;
+} while (next !== '');
 ```
 
 ---

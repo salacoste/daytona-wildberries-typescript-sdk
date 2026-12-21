@@ -21,6 +21,8 @@ const normqueryRead = quota(5, 1, 10);
 const normqueryWrite = quota(2, 1, 4);
 const normqueryStats = quota(10, 60, 20);
 const calendar = quota(10, 6, 5);
+// WB Media stats (campaigns / groups / creatives): 10 req/min, 6 s interval, burst 10
+const mediaStats = quota(10, 60, 10);
 
 // WB Promotion OpenAPI snapshot 2026-11-30. Each entry gives the Personal/Service
 // quota and, where published, the number of requests per hour for Basic without secret.
@@ -64,6 +66,9 @@ const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.advAdvert': [tenPerSecond, 5],
   'promotion.advFullstats': [quota(3, 60, 1), 1],
   'promotion.postAdvStats': [tenPerSecond, 1],
+  'promotion.mediaCampaignsStats': [mediaStats],
+  'promotion.mediaGroupsStats': [mediaStats],
+  'promotion.mediaCreativesStats': [mediaStats],
   'promotion.calendarPromotions': [calendar, 1],
   'promotion.calendarPromotionsDetails': [calendar, 1],
   'promotion.calendarPromotionsNomenclatures': [calendar, 1],

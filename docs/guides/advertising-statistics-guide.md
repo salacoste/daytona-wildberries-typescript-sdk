@@ -13,7 +13,10 @@
 | Метод | Что возвращает | Rate Limit | HTTP |
 |-------|---------------|------------|------|
 | [`getAdvFullstats()`](#getadvfullstats) | Полная статистика кампаний (клики, показы, заказы, по дням/платформам/SKU) | **3 req/min, интервал 20с** | GET |
-| [`createAdvStat()`](#createadvstat) | Статистика медиа-кампаний (баннеры) | 600 req/min | POST |
+| [`getMediaCampaignsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по кампаниям (замена `createAdvStat()`) | **10 req/min, интервал 6с** | POST |
+| [`getMediaGroupsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по группам | **10 req/min, интервал 6с** | POST |
+| [`getMediaCreativesStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по креативам | **10 req/min, интервал 6с** | POST |
+| [`createAdvStat()`](#createadvstat) | Статистика медиа-кампаний (баннеры). **Deprecated** — WB отключает метод 2027-02-15 | 600 req/min | POST |
 | [`getAdvBalance()`](#getadvbalance) | Баланс рекламного кабинета | 60 req/min | GET |
 | [`postV2Budget()`](#postv2budget) | Бюджеты кампаний (до 50 ID за запрос) | 20 req/min | POST |
 | [`getAdvUpd()`](#getadvupd) | История расходов (УПД) | 60 req/min | GET |
@@ -336,7 +339,133 @@ for (const campaign of stats) {
 
 ---
 
+## getMedia*Stats: новая статистика WB Медиа
+
+::: danger createAdvStat() отключается 2027-02-15
+Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. Метод `createAdvStat()` работает до этой даты и выводит одно предупреждение о депрекации на процесс, удаление запланировано в следующем мажорном релизе. Переходите на `getMediaCampaignsStats()`, `getMediaGroupsStats()` или `getMediaCreativesStats()`.
+:::
+
+Новая статистика [WB Медиа](https://cmp.wildberries.ru/cmpf/statistics) — три метода с общей формой запроса. Тот же домен: `advert-media-api.wildberries.ru`.
+
+| Метод | Endpoint | Разрез |
+|-------|----------|--------|
+| `getMediaCampaignsStats()` | `POST /advert/v1/media/campaigns/stats` | По кампаниям |
+| `getMediaGroupsStats()` | `POST /advert/v1/media/groups/stats` | По группам |
+| `getMediaCreativesStats()` | `POST /advert/v1/media/creatives/stats` | По креативам |
+
+**Тело запроса** (обязательное, даты `YYYY-MM-DD`, обе включительно):
+
+| Поле | Тип | Обязателен | Методы | Описание |
+|------|-----|-----------|--------|----------|
+| `dateFrom` | string | да | все | Начало периода |
+| `dateTo` | string | да | все | Конец периода |
+| `campaignIds` | number[] | нет | все | ID кампаний, 1–100 |
+| `groupIds` | number[] | нет | `getMediaGroupsStats()` | ID групп, 1–100 |
+| `creativeIds` | number[] | нет | `getMediaCreativesStats()` | ID креативов, 1–100 |
+
+**Query-параметры:** `next` — курсор из предыдущего ответа (по умолчанию `''`), `limit` — строк в ответе, 1–50 (по умолчанию 20).
+
+### Пример
+
+```typescript
+// Тело и limit не меняются внутри одной серии запросов — меняется только next
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    const spend = Number(row.sum); // денежные поля — строки
+    console.log(
+      row.campaignId,
+      row.campaignType,
+      row.paymentType,
+      `views=${row.views} clicks=${row.clicks} ctr=${row.ctr}%`,
+      `orders=${row.attribution.postClick.orders} drr=${row.attribution.postClick.drr}%`,
+      `spend=${spend} ${row.currency}`
+    );
+  }
+  next = page.next; // '' — все данные получены
+} while (next !== '');
+```
+
+Группы и креативы — та же форма вызова, без денежных полей и без `drr` в атрибуции:
+
+```typescript
+const groups = await sdk.promotion.getMediaGroupsStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', groupIds: [987654] },
+  { limit: 50 }
+);
+for (const row of groups.data) {
+  console.log(row.groupId, row.campaignId, row.clicks, row.attribution.postClick.orders);
+}
+
+const creatives = await sdk.promotion.getMediaCreativesStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', creativeIds: [555] },
+  { limit: 50 }
+);
+for (const row of creatives.data) {
+  console.log(row.creativeId, row.groupId, row.video?.completionRate);
+}
+```
+
+### Структура ответа
+
+```typescript
+{
+  data: Array<{
+    campaignId: number;
+    views: number;              // заполняется только для кампаний с оплатой cpm
+    clicks: number;
+    ctr: number;                // %
+    reach: number;
+    attribution: {              // для групп и креативов — без drr
+      postClick: { orders: number; atbs: number; drr: number };
+      postView: { orders: number; atbs: number; drr: number };
+    };
+    sum: string;                // списания, напр. '5000.00' — СТРОКА
+    currency: string;           // ISO 4217, напр. 'RUB'
+    cpc: string;                // СТРОКА
+    cpm?: string;               // только для кампаний cpm
+    paymentType: 'cpm' | 'cpc';
+    campaignType: 'video' | 'banner' | 'context_banner' | 'push' | 'brand_shelf' | 'pvz_banner' | 'product_banner';
+    video?: {                   // для кампаний типа video
+      videoStarted: number;
+      vp25: number;
+      vp50: number;
+      vp75: number;
+      vp100: number;
+      completionRate: number;   // vp100 / videoStarted, 0 — если не было запусков
+    };
+  }>;
+  next: string;                 // '' — все данные получены
+}
+```
+
+::: warning Денежные поля — строки
+`sum`, `cpc` и `cpm` приходят **строками** (`'5000.00'`), в отличие от числовых денежных полей `getAdvFullstats()`. Преобразуйте их через `Number()` или decimal-библиотеку перед арифметикой.
+:::
+
+**Rate limit:** 10 запросов в минуту (интервал 6 секунд, всплеск 10) для каждого из трёх методов.
+
+### Миграция с createAdvStat()
+
+| `createAdvStat()` | `getMedia*Stats()` | Примечание |
+|-------------------|--------------------|------------|
+| массив `[{ id, dates: [...] }]` или `[{ id, interval: { begin, end } }]` | объект `{ dateFrom, dateTo, campaignIds? }` | Один закрытый период на запрос |
+| до 100 кампаний в одном запросе | `campaignIds` (1–100) | ID переехали в тело |
+| — | `groupIds` / `creativeIds` | Новые разрезы: по группам и креативам |
+| весь результат одним ответом | `limit` (1–50) + `next` | Цикл до `next === ''` |
+| `Stat` / `StatDate` / `StatInterval` | `MediaCampaignsStatsResponse` и т.д. | `{ data, next }` |
+| денежные поля — числа | `sum`, `cpc`, `cpm` — **строки** | Нужно преобразование |
+| `stats[].orders`, `stats[].atbs` | `attribution.postClick` / `attribution.postView` | Метрики разделены по клику и по просмотру, у кампаний добавлен `drr` |
+
+---
+
 ## createAdvStat
+
+::: warning Deprecated — WB отключает метод 2027-02-15
+Используйте [`getMedia*Stats()`](#getmediastats-новая-статистика-wb-медиа). Метод работает до отключения и выводит одно предупреждение о депрекации на процесс.
+:::
 
 Статистика для **медиа-кампаний** (баннерная реклама WB Media). Отдельный API домен: `advert-media-api.wildberries.ru`.
 
@@ -897,6 +1026,7 @@ try {
 | `getAdvUpd()` | 1 секунда |
 | `postV2Budget()` | 3 секунды |
 | `createAdvStat()` | 100 мс |
+| `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | 6 секунд |
 
 ### Ошибка: Пустой массив в ответе
 
@@ -996,7 +1126,7 @@ await sdk.promotion.getAdvFullstats({
 | Домен | Методы |
 |-------|--------|
 | `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvBalance`, `postV2Budget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2` |
-| `advert-media-api.wildberries.ru` | `createAdvStat`, `getAdvCount`, `getAdvAdverts`, `getAdvAdvert` |
+| `advert-media-api.wildberries.ru` | `createAdvStat` (deprecated), `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats`, `getAdvCount`, `getAdvAdverts`, `getAdvAdvert` |
 
 ::: info
 SDK автоматически направляет запросы на нужный домен. Знать домены нужно только для отладки сетевых проблем.

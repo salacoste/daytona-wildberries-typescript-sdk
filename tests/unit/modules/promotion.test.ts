@@ -9,6 +9,8 @@
  * - Search cluster (NormQuery) methods
  * - V2 API replacement methods (getAdvertsV2 is deprecated — WB disables it 2027-01-10)
  * - V3 API: getAdvertsV3 with limit/next pagination
+ * - WB Media stats: getMediaCampaignsStats / getMediaGroupsStats / getMediaCreativesStats
+ *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -20,6 +22,12 @@ import { ValidationError } from '../../../src/errors/validation-error';
 import { operationMetadata } from '../../../src/config/operation-metadata';
 import { basicRateLimits, promotionRateLimits } from '../../../src/config/token-quota-policy';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
+import type {
+  MediaCampaignStats,
+  MediaCreativesStatsRequest,
+  MediaGroupsStatsRequest,
+  MediaStatsBaseRequest,
+} from '../../../src/types/promotion.types';
 
 /* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing deprecated methods */
 
@@ -225,13 +233,21 @@ describe('PromotionModule', () => {
     });
 
     it('createAdvStat - should get media campaign statistics', async () => {
-      mockClient.post.mockResolvedValue([]);
-      await module.createAdvStat({ dates: ['2025-01-01'], id: 123 });
-      expect(mockClient.post).toHaveBeenCalledWith(
-        'https://advert-media-api.wildberries.ru/adv/v1/stats',
-        { dates: ['2025-01-01'], id: 123 },
-        expect.objectContaining({ rateLimitKey: 'promotion.postAdvStats' })
-      );
+      resetDeprecationWarnings();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.post.mockResolvedValue([]);
+        await module.createAdvStat({ dates: ['2025-01-01'], id: 123 });
+        expect(mockClient.post).toHaveBeenCalledWith(
+          'https://advert-media-api.wildberries.ru/adv/v1/stats',
+          { dates: ['2025-01-01'], id: 123 },
+          expect.objectContaining({ rateLimitKey: 'promotion.postAdvStats' })
+        );
+        // Deprecated in task-262: WB disables POST /adv/v1/stats on 2027-02-15
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        warnSpy.mockRestore();
+      }
     });
   });
 
@@ -785,7 +801,10 @@ describe('PromotionModule', () => {
 
     it('publishes 5 req/s for Personal/Service tokens and 1 req/hour for the Base token class', () => {
       // Personal / Service / Base-with-secret: 5 requests per second, burst 5
-      expect(promotionRateLimits['promotion.advertsV3'].window).toEqual({ requests: 5, seconds: 1 });
+      expect(promotionRateLimits['promotion.advertsV3'].window).toEqual({
+        requests: 5,
+        seconds: 1,
+      });
       expect(promotionRateLimits['promotion.advertsV3'].burstLimit).toBe(5);
       expect(promotionRateLimits['promotion.advertsV3'].intervalSeconds).toBe(0.2);
 
@@ -828,6 +847,303 @@ describe('PromotionModule', () => {
             params: { ids: '123', payment_type: 'cpc' },
             rateLimitKey: 'promotion.advertsV2',
           })
+        );
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+  });
+
+  // ==========================================================================
+  // WB Media stats (task-262) — replacement for POST /adv/v1/stats
+  // ==========================================================================
+
+  describe('WB Media stats: getMedia*Stats (task-262)', () => {
+    const period = { dateFrom: '2026-12-01', dateTo: '2026-12-21' };
+
+    /** Money fields are STRINGS in this API family ("5000.00"), unlike fullstats. */
+    const campaignRow = {
+      campaignId: 1234567,
+      views: 10000,
+      clicks: 250,
+      ctr: 2.5,
+      reach: 8200,
+      attribution: {
+        postClick: { orders: 12, atbs: 40, drr: 8.1 },
+        postView: { orders: 3, atbs: 9, drr: 2.4 },
+      },
+      sum: '5000.00',
+      currency: 'RUB',
+      cpc: '20.00',
+      cpm: '500.00',
+      paymentType: 'cpm' as const,
+      campaignType: 'video' as const,
+      video: {
+        videoStarted: 4000,
+        vp25: 3000,
+        vp50: 2100,
+        vp75: 1200,
+        vp100: 800,
+        completionRate: 0.2,
+      },
+    };
+
+    const groupRow = {
+      groupId: 987654,
+      views: 5000,
+      clicks: 100,
+      ctr: 2,
+      reach: 4100,
+      campaignId: 1234567,
+      attribution: {
+        postClick: { orders: 5, atbs: 20 },
+        postView: { orders: 1, atbs: 4 },
+      },
+    };
+
+    const creativeRow = { ...groupRow, creativeId: 555, groupId: 987654 };
+
+    beforeEach(() => {
+      resetDeprecationWarnings();
+    });
+
+    const mediaStatsCases: readonly {
+      level: 'campaigns' | 'groups' | 'creatives';
+      method: 'getMediaCampaignsStats' | 'getMediaGroupsStats' | 'getMediaCreativesStats';
+      rateLimitKey: string;
+      body: MediaStatsBaseRequest & MediaGroupsStatsRequest & MediaCreativesStatsRequest;
+      row: unknown;
+    }[] = [
+      {
+        level: 'campaigns',
+        method: 'getMediaCampaignsStats',
+        rateLimitKey: 'promotion.mediaCampaignsStats',
+        body: { ...period, campaignIds: [1234567] },
+        row: campaignRow,
+      },
+      {
+        level: 'groups',
+        method: 'getMediaGroupsStats',
+        rateLimitKey: 'promotion.mediaGroupsStats',
+        body: { ...period, campaignIds: [1234567], groupIds: [987654] },
+        row: groupRow,
+      },
+      {
+        level: 'creatives',
+        method: 'getMediaCreativesStats',
+        rateLimitKey: 'promotion.mediaCreativesStats',
+        body: { ...period, campaignIds: [1234567], creativeIds: [555] },
+        row: creativeRow,
+      },
+    ];
+
+    it.each(mediaStatsCases)(
+      '$method posts the body to /advert/v1/media/$level/stats with next/limit query params',
+      async ({ level, method, rateLimitKey, body, row }) => {
+        mockClient.post.mockResolvedValue({ data: [row], next: 'cursor-abc' });
+
+        const result = await module[method]({ ...body }, { next: '', limit: 50 });
+
+        expect(mockClient.post).toHaveBeenCalledTimes(1);
+        expect(mockClient.post).toHaveBeenCalledWith(
+          `https://advert-media-api.wildberries.ru/advert/v1/media/${level}/stats`,
+          body,
+          { params: { next: '', limit: 50 }, rateLimitKey }
+        );
+        expect(result).toEqual({ data: [row], next: 'cursor-abc' });
+      }
+    );
+
+    it.each(mediaStatsCases)(
+      '$method sends no query params without options (server defaults: next "", limit 20)',
+      async ({ method, body }) => {
+        mockClient.post.mockResolvedValue({ data: [], next: '' });
+
+        const result = await module[method](body);
+
+        expect(mockClient.post).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /^https:\/\/advert-media-api\.wildberries\.ru\/advert\/v1\/media\/[a-z]+\/stats$/
+          ),
+          body,
+          {
+            params: undefined,
+            rateLimitKey: expect.stringMatching(/^promotion\.media[A-Za-z]+Stats$/),
+          }
+        );
+        expect(result).toEqual({ data: [], next: '' });
+      }
+    );
+
+    it('forwards the response next cursor unchanged until it is empty, keeping the same body', async () => {
+      mockClient.post
+        .mockResolvedValueOnce({ data: [{ ...campaignRow, campaignId: 1 }], next: 'page-2' })
+        .mockResolvedValueOnce({ data: [{ ...campaignRow, campaignId: 2 }], next: 'page-3' })
+        .mockResolvedValueOnce({ data: [{ ...campaignRow, campaignId: 3 }], next: '' });
+
+      const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21' };
+      const collected: number[] = [];
+      let next = '';
+      let requests = 0;
+      do {
+        const page = await module.getMediaCampaignsStats(request, { next, limit: 50 });
+        collected.push(...page.data.map((item) => item.campaignId));
+        next = page.next;
+        requests += 1;
+      } while (next !== '');
+
+      expect(requests).toBe(3);
+      expect(collected).toEqual([1, 2, 3]);
+      expect(mockClient.post).toHaveBeenCalledTimes(3);
+      for (const call of mockClient.post.mock.calls) {
+        expect(call[1]).toEqual({ dateFrom: '2026-12-01', dateTo: '2026-12-21' });
+      }
+      const cursors = mockClient.post.mock.calls.map((call) => call[2].params.next);
+      expect(cursors).toEqual(['', 'page-2', 'page-3']);
+      const limits = mockClient.post.mock.calls.map((call) => call[2].params.limit);
+      expect(limits).toEqual([50, 50, 50]);
+    });
+
+    it('returns campaign rows with string money fields, drr in attribution and video stats', async () => {
+      const cpcBannerRow: MediaCampaignStats = {
+        campaignId: 7654321,
+        views: 0,
+        clicks: 40,
+        ctr: 2,
+        reach: 900,
+        attribution: campaignRow.attribution,
+        sum: '40.00',
+        currency: 'RUB',
+        cpc: '1.00',
+        paymentType: 'cpc',
+        campaignType: 'brand_shelf',
+      };
+      mockClient.post.mockResolvedValue({ data: [campaignRow, cpcBannerRow], next: '' });
+
+      const { data, next } = await module.getMediaCampaignsStats(period);
+
+      const row = data[0];
+      // Money is typed and delivered as strings — never numbers
+      const sum: string = row.sum;
+      const cpc: string = row.cpc;
+      const cpm: string | undefined = row.cpm;
+      expect(sum).toBe('5000.00');
+      expect(cpc).toBe('20.00');
+      expect(cpm).toBe('500.00');
+      expect(row.currency).toBe('RUB');
+      expect(row.paymentType).toBe('cpm');
+      expect(row.campaignType).toBe('video');
+      expect(row.attribution.postClick.drr).toBe(8.1);
+      expect(row.attribution.postView.orders).toBe(3);
+      expect(row.video?.completionRate).toBe(0.2);
+      expect(row.video?.vp100).toBe(800);
+      expect(next).toBe('');
+
+      // CPM-only / video-only fields are optional
+      expect(data[1].cpm).toBeUndefined();
+      expect(data[1].video).toBeUndefined();
+      expect(data[1].paymentType).toBe('cpc');
+      expect(data[1].campaignType).toBe('brand_shelf');
+    });
+
+    it('returns group and creative rows with attribution without drr', async () => {
+      mockClient.post
+        .mockResolvedValueOnce({ data: [groupRow], next: '' })
+        .mockResolvedValueOnce({ data: [creativeRow], next: '' });
+
+      const groups = await module.getMediaGroupsStats(period);
+      const creatives = await module.getMediaCreativesStats(period);
+
+      const group = groups.data[0];
+      expect(group.groupId).toBe(987654);
+      expect(group.campaignId).toBe(1234567);
+      expect(group.attribution.postClick.orders).toBe(5);
+      expect(group.attribution.postView.atbs).toBe(4);
+      // Attribution has no drr — only CampaignAttribution does
+      // @ts-expect-error drr exists on campaign attribution only
+      expect(group.attribution.postClick.drr).toBeUndefined();
+
+      const creative = creatives.data[0];
+      expect(creative.creativeId).toBe(555);
+      expect(creative.groupId).toBe(987654);
+      expect(creative.campaignId).toBe(1234567);
+      expect(creative.video).toBeUndefined();
+    });
+
+    it('does not emit a deprecation warning from the new methods', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.post.mockResolvedValue({ data: [], next: '' });
+        await module.getMediaCampaignsStats(period);
+        await module.getMediaGroupsStats(period);
+        await module.getMediaCreativesStats(period);
+
+        expect(warnSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it.each(mediaStatsCases)(
+      'registers $method as a readonly operation with its own rate-limit key',
+      ({ method, rateLimitKey }) => {
+        expect(operationMetadata[`promotion.${method}`]).toEqual({
+          readonly: true,
+          category: 'advert',
+          rateLimitKey,
+        });
+      }
+    );
+
+    it.each(mediaStatsCases.map((testCase) => [testCase.rateLimitKey, testCase.level] as const))(
+      'publishes 10 req/min with a 6 s interval and burst 10 for %s (%s)',
+      (rateLimitKey) => {
+        expect(promotionRateLimits[rateLimitKey].requestsPerMinute).toBe(10);
+        expect(promotionRateLimits[rateLimitKey].intervalSeconds).toBe(6);
+        expect(promotionRateLimits[rateLimitKey].burstLimit).toBe(10);
+        expect(promotionRateLimits[rateLimitKey].window).toEqual({ requests: 10, seconds: 60 });
+        // No published Basic-token row: falls back to the reduced estimate
+        expect(basicRateLimits.get(rateLimitKey)).toBeUndefined();
+      }
+    );
+  });
+
+  describe('createAdvStat deprecation (task-262)', () => {
+    beforeEach(() => {
+      resetDeprecationWarnings();
+    });
+
+    it('warns once per process that WB disables the endpoint on 2027-02-15 and points to the media stats methods', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.post.mockResolvedValue([]);
+        await module.createAdvStat([{ id: 123 }]);
+        await module.createAdvStat([{ id: 123 }]);
+
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('createAdvStat'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('2027-02-15'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaCampaignsStats'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaGroupsStats'));
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaCreativesStats'));
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('still calls POST /adv/v1/stats with the body and its original rate-limit key', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.post.mockResolvedValue([]);
+        await module.createAdvStat({
+          id: 123,
+          interval: { begin: '2026-12-01', end: '2026-12-21' },
+        });
+
+        expect(mockClient.post).toHaveBeenCalledWith(
+          'https://advert-media-api.wildberries.ru/adv/v1/stats',
+          { id: 123, interval: { begin: '2026-12-01', end: '2026-12-21' } },
+          expect.objectContaining({ rateLimitKey: 'promotion.postAdvStats' })
         );
       } finally {
         warnSpy.mockRestore();
@@ -1094,16 +1410,16 @@ describe('PromotionModule', () => {
     });
   });
 
-    it('postV2Budget does not emit a deprecation warning', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        await module.postV2Budget({ advertIds: [1234567] });
+  it('postV2Budget does not emit a deprecation warning', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await module.postV2Budget({ advertIds: [1234567] });
 
-        expect(warnSpy).not.toHaveBeenCalled();
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
+      expect(warnSpy).not.toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 
   describe('V0 Daily Limits (task-186)', () => {
     it('getV0DailyLimits - should join advert IDs array with commas and return daily limit settings', async () => {

@@ -20,6 +20,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   burst 5) for Personal / Service / Base-with-secret tokens; the Base token class gets
   1 req/hour. New rate-limit key `promotion.advertsV3` and operation-metadata entry
   `promotion.getAdvertsV3` (task-251).
+- **promotion**: WB Media statistics API — `getMediaCampaignsStats()`, `getMediaGroupsStats()` and
+  `getMediaCreativesStats()` (`POST /advert/v1/media/{campaigns|groups|creatives}/stats` on
+  `advert-media-api.wildberries.ru`). Request body `{ dateFrom, dateTo, campaignIds? }` plus
+  `groupIds?` (groups) or `creativeIds?` (creatives); ID arrays take 1–100 items. Cursor
+  pagination via query params `limit` (1–50, default 20) and `next` (default `''`); an empty
+  `next` means all rows have been returned — keep the same body and `limit` across a series.
+  Response `{ data, next }`. Rows carry `views` (CPM campaigns only), `clicks`, `ctr`, `reach`
+  and attribution split into `postClick` / `postView` (`orders`, `atbs`; campaign rows also
+  have `drr`). Campaign rows add `paymentType`, `campaignType` and the money fields `sum`,
+  `cpc`, `cpm?` — **strings** in the `currency` of the seller account (e.g. `'5000.00'`), not
+  numbers. Video rows include `video` (`videoStarted`, `vp25`/`vp50`/`vp75`/`vp100`,
+  `completionRate`). New types: `MediaStatsParams`, `MediaStatsBaseRequest`,
+  `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`,
+  `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`,
+  `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`,
+  `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`,
+  `MediaStatsPaymentType`, `MediaCampaignType`. Rate limit for each method: 10 req/min
+  (6 s interval, burst 10). New rate-limit keys `promotion.mediaCampaignsStats`,
+  `promotion.mediaGroupsStats`, `promotion.mediaCreativesStats` and matching
+  operation-metadata entries (task-262).
 
 ### Deprecated
 
@@ -30,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `payment_type` → `paymentType`, `adverts[].id` → `advertId`, statuses `-1`/`8` are gone,
   `nm_settings[].bids_kopecks` → `nms[].bids[]`, and the response is now paginated with
   `limit`/`next`. Removal of v2 is a separate task after the deadline (task-251).
+- **promotion**: `createAdvStat()` (`POST /adv/v1/stats`). WB disables the endpoint on
+  **2027-02-15**. The method keeps working until then and logs a once-per-process deprecation
+  warning. Migrate to `getMediaCampaignsStats()`, `getMediaGroupsStats()` or
+  `getMediaCreativesStats()`: the array body `[{ id, dates | interval }]` becomes an object
+  `{ dateFrom, dateTo, campaignIds? }`, the result is paginated with `limit`/`next`, attribution
+  metrics move to `attribution.postClick` / `attribution.postView`, and the money fields
+  (`sum`, `cpc`, `cpm`) are strings. Removal is queued for the next major release (task-262).
 
 ## [7.0.0] - 2026-12-21
 
