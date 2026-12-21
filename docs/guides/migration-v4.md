@@ -87,11 +87,9 @@ const chrtId = cards.cards[0].sizes[0].chrtID; // → use in stocks calls
 
 ## Looking ahead: v5
 
-- **ordersFBS `getShippingPoints()`** — WB disables
+- **ordersFBS `getShippingPoints()`** — **REMOVED in v7.0.0.** WB disabled
   `GET /api/marketplace/v3/fbs/shipping-points` on **2026-11-20**
-  ([release note](https://dev.wildberries.ru/en/release-notes?id=585)).
-  The method is now `@deprecated` and emits a one-time runtime warning; it will be
-  **removed in v5**. Migrate to `getSupplyShippingPoints(supplyId, params)`
+  ([release note](https://dev.wildberries.ru/en/release-notes?id=585)). Migrate to `getSupplyShippingPoints(supplyId, params)`
   (`GET /api/marketplace/v3/fbs/supplies/{supplyId}/shipping-points`): points
   available for the specified supply, `officeType` comma-list instead of the
   `cargoType` filter, and a per-point `available` flag (false when a pickup point
@@ -105,9 +103,9 @@ const chrtId = cards.cards[0].sizes[0].chrtID; // → use in stocks calls
   `isStatusActive` field, `limit`/`offset` pagination, `count` total for the period
   (window ≤ 31 days); field renames `barcode`→`sku`, `status`→`returnStatus`,
   `reason`→`returnReason`.
-- **promotion `getAdvBudget()`** — WB disables `GET /adv/v1/budget` on
-  **2026-11-16** ([release note](https://dev.wildberries.ru/en/release-notes?id=582)).
-  The method is now `@deprecated` and emits a one-time runtime warning; it will be
-  **removed in v5**. Migrate to `postV2Budget()` (`POST /api/advert/v2/budget`), which
+- **promotion `getAdvBudget()`** — **REMOVED in v7.0.0.** WB disabled
+  `GET /adv/v1/budget` on **2026-11-16**
+  ([release note](https://dev.wildberries.ru/en/release-notes?id=582)).
+  Migrate to `postV2Budget()` (`POST /api/advert/v2/budget`), which
   returns budget balances for 1–50 campaigns per request (`total` in base currency units,
   balances only for campaign statuses 4/9/11).

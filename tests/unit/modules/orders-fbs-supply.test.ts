@@ -13,10 +13,8 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
-import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 import type { BaseClient } from '../../../src/client/base-client';
 
-/* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing getShippingPoints, deprecated 2026-11-20 (task-240/task-245) */
 
 describe('OrdersFbsModule — Supply Management & Specialized Operations', () => {
   let mockClient: {
@@ -560,50 +558,6 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
   // ============================================================================
 
   describe('Shipping methods', () => {
-    it('getShippingPoints should fetch shipping points filtered by city + cargoType', async () => {
-      const mockShippingPoints = {
-        shippingPoints: [
-          {
-            id: 100,
-            name: 'Москва Морской',
-            address: 'г Москва, Морской Проспект 54',
-            city: 'Москва',
-            officeType: 'pp' as const,
-            cargoTypes: [1, 3] as const,
-            latitude: 37.588898,
-            longitude: 55.386871,
-            fulfillment: true,
-          },
-          {
-            id: 101,
-            name: 'Москва Коломенская',
-            address: 'г Москва, Проспект Андропова 26',
-            city: 'Москва',
-            officeType: 'sw' as const,
-            cargoTypes: [1] as const,
-            latitude: 37.653453,
-            longitude: 55.687129,
-            fulfillment: false,
-          },
-        ],
-      };
-
-      mockClient.get.mockResolvedValue(mockShippingPoints);
-
-      const result = await ordersFbs.getShippingPoints({ city: 'Москва', cargoType: 1 });
-
-      expect(mockClient.get).toHaveBeenCalledWith(
-        'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/shipping-points',
-        expect.objectContaining({
-          params: { city: 'Москва', cargoType: 1 },
-          rateLimitKey: 'orders-fbs.getShippingPoints',
-        })
-      );
-      expect(result).toEqual(mockShippingPoints);
-      expect(result.shippingPoints).toHaveLength(2);
-      expect(result.shippingPoints[0].officeType).toBe('pp');
-      expect(result.shippingPoints[0].fulfillment).toBe(true);
-    });
 
     it('getSupplyShippingPoints should fetch per-supply shipping points filtered by city + officeType', async () => {
       const mockResponse = {
@@ -836,39 +790,4 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
   // SHIPPING POINTS DEPRECATION (task-240, WB disables old endpoint 2026-11-20)
   // ============================================================================
 
-  describe('getShippingPoints deprecation (task-240)', () => {
-    beforeEach(() => {
-      resetDeprecationWarnings();
-    });
-
-    it('warns once with the 2026-11-20 shutdown notice and points to getSupplyShippingPoints', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.get.mockResolvedValue({ shippingPoints: [] });
-        await ordersFbs.getShippingPoints({ city: 'Москва', cargoType: 1 });
-        await ordersFbs.getShippingPoints({ city: 'Казань', cargoType: 2 });
-
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy.mock.calls[0][0]).toContain('2026-11-20');
-        expect(warnSpy.mock.calls[0][0]).toContain('getSupplyShippingPoints');
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
-    it('getSupplyShippingPoints does not emit a deprecation warning', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.get.mockResolvedValue({ shippingPoints: [] });
-        await ordersFbs.getSupplyShippingPoints('WB-GI-100', {
-          city: 'Москва',
-          officeType: 'sc,pp',
-        });
-
-        expect(warnSpy).not.toHaveBeenCalled();
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-  });
 });

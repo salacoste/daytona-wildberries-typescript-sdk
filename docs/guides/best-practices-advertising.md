@@ -262,8 +262,9 @@ await sdk.promotion.createBudgetDeposit(
 );
 
 // Verify budget
-const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-console.log(`Campaign budget: cash=${budget.cash}₽, netting=${budget.netting}₽, total=${budget.total}₽`);
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+const b = budgets.adverts[0]; // null when the campaign has no budget data
+console.log(`Campaign budget: total=${b?.total ?? 'n/a'} ${b?.currency ?? ''}`);
 
 // Resume campaign
 await sdk.promotion.startCampaign(campaignId);
@@ -300,10 +301,12 @@ const payments = await sdk.promotion.getAdvPayments({
 
 ```typescript
 async function monitorBudget(sdk: WildberriesSDK, campaignId: number, threshold: number) {
-  const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+  const b = budgets.adverts[0];
+  const budget = b?.total ?? 0;
 
-  if (budget.total < threshold) {
-    console.warn(`⚠️ Campaign ${campaignId} budget low: ${budget.total}₽ (threshold: ${threshold}₽)`);
+  if (budget < threshold) {
+    console.warn(`⚠️ Campaign ${campaignId} budget low: ${budget}₽ (threshold: ${threshold}₽)`);
 
     // Auto-deposit from cabinet balance
     const balance = await sdk.promotion.getAdvBalance();
@@ -674,7 +677,7 @@ Participating in WB marketplace promotions while running advertising campaigns c
 | `createAdvStat()` | 1 req/min | 60s |
 | `getBidsMinV2()` | 20 req/min | 3s |
 | `getAdvBalance()` | 60 req/min | — |
-| `getAdvBudget()` | 240 req/min | — |
+| `postV2Budget()` | 20 req/min | 3s |
 | `getCampaignCount()` | 300 req/min | — |
 | `getAdvertsV2()` | 300 req/min | — |
 
@@ -812,8 +815,9 @@ async function runCampaignWorkflow() {
       { sum: 1000, type: 1 },
       { id: campaignId }
     );
-    const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-    console.log(`Budget: ${budget.total}₽`);
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+    const b = budgets.adverts[0];
+    console.log(`Budget: ${b?.total ?? 'n/a'}₽`);
     await delay(5000);
 
     // ── Step 4: Check Minimum Bids ──

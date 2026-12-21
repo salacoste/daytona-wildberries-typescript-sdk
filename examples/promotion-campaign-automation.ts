@@ -256,14 +256,15 @@ async function main() {
     // UNCOMMENT TO MANAGE REAL BUDGET:
     /*
     // Check current budget
-    const budget = await sdk.promotion.getAdvBudget({ id: parseInt(campaignId) });
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [parseInt(campaignId)] });
+    const budget = budgets.adverts[0];
     console.log(`💰 Current Budget:`);
-    console.log(`   Cash: ${budget.cash}₽`);
-    console.log(`   Netting: ${budget.netting}₽`);
-    console.log(`   Total: ${budget.total}₽\n`);
+    console.log(`   Cash: ${budget?.cash}₽`);
+    console.log(`   Netting: ${budget?.netting}₽`);
+    console.log(`   Total: ${budget?.total}₽\n`);
 
     // Add budget if running low
-    if (budget.total && budget.total < 1000) {
+    if (budget && budget.total && budget.total < 1000) {
       console.log('⚠️  Budget low, adding 2000₽...');
       await sdk.promotion.createBudgetDeposit(
         {

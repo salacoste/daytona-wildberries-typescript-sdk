@@ -175,7 +175,7 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | V2 campaign list (replaces `getAuctionAdverts`) |
 | Create ad campaign | `sdk.promotion.createCampaign(data)` | New ad campaign (replaces `createPromotionAdvert`) |
 | Get adv balance | `sdk.promotion.getAdvBalance()` | Advertising balance |
-| Get adv budget | `sdk.promotion.getAdvBudget(advertId)` | Campaign budget |
+| Get adv budget | `sdk.promotion.postV2Budget({ advertIds })` | Campaign budgets (1–50 IDs per request) |
 | Deposit budget | `sdk.promotion.createBudgetDeposit(data, { id })` | Add funds to campaign |
 | Start campaign | `sdk.promotion.startCampaign(id)` | Start/resume campaign |
 | Pause campaign | `sdk.promotion.pauseCampaign(id)` | Pause campaign |

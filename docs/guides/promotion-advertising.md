@@ -242,17 +242,28 @@ await sdk.promotion.createBudgetDeposit(
 );
 
 // Verify budget
-const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-console.log(`Campaign budget: ${budget.total}₽`);
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+const b = budgets.adverts[0];
+console.log(`Campaign budget: ${b?.total ?? 'n/a'}₽`);
 ```
 
 ### Get Campaign Budget
 
+Budgets are read with `postV2Budget()`, which accepts 1–50 campaign IDs per request. An array element is `null` when the campaign has no budget data (it must be in status `4`, `9`, or `11` and belong to your account).
+
 ```typescript
-const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-console.log(`Cash: ${budget.cash}₽`);
-console.log(`Netting: ${budget.netting}₽`);
-console.log(`Total: ${budget.total}₽`);
+// Single campaign
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+const b = budgets.adverts[0];
+console.log(`Total: ${b?.total ?? 'n/a'} ${b?.currency ?? ''}`);
+
+// Several campaigns in one request
+const many = await sdk.promotion.postV2Budget({ advertIds: [campaignId, 9876543] });
+for (const advert of many.adverts) {
+  if (advert) {
+    console.log(`${advert.advertId}: ${advert.total} ${advert.currency}`);
+  }
+}
 ```
 
 ### Get Expense History
@@ -691,7 +702,7 @@ async function runAdvertisingCampaign() {
 |-----------|------------|
 | Most operations | 5 req/sec (200ms interval) |
 | Campaign creation | 5 req/min (12s interval) |
-| Budget deposit | 1 req/sec |
+| Budget balances (`postV2Budget()`) | 20 req/min (3s interval) |
 | Statistics | 1 req/min |
 | Minimum bids | 20 req/min (3s interval) |
 
@@ -762,7 +773,7 @@ Use `getAdvertsV2()` to list campaigns of any type. The legacy `getAuctionAdvert
 |--------|-------------|
 | `getAdvBalance()` | Get account balance |
 | `createBudgetDeposit()` | Deposit to campaign (status 11) |
-| `getAdvBudget()` | Get campaign budget |
+| `postV2Budget()` | Get campaign budgets (1–50 IDs per request) |
 | `getAdvUpd()` | Get expense history |
 
 ### Bidding
@@ -1057,7 +1068,7 @@ interface PromotionsNomenclaturesResponse {
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `getAdvBalance` | `() => Promise<AdvBalanceResponse>` | Get account balance |
-| `getAdvBudget` | `(options: { id: number }) => Promise<BudgetResponse>` | Get campaign budget |
+| `postV2Budget` | `(data: { advertIds: number[] }) => Promise<V2BudgetResponse>` | Get campaign budgets (1–50 IDs per request) |
 | `createBudgetDeposit` | `(data: BudgetDepositData, options: { id: number }) => Promise<ResponseWithReturn>` | Deposit to campaign |
 | `getAdvUpd` | `(options: { from: string; to: string }) => Promise<AdvUpdRecord[]>` | Get expense history |
 
@@ -1099,7 +1110,6 @@ This table records v2.2.3 signature changes only. The methods marked ⛔ below w
 | `getAdvPause` ⛔ | `options?: { id }` | `options: { id }` |
 | `getAdvStop` | `options?: { id }` | `options: { id }` |
 | `getAdvDelete` | `options?: { id }` | `options: { id }` |
-| `getAdvBudget` | `options?: { id }` | `options: { id }` |
 | `getSearchSetPlus` ⛔ | `options?: { id; fixed? }` | `options: { id; fixed? }` |
 | `getAutoGetnmtoadd` ⛔ | `options?: { id }` | `options: { id }` |
 | `createBudgetDeposit` | `options?: { id }` | `options: { id }` |
@@ -1117,11 +1127,11 @@ This table records v2.2.3 signature changes only. The methods marked ⛔ below w
 
 ```typescript
 // Before (v2.2.2) - This would compile but fail at runtime
-await sdk.promotion.getAdvBudget();  // ❌ No error, but API returns 400
+await sdk.promotion.createAdvRename();  // ❌ No error, but API returns 400
 
 // After (v2.2.3) - TypeScript catches the error
-await sdk.promotion.getAdvBudget();  // ❌ TypeScript error: 'options' is required
-await sdk.promotion.getAdvBudget({ id: 12345 });  // ✅ Correct
+await sdk.promotion.createAdvRename();  // ❌ TypeScript error: 'data' is required
+await sdk.promotion.createAdvRename({ advertId: 12345, name: 'New name' });  // ✅ Correct
 ```
 
 ### Calendar API - Typed Responses

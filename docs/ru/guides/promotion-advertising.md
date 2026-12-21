@@ -280,17 +280,25 @@ await sdk.promotion.createBudgetDeposit(
 );
 
 // Проверить бюджет
-const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-console.log(`Бюджет кампании: ${budget.total}₽`);
+// Передаём массив ID кампаний (от 1 до 50)
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+const budget = budgets.adverts[0];
+console.log(`Бюджет кампании: ${budget?.total} ${budget?.currency}`);
 ```
 
 ### Получение бюджета кампании
 
 ```typescript
-const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-console.log(`Наличные: ${budget.cash}₽`);
-console.log(`Взаимозачёт: ${budget.netting}₽`);
-console.log(`Всего: ${budget.total}₽`);
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+const budget = budgets.adverts[0];
+
+if (!budget) {
+  // null — кампания не в статусе 4/9/11 или не принадлежит продавцу
+  console.log('Нет данных о бюджете кампании');
+} else {
+  console.log(`Кампания: ${budget.advertId}`);
+  console.log(`Бюджет: ${budget.total} ${budget.currency}`);  // Сумма в рублях, не в копейках
+}
 ```
 
 ### История расходов
@@ -853,7 +861,7 @@ try {
 |-------|----------|
 | `getAdvBalance()` | Баланс аккаунта |
 | `createBudgetDeposit()` | Пополнить кампанию (статус 11) |
-| `getAdvBudget()` | Бюджет кампании |
+| `postV2Budget()` | Бюджеты кампаний (до 50 ID за запрос) |
 | `getAdvUpd()` | История расходов |
 
 ### Ставки
@@ -1093,7 +1101,7 @@ interface PromotionsNomenclaturesResponse {
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
 | `getAdvBalance` | `() => Promise<AdvBalanceResponse>` | Баланс аккаунта |
-| `getAdvBudget` | `(options: { id: number }) => Promise<BudgetResponse>` | Бюджет кампании |
+| `postV2Budget` | `(data: { advertIds: number[] }) => Promise<V2BudgetResponse>` | Бюджеты кампаний |
 | `createBudgetDeposit` | `(data: BudgetDepositData, options: { id: number }) => Promise<ResponseWithReturn>` | Пополнить кампанию |
 | `getAdvUpd` | `(options: { from: string; to: string }) => Promise<AdvUpdRecord[]>` | История расходов |
 
@@ -1131,7 +1139,6 @@ interface PromotionsNomenclaturesResponse {
 | `pauseCampaign` | `options?: { id }` | `options: { id }` |
 | `stopCampaign` | `options?: { id }` | `options: { id }` |
 | `deleteCampaign` | `options?: { id }` | `options: { id }` |
-| `getAdvBudget` | `options?: { id }` | `options: { id }` |
 | `getSearchSetPlus` | `options?: { id; fixed? }` | `options: { id; fixed? }` |
 | `getAutoGetnmtoadd` | `options?: { id }` | `options: { id }` |
 | `createBudgetDeposit` | `options?: { id }` | `options: { id }` |
@@ -1149,11 +1156,11 @@ interface PromotionsNomenclaturesResponse {
 
 ```typescript
 // До (v2.2.2) - Компилировалось, но падало при выполнении
-await sdk.promotion.getAdvBudget();  // ❌ Без ошибки, но API вернёт 400
+await sdk.promotion.getAdvUpd();  // ❌ Без ошибки, но API вернёт 400
 
 // После (v2.2.3) - TypeScript ловит ошибку
-await sdk.promotion.getAdvBudget();  // ❌ Ошибка TypeScript: 'options' обязателен
-await sdk.promotion.getAdvBudget({ id: 12345 });  // ✅ Правильно
+await sdk.promotion.getAdvUpd();  // ❌ Ошибка TypeScript: 'options' обязателен
+await sdk.promotion.getAdvUpd({ from: '2024-12-01', to: '2024-12-31' });  // ✅ Правильно
 ```
 
 ### Calendar API - Типизированные ответы
@@ -1177,7 +1184,7 @@ const promotions = await sdk.promotion.getCalendarPromotions({
 ### История версий
 
 - **v2.2.3** (Декабрь 2024):
-  - 18 параметров методов стали обязательными (соответствие контракту API WB)
+  - 17 параметров методов стали обязательными (соответствие контракту API WB)
   - Добавлены типизированные ответы для методов Calendar API
   - Исправлены примеры JSDoc с `sdk.general.*` на `sdk.promotion.*`
   - Добавлена полная документация Calendar API

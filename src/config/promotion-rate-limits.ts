@@ -95,11 +95,6 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 1,
     burstLimit: 5,
   },
-  'promotion.advBudget': {
-    requestsPerMinute: 240,
-    intervalSeconds: 0.25,
-    burstLimit: 4,
-  },
   'promotion.postAdvBudgetDeposit': {
     requestsPerMinute: 60,
     intervalSeconds: 1,

@@ -46,7 +46,7 @@ layout: doc
 | **Ставки (V2)** | Современное управление ставками в копейках | `getBidsMinV2()`, `updateBidsV2()` |
 | **Поисковые кластеры** | Таргетирование кластеров ключевых слов | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Управление негативными ключевыми словами | `getNormqueryMinus()`, `setNormqueryMinus()` |
-| **Финансы** | Управление балансом и бюджетом | `getAdvBalance()`, `getAdvBudget()`, `createBudgetDeposit()` |
+| **Финансы** | Управление балансом и бюджетом | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
 | **Статистика** | Метрики эффективности | `getAdvFullstats()`, `getNormqueryStats()` |
 
 ## Предварительные требования
@@ -401,12 +401,17 @@ for (const cb of balance.cashbacks ?? []) {
 
 ```typescript
 // Получаем бюджет конкретной кампании
-const budget = await sdk.promotion.getAdvBudget({ id: 12345 });
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [12345] });
+const budget = budgets.adverts[0];
 
-console.log(`Бюджет кампании:`);
-console.log(`  Наличные: ${budget.cash} рублей`);
-console.log(`  Взаимозачёт: ${budget.netting} рублей`);
-console.log(`  Итого: ${budget.total} рублей`);
+if (!budget) {
+  // null — кампания не в статусе 4/9/11 или не принадлежит продавцу
+  console.log('Нет данных о бюджете кампании');
+} else {
+  console.log(`Бюджет кампании:`);
+  console.log(`  Кампания: ${budget.advertId}`);
+  console.log(`  Итого: ${budget.total} ${budget.currency}`);  // Сумма в рублях, не в копейках
+}
 ```
 
 ### Пополнение бюджета кампании
@@ -614,7 +619,8 @@ API рекламы использует различные лимиты запр
 | **Информация о кампаниях (V2)** | 300 | 200 мс | 5 | `getAdvertsV2`, `getAuctionAdverts` |
 | **Обновление ставок** | 300 | 200 мс | 5 | `updateBidsV2`, `updateAuctionBid` |
 | **Минимальные ставки** | 20 | 3 с | 5 | `getBidsMinV2`, `createBidsMin` |
-| **Баланс/бюджет** | 60 | 1 с | 5 | `getAdvBalance`, `getAdvBudget` |
+| **Баланс** | 60 | 1 с | 5 | `getAdvBalance` |
+| **Бюджет кампаний** | 20 | 3 с | 4 | `postV2Budget` |
 | **Статистика NormQuery** | 10 | 6 с | 20 | `getNormqueryStats` |
 | **Ставки NormQuery** | 300 | 200 мс | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **Установка ставок NormQuery** | 120 | 500 мс | 4 | `setNormqueryBids` |
@@ -690,12 +696,17 @@ const campaignId = await sdk.promotion.createSeacatSaveAd({
 async function monitorCampaigns() {
   const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
 
-  for (const campaign of campaigns.adverts ?? []) {
-    // Проверяем бюджет
-    const budget = await sdk.promotion.getAdvBudget({ id: campaign.advert_id });
+  const advertIds = (campaigns.adverts ?? []).map(campaign => campaign.advert_id);
+  if (advertIds.length === 0) return;
 
-    if ((budget.total ?? 0) < 1000) {
-      console.warn(`У кампании ${campaign.advert_id} низкий бюджет: ${budget.total} рублей`);
+  // Проверяем бюджеты одним запросом (до 50 ID за вызов)
+  const budgets = await sdk.promotion.postV2Budget({ advertIds });
+
+  for (const budget of budgets.adverts) {
+    if (!budget) continue; // Нет данных по кампании (не тот статус)
+
+    if (budget.total < 1000) {
+      console.warn(`У кампании ${budget.advertId} низкий бюджет: ${budget.total} ${budget.currency}`);
     }
   }
 }

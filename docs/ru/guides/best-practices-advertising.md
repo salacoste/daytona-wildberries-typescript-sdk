@@ -230,12 +230,10 @@ async function monitorCampaign(advertId: number) {
     changeTime: campaign.changeTime
   });
 
-  // Проверка бюджета
-  const budget = await sdk.promotion.getAdvBudget({ id: advertId });
-  console.log('Бюджет:', {
-    balance: budget.balance / 100, // В рублях
-    dailyBudget: budget.dailyBudget / 100
-  });
+  // Проверка бюджета (сумма приходит в рублях, делить на 100 не нужно)
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
+  const budget = budgets.adverts[0];
+  console.log('Бюджет:', budget ? `${budget.total} ${budget.currency}` : 'нет данных');
 
   // Получение статистики за сегодня
   const today = new Date().toISOString().split('T')[0];
@@ -360,9 +358,9 @@ async function depositToCampaign(
     console.log('⚠ Кампания переведена в статус PAUSED (11)');
     console.log('💡 Вызовите startCampaign() для возобновления');
 
-    // Проверка нового баланса кампании
-    const budget = await sdk.promotion.getAdvBudget({ id: advertId });
-    console.log('Новый баланс кампании:', budget.balance / 100, '₽');
+    // Проверка нового бюджета кампании
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
+    console.log('Новый бюджет кампании:', budgets.adverts[0]?.total, budgets.adverts[0]?.currency);
 
   } catch (error) {
     console.error('Ошибка пополнения:', error);
@@ -374,20 +372,25 @@ async function depositToCampaign(
 ### Получение бюджета кампании
 
 ```typescript
-async function getCampaignBudget(advertId: number) {
-  const budget = await sdk.promotion.getAdvBudget({ id: advertId });
+async function getCampaignBudget(advertId: number, dailySpend: number) {
+  // dailySpend — средний расход кампании в день (в рублях)
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
+  const budget = budgets.adverts[0];
+
+  if (!budget) {
+    // null — кампания не в статусе 4/9/11 или не принадлежит продавцу
+    throw new Error(`Нет данных о бюджете кампании ${advertId}`);
+  }
 
   const info = {
-    balance: budget.balance / 100,           // Текущий баланс
-    dailyBudget: budget.dailyBudget / 100,   // Дневной лимит
+    total: budget.total,        // Бюджет в базовых единицах валюты (рублях)
+    currency: budget.currency,
 
     // Расчет прогноза
-    daysLeft: Math.floor(
-      budget.balance / budget.dailyBudget
-    ),
+    daysLeft: Math.floor(budget.total / dailySpend),
 
     // Предупреждения
-    needsRefill: budget.balance < budget.dailyBudget * 3
+    needsRefill: budget.total < dailySpend * 3
   };
 
   if (info.needsRefill) {
@@ -440,10 +443,15 @@ async function getBudgetHistory(
 ### Стратегия управления бюджетом
 
 ```typescript
-async function manageBudgetStrategy(advertId: number) {
-  const budget = await sdk.promotion.getAdvBudget({ id: advertId });
-  const dailyBudget = budget.dailyBudget;
-  const currentBalance = budget.balance;
+async function manageBudgetStrategy(advertId: number, dailyBudget: number) {
+  // dailyBudget — плановый расход кампании в день (в рублях), задаётся вами
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
+  const budget = budgets.adverts[0];
+  if (!budget) {
+    throw new Error(`Нет данных о бюджете кампании ${advertId}`);
+  }
+
+  const currentBalance = budget.total; // В рублях
 
   // Стратегия 1: Автопополнение при низком балансе
   const minBalance = dailyBudget * 7; // Неделя работы
@@ -1522,9 +1530,9 @@ async function robustCampaignOperation(advertId: number) {
       console.error('Ошибка: Недостаточно средств');
       console.log('Решение: Пополните бюджет кампании');
 
-      const budget = await sdk.promotion.getAdvBudget({ id: advertId });
-      console.log('Текущий баланс:', budget.balance / 100, '₽');
-      console.log('Требуется минимум:', budget.dailyBudget / 100, '₽');
+      const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
+      const budget = budgets.adverts[0];
+      console.log('Текущий бюджет кампании:', budget ? `${budget.total} ${budget.currency}` : 'нет данных');
     }
 
     // Ошибка 3: Rate limit
@@ -1687,8 +1695,9 @@ async function fullCampaignLifecycle() {
   await new Promise(resolve => setTimeout(resolve, 2000));
 
   // ШАГ 5: Проверка бюджета
-  const budget = await sdk.promotion.getAdvBudget({ id: advertId });
-  console.log('   Баланс кампании:', budget.balance / 100, '₽');
+  // Один запрос — до 50 кампаний; null в adverts — нет данных по кампании
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
+  console.log('   Бюджет кампании:', budgets.adverts[0]?.total, budgets.adverts[0]?.currency);
 
   // ШАГ 6: Запуск кампании
   console.log('\n5. Запуск кампании...');

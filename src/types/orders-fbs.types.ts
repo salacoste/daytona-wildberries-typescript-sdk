@@ -1208,27 +1208,6 @@ export interface ShippingPoint {
   fulfillment: boolean;
 }
 
-/**
- * Query parameters for GET /api/marketplace/v3/fbs/shipping-points
- * Maps to the inline parameters of the shipping-points operation
- */
-export interface ShippingPointsParams {
-  /** Locality for shipping the supply, Cyrillic (e.g. 'Москва') */
-  city: string;
-  /** Type of items the shipping point must accept: 1 small-sized, 2 ODC, 3 CD+ */
-  cargoType: ShippingPointCargoType;
-  /** Index signature for compatibility with Record<string, unknown> */
-  [key: string]: unknown;
-}
-
-/**
- * Response for GET /api/marketplace/v3/fbs/shipping-points
- * Maps to swagger schema: ShippingPointsResponse
- */
-export interface ShippingPointsResponse {
-  /** Shipping points list */
-  shippingPoints: ShippingPoint[];
-}
 
 /**
  * Shipping point type for the per-supply shipping-points method:

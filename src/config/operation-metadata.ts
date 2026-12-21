@@ -1744,16 +1744,6 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
-   * Get campaign budget
-   * x-readonly-method: true, x-category: advert
-   */
-  'promotion.getAdvBudget': {
-    readonly: true,
-    category: 'advert',
-    rateLimitKey: 'promotion.advBudget',
-  },
-
-  /**
    * Deposit campaign budget
    * x-readonly-method: false, x-category: advert
    */

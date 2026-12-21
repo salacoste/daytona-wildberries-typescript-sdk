@@ -139,7 +139,6 @@ Ensure your API key has the following permissions enabled:
 | Method | Description | Rate Limit |
 |--------|-------------|------------|
 | `getSupplyShippingPoints(supplyId, params)` | Shipping points available for the specified supply, with per-point `available` flag (task-240) | 300 req/min |
-| `getShippingPoints(params)` | **Deprecated** (WB disables 2026-11-20, removal in v5): global list by city + cargo type — use `getSupplyShippingPoints()` | 300 req/min |
 | `updateShippingMethod(data)` | Set shipping type/date/point for up to 100 supplies (mandatory from 2026-10-01) | 300 req/min |
 | `updateSuppliesWaybill(data)` | Attach electronic waybill (ETrN) IDs for up to 100 transport-company supplies (mandatory from 2026-10-01; WB may still 404 until it enables the method) | 300 req/min |
 
@@ -294,10 +293,11 @@ point (sorting center, warehouse or pickup point) the supply is shipped to.
 
 ### How it works
 
-1. **Pick a shipping point** — `getShippingPoints({ city, cargoType })` returns the
-   points available in the locality (Cyrillic name) that accept your cargo type
-   (`1` small-sized, `2` ODC, `3` CD+). Each point reports `officeType`
-   (`sc`/`sw`/`pp`) and whether the **Fulfillment in SC** service is available.
+1. **Pick a shipping point** — `getSupplyShippingPoints(supplyId, { city, officeType })`
+   returns the points available for the supply in the locality (Cyrillic name).
+   Each point reports `officeType` (`sc`/`sw`/`pp`/`pfc`/`gpp`), whether the
+   **Fulfillment in SC** service is available, and an `available` flag (`false` for a
+   pickup point overloaded on the planned shipping date).
 2. **Set the shipping method** — `updateShippingMethod({ data: [...] })` sets
    `shippingType` (`selfShipping` or `transportCompany`), `shippingDt` (`YYYY-MM-DD`)
    and `shippingPointId` for up to **100 supplies per request**; the result is returned
@@ -337,10 +337,10 @@ Prerequisites and lifecycle:
 ### Example
 
 ```typescript
-// 1. Find a shipping point in Москва accepting small-sized cargo (type 1)
-const { shippingPoints } = await sdk.ordersFBS.getShippingPoints({
+// 1. Find a shipping point in Москва (small-sized cargo supply)
+const { shippingPoints } = await sdk.ordersFBS.getSupplyShippingPoints('WB-GI-123456789', {
   city: 'Москва',
-  cargoType: 1,
+  officeType: 'sc,pp',
 });
 const point = shippingPoints.find(p => p.fulfillment) ?? shippingPoints[0];
 

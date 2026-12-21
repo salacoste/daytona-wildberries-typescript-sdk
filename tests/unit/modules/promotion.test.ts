@@ -16,7 +16,6 @@ import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
-import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 
 /* eslint-disable @typescript-eslint/no-deprecated -- intentionally testing deprecated methods */
 
@@ -105,20 +104,6 @@ describe('PromotionModule', () => {
         expect.objectContaining({ rateLimitKey: 'promotion.advBalance' })
       );
       expect(result).toEqual({ balance: 1000, net: 500, bonus: 100 });
-    });
-
-    it('getAdvBudget - should get campaign budget', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.get.mockResolvedValue({ cash: 500, netting: 200, total: 700 });
-        await module.getAdvBudget({ id: 123 });
-        expect(mockClient.get).toHaveBeenCalledWith(
-          'https://advert-api.wildberries.ru/adv/v1/budget',
-          expect.objectContaining({ params: { id: 123 }, rateLimitKey: 'promotion.advBudget' })
-        );
-      } finally {
-        warnSpy.mockRestore();
-      }
     });
 
     it('postV2Budget - should post campaign IDs and return budget balances', async () => {
@@ -900,25 +885,6 @@ describe('PromotionModule', () => {
     });
   });
 
-  describe('getAdvBudget deprecation (task-191)', () => {
-    beforeEach(() => {
-      resetDeprecationWarnings();
-    });
-
-    it('warns once with the 2026-11-16 shutdown notice and points to postV2Budget', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        await module.getAdvBudget({ id: 123 });
-        await module.getAdvBudget({ id: 456 });
-
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy.mock.calls[0][0]).toContain('2026-11-16');
-        expect(warnSpy.mock.calls[0][0]).toContain('postV2Budget');
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
     it('postV2Budget does not emit a deprecation warning', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {
@@ -929,7 +895,6 @@ describe('PromotionModule', () => {
         warnSpy.mockRestore();
       }
     });
-  });
 
   describe('V0 Daily Limits (task-186)', () => {
     it('getV0DailyLimits - should join advert IDs array with commas and return daily limit settings', async () => {

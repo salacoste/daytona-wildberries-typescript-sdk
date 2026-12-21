@@ -36,7 +36,7 @@ SDK предоставляет полный доступ к рекламным �
 | **Ставки** | Управление ставками по товарам | `updateBidsV2()`, `getBidsMinV2()` |
 | **Поисковые кластеры** | Таргетинг по ключевым фразам | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Исключение нежелательных запросов | `getNormqueryMinus()`, `setNormqueryMinus()` |
-| **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `getAdvBudget()` |
+| **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `postV2Budget()` |
 | **Статистика** | Аналитика эффективности | `getAdvFullstats()`, `getStatsKeywords()` |
 | **Акции** | Участие в акциях WB | `getCalendarPromotions()` |
 
@@ -350,12 +350,18 @@ for (const cb of balance.cashbacks ?? []) {
 ### Бюджет кампании
 
 ```typescript
-const budget = await sdk.promotion.getAdvBudget({ id: 12345 });
+// Метод принимает массив ID кампаний (от 1 до 50) — бюджеты можно запрашивать пачкой
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [12345] });
+const budget = budgets.adverts[0];
 
-console.log('=== Бюджет кампании ===');
-console.log(`Наличные: ${budget.cash}₽`);
-console.log(`Взаиморасчёт: ${budget.netting}₽`);
-console.log(`Всего: ${budget.total}₽`);
+if (!budget) {
+  // null — кампания не в статусе 4/9/11 или не принадлежит продавцу
+  console.log('Нет данных о бюджете кампании');
+} else {
+  console.log('=== Бюджет кампании ===');
+  console.log(`Кампания: ${budget.advertId}`);
+  console.log(`Бюджет: ${budget.total} ${budget.currency}`);  // Сумма в рублях, не в копейках
+}
 ```
 
 ### Пополнение бюджета
@@ -577,7 +583,7 @@ const mediaStats = await sdk.promotion.createAdvStat([
 | `getNormqueryMinus()`, `setNormqueryMinus()` | 300 req/min | 200 мс |
 | **Финансы** | | |
 | `getAdvBalance()` | 60 req/min | 1 сек |
-| `getAdvBudget()` | 240 req/min | 250 мс |
+| `postV2Budget()` | 20 req/min | 3 сек |
 | `createBudgetDeposit()` | 60 req/min | 1 сек |
 | `getAdvUpd()`, `getAdvPayments()` | 60 req/min | 1 сек |
 | **Статистика** | | |
@@ -615,8 +621,9 @@ async function safeLaunchCampaign(campaignId: number) {
   }
 
   // Проверить бюджет кампании
-  const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-  if ((budget.total ?? 0) < 500) {
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+  const budget = budgets.adverts[0];
+  if (!budget || budget.total < 500) {
     throw new Error('Недостаточный бюджет кампании');
   }
 

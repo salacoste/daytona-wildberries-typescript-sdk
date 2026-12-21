@@ -15,7 +15,7 @@
 | [`getAdvFullstats()`](#getadvfullstats) | Полная статистика кампаний (клики, показы, заказы, по дням/платформам/SKU) | **3 req/min, интервал 20с** | GET |
 | [`createAdvStat()`](#createadvstat) | Статистика медиа-кампаний (баннеры) | 600 req/min | POST |
 | [`getAdvBalance()`](#getadvbalance) | Баланс рекламного кабинета | 60 req/min | GET |
-| [`getAdvBudget()`](#getadvbudget) | Бюджет кампании | 240 req/min | GET |
+| [`postV2Budget()`](#postv2budget) | Бюджеты кампаний (до 50 ID за запрос) | 20 req/min | POST |
 | [`getAdvUpd()`](#getadvupd) | История расходов (УПД) | 60 req/min | GET |
 | [`getAdvPayments()`](#getadvpayments) | История пополнений | 60 req/min | GET |
 | [`getCampaignCount()`](#getcampaigncount) | Список всех кампаний с ID | 300 req/min | GET |
@@ -443,16 +443,29 @@ if (balance.cashbacks) {
 
 ---
 
-## getAdvBudget
+## postV2Budget
 
-Бюджет конкретной кампании.
+Бюджеты кампаний: от 1 до 50 ID за один запрос.
+
+::: warning Элемент может быть null
+Бюджет возвращается только для кампаний в статусах `4` (готова к запуску), `9` (активна) и `11` (на паузе). Если по кампании нет данных — соответствующий элемент массива равен `null`.
+:::
 
 ```typescript
-const budget = await sdk.promotion.getAdvBudget({ id: 24483511 });
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [24483511] });
+const b = budgets.adverts[0];
 
-console.log(`Баланс (наличные): ${budget.cash}₽`);
-console.log(`Баланс (взаимозачет): ${budget.netting}₽`);
-console.log(`Итого: ${budget.total}₽`);
+if (b) {
+  console.log(`Кампания ${b.advertId}: ${b.total} ${b.currency}`); // total — в базовых единицах валюты
+} else {
+  console.log('Нет данных по кампании');
+}
+
+// Несколько кампаний за один запрос
+const many = await sdk.promotion.postV2Budget({ advertIds: [24483511, 12345678] });
+for (const advert of many.adverts) {
+  if (advert) console.log(`${advert.advertId}: ${advert.total} ${advert.currency}`);
+}
 ```
 
 ---
@@ -882,7 +895,7 @@ try {
 | `getAdvFullstats()` | 21 секунда |
 | `getAdvBalance()` | 1 секунда |
 | `getAdvUpd()` | 1 секунда |
-| `getAdvPayments()` | 1 секунда |
+| `postV2Budget()` | 3 секунды |
 | `createAdvStat()` | 100 мс |
 
 ### Ошибка: Пустой массив в ответе
@@ -982,7 +995,7 @@ await sdk.promotion.getAdvFullstats({
 
 | Домен | Методы |
 |-------|--------|
-| `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvBalance`, `getAdvBudget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2` |
+| `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvBalance`, `postV2Budget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2` |
 | `advert-media-api.wildberries.ru` | `createAdvStat`, `getAdvCount`, `getAdvAdverts`, `getAdvAdvert` |
 
 ::: info

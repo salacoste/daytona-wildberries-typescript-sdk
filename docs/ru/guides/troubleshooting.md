@@ -172,7 +172,7 @@ layout: doc
 | Создать рекламную кампанию | `sdk.promotion.createPromotionAdvert(data)` | Новая рекламная кампания |
 | Получить аукционные объявления | `sdk.promotion.getAuctionAdverts({ type? })` | Аукционные кампании |
 | Получить баланс рекламы | `sdk.promotion.getAdvBalance()` | Рекламный баланс |
-| Получить бюджет рекламы | `sdk.promotion.getAdvBudget(advertId)` | Бюджет кампании |
+| Получить бюджет рекламы | `sdk.promotion.postV2Budget({ advertIds: [advertId] })` | Бюджеты кампаний (до 50 ID за запрос) |
 | Пополнить бюджет | `sdk.promotion.createAdvBudgetDeposit(advertId, data)` | Добавить средства в кампанию |
 | Приостановить рекламу | `sdk.promotion.getAdvAdvertStoppar(advertId)` | Приостановить кампанию |
 | Запустить рекламу | `sdk.promotion.getAdvAdvertStart(advertId)` | Возобновить кампанию |

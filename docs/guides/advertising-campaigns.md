@@ -30,7 +30,7 @@ SDK предоставляет полный доступ к рекламным �
 | **Ставки** | Управление ставками по товарам | `updateBids()`, `getBidsMinV2()` |
 | **Поисковые кластеры** | Таргетинг по ключевым фразам | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Исключение нежелательных запросов | `getNormqueryMinus()`, `setNormqueryMinus()` |
-| **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `getAdvBudget()` |
+| **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `postV2Budget()` |
 | **Статистика** | Аналитика эффективности | `getAdvFullstats()` |
 | **Акции** | Участие в акциях WB | `getCalendarPromotions()` |
 
@@ -345,12 +345,16 @@ for (const cb of balance.cashbacks ?? []) {
 ### Бюджет кампании
 
 ```typescript
-const budget = await sdk.promotion.getAdvBudget({ id: 12345 });
+// До 50 ID кампаний за один запрос
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [12345] });
+const b = budgets.adverts[0]; // null, если по кампании нет данных
 
 console.log('=== Бюджет кампании ===');
-console.log(`Наличные: ${budget.cash}₽`);
-console.log(`Взаиморасчёт: ${budget.netting}₽`);
-console.log(`Всего: ${budget.total}₽`);
+if (b) {
+  console.log(`Кампания ${b.advertId}: ${b.total} ${b.currency}`);
+} else {
+  console.log('Нет данных (кампания не в статусе 4, 9 или 11)');
+}
 ```
 
 ### Пополнение бюджета
@@ -574,7 +578,7 @@ const mediaStats = await sdk.promotion.createAdvStat([
 | `getNormqueryMinus()`, `setNormqueryMinus()` | 300 req/min | 200 мс |
 | **Финансы** | | |
 | `getAdvBalance()` | 60 req/min | 1 сек |
-| `getAdvBudget()` | 240 req/min | 250 мс |
+| `postV2Budget()` | 20 req/min | 3 сек |
 | `createBudgetDeposit()` | 60 req/min | 1 сек |
 | `getAdvUpd()`, `getAdvPayments()` | 60 req/min | 1 сек |
 | **Статистика** | | |
@@ -613,8 +617,9 @@ async function safeLaunchCampaign(campaignId: number) {
   }
 
   // Проверить бюджет кампании
-  const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
-  if ((budget.total ?? 0) < 500) {
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+  const b = budgets.adverts[0];
+  if (!b || b.total < 500) {
     throw new Error('Недостаточный бюджет кампании');
   }
 

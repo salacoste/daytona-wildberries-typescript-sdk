@@ -5,7 +5,6 @@
  */
 
 import { BaseClient } from '../../client/base-client';
-import { warnOnce } from '../../utils/deprecation';
 import type {
   PassOffice,
   Pass,
@@ -56,8 +55,6 @@ import type {
   SuppliesSpotListRequest,
   SuppliesSpotListResponse,
   SupplySpotStickerResponse,
-  ShippingPointsParams,
-  ShippingPointsResponse,
   SupplyShippingPointsParams,
   SupplyShippingPointsResponse,
   TransferOrdersToAssemblyResponse,
@@ -1385,67 +1382,6 @@ export class OrdersFbsModule {
   // ============================================================================
 
   /**
-   * Get supply shipping points
-   *
-   * Returns the supply shipping points available to the seller, filtered by
-   * Russian locality (`city`, Cyrillic) and by the type of items the point can
-   * accept (`cargoType`: 1 — small-sized, 2 — ODC, 3 — CD+). Each point reports
-   * whether the **Fulfillment in SC** service is available (`fulfillment`).
-   *
-   * Use the returned `id` values as `shippingPointId` when setting the supply
-   * shipping method via `updateShippingMethod()`.
-   *
-   * **WB disables this method on November 20, 2026** ([release note](https://dev.wildberries.ru/en/release-notes?id=585)).
-   * Use {@link OrdersFbsModule.getSupplyShippingPoints} — it returns the points
-   * available for the specified supply.
-   *
-   * **Availability**: for sellers registered in the Russian Federation only,
-   * since 2026-09-01.
-   *
-   * **Important**: from **2026-10-01** supply shipping parameters are mandatory —
-   * `updateSuppliesDeliver()` (PATCH `/api/v3/supplies/{supplyId}/deliver`)
-   * returns a **409** error for supplies delivered without them. For
-   * `"shippingType":"transportCompany"` deliveries an electronic waybill ID
-   * (ETrN) is required as well — see the waybill note in `updateShippingMethod()`.
-   *
-   * **Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a 4XX
-   * response counts as 10 requests.
-   *
-   * @param params - Filters: locality (Cyrillic) and cargo type
-   * @returns Promise resolving to the available shipping points
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400)
-   * @throws {NetworkError} When network request fails or times out
-   * @deprecated WB отключает GET /api/marketplace/v3/fbs/shipping-points 20 ноября 2026 года.
-   * Используйте {@link OrdersFbsModule.getSupplyShippingPoints}. Метод будет удалён в v5 (task-245).
-   * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/getV3FbsShippingPoints}
-   * @since task-198
-   *
-   * @example
-   * ```typescript
-   * const { shippingPoints } = await sdk.ordersFBS.getShippingPoints({
-   *   city: 'Москва',
-   *   cargoType: 1,
-   * });
-   * const withFulfillment = shippingPoints.filter(p => p.fulfillment);
-   * ```
-   */
-  async getShippingPoints(params: ShippingPointsParams): Promise<ShippingPointsResponse> {
-    warnOnce(
-      'orders-fbs.getShippingPoints:deprecated',
-      'ordersFBS.getShippingPoints (GET /api/marketplace/v3/fbs/shipping-points) is deprecated — ' +
-        'WB disables the endpoint on 2026-11-20. Use ' +
-        'sdk.ordersFBS.getSupplyShippingPoints(supplyId, { city, officeType }) instead. ' +
-        'See docs/guides/wb-api-changes-2026-10.md.'
-    );
-    return this.client.get<ShippingPointsResponse>(
-      'https://marketplace-api.wildberries.ru/api/marketplace/v3/fbs/shipping-points',
-      { params, rateLimitKey: 'orders-fbs.getShippingPoints' }
-    );
-  }
-
-  /**
    * Get supply shipping points (per-supply)
    *
    * Returns the shipping points available for the **specified supply**, filtered
@@ -1461,10 +1397,6 @@ export class OrdersFbsModule {
    *
    * Use the returned `id` values as `shippingPointId` in
    * `updateShippingMethod()`.
-   *
-   * Replaces the deprecated {@link OrdersFbsModule.getShippingPoints}
-   * (GET `/api/marketplace/v3/fbs/shipping-points`), which WB disables on
-   * **November 20, 2026**.
    *
    * **Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a
    * 4XX response counts as 10 requests.

@@ -46,7 +46,7 @@ The **Promotion module** provides complete control over Wildberries advertising 
 | **Bidding** | Bid management in kopecks | `getBidsMinV2()`, `updateBids()` |
 | **Search Clusters** | Keyword cluster targeting | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Minus-Phrases** | Negative keyword management | `getNormqueryMinus()`, `setNormqueryMinus()` |
-| **Finances** | Balance and budget management | `getAdvBalance()`, `getAdvBudget()`, `createBudgetDeposit()` |
+| **Finances** | Balance and budget management | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
 | **Statistics** | Performance metrics | `getAdvFullstats()`, `getNormqueryStats()` |
 
 ## Prerequisites
@@ -385,13 +385,16 @@ for (const cb of balance.cashbacks ?? []) {
 ### Check Campaign Budget
 
 ```typescript
-// Get budget for specific campaign
-const budget = await sdk.promotion.getAdvBudget({ id: 12345 });
+// Get budget for specific campaigns (1-50 IDs per request)
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [12345] });
 
-console.log(`Campaign budget:`);
-console.log(`  Cash: ${budget.cash} rubles`);
-console.log(`  Settlement: ${budget.netting} rubles`);
-console.log(`  Total: ${budget.total} rubles`);
+for (const advert of budgets.adverts) {
+  if (!advert) continue;
+  console.log(`Campaign ${advert.advertId} budget:`);
+  console.log(`  Cash: ${advert.cash} rubles`);
+  console.log(`  Settlement: ${advert.netting} rubles`);
+  console.log(`  Total: ${advert.total} rubles`);
+}
 ```
 
 ### Deposit to Campaign Budget
@@ -605,7 +608,8 @@ The Promotion API uses different rate limits for different endpoint categories:
 | **Campaign Info (V2)** | 300 | 200ms | 5 | `getAdvertsV2`, `getCampaignCount` |
 | **Bid Updates** | 300 | 200ms | 5 | `updateBids` |
 | **Min Bids** | 20 | 3s | 5 | `getBidsMinV2` |
-| **Balance/Budget** | 60 | 1s | 5 | `getAdvBalance`, `getAdvBudget` |
+| **Balance** | 60 | 1s | 5 | `getAdvBalance` |
+| **Budgets** | 20 | 3s | 4 | `postV2Budget` |
 | **NormQuery Stats** | 10 | 6s | 20 | `getNormqueryStats` |
 | **NormQuery Bids** | 300 | 200ms | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **NormQuery Set Bids** | 120 | 500ms | 4 | `setNormqueryBids` |
@@ -684,10 +688,11 @@ async function monitorCampaigns() {
 
   for (const campaign of campaigns.adverts ?? []) {
     // Check budget
-    const budget = await sdk.promotion.getAdvBudget({ id: campaign.advert_id });
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaign.advert_id] });
+    const budget = budgets.adverts[0];
 
-    if ((budget.total ?? 0) < 1000) {
-      console.warn(`Campaign ${campaign.advert_id} has low budget: ${budget.total} rubles`);
+    if ((budget?.total ?? 0) < 1000) {
+      console.warn(`Campaign ${campaign.advert_id} has low budget: ${budget?.total} rubles`);
     }
   }
 }

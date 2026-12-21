@@ -108,10 +108,13 @@ async function main() {
     console.log('\n💰 5. Campaign Budget:');
     console.log('-'.repeat(40));
     try {
-      const budget = await sdk.promotion.getAdvBudget({ id: CAMPAIGN_ID });
-      console.log(`   Cash: ${budget.cash}`);
-      console.log(`   Netting: ${budget.netting}`);
-      console.log(`   Total: ${budget.total}`);
+      const budgets = await sdk.promotion.postV2Budget({ advertIds: [CAMPAIGN_ID] });
+      const budget = budgets.adverts[0];
+      if (budget) {
+        console.log(`   Cash: ${budget.cash}`);
+        console.log(`   Netting: ${budget.netting}`);
+        console.log(`   Total: ${budget.total}`);
+      }
     } catch (e: any) {
       console.log(`   ⚠️ Error: ${e.message}`);
     }
