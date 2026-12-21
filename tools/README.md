@@ -55,12 +55,20 @@ shows up to 10 paths by default and lists every path with `--verbose`.
 comparison finds differences. Regular generation also exits with status 1 and
 leaves the checkout untouched when it finds differences.
 
-The checked-in SDK contains maintained code beyond the generator output. Run the
-same generation command with `--force` in a disposable checkout and inspect
-`git diff` there. Once you have reviewed the diff, use `--force` to apply the
-intended changes in your working checkout. `--force` allows overwrites,
-additions, and removal of obsolete files. Resolve conflicting paths before
-applying. Combining `--check` and `--force` exits with status 2.
+The checked-in SDK contains maintained code beyond the generator output, and the
+default modules differ from it. `--force` therefore requires explicit spec
+paths. `npm run generate -- --force` exits with status 2 without writing
+anything, and `npm run generate -- --force wildberries_api_doc/01-general.yaml`
+applies overwrites, additions, and removal of obsolete files for General only.
+Modules you do not name keep their maintained code. Resolve conflicting paths
+before applying. Combining `--check` and `--force` exits with status 2.
+
+Run `--check` with the same spec paths first and review the differences in a
+disposable checkout. After `--force` applies at least one difference, the CLI
+runs the project type-check (`tsc --noEmit` with the nearest `tsconfig.json`)
+and exits with status 1 when it fails. The files stay written, so inspect
+`git status` and revert unintended changes. Pass `--skip-typecheck` to omit
+the type-check.
 
 ## Architecture
 
@@ -144,7 +152,8 @@ with its filename and the reason, as do missing and malformed inputs.
 
 ### TypeScript compilation errors
 
-Run `npm run type-check` after generation to validate the resulting SDK.
+A forced run reports type errors after it writes the generated files. Run
+`npm run type-check` to validate the SDK at any other time.
 If errors occur:
 
 1. Check the OpenAPI schema for invalid structures

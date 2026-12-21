@@ -38,6 +38,10 @@ const moduleSpecs = [
   '12-reports',
   '13-finances',
 ];
+const schemaInputs = moduleSpecs.map((file) => `${specDirectory}/${file}.yaml`);
+const moduleInputs = moduleSpecs
+  .concat('99-supplemental')
+  .map((file) => `${specDirectory}/${file}.yaml`);
 
 describe('SDK generator CLI', () => {
   let workingDirectory: string;
@@ -138,10 +142,10 @@ paths:
     }
   });
 
-  it('generates every default input without replacing Analytics with the archived spec', () => {
+  it('generates every module input without replacing Analytics with the archived spec', () => {
     writeDefaultSpecs();
 
-    const result = run('--force');
+    const result = run('--force', '--skip-typecheck', ...moduleInputs);
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('from 13/13 files');
@@ -159,12 +163,12 @@ paths:
     expect(read('src/modules/manual/index.ts')).toBe('// maintained module');
   });
 
-  it('generates only types for the default schema inputs', () => {
+  it('generates only types for the schema inputs', () => {
     writeDefaultSpecs();
     write('src/modules/general/index.ts', '// existing module');
     write('src/config/general-rate-limits.ts', '// existing limits');
 
-    const result = run('--types-only', '--force');
+    const result = run('--types-only', '--force', '--skip-typecheck', ...schemaInputs);
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('from 12/12 files');
@@ -175,21 +179,89 @@ paths:
     expect(pathExists('src/modules/analytics/index.ts')).toBe(false);
   });
 
+  it('rejects --force without explicit spec paths before processing any input', () => {
+    writeDefaultSpecs();
+
+    for (const args of [['--force'], ['--force', '--types-only']]) {
+      const result = run(...args);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('--force requires explicit spec paths');
+      expect(result.stderr).toContain(
+        'npm run generate -- --force wildberries_api_doc/01-general.yaml'
+      );
+      expect(result.stdout).not.toContain('Generated');
+      expect(pathExists('src')).toBe(false);
+    }
+  });
+
   it('keeps explicit YAML paths as inputs and accepts a path with --types-only', () => {
     writeSpec('custom.yaml', 'custom');
     writeSpec('other.yaml', 'other');
 
-    const full = run('custom.yaml', '--force');
+    const full = run('custom.yaml', '--force', '--skip-typecheck');
     expect(full.status).toBe(0);
     expect(pathExists('src/types/custom.types.ts')).toBe(true);
     expect(pathExists('src/modules/custom/index.ts')).toBe(true);
     expect(pathExists('src/config/custom-rate-limits.ts')).toBe(true);
     expect(pathExists('src/types/other.types.ts')).toBe(false);
 
-    const types = run('other.yaml', '--types-only', '--force');
+    const types = run('other.yaml', '--types-only', '--force', '--skip-typecheck');
     expect(types.status).toBe(0);
     expect(pathExists('src/types/other.types.ts')).toBe(true);
     expect(pathExists('src/modules/other/index.ts')).toBe(false);
+  });
+
+  function writeTsconfig(files: string[]): void {
+    write(
+      'tsconfig.json',
+      JSON.stringify({ compilerOptions: { strict: true, noEmit: true, skipLibCheck: true }, files })
+    );
+  }
+
+  it('type-checks the checkout after --force applies changes and passes when it compiles', () => {
+    writeSpec('custom.yaml', 'custom');
+    writeTsconfig([typesPath]);
+
+    const result = run('custom.yaml', '--force');
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('passes the TypeScript type-check');
+  });
+
+  it('exits with status 1 when the checkout fails the type-check after --force', () => {
+    writeSpec('custom.yaml', 'custom');
+    write('broken.ts', 'export const broken: number = "not a number";\n');
+    writeTsconfig([typesPath, 'broken.ts']);
+
+    const result = run('custom.yaml', '--force');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/broken\.ts\(1,\d+\): error TS2322/);
+    expect(result.stderr).toContain(
+      'Generated files are written, but the TypeScript type-check failed'
+    );
+    expect(read(typesPath)).toContain('export interface Example');
+  });
+
+  it('fails when the checkout has no tsconfig.json to type-check with', () => {
+    writeSpec('custom.yaml', 'custom');
+
+    const result = run('custom.yaml', '--force');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('No tsconfig.json found');
+    expect(pathExists(typesPath)).toBe(true);
+  });
+
+  it('skips the type-check with --skip-typecheck and when --force changes nothing', () => {
+    writeSpec('custom.yaml', 'custom');
+    const skipped = run('custom.yaml', '--force', '--skip-typecheck');
+    expect(skipped.status).toBe(0);
+    expect(skipped.stdout).not.toContain('Type-checking');
+
+    const unchanged = run('custom.yaml', '--force');
+    expect(unchanged.status).toBe(0);
+    expect(unchanged.stdout).not.toContain('Type-checking');
   });
 
   it('returns a nonzero status with the offending argument for an unknown option', () => {
@@ -240,7 +312,8 @@ paths:
   it('checks a matching snapshot and reports changed and missing files without writing them', () => {
     writeSpec('custom.yaml', 'custom');
 
-    const generation = run('custom.yaml', '--force');
+    // The fixture checkout has no tsconfig.json, so tests of the write gate skip the type-check.
+    const generation = run('custom.yaml', '--force', '--skip-typecheck');
     expect(generation.status).toBe(0);
     const originalTypes = read(typesPath);
 
@@ -267,7 +340,7 @@ paths:
 
   it('rejects changed output without touching any file bytes', () => {
     writeSpec('custom.yaml', 'custom');
-    expect(run('custom.yaml', '--force').status).toBe(0);
+    expect(run('custom.yaml', '--force', '--skip-typecheck').status).toBe(0);
     const localTypes = Buffer.from([0xff, 0x0d, 0x0a]);
     write(typesPath, localTypes);
     const originalModule = readBytes(modulePath);
@@ -285,23 +358,23 @@ paths:
 
   it('reports and applies changed and new files with --force', () => {
     writeSpec('custom.yaml', 'custom');
-    expect(run('custom.yaml', '--force').status).toBe(0);
+    expect(run('custom.yaml', '--force', '--skip-typecheck').status).toBe(0);
     const originalTypes = readBytes(typesPath);
     const originalModule = readBytes(modulePath);
     write(typesPath, '// local content');
     rmSync(join(workingDirectory, modulePath));
 
-    const result = run('custom.yaml', '--force');
-    expect(result.status).toBe(0);
-    expect(result.stderr).toContain('1 changed, 1 missing, 0 conflicting, 0 obsolete');
-    expect(result.stderr).toContain('Applying generated files with --force.');
+    const applied = run('custom.yaml', '--force', '--skip-typecheck');
+    expect(applied.status).toBe(0);
+    expect(applied.stderr).toContain('1 changed, 1 missing, 0 conflicting, 0 obsolete');
+    expect(applied.stderr).toContain('Applying generated files with --force.');
     expect(readBytes(typesPath)).toEqual(originalTypes);
     expect(readBytes(modulePath)).toEqual(originalModule);
   });
 
   it('succeeds without --force when all output files match byte for byte', () => {
     writeSpec('custom.yaml', 'custom');
-    expect(run('custom.yaml', '--force').status).toBe(0);
+    expect(run('custom.yaml', '--force', '--skip-typecheck').status).toBe(0);
     const paths = [typesPath, modulePath, limitsPath];
     const firstRun = paths.map(readBytes);
 
@@ -321,7 +394,7 @@ paths:
 
   it('reports obsolete output without removing it until --force is given', () => {
     writeSpec('custom.yaml', 'custom');
-    expect(run('custom.yaml', '--force').status).toBe(0);
+    expect(run('custom.yaml', '--force', '--skip-typecheck').status).toBe(0);
     const originalTypes = readBytes(typesPath);
     write('custom.yaml', read('custom.yaml').split('components:')[0]);
     write('src/types/other.types.ts', '// other module');
@@ -334,7 +407,7 @@ paths:
       expect(readBytes(typesPath)).toEqual(originalTypes);
     }
 
-    expect(run('custom.yaml', '--force').status).toBe(0);
+    expect(run('custom.yaml', '--force', '--skip-typecheck').status).toBe(0);
     expect(pathExists(typesPath)).toBe(false);
     expect(read('src/types/other.types.ts')).toBe('// other module');
     expect(pathExists(modulePath)).toBe(true);

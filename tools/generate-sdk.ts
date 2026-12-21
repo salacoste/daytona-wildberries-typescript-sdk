@@ -2,11 +2,18 @@
 /**
  * Wildberries SDK Code Generator
  *
- * Usage: npm run generate -- [--types-only] [--check | --force] [--verbose] [spec.yaml ...]
+ * Usage: npm run generate -- [--types-only] [--check | --force] [--skip-typecheck] [--verbose] [spec.yaml ...]
+ *
+ * `--force` needs explicit spec paths. The default inputs include modules with
+ * maintained code that the generator does not reproduce, so they are never
+ * overwritten implicitly. A forced run that changes files ends with the
+ * project type-check.
  */
 
+import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -15,6 +22,7 @@ import {
   rmSync,
   unlinkSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, normalize, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -32,9 +40,17 @@ import {
   writeRateLimitConfig,
 } from './generators/rate-limit-file-writer.js';
 
-const USAGE =
-  'Usage: npm run generate -- [--types-only] [--check | --force] [--verbose] [spec.yaml ...]';
+const USAGE = [
+  'Usage: npm run generate -- [--types-only] [--check | --force] [--skip-typecheck] [--verbose] [spec.yaml ...]',
+  '  --force applies generated files over the checkout and needs explicit spec paths:',
+  '    npm run generate -- --force wildberries_api_doc/01-general.yaml',
+  '  Modules that are not listed keep their maintained code.',
+  '  A forced run that changes files ends with the project type-check; --skip-typecheck omits it.',
+].join('\n');
 const PREVIEW_LIMIT = 10;
+const TYPECHECK_ERROR_LIMIT = 20;
+const TYPECHECK_OUTPUT_LIMIT = 16 * 1024 * 1024;
+const requireFromTool = createRequire(import.meta.url);
 
 const DEFAULT_SCHEMA_FILES = [
   'wildberries_api_doc/01-general.yaml',
@@ -59,24 +75,94 @@ interface GenerationCounts {
   endpoints: number;
 }
 
+interface GeneratedModule extends GenerationCounts {
+  moduleName: string;
+}
+
 interface GenerationOptions {
   outputRoot: string;
   typesOnly?: boolean;
   sourceByModule?: Map<string, string>;
 }
 
+export interface GenerateFromSwaggerOptions {
+  /** Checkout directory that receives the generated files. Defaults to the working directory. */
+  outputRoot?: string;
+  /** Generate type files only. */
+  typesOnly?: boolean;
+  /**
+   * Apply differences to the checkout, like the CLI does with `--force`. Without it a
+   * checkout that differs from the generated output is left untouched.
+   */
+  force?: boolean;
+}
+
+export interface GenerationResult extends GenerationCounts {
+  /** True when the generated files were written to the checkout. */
+  written: boolean;
+  /** Differences between the generated output and the checkout, before anything was applied. */
+  differences: readonly FileDifference[];
+}
+
+const EMPTY_RESULT: GenerationResult = {
+  types: 0,
+  methods: 0,
+  endpoints: 0,
+  written: false,
+  differences: [],
+};
+
 /**
  * Generates TypeScript types, a module class, and rate limits from a single OpenAPI YAML file.
  *
+ * The output goes through the same write gate as the CLI: it is generated in a temporary
+ * directory and copied into the checkout only when the checkout already matches or when
+ * `force` is set. Conflicting paths are never overwritten. Unlike the CLI, this function
+ * runs no type-check afterwards.
+ *
  * @param swaggerPath - Path to the OpenAPI YAML file
- * @returns Counts of generated types, methods, and endpoints, or all zeros on error
+ * @param options - Checkout directory, output mode, and whether to apply differences
+ * @returns Counts, the write decision, and the differences, or all zeros on error
+ * @example
+ * ```typescript
+ * const result = generateFromSwagger('wildberries_api_doc/01-general.yaml', { force: true });
+ * if (!result.written) console.error(result.differences);
+ * ```
  */
-export function generateFromSwagger(swaggerPath: string): GenerationCounts {
+export function generateFromSwagger(
+  swaggerPath: string,
+  options: GenerateFromSwaggerOptions = {}
+): GenerationResult {
+  const typesOnly = options.typesOnly ?? false;
+  const outputRoot = options.outputRoot ?? process.cwd();
+  const stagingRoot = mkdtempSync(join(tmpdir(), 'wb-sdk-generate-'));
   try {
-    return generateSwagger(swaggerPath, { outputRoot: process.cwd() });
+    const generated = generateSwagger(swaggerPath, { outputRoot: stagingRoot, typesOnly });
+    const files = listGeneratedFiles(stagingRoot)
+      .map((file) => relative(stagingRoot, file))
+      .sort();
+    const selectedPaths = selectedOutputPaths([generated.moduleName], typesOnly);
+    const differences = compareGeneratedFiles(stagingRoot, outputRoot, files, selectedPaths);
+    const written = decideWrite(differences, options.force ?? false) === 'apply';
+    if (written) {
+      applyGeneratedFiles(stagingRoot, outputRoot, files, differences);
+    } else if (differences.length > 0) {
+      process.stderr.write(
+        `No files written for ${swaggerPath}. Pass force: true to apply ${differences.length} differences.\n`
+      );
+    }
+    return {
+      types: generated.types,
+      methods: generated.methods,
+      endpoints: generated.endpoints,
+      written,
+      differences,
+    };
   } catch (error: unknown) {
     reportInputError(swaggerPath, error);
-    return { types: 0, methods: 0, endpoints: 0 };
+    return EMPTY_RESULT;
+  } finally {
+    rmSync(stagingRoot, { recursive: true, force: true });
   }
 }
 
@@ -88,7 +174,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function generateSwagger(swaggerPath: string, options: GenerationOptions): GenerationCounts {
+function generateSwagger(swaggerPath: string, options: GenerationOptions): GeneratedModule {
   const { outputRoot, typesOnly, sourceByModule } = options;
   const spec = parseOpenAPISpec(swaggerPath);
   const moduleName = getModuleName(spec);
@@ -104,11 +190,11 @@ function generateSwagger(swaggerPath: string, options: GenerationOptions): Gener
 
   const sourceFileName = basename(swaggerPath);
   const types = generateTypes(spec, moduleName, sourceFileName, outputRoot);
-  if (typesOnly) return { types, methods: 0, endpoints: 0 };
+  if (typesOnly) return { moduleName, types, methods: 0, endpoints: 0 };
 
   const methods = generateModule(spec, moduleName, sourceFileName, outputRoot);
   const endpoints = generateRateLimits(spec, moduleName, sourceFileName, outputRoot);
-  return { types, methods, endpoints };
+  return { moduleName, types, methods, endpoints };
 }
 
 /**
@@ -300,29 +386,44 @@ function selectedOutputPaths(modules: Iterable<string>, typesOnly: boolean): str
   return paths;
 }
 
-function checkoutPathKind(path: string, directory = false): 'present' | 'missing' | 'conflicting' {
+/**
+ * Classifies one checkout-relative output path without following symlinks.
+ *
+ * @param checkoutRoot - Directory that holds the checkout
+ * @param path - Output path relative to the checkout
+ * @param directory - Whether the path must be a directory
+ * @returns Whether the path exists in the expected form
+ */
+function checkoutPathKind(
+  checkoutRoot: string,
+  path: string,
+  directory = false
+): 'present' | 'missing' | 'conflicting' {
   const parent = dirname(path);
   if (parent !== '.') {
-    const parentKind = checkoutPathKind(parent, true);
+    const parentKind = checkoutPathKind(checkoutRoot, parent, true);
     if (parentKind !== 'present') return parentKind;
   }
 
-  const entry = lstatSync(path, { throwIfNoEntry: false });
+  const entry = lstatSync(join(checkoutRoot, path), { throwIfNoEntry: false });
   if (!entry) return 'missing';
   return (directory ? entry.isDirectory() : entry.isFile()) ? 'present' : 'conflicting';
 }
 
 function compareGeneratedFiles(
-  outputRoot: string,
+  stagingRoot: string,
+  checkoutRoot: string,
   files: string[],
   selectedPaths: string[]
 ): FileDifference[] {
   const differences: FileDifference[] = [];
   for (const file of files) {
-    const kind = checkoutPathKind(file);
+    const kind = checkoutPathKind(checkoutRoot, file);
     if (kind !== 'present') {
       differences.push({ kind, path: file });
-    } else if (!readFileSync(join(outputRoot, file)).equals(readFileSync(file))) {
+    } else if (
+      !readFileSync(join(stagingRoot, file)).equals(readFileSync(join(checkoutRoot, file)))
+    ) {
       differences.push({ kind: 'changed', path: file });
     }
   }
@@ -330,12 +431,109 @@ function compareGeneratedFiles(
   const generatedPaths = new Set(files);
   for (const path of selectedPaths) {
     if (generatedPaths.has(path)) continue;
-    const kind = checkoutPathKind(path);
+    const kind = checkoutPathKind(checkoutRoot, path);
     if (kind !== 'missing') {
       differences.push({ kind: kind === 'present' ? 'obsolete' : kind, path });
     }
   }
   return differences;
+}
+
+type WriteDecision = 'apply' | 'conflict' | 'blocked';
+
+/**
+ * Write gate shared by the CLI and `generateFromSwagger`.
+ *
+ * Generated files reach a checkout only when it already matches byte for byte or when
+ * `force` is set. Conflicting paths are never overwritten, with or without `force`.
+ *
+ * @param differences - Differences between the generated output and the checkout
+ * @param force - Whether differences may be applied
+ * @returns Whether to apply, refuse because of a conflicting path, or hold the differences
+ */
+function decideWrite(differences: readonly FileDifference[], force: boolean): WriteDecision {
+  if (differences.some(({ kind }) => kind === 'conflicting')) return 'conflict';
+  return force || differences.length === 0 ? 'apply' : 'blocked';
+}
+
+function applyGeneratedFiles(
+  stagingRoot: string,
+  checkoutRoot: string,
+  files: string[],
+  differences: readonly FileDifference[]
+): void {
+  for (const file of files) {
+    const targetPath = join(checkoutRoot, file);
+    mkdirSync(dirname(targetPath), { recursive: true });
+    copyFileSync(join(stagingRoot, file), targetPath);
+  }
+  for (const { kind, path } of differences) {
+    if (kind === 'obsolete') unlinkSync(join(checkoutRoot, path));
+  }
+}
+
+function findTsconfig(directory: string): string | undefined {
+  let current = directory;
+  for (;;) {
+    const candidate = join(current, 'tsconfig.json');
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(current);
+    if (parent === current) return undefined;
+    current = parent;
+  }
+}
+
+/**
+ * Type-checks the checkout after generated files were applied with `--force`.
+ *
+ * Runs the project compiler once (`tsc --noEmit`) with the nearest `tsconfig.json`.
+ * Without a `tsconfig.json` the compiler prints its help and exits with status 0,
+ * so a missing configuration counts as a failure instead of a pass.
+ *
+ * @returns True when the project compiles
+ */
+function typecheckCheckout(): boolean {
+  process.stdout.write('Type-checking the checkout with tsc --noEmit.\n');
+  const tsconfig = findTsconfig(process.cwd());
+  if (tsconfig === undefined) {
+    process.stderr.write(
+      'No tsconfig.json found for the checkout, so the generated files cannot be type-checked. Add one or pass --skip-typecheck.\n'
+    );
+    return false;
+  }
+  let compiler: string;
+  try {
+    compiler = join(dirname(dirname(requireFromTool.resolve('typescript'))), 'bin', 'tsc');
+  } catch {
+    process.stderr.write(
+      'The typescript package is not installed, so the generated files cannot be type-checked. Run npm install or pass --skip-typecheck.\n'
+    );
+    return false;
+  }
+  const result = spawnSync(
+    process.execPath,
+    [compiler, '--noEmit', '--pretty', 'false', '--project', tsconfig],
+    { encoding: 'utf8', maxBuffer: TYPECHECK_OUTPUT_LIMIT }
+  );
+  if (result.error) {
+    process.stderr.write(
+      `Could not run the TypeScript type-check: ${errorMessage(result.error)}\n`
+    );
+    return false;
+  }
+  if (result.status === 0) {
+    process.stdout.write('✓ Generated output passes the TypeScript type-check.\n');
+    return true;
+  }
+  const lines = `${result.stdout}${result.stderr}`.split('\n').filter((line) => line.trim() !== '');
+  for (const line of lines.slice(0, TYPECHECK_ERROR_LIMIT)) process.stderr.write(`${line}\n`);
+  if (lines.length > TYPECHECK_ERROR_LIMIT) {
+    process.stderr.write(`… ${lines.length - TYPECHECK_ERROR_LIMIT} more lines.\n`);
+  }
+  process.stderr.write(
+    'Generated files are written, but the TypeScript type-check failed. Review "git status" and revert unintended changes.\n'
+  );
+  return false;
 }
 
 function reportDifferences(differences: FileDifference[], verbose: boolean): void {
@@ -363,11 +561,19 @@ function main(args: string[]): number {
       'types-only': { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
+      'skip-typecheck': { type: 'boolean', default: false },
       verbose: { type: 'boolean', default: false },
     },
   });
   if (values.check && values.force) {
     process.stderr.write('--check and --force cannot be used together.\n');
+    return 2;
+  }
+  if (values.force && positionals.length === 0) {
+    process.stderr.write(
+      '--force requires explicit spec paths. The default inputs include modules with maintained code that the generator does not reproduce.\n' +
+        `${USAGE}\n`
+    );
     return 2;
   }
   const typesOnly = values['types-only'];
@@ -412,38 +618,36 @@ function main(args: string[]): number {
       .sort();
 
     const selectedPaths = selectedOutputPaths(options.sourceByModule.keys(), typesOnly);
-    const differences = compareGeneratedFiles(outputRoot, files, selectedPaths);
+    const differences = compareGeneratedFiles(outputRoot, '.', files, selectedPaths);
     if (values.force || differences.length > 0) reportDifferences(differences, values.verbose);
 
     if (values.check) {
       if (differences.length > 0) return 1;
       process.stdout.write('Generated files match.\n');
     } else {
-      if (differences.some(({ kind }) => kind === 'conflicting')) {
+      const decision = decideWrite(differences, values.force);
+      if (decision === 'conflict') {
         process.stderr.write(
           'No files written. Resolve conflicting paths and rerun the generator.\n'
         );
         return 1;
       }
-      if (differences.length > 0 && !values.force) {
+      if (decision === 'blocked') {
         process.stderr.write(
-          'No files written. Review the generated differences in a disposable checkout, then rerun with --force to apply them.\n'
+          'No files written. Review the generated differences in a disposable checkout, then rerun with --force with the same spec paths to apply them.\n'
         );
         return 1;
       }
       if (values.force) process.stderr.write('Applying generated files with --force.\n');
-      for (const file of files) {
-        mkdirSync(dirname(file), { recursive: true });
-        copyFileSync(join(outputRoot, file), file);
-      }
-      for (const { kind, path } of differences) {
-        if (kind === 'obsolete') unlinkSync(path);
-      }
+      applyGeneratedFiles(outputRoot, '.', files, differences);
     }
 
     process.stdout.write(
       `Generated ${totals.types} types, ${totals.methods} methods, and ${totals.endpoints} rate limit configs from ${inputs.length}/${inputs.length} files.\n`
     );
+    if (values.force && differences.length > 0 && !values['skip-typecheck']) {
+      return typecheckCheckout() ? 0 : 1;
+    }
     return 0;
   } finally {
     rmSync(outputRoot, { recursive: true, force: true });

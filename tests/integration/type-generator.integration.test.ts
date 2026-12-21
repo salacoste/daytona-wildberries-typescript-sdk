@@ -9,7 +9,17 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { generateFromSwagger } from '../../tools/generate-sdk.js';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, unlinkSync } from 'fs';
+import type { GenerationResult } from '../../tools/generate-sdk.js';
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+} from 'fs';
+import { tmpdir } from 'os';
 import { join } from 'path';
 import { execSync } from 'child_process';
 
@@ -18,11 +28,22 @@ describe('Type Generator Integration', () => {
   const testYamlPath = join(testDir, 'test-api.yaml');
   const emptyYamlPath = join(testDir, 'empty-api.yaml');
   const complexYamlPath = join(testDir, 'complex-api.yaml');
-  const outputTypesPath = join(process.cwd(), 'src', 'types', 'test.types.ts');
-  const emptyOutputPath = join(process.cwd(), 'src', 'types', 'empty.types.ts');
-  const complexOutputPath = join(process.cwd(), 'src', 'types', 'complex.types.ts');
+  // Generated files go to a temporary checkout so the tests never write into this repository.
+  let outputRoot = '';
+  let outputTypesPath = '';
+  let emptyOutputPath = '';
+  let complexOutputPath = '';
+
+  /** Generates into the temporary checkout, applying differences the way the CLI does with --force. */
+  const generate = (specPath: string): GenerationResult =>
+    generateFromSwagger(specPath, { outputRoot, force: true });
 
   beforeAll(() => {
+    outputRoot = mkdtempSync(join(tmpdir(), 'sdk-generate-api-'));
+    outputTypesPath = join(outputRoot, 'src', 'types', 'test.types.ts');
+    emptyOutputPath = join(outputRoot, 'src', 'types', 'empty.types.ts');
+    complexOutputPath = join(outputRoot, 'src', 'types', 'complex.types.ts');
+
     // Create test fixtures directory
     mkdirSync(testDir, { recursive: true });
 
@@ -144,20 +165,75 @@ components:
     rmSync(testDir, { recursive: true, force: true });
 
     // Clean up generated files
-    if (existsSync(outputTypesPath)) {
-      unlinkSync(outputTypesPath);
-    }
-    if (existsSync(emptyOutputPath)) {
-      unlinkSync(emptyOutputPath);
-    }
-    if (existsSync(complexOutputPath)) {
-      unlinkSync(complexOutputPath);
-    }
+    rmSync(outputRoot, { recursive: true, force: true });
+  });
+
+  describe('Write gate', () => {
+    it('leaves a checkout untouched without force, even when files are only missing', () => {
+      const checkout = mkdtempSync(join(tmpdir(), 'sdk-generate-gate-'));
+      try {
+        const held = generateFromSwagger(testYamlPath, { outputRoot: checkout });
+        expect(held.written).toBe(false);
+        expect(held.types).toBeGreaterThan(0);
+        expect(held.differences.map(({ kind }) => kind)).toEqual(['missing']);
+        expect(existsSync(join(checkout, 'src'))).toBe(false);
+
+        const applied = generateFromSwagger(testYamlPath, { outputRoot: checkout, force: true });
+        expect(applied.written).toBe(true);
+        expect(readFileSync(join(checkout, 'src/types/test.types.ts'), 'utf8')).toContain(
+          'export interface User'
+        );
+      } finally {
+        rmSync(checkout, { recursive: true, force: true });
+      }
+    });
+
+    it('does not overwrite changed files without force and reports the differences', () => {
+      const checkout = mkdtempSync(join(tmpdir(), 'sdk-generate-gate-'));
+      try {
+        generateFromSwagger(testYamlPath, { outputRoot: checkout, force: true });
+        const typesPath = join(checkout, 'src/types/test.types.ts');
+        const original = readFileSync(typesPath);
+        writeFileSync(typesPath, '// local content');
+
+        const held = generateFromSwagger(testYamlPath, { outputRoot: checkout });
+        expect(held.written).toBe(false);
+        expect(held.differences).toEqual([
+          { kind: 'changed', path: join('src', 'types', 'test.types.ts') },
+        ]);
+        expect(readFileSync(typesPath, 'utf8')).toBe('// local content');
+
+        const reapplied = generateFromSwagger(testYamlPath, {
+          outputRoot: checkout,
+          force: true,
+        });
+        expect(reapplied.written).toBe(true);
+        expect(readFileSync(typesPath)).toEqual(original);
+      } finally {
+        rmSync(checkout, { recursive: true, force: true });
+      }
+    });
+
+    it('never overwrites a conflicting path, even with force', () => {
+      const checkout = mkdtempSync(join(tmpdir(), 'sdk-generate-gate-'));
+      try {
+        const conflictingPath = join(checkout, 'src/types/test.types.ts');
+        mkdirSync(conflictingPath, { recursive: true });
+        writeFileSync(join(conflictingPath, 'keep.txt'), 'existing directory contents');
+
+        const result = generateFromSwagger(testYamlPath, { outputRoot: checkout, force: true });
+        expect(result.written).toBe(false);
+        expect(result.differences.map(({ kind }) => kind)).toEqual(['conflicting']);
+        expect(existsSync(join(conflictingPath, 'keep.txt'))).toBe(true);
+      } finally {
+        rmSync(checkout, { recursive: true, force: true });
+      }
+    });
   });
 
   describe('Full Pipeline - YAML to TypeScript', () => {
     it('should generate TypeScript types from OpenAPI spec', () => {
-      const result = generateFromSwagger(testYamlPath);
+      const result = generate(testYamlPath);
 
       // Verify generation stats
       expect(result.types).toBe(4); // User, Product, OrderStatus, ApiResponse
@@ -169,7 +245,7 @@ components:
 
     it('should generate valid TypeScript that compiles without errors', () => {
       // First generate the types
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       // Verify file exists
       expect(existsSync(outputTypesPath)).toBe(true);
@@ -195,7 +271,7 @@ components:
     });
 
     it('should preserve JSDoc comments from OpenAPI descriptions', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -208,7 +284,7 @@ components:
     });
 
     it('should correctly mark required vs optional properties', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -223,7 +299,7 @@ components:
     });
 
     it('should handle enum types correctly', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -236,7 +312,7 @@ components:
     });
 
     it('should resolve $ref references correctly', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -246,7 +322,7 @@ components:
     });
 
     it('should handle array types correctly', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -260,7 +336,7 @@ components:
 
   describe('Empty Schema Handling', () => {
     it('should handle specs with no schemas gracefully', () => {
-      const result = generateFromSwagger(emptyYamlPath);
+      const result = generate(emptyYamlPath);
 
       // Should return 0 types but not throw error
       expect(result.types).toBe(0);
@@ -272,7 +348,7 @@ components:
 
   describe('Complex Schema Features', () => {
     it('should handle allOf composition', () => {
-      generateFromSwagger(complexYamlPath);
+      generate(complexYamlPath);
 
       expect(existsSync(complexOutputPath)).toBe(true);
 
@@ -284,7 +360,7 @@ components:
     });
 
     it('should handle oneOf composition', () => {
-      generateFromSwagger(complexYamlPath);
+      generate(complexYamlPath);
 
       const generatedContent = readFileSync(complexOutputPath, 'utf8');
 
@@ -294,7 +370,7 @@ components:
     });
 
     it('should handle nested objects', () => {
-      generateFromSwagger(complexYamlPath);
+      generate(complexYamlPath);
 
       const generatedContent = readFileSync(complexOutputPath, 'utf8');
 
@@ -310,7 +386,7 @@ components:
     it('should handle non-existent file gracefully', () => {
       const invalidPath = join(testDir, 'non-existent.yaml');
 
-      const result = generateFromSwagger(invalidPath);
+      const result = generate(invalidPath);
 
       // Should return 0 counts without throwing
       expect(result.types).toBe(0);
@@ -327,7 +403,7 @@ info:
 `;
       writeFileSync(malformedPath, malformedSpec, 'utf8');
 
-      const result = generateFromSwagger(malformedPath);
+      const result = generate(malformedPath);
 
       // Should return 0 counts without throwing
       expect(result.types).toBe(0);
@@ -345,7 +421,7 @@ paths: {}
 `;
       writeFileSync(invalidVersionPath, invalidVersionSpec, 'utf8');
 
-      const result = generateFromSwagger(invalidVersionPath);
+      const result = generate(invalidVersionPath);
 
       // Should return 0 counts without throwing
       expect(result.types).toBe(0);
@@ -356,7 +432,7 @@ paths: {}
 
   describe('File Header and Metadata', () => {
     it('should include header comment in generated file', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -366,7 +442,7 @@ paths: {}
     });
 
     it('should reference source YAML file in header', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -378,12 +454,12 @@ paths: {}
   describe('Multi-file Generation', () => {
     it('should generate separate files for different modules', () => {
       // Generate from test spec
-      const result1 = generateFromSwagger(testYamlPath);
+      const result1 = generate(testYamlPath);
       expect(result1.types).toBeGreaterThan(0);
       expect(existsSync(outputTypesPath)).toBe(true);
 
       // Generate from complex spec
-      const result2 = generateFromSwagger(complexYamlPath);
+      const result2 = generate(complexYamlPath);
       expect(result2.types).toBeGreaterThan(0);
       expect(existsSync(complexOutputPath)).toBe(true);
 
@@ -400,7 +476,7 @@ paths: {}
 
   describe('TypeScript Strict Mode Compliance', () => {
     it('should generate code that passes strict TypeScript checks', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       // Verify with strict mode enabled
       expect(() => {
@@ -412,7 +488,7 @@ paths: {}
     });
 
     it('should not use any implicit any types', () => {
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const generatedContent = readFileSync(outputTypesPath, 'utf8');
 
@@ -429,7 +505,7 @@ paths: {}
     it('should generate types in reasonable time (<5s for small spec)', () => {
       const startTime = Date.now();
 
-      generateFromSwagger(testYamlPath);
+      generate(testYamlPath);
 
       const endTime = Date.now();
       const duration = endTime - startTime;
