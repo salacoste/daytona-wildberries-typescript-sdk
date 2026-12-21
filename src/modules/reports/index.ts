@@ -576,23 +576,37 @@ export class ReportsModule {
    * Окно отчёта: максимум 31 день (`dateTo` > `dateFrom`), иначе 400
    * `DateRangeExceeded`. Пустой результат — HTTP 204.
    *
+   * Локализация (WB news 2026-12-21): необязательный параметр `locale`
+   * переводит поля `returnType`, `returnStatus`, `subjectName` и
+   * `repaymentMethod`. Исключение — `dstOfficeAddress`: адреса ПВЗ вне РФ
+   * возвращаются на английском при любом `locale`, кроме `ru`; адреса ПВЗ в РФ —
+   * всегда на русском.
+   *
+   * Для трансграничных возвратов (продавцы из Китая, Турции, ОАЭ) элементы
+   * отчёта дополнительно содержат `repaymentMethod` и `trackingNumber`.
+   *
    * Доступен по токену любого типа, категория «Аналитика».
    *
    * Rate limit: WB не публикует отдельный лимит; в SDK зеркалирует старую
    * версию отчёта — 1 req/min, 1 min interval, burst 10
    *
-   * @param params - Query parameters (all required)
+   * @param params - Query parameters (all required except `locale`)
    * @param params.dateFrom - Начало периода (YYYY-MM-DD)
    * @param params.dateTo - Конец периода (YYYY-MM-DD, строго больше dateFrom)
    * @param params.status - Статус возвратов: `active` или `archive`
    * @param params.limit - Количество возвратов в ответе (0–1000)
    * @param params.offset - Сколько записей пропустить (пагинация)
+   * @param params.locale - Язык ответа: `ru` (по умолчанию) | `en` | `zh` |
+   *   `hy` (армянский) | `ka` (грузинский) | `kk` (казахский) | `tg` (таджикский) |
+   *   `tr` (турецкий) | `uz` (узбекский). Переводит `returnType`, `returnStatus`,
+   *   `subjectName`, `repaymentMethod`; `dstOfficeAddress` — см. выше
    * @returns `{ count, report }` — счётчик за период + страница отчёта
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400) — в т.ч. окно > 31 дня
    * @throws {NetworkError} When network request fails or times out
    * @since task-212
+   * @since task-265 - optional `locale` param; cross-border `repaymentMethod` / `trackingNumber` item fields
    * @see {@link https://dev.wildberries.ru/docs/openapi/reports#tag/returnsAndItemMovementReport/operation/getAnalyticsV1GoodsReturn}
    * @example
    * ```typescript
@@ -613,6 +627,19 @@ export class ReportsModule {
    *   limit: 1000,
    *   offset: 1000
    * });
+   * // English response; cross-border items also carry
+   * // repaymentMethod + trackingNumber
+   * const pageEn = await sdk.reports.getAnalyticsV1GoodsReturn({
+   *   dateFrom: '2026-09-01',
+   *   dateTo: '2026-09-24',
+   *   status: 'active',
+   *   limit: 1000,
+   *   offset: 0,
+   *   locale: 'en'
+   * });
+   * for (const item of pageEn.report) {
+   *   console.log(item.srid, item.repaymentMethod, item.trackingNumber);
+   * }
    * ```
    */
   async getAnalyticsV1GoodsReturn(

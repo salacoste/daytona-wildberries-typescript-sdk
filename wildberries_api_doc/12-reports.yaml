@@ -2322,6 +2322,30 @@ paths:
             type: integer
             example: 3
           description: Сколько записей пропустить. Например, при значении 10 ответ начнётся с 11-го элемента
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ru
+            example: ru
+            enum:
+              - ru
+              - en
+              - zh
+              - hy
+              - ka
+              - kk
+              - tg
+              - tr
+              - uz
+          description: |
+            Язык ответа. По умолчанию `ru`.
+
+            Локализует поля `returnType`, `returnStatus`, `subjectName`, `repaymentMethod`.
+
+            Исключение — `dstOfficeAddress`: адреса ПВЗ вне РФ возвращаются на английском
+            при любом `locale`, кроме `ru`; адреса ПВЗ в РФ — всегда на русском.
       responses:
         '200':
           description: Успешно
@@ -2477,6 +2501,22 @@ components:
                 type: string
                 example: '0'
                 description: Размер
+              repaymentMethod:
+                type: string
+                example: Заберу из ПВЗ в России
+                description: |
+                  Способ возврата.
+
+                  Поле возвращается только для трансграничных возвратов
+                  (продавцы из Китая, Турции, ОАЭ). Локализуется параметром `locale`.
+              trackingNumber:
+                type: string
+                example: LP123456789CN
+                description: |
+                  Трек-номер возврата.
+
+                  Поле возвращается только для трансграничных возвратов
+                  (продавцы из Китая, Турции, ОАЭ).
     4XXResponse:
       type: object
       properties:

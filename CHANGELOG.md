@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **reports**: `getAnalyticsV1GoodsReturn()` (`GET /api/analytics/v1/item-returns`) gains the
+  optional `locale` query parameter (WB news 2026-12-21, `#reports`) — `ru` (default) | `en` |
+  `zh` | `hy` (Armenian) | `ka` (Georgian) | `kk` (Kazakh) | `tg` (Tajik) | `tr` (Turkish) | `uz`
+  (Uzbek), exposed as `GoodsReturnLocale`. It localizes `returnType`, `returnStatus`,
+  `subjectName` and `repaymentMethod`; exception — `dstOfficeAddress`: addresses of non-RF
+  pick-up points come back in English for any locale except `ru`, RF addresses are always in
+  Russian. `GoodsReturnV1Item` gains two optional fields returned **only for cross-border
+  returns** (sellers from China, Turkey, UAE): `repaymentMethod` (return method, localized) and
+  `trackingNumber`. `locale` was previously accepted only through the params index signature and
+  is now documented and type-checked. Additive change: response shape, method and rate limits
+  (1 req/min) are unchanged. Schema mirrored into `wildberries_api_doc/12-reports.yaml`
+  (task-265).
+
 - **orders-fbs**: `OrderWbStatus` (the `wbStatus` field of `getOrderStatuses()`,
   `POST /api/v3/orders/status`) gains `'delivering_by_carrier'` — a cross-border assembly order
   handed to the carrier and on its way to the WB warehouse (WB news 2026-12-21, `#fbs`). It

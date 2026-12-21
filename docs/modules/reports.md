@@ -75,6 +75,44 @@ const brandShare = await sdk.reports.getAnalyticsBrandShare();
 
 > **Note:** Methods `getAnalyticsWarehouseMeasurements()`, `getAnalyticsIncorrectAttachments()`, and `getAnalyticsCharacteristicsChange()` have been removed. Use the new methods above.
 
+### Locale & cross-border fields in the goods-return report (task-265)
+
+`getAnalyticsV1GoodsReturn()` takes one optional query parameter, `locale`
+(`GoodsReturnLocale`, default `'ru'`): `ru` | `en` | `zh` | `hy` (Armenian) | `ka`
+(Georgian) | `kk` (Kazakh) | `tg` (Tajik) | `tr` (Turkish) | `uz` (Uzbek).
+
+It localizes these item fields: `returnType`, `returnStatus`, `subjectName`,
+`repaymentMethod`.
+
+**`dstOfficeAddress` exception:** addresses of pick-up points outside Russia are
+returned in English for ANY locale except `ru`; addresses of RF pick-up points are
+always returned in Russian.
+
+Two optional fields on `GoodsReturnV1Item` are returned **only for cross-border
+returns** (sellers from China, Turkey, UAE) and are `undefined` otherwise:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `repaymentMethod` | `string` | Return method (e.g. `"I'll pick it up from a pickup point in Russia"`); localized by `locale` |
+| `trackingNumber` | `string` | Tracking number of the return shipment |
+
+```typescript
+const page = await sdk.reports.getAnalyticsV1GoodsReturn({
+  dateFrom: '2026-12-01',
+  dateTo: '2026-12-21',
+  status: 'active',
+  limit: 1000,
+  offset: 0,
+  locale: 'en', // default is 'ru'
+});
+for (const item of page.report) {
+  // undefined for domestic returns — check before use
+  console.log(item.srid, item.repaymentMethod, item.trackingNumber);
+}
+```
+
+Rate limits are unchanged. Source: WB news 2026-12-21 (`#reports`).
+
 ### Paid Acceptance (3 methods)
 
 | Method | HTTP | Endpoint | Description |
@@ -106,7 +144,7 @@ const brandShare = await sdk.reports.getAnalyticsBrandShare();
 |--------|------|----------|-------------|
 | `getBannedProductsBlocked()` | GET | `/api/v1/analytics/banned-products/blocked` | Get blocked products list |
 | `getBannedProductsShadowed()` | GET | `/api/v1/analytics/banned-products/shadowed` | **Deprecated:** WB removal on 2026-07-30; use `analytics.getItemRatingV2({ onlyShadowedNms: true, ... })` |
-| `getAnalyticsV1GoodsReturn()` | GET | `/api/analytics/v1/item-returns` | Goods-return report v1 (task-212): `status=active\|archive` filter, `limit`/`offset` pagination, `count` total. Window ≤ 31 days |
+| `getAnalyticsV1GoodsReturn()` | GET | `/api/analytics/v1/item-returns` | Goods-return report v1 (task-212): `status=active\|archive` filter, `limit`/`offset` pagination, `count` total. Window ≤ 31 days. Optional `locale` (task-265) |
 
 ---
 

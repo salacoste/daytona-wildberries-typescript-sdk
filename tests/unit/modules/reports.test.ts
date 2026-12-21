@@ -21,6 +21,12 @@ import { ReportsModule } from '../../../src/modules/reports';
 import { reportsRateLimits } from '../../../src/config/reports-rate-limits';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 import type { BaseClient } from '../../../src/client/base-client';
+import type {
+  GetAnalyticsV1GoodsReturnParams,
+  GoodsReturnLocale,
+  GoodsReturnV1Item,
+  GoodsReturnV1Response,
+} from '../../../src/types/reports.types';
 
 const STATISTICS_URL = 'https://statistics-api.wildberries.ru';
 const ANALYTICS_URL = 'https://seller-analytics-api.wildberries.ru';
@@ -341,7 +347,6 @@ describe('ReportsModule', () => {
         expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('getOrderFeed'));
         /* eslint-enable no-console */
       });
-
     });
 
     // ==========================================================================
@@ -428,6 +433,147 @@ describe('ReportsModule', () => {
           expect(result.report[0].returnStatus).toBe('В пути в пвз');
         });
 
+        // task-265 — WB news 2026-12-21 (#reports): locale + cross-border fields
+        it('forwards every supported locale as a query param (task-265)', async () => {
+          const locales: GoodsReturnLocale[] = [
+            'ru',
+            'en',
+            'zh',
+            'hy',
+            'ka',
+            'kk',
+            'tg',
+            'tr',
+            'uz',
+          ];
+          mockClient.get.mockResolvedValue({ count: 0, report: [] });
+
+          for (const locale of locales) {
+            mockClient.get.mockClear();
+            await module.getAnalyticsV1GoodsReturn({
+              dateFrom: '2026-12-01',
+              dateTo: '2026-12-21',
+              status: 'active',
+              limit: 100,
+              offset: 0,
+              locale,
+            });
+
+            expect(mockClient.get).toHaveBeenCalledTimes(1);
+            const [url, options] = mockClient.get.mock.calls[0] as [
+              string,
+              { params: Record<string, unknown>; rateLimitKey: string },
+            ];
+            expect(url).toBe(`${ANALYTICS_URL}/api/analytics/v1/item-returns`);
+            expect(options.params.locale).toBe(locale);
+            expect(options.rateLimitKey).toBe('reports.analyticsGoodsReturnV1');
+          }
+        });
+
+        it('omits locale from the query when not passed (WB default is ru)', async () => {
+          mockClient.get.mockResolvedValue({ count: 0, report: [] });
+          await module.getAnalyticsV1GoodsReturn({
+            dateFrom: '2026-12-01',
+            dateTo: '2026-12-21',
+            status: 'active',
+            limit: 100,
+            offset: 0,
+          });
+
+          const [, options] = mockClient.get.mock.calls[0] as [
+            string,
+            { params: Record<string, unknown> },
+          ];
+          expect(options.params).not.toHaveProperty('locale');
+        });
+
+        it('returns cross-border items with repaymentMethod + trackingNumber (task-265)', async () => {
+          const crossBorderItem: GoodsReturnV1Item = {
+            sku: '1680063403480',
+            brand: 'dub',
+            completedDt: null,
+            dstOfficeAddress: 'Pickup point, Al Quoz 3, 12A St',
+            dstOfficeId: 310105,
+            expiredDt: null,
+            kiz: null,
+            nmId: 12862181,
+            orderDt: '2026-12-15',
+            orderId: 2034240826,
+            readyToReturnDt: null,
+            repaymentMethod: "I'll pick it up from a pickup point in Russia",
+            returnType: 'Return of blocked goods',
+            shkId: 23411783472,
+            srid: 'mp.123130940efa4d67af77f901594c7d2c.r',
+            returnStatus: 'On the way to the pickup point',
+            stickerId: '33811984302',
+            subjectName: 'Luggage tags',
+            techSize: '0',
+            trackingNumber: 'LP123456789CN',
+          };
+          const response: GoodsReturnV1Response = { count: 1, report: [crossBorderItem] };
+          mockClient.get.mockResolvedValue(response);
+
+          const params: GetAnalyticsV1GoodsReturnParams = {
+            dateFrom: '2026-12-01',
+            dateTo: '2026-12-21',
+            status: 'active',
+            limit: 100,
+            offset: 0,
+            locale: 'en',
+          };
+          const result = await module.getAnalyticsV1GoodsReturn(params);
+
+          expect(mockClient.get).toHaveBeenCalledWith(
+            `${ANALYTICS_URL}/api/analytics/v1/item-returns`,
+            {
+              params: { ...params },
+              rateLimitKey: 'reports.analyticsGoodsReturnV1',
+            }
+          );
+          expect(result).toEqual(response);
+          expect(result.report[0]).toBe(crossBorderItem);
+          expect(result.report[0].repaymentMethod).toBe(
+            "I'll pick it up from a pickup point in Russia"
+          );
+          expect(result.report[0].trackingNumber).toBe('LP123456789CN');
+        });
+
+        it('keeps domestic items valid without the cross-border fields (task-265)', async () => {
+          const domesticItem: GoodsReturnV1Item = {
+            sku: '1680063403480',
+            brand: 'dub',
+            completedDt: null,
+            dstOfficeAddress: 'Жуковский Улица Маяковского 19',
+            dstOfficeId: 310105,
+            expiredDt: null,
+            kiz: null,
+            nmId: 12862181,
+            orderDt: '2026-12-15',
+            orderId: 2034240826,
+            readyToReturnDt: null,
+            returnType: 'Возврат заблокированного товара',
+            shkId: 23411783472,
+            srid: 'mp.123130940efa4d67af77f901594c7d2c.r',
+            returnStatus: 'В пути в пвз',
+            stickerId: '33811984302',
+            subjectName: 'Багажные бирки',
+            techSize: '0',
+          };
+          const response: GoodsReturnV1Response = { count: 1, report: [domesticItem] };
+          mockClient.get.mockResolvedValue(response);
+
+          const result = await module.getAnalyticsV1GoodsReturn({
+            dateFrom: '2026-12-01',
+            dateTo: '2026-12-21',
+            status: 'active',
+            limit: 100,
+            offset: 0,
+          });
+
+          expect(result.report[0]).not.toHaveProperty('repaymentMethod');
+          expect(result.report[0]).not.toHaveProperty('trackingNumber');
+        });
+
         it('does not emit a deprecation warning', async () => {
           const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
           try {
@@ -446,7 +592,6 @@ describe('ReportsModule', () => {
           }
         });
       });
-
     });
 
     describe('Brand share reports', () => {

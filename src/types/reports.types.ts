@@ -747,6 +747,16 @@ export interface BannedProductsShadowedResponse {
 export type GoodsReturnStatus = 'active' | 'archive';
 
 /**
+ * Response language of the goods-return report (v1, analytics).
+ *
+ * Localizes the item fields `returnType`, `returnStatus`, `subjectName` and
+ * `repaymentMethod`.
+ *
+ * @see task-265 - WB news 2026-12-21 (#reports)
+ */
+export type GoodsReturnLocale = 'ru' | 'en' | 'zh' | 'hy' | 'ka' | 'kk' | 'tg' | 'tr' | 'uz';
+
+/**
  * Query parameters for getAnalyticsV1GoodsReturn
  * @see task-212 - WB news 2026-09-24 (#16): new version of the goods-return report
  */
@@ -763,6 +773,20 @@ export interface GetAnalyticsV1GoodsReturnParams {
   limit: number;
   /** How many results to skip (pagination offset) */
   offset: number;
+  /**
+   * Response language. Defaults to `"ru"` when omitted.
+   *
+   * Localizes `returnType`, `returnStatus`, `subjectName` and `repaymentMethod`
+   * in the report items.
+   *
+   * Exception — `dstOfficeAddress`: addresses of pick-up points outside Russia
+   * (non-RF) are returned in English for ANY locale except `"ru"`; addresses of
+   * RF pick-up points are always returned in Russian.
+   *
+   * @default 'ru'
+   * @see task-265 - WB news 2026-12-21 (#reports)
+   */
+  locale?: GoodsReturnLocale;
 }
 
 /**
@@ -798,6 +822,15 @@ export interface GoodsReturnV1Item {
   /** Date and time when the return is ready for pickup (nullable) */
   readyToReturnDt: string | null;
   /**
+   * Return method (e.g. `"I'll pick it up from a pickup point in Russia"`).
+   *
+   * Returned only for cross-border returns (sellers from China, Turkey, UAE);
+   * `undefined` otherwise. Localized by the `locale` query parameter.
+   *
+   * @see task-265 - WB news 2026-12-21 (#reports)
+   */
+  repaymentMethod?: string;
+  /**
    * Reason for the return.
    * Returned only when `returnType` is `"Возврат неопознанного товара"`.
    */
@@ -816,6 +849,15 @@ export interface GoodsReturnV1Item {
   subjectName: string;
   /** Size */
   techSize: string;
+  /**
+   * Tracking number of the return shipment.
+   *
+   * Returned only for cross-border returns (sellers from China, Turkey, UAE);
+   * `undefined` otherwise.
+   *
+   * @see task-265 - WB news 2026-12-21 (#reports)
+   */
+  trackingNumber?: string;
 }
 
 /**
