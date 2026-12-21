@@ -81,7 +81,7 @@ async function main() {
   console.log(`Total users: ${users.total}`);
 
   for (const user of users.users) {
-    console.log(`- ${user.firstName} ${user.secondName} (${user.email})`);
+    console.log(`- ID ${user.id} — ${user.position} (${user.email})`);
     console.log(`  Role: ${user.role || 'pending'}`);
     console.log(`  Is Owner: ${user.isOwner}`);
   }
@@ -145,7 +145,7 @@ async function listAllUsers() {
 
   for (const user of activeUsers.users) {
     console.log(`\nUser ID: ${user.id}`);
-    console.log(`Name: ${user.firstName} ${user.secondName}`);
+    console.log(`Role: ${user.role || 'pending (not activated)'}`);
     console.log(`Phone: ${user.phone}`);
     console.log(`Email: ${user.email}`);
     console.log(`Position: ${user.position}`);
@@ -274,7 +274,7 @@ async function manageTeam() {
     );
 
     if (!hasFinanceAccess) {
-      console.log(`Granting finance access to ${user.firstName}`);
+      console.log(`Granting finance access to user ${user.id}`);
       await sdk.general.updateUserAccess({
         usersAccesses: [{
           userId: user.id,
@@ -386,6 +386,12 @@ interface CreateInviteResponse {
 ### getUsers(params?)
 
 Retrieves users from the seller profile.
+
+::: warning Name fields are no longer returned
+Since **2026-12-21** (WB ID integration), the response no longer contains `firstName`, `secondName`
+and `patronymic` — WB announced no replacement fields. In the SDK they are optional, deprecated and
+`undefined` at runtime. Identify users by `id`; display `position`, `phone`, `email` or `role` instead.
+:::
 
 ```typescript
 const result = await sdk.general.getUsers({
@@ -578,7 +584,7 @@ async function auditUserAccess() {
 
   for (const user of users) {
     if (user.isOwner) {
-      console.log(`[OWNER] ${user.firstName} ${user.secondName}`);
+      console.log(`[OWNER] user ${user.id} (${user.position})`);
       continue;
     }
 
@@ -587,7 +593,7 @@ async function auditUserAccess() {
     const hasFinanceAccess = user.access.find(a => a.code === 'finance' && !a.disabled);
 
     if (hasBalanceAccess) {
-      console.log(`[ALERT] ${user.firstName} has BALANCE access (can withdraw funds)`);
+      console.log(`[ALERT] User ${user.id} has BALANCE access (can withdraw funds)`);
     }
 
     if (!user.role) {

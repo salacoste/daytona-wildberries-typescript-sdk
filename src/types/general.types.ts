@@ -234,12 +234,36 @@ export interface UserInfo {
   email: string;
   /** Whether user is the profile owner */
   isOwner: boolean;
-  /** First name */
-  firstName: string;
-  /** Last name */
-  secondName: string;
-  /** Patronymic */
-  patronymic: string;
+  /**
+   * First name
+   *
+   * @deprecated Wildberries stopped returning this field in `GET /api/v1/users` on
+   * **2026-12-21** (WB ID integration). The field stays optional and is `undefined`
+   * at runtime. No replacement field was announced — identify users by `id` and use
+   * `position`, `phone`, `email`. Removing the field is a breaking change planned for
+   * the next major release (v8.0.0).
+   */
+  firstName?: string;
+  /**
+   * Last name
+   *
+   * @deprecated Wildberries stopped returning this field in `GET /api/v1/users` on
+   * **2026-12-21** (WB ID integration). The field stays optional and is `undefined`
+   * at runtime. No replacement field was announced — identify users by `id` and use
+   * `position`, `phone`, `email`. Removing the field is a breaking change planned for
+   * the next major release (v8.0.0).
+   */
+  secondName?: string;
+  /**
+   * Patronymic
+   *
+   * @deprecated Wildberries stopped returning this field in `GET /api/v1/users` on
+   * **2026-12-21** (WB ID integration). The field stays optional and is `undefined`
+   * at runtime. No replacement field was announced — identify users by `id` and use
+   * `position`, `phone`, `email`. Removing the field is a breaking change planned for
+   * the next major release (v8.0.0).
+   */
+  patronymic?: string;
   /** Whether user can approve goods returns */
   goodsReturn: boolean;
   /** Whether user was invited */

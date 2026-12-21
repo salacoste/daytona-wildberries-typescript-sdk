@@ -58,6 +58,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `promotion.mediaGroupsStats`, `promotion.mediaCreativesStats` and matching
   operation-metadata entries (task-262).
 
+### Changed
+
+- **userManagement**: `UserInfo.firstName`, `UserInfo.secondName` and `UserInfo.patronymic` are
+  now **optional and deprecated** instead of required. WB stopped returning them in
+  `GET /api/v1/users` on **2026-12-21** (WB ID integration) with no replacement fields
+  announced, so the previous `string` type promised a value that is `undefined` at runtime.
+  The same applies to the duplicate `UserInfo` returned by `general.getUsers()`. There is no
+  runtime warning — the deprecation is type-level only (`@deprecated` JSDoc, reported by
+  `@typescript-eslint/no-deprecated` on access). Identify users by `id`; display `position`,
+  `phone`, `email` or `role`. Physically removing the three fields is a breaking change queued
+  for the next major (v8.0.0) (task-259).
+
 ### Deprecated
 
 - **promotion**: `getAdvertsV2()` (`GET /api/advert/v2/adverts`). WB disables the endpoint on

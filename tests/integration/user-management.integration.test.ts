@@ -59,9 +59,6 @@ const handlers = [
         phone: '+79991234567',
         email: 'manager@example.com',
         isOwner: true,
-        firstName: 'Ivan',
-        secondName: 'Petrov',
-        patronymic: 'Sergeevich',
         goodsReturn: true,
         isInvitee: false,
         inviteeInfo: null,
@@ -77,9 +74,6 @@ const handlers = [
         phone: '+79997654321',
         email: 'assistant@example.com',
         isOwner: false,
-        firstName: 'Anna',
-        secondName: 'Sidorova',
-        patronymic: 'Ivanovna',
         goodsReturn: false,
         isInvitee: true,
         inviteeInfo: {
@@ -310,7 +304,7 @@ describe('UserManagementModule Integration Tests', () => {
       expect(result.total).toBe(2);
       expect(result.countInResponse).toBe(2);
       expect(result.users).toHaveLength(2);
-      expect(result.users[0].firstName).toBe('Ivan');
+      expect(result.users[0].position).toBe('Manager');
       expect(result.users[0].isOwner).toBe(true);
     });
 
@@ -650,9 +644,6 @@ describe('UserManagementModule Integration Tests', () => {
                 phone: '+79991234567',
                 email: 'test@example.com',
                 isOwner: true,
-                firstName: 'Ivan',
-                secondName: 'Petrov',
-                patronymic: 'S.',
                 goodsReturn: false,
                 isInvitee: false,
                 inviteeInfo: null,
@@ -669,7 +660,7 @@ describe('UserManagementModule Integration Tests', () => {
       // Assert
       expect(attempts).toBeGreaterThanOrEqual(3);
       expect(result.total).toBe(1);
-      expect(result.users[0].firstName).toBe('Ivan');
+      expect(result.users[0].position).toBe('Manager');
     });
 
     it('should not retry on 400 Bad Request (permanent error)', async () => {
@@ -723,7 +714,7 @@ describe('UserManagementModule Integration Tests', () => {
       if (result.users.length > 0) {
         const user = result.users[0];
         expect(typeof user.id).toBe('number');
-        expect(typeof user.firstName).toBe('string');
+        expect(typeof user.phone).toBe('string');
         expect(typeof user.isOwner).toBe('boolean');
         expect(Array.isArray(user.access)).toBe(true);
       }

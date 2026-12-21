@@ -81,7 +81,7 @@ async function main() {
   console.log(`Всего пользователей: ${users.total}`);
 
   for (const user of users.users) {
-    console.log(`- ${user.firstName} ${user.secondName} (${user.email})`);
+    console.log(`- ID ${user.id} — ${user.position} (${user.email})`);
     console.log(`  Роль: ${user.role || 'ожидание'}`);
     console.log(`  Владелец: ${user.isOwner}`);
   }
@@ -145,7 +145,7 @@ async function listAllUsers() {
 
   for (const user of activeUsers.users) {
     console.log(`\nID пользователя: ${user.id}`);
-    console.log(`Имя: ${user.firstName} ${user.secondName}`);
+    console.log(`Роль: ${user.role || 'ожидает активации'}`);
     console.log(`Телефон: ${user.phone}`);
     console.log(`Email: ${user.email}`);
     console.log(`Должность: ${user.position}`);
@@ -274,7 +274,7 @@ async function manageTeam() {
     );
 
     if (!hasFinanceAccess) {
-      console.log(`Предоставление доступа к финансам для ${user.firstName}`);
+      console.log(`Предоставление доступа к финансам для пользователя ${user.id}`);
       await sdk.general.updateUserAccess({
         usersAccesses: [{
           userId: user.id,
@@ -386,6 +386,13 @@ interface CreateInviteResponse {
 ### getUsers(params?)
 
 Получает пользователей профиля продавца.
+
+::: warning Поля с ФИО больше не возвращаются
+С **2026-12-21** (интеграция WB ID) ответ больше не содержит `firstName`, `secondName` и
+`patronymic` — заменяющих полей WB не анонсировал. В SDK они необязательные, устаревшие и равны
+`undefined` в рантайме. Идентифицируйте пользователей по `id`; для вывода используйте `position`,
+`phone`, `email` или `role`.
+:::
 
 ```typescript
 const result = await sdk.general.getUsers({
@@ -578,7 +585,7 @@ async function auditUserAccess() {
 
   for (const user of users) {
     if (user.isOwner) {
-      console.log(`[ВЛАДЕЛЕЦ] ${user.firstName} ${user.secondName}`);
+      console.log(`[ВЛАДЕЛЕЦ] пользователь ${user.id} (${user.position})`);
       continue;
     }
 
@@ -587,7 +594,7 @@ async function auditUserAccess() {
     const hasFinanceAccess = user.access.find(a => a.code === 'finance' && !a.disabled);
 
     if (hasBalanceAccess) {
-      console.log(`[ВНИМАНИЕ] ${user.firstName} имеет доступ к БАЛАНСУ (может выводить средства)`);
+      console.log(`[ВНИМАНИЕ] Пользователь ${user.id} имеет доступ к БАЛАНСУ (может выводить средства)`);
     }
 
     if (!user.role) {

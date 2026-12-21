@@ -149,7 +149,7 @@ async function main() {
       const ownerBadge = user.isOwner ? ' [Владелец]' : '';
       const roleName = user.role === 'user' ? 'user' : 'не активирован';
       console.log(
-        `  ${index + 1}. ${user.firstName} ${user.secondName} (${user.position || 'Без должности'}) — role: ${roleName}${ownerBadge}`
+        `  ${index + 1}. ${user.position || 'Без должности'} (ID: ${user.id}) — role: ${roleName}${ownerBadge}`
       );
       console.log(`     Телефон: ${user.phone || 'N/A'}, Email: ${user.email || 'N/A'}`);
 
@@ -183,7 +183,7 @@ async function main() {
 
     invitedUsers.users.forEach((user, index) => {
       console.log(
-        `  ${index + 1}. ${user.firstName || 'Ожидает активации'} ${user.secondName || ''}`
+        `  ${index + 1}. ${user.position || 'Приглашённый пользователь'} (ID: ${user.id}) — ожидает активации`
       );
       console.log(`     Телефон: ${user.phone || 'N/A'}`);
 
@@ -265,7 +265,7 @@ async function main() {
       });
 
       console.log(
-        `  Доступ обновлён для пользователя: ${targetUser.firstName} ${targetUser.secondName} (ID: ${targetUser.id})`
+        `  Доступ обновлён для пользователя ID: ${targetUser.id} (${targetUser.position || 'Без должности'})`
       );
       console.log('    Разрешено: balance, finance, showcase, discountPrice, feedbacksQuestions,');
       console.log('               feedbacks, questions, pinFeedbacks, pointsForReviews, wbPoint');
@@ -314,7 +314,7 @@ async function main() {
     // const userToDelete = activeUsers.users.find((u) => !u.isOwner);
     // if (userToDelete) {
     //   await sdk.userManagement.deleteUser(userToDelete.id);
-    //   console.log(`  Пользователь ${userToDelete.firstName} ${userToDelete.secondName} (ID: ${userToDelete.id}) удалён.`);
+    //   console.log(`  Пользователь ID: ${userToDelete.id} (${userToDelete.position || 'Без должности'}) удалён.`);
     // }
 
     // Демонстрация вызова с известным ID:

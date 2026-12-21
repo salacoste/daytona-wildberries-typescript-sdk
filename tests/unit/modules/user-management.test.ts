@@ -13,6 +13,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { UserManagementModule } from '../../../src/modules/user-management';
 import type { BaseClient } from '../../../src/client/base-client';
+import type { GetUsersResponse, UserInfo } from '../../../src/types/user-management.types';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
@@ -77,7 +78,9 @@ describe('UserManagementModule', () => {
       'https://seller.wildberries.ru/supplier-settings/supplier-card?inviteId=e5a813c7-65e0-4599-a550-a6b3d85661ed',
   };
 
-  const mockGetUsersResponse = {
+  // WB stopped returning firstName / secondName / patronymic in GET /api/v1/users
+  // on 2026-12-21 (WB ID integration) — the fixture mirrors the current response shape.
+  const mockGetUsersResponse: GetUsersResponse = {
     total: 2,
     countInResponse: 2,
     users: [
@@ -88,9 +91,6 @@ describe('UserManagementModule', () => {
         phone: '79999999999',
         email: 'user1@example.com',
         isOwner: true,
-        firstName: 'Иван',
-        secondName: 'Иванов',
-        patronymic: '',
         goodsReturn: true,
         isInvitee: false,
         inviteeInfo: null,
@@ -103,9 +103,6 @@ describe('UserManagementModule', () => {
         phone: '79998887766',
         email: 'user2@example.com',
         isOwner: false,
-        firstName: 'Петр',
-        secondName: 'Петров',
-        patronymic: 'Петрович',
         goodsReturn: false,
         isInvitee: true,
         inviteeInfo: {
@@ -402,7 +399,8 @@ describe('UserManagementModule', () => {
       expect(result.total).toBe(2);
       expect(result.countInResponse).toBe(2);
       expect(result.users).toHaveLength(2);
-      expect(result.users[0].firstName).toBe('Иван');
+      expect(result.users[0].id).toBe(1001);
+      expect(result.users[0].position).toBe('Аналитик');
       expect(result.users[0].role).toBe('user');
       expect(result.users[0].isOwner).toBe(true);
       expect(result.users[0].access[0].code).toBe('balance');
@@ -420,6 +418,63 @@ describe('UserManagementModule', () => {
       expect(result.users).toEqual([]);
       expect(result.users).toHaveLength(0);
       expect(result.total).toBe(0);
+    });
+
+    it('should type-check a response WITHOUT deprecated name fields', async () => {
+      // Arrange — compile-time check: UserInfo must be constructible without
+      // firstName / secondName / patronymic (WB does not return them since 2026-12-21)
+      const user: UserInfo = {
+        id: 2001,
+        role: 'user',
+        position: 'Менеджер',
+        phone: '79990001122',
+        email: 'user3@example.com',
+        isOwner: false,
+        goodsReturn: false,
+        isInvitee: false,
+        inviteeInfo: null,
+        access: [],
+      };
+      const minimalResponse: GetUsersResponse = {
+        total: 1,
+        countInResponse: 1,
+        users: [user],
+      };
+      mockClient.get.mockResolvedValue(minimalResponse);
+
+      // Act
+      const result = await module.getUsers();
+
+      // Assert — the deprecated fields are simply absent at runtime
+      expect(result.users[0]).toEqual(user);
+      expect('firstName' in result.users[0]).toBe(false);
+      expect('secondName' in result.users[0]).toBe(false);
+      expect('patronymic' in result.users[0]).toBe(false);
+      // Read through an untyped view: the property access itself is flagged by
+      // `@typescript-eslint/no-deprecated` on purpose — that is the only signal.
+      const raw = result.users[0] as unknown as Record<string, unknown>;
+      expect(raw.firstName).toBeUndefined();
+      expect(raw.secondName).toBeUndefined();
+      expect(raw.patronymic).toBeUndefined();
+    });
+
+    it('should not emit a runtime warning for deprecated name fields (JSDoc-level only)', async () => {
+      // Arrange — type-field deprecation has no warnOnce hook
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockClient.get.mockResolvedValue(mockGetUsersResponse);
+
+      try {
+        // Act
+        await module.getUsers();
+
+        // Assert
+        expect(warnSpy).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+      } finally {
+        warnSpy.mockRestore();
+        errorSpy.mockRestore();
+      }
     });
 
     it('should propagate AuthenticationError (401)', async () => {

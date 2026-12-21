@@ -791,7 +791,7 @@ interface GetUsersResponse {
 const result = await sdk.general.getUsers({ limit: 50 });
 console.log(`Total users: ${result.total}`);
 for (const user of result.users) {
-  console.log(user.firstName, user.email);
+  console.log(user.phone, user.email);
 }
 ```
 

@@ -70,6 +70,10 @@ export class UserManagementModule {
    * Параметр `isInviteOnly` позволяет фильтровать только приглашённых,
    * которые ещё не активировали доступ.
    *
+   * Поля `firstName`, `secondName`, `patronymic` устарели: Wildberries перестал
+   * возвращать их в ответе с 2026-12-21 (интеграция WB ID) — в рантайме они `undefined`.
+   * Для вывода используйте `position`, `phone`, `email`, `role`.
+   *
    * Rate limit:
    * | Период | Лимит | Интервал | Всплеск |
    * | --- | --- | --- | --- |
@@ -91,7 +95,7 @@ export class UserManagementModule {
    * const result = await sdk.userManagement.getUsers({ limit: 50, offset: 0 });
    * console.log(result.total);
    * for (const user of result.users) {
-   *   console.log(user.firstName, user.secondName, user.role);
+   *   console.log(user.role, user.phone, user.email);
    * }
    * ```
    */

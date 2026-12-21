@@ -69,7 +69,7 @@ All types below are re-exported from the main SDK entry.
 |------|-------------|
 | `GetUsersParams` | `{ limit?, offset?, isInviteOnly? }` — pagination + invite-only filter |
 | `GetUsersResponse` | `{ users: UserInfo[], total: number }` |
-| `UserInfo` | Active or invited user (id, firstName, secondName, phone, role, …) |
+| `UserInfo` | Active or invited user (id, position, phone, email, role, isOwner, access, …) |
 | `CreateInviteRequest` | `{ invite: InviteeInfo, access?: AccessItem[] }` |
 | `CreateInviteResponse` | Invitation result (`inviteID`, `inviteUrl`, …) |
 | `UpdateUserAccessRequest` | `{ usersAccesses: UserAccess[] }` (each `UserAccess` = `{ userId, access: AccessItem[] }`) |
@@ -82,6 +82,30 @@ import type {
   CreateInviteRequest,
   AccessCode,
 } from 'daytona-wildberries-typescript-sdk';
+```
+
+::: warning Name fields are no longer returned
+Since **2026-12-21** (WB ID integration on the seller portal), `GET /api/v1/users` no
+longer returns `firstName`, `secondName` and `patronymic`. WB has not announced any
+replacement fields.
+
+In the SDK the three fields are **optional and deprecated** on `UserInfo`
+(`firstName?: string`, `secondName?: string`, `patronymic?: string`) and are `undefined`
+at runtime. There is no runtime deprecation warning — the deprecation is type-level only.
+Identify users by `id` and display `position`, `phone`, `email` or `role` instead.
+Removing the three fields from the type is a breaking change planned for the next major
+release (v8.0.0).
+:::
+
+```typescript
+const { users } = await sdk.userManagement.getUsers();
+
+for (const user of users) {
+  // OK — always present
+  console.log(user.id, user.position, user.phone, user.email, user.role);
+  // Avoid — deprecated, undefined since 2026-12-21
+  console.log(user.firstName, user.secondName, user.patronymic);
+}
 ```
 
 ---
