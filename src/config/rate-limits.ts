@@ -34,6 +34,7 @@ import { analyticsRateLimits } from './analytics-rate-limits';
 import { reportsRateLimits } from './reports-rate-limits';
 import { communicationsRateLimits } from './communications-rate-limits';
 import { sandboxDbsRateLimits } from './sandbox-dbs-rate-limits';
+import { var100RateLimits } from './1_0_0-rate-limits';
 
 /**
  * Aggregated rate limit configuration for all SDK modules.
@@ -87,6 +88,8 @@ export const ALL_RATE_LIMITS = {
   ...reportsRateLimits,
   ...communicationsRateLimits,
   ...sandboxDbsRateLimits,
+  // Supplemental module (task-271): only `1_0_0.advFullstats` is passed by a method today
+  ...var100RateLimits,
   ...mirroredRateLimits,
 };
 

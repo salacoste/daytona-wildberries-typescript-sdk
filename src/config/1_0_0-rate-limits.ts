@@ -29,10 +29,15 @@ export const var100RateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 6,
     burstLimit: 5,
   },
+  /**
+   * GET /adv/v3/fullstats (deprecated — WB disables it on 2027-02-08). Hand-corrected (task-271):
+   * the published quota is 3 req/min, 20 s interval, burst 1, not the 10 req/min parser default.
+   * One WB per-seller quota serves this endpoint and `promotion.advFullstats` — two SDK buckets.
+   */
   '1_0_0.advFullstats': {
-    requestsPerMinute: 10,
-    intervalSeconds: 6,
-    burstLimit: 5,
+    requestsPerMinute: 3,
+    intervalSeconds: 20,
+    burstLimit: 1,
   },
   '1_0_0.calendarPromotions': {
     requestsPerMinute: 10,

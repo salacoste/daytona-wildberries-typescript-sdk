@@ -83,6 +83,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rows. `computeROAS()` still takes the v3 shape only. The rate-limit key `promotion.advFullstats`,
   the `ResponseFullStats` types and the method itself stay in place; removal is scheduled for
   the next major release after the deadline (task-263).
+- **supplemental `1_0_0`**: `Type100Module.getAdvFullstats()` (`GET /adv/v3/fullstats` on the
+  `api.wildberries.ru` host) — the second SDK surface to the same dying endpoint. WB disables it
+  on **2027-02-08**. The method is `@deprecated`, logs a once-per-process deprecation warning and
+  points at `sdk.promotion.getAdvV4Fullstats()`. Alongside the deprecation: the three query
+  params (`ids`, `beginDate`, `endDate`) are now required instead of optional, the response is
+  typed as `ResponseFullStats` instead of `unknown`, and the call now passes
+  `rateLimitKey: '1_0_0.advFullstats'`. That key is registered in `ALL_RATE_LIMITS` with the
+  published quota — 3 req/min, 20 s interval, burst 1; Base token class 1 req/hour — replacing
+  the 10 req/min parser default; it is a separate SDK bucket from `promotion.advFullstats`
+  although WB applies one per-seller quota to both. Before this change the call bypassed the
+  limiter entirely. The class is not exported from the package root and has no subpath export,
+  so this only affects in-repo use. The other four supplemental methods are unchanged (their
+  generated rate-limit entries are now aggregated but no method passes those keys); their JSDoc
+  examples no longer claim to live on `sdk.general` (task-271).
 
 ## [7.0.0] - 2026-12-21
 

@@ -52,20 +52,39 @@ paths:
   /adv/v3/fullstats:
     get:
       summary: Статистика кампаний (v3)
-      description: Получение полной статистики по кампаниям (v3).
+      deprecated: true
+      description: |
+        The deprecated method will be disabled on 8 February 2027. Use `GET /api/advert/v4/fullstats` instead.
+
+        Получение полной статистики по кампаниям (v3).
+        <br><br>
+        Максимальный период в запросе — 31 день.
+        <br><br>
+        Для кампаний в статусах `7`, `9` и `11`.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 3 запроса | 20 секунд | 1 запрос |
+        </div>
       tags:
         - Продвижение
       parameters:
         - name: ids
           in: query
+          required: true
           schema:
             type: string
         - name: beginDate
           in: query
+          required: true
           schema:
             type: string
         - name: endDate
           in: query
+          required: true
           schema:
             type: string
       responses:

@@ -531,7 +531,7 @@ class RetryHandler {
 
 **Total: 283 public methods across the 14 modules.**
 
-**Supplemental (not a public `sdk.*` property):** `src/modules/1_0_0/` holds 5 legacy methods (`getContentTags`, `getAdvAdvert`, `createAdvFullstat`, `getAdvFullstats`, `getCalendarPromotions`) retained for backward compatibility.
+**Supplemental (not a public `sdk.*` property):** `src/modules/1_0_0/` holds 5 legacy methods (`getContentTags`, `getAdvAdvert`, `createAdvFullstat`, `getAdvFullstats`, `getCalendarPromotions`) retained for backward compatibility. `Type100Module.getAdvFullstats()` (`GET /adv/v3/fullstats`) is `@deprecated` — WB disables the endpoint on 2027-02-08; it warns once per process, is throttled on its own `1_0_0.advFullstats` bucket (3 req/min, 20 s interval, burst 1; Base token class 1 req/hour — the same WB per-seller quota as `promotion.advFullstats`), and the migration target is `sdk.promotion.getAdvV4Fullstats()`. Its `@deprecated` JSDoc and `warnOnce()` call are hand-maintained (the generator does not emit them).
 
 **Module responsibilities:**
 1. GeneralModule — Ping, server time, news, seller info

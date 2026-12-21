@@ -108,4 +108,6 @@ export const basicRateLimits: ReadonlyMap<string, readonly [RateLimitConfig, Rat
     // wildberries_api_doc/11-analytics.yaml and 12-reports.yaml
     ['analytics.postV1OrderFeed', [quota(1, 10_800, 1), quota(1, 60, 1)]],
     ['reports.analyticsBannedProductsShadowed', [quota(1, 3600, 1), quota(1, 10, 6)]],
+    // wildberries_api_doc/99-supplemental.yaml — same published row as promotion.advFullstats
+    ['1_0_0.advFullstats', [quota(1, 3600, 1), quota(3, 60, 1)]],
   ]);
