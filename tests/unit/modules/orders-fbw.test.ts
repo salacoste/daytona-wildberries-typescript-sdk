@@ -17,6 +17,7 @@ import { OrdersFbwModule } from '../../../src/modules/orders-fbw';
 import type { BaseClient } from '../../../src/client/base-client';
 import type {
   ModelsDraftAdditemsRequest,
+  ModelsBox,
   ModelsGood,
   ModelsItemDiscrepancyResponse,
   ModelsListDraftItemsResponse,
@@ -378,6 +379,55 @@ describe('OrdersFbwModule', () => {
         { rateLimitKey: 'orders-fbw.suppliesPackage' }
       );
       expect(result).toEqual(mockBoxes);
+    });
+
+    // task-253 (WB news 2026-12-21, #fbw): packageId added, packageCode semantics changed
+    it('should accept the new packageId field (QR sticker ID) in the response', async () => {
+      const mockBoxes: ModelsBox[] = [
+        {
+          packageId: 689,
+          packageCode: 'QR_689_a1b2c3d4e5f6',
+          quantity: 15,
+          barcodes: [{ barcode: '1234567891234', quantity: 15 }],
+        },
+        {
+          packageId: 690,
+          packageCode: 'QR_690_f6e5d4c3b2a1',
+          quantity: 3,
+          barcodes: [{ barcode: '9876543210987', quantity: 3 }],
+        },
+      ];
+
+      mockClient.get.mockResolvedValue(mockBoxes);
+
+      const result = await ordersFbw.getSuppliesPackage(12345);
+
+      expect(result).toEqual(mockBoxes);
+      expect(result[0].packageId).toBe(689);
+      expect(result[0].packageCode).toBe('QR_689_a1b2c3d4e5f6');
+      expect(result[1].packageId).toBe(690);
+      expectTypeOf(result[0].packageId).toEqualTypeOf<number | undefined>();
+      expectTypeOf(result[0].packageCode).toEqualTypeOf<string | undefined>();
+    });
+
+    it('should accept a response without packageId (field is optional)', async () => {
+      const mockBoxes: ModelsBox[] = [
+        { packageCode: 'QR_689_a1b2c3d4e5f6', quantity: 1, barcodes: [] },
+      ];
+
+      mockClient.get.mockResolvedValue(mockBoxes);
+
+      const result = await ordersFbw.getSuppliesPackage(12345);
+
+      expect(result).toEqual(mockBoxes);
+      expect(result[0].packageId).toBeUndefined();
+      expectTypeOf<ModelsBox['packageId']>().toEqualTypeOf<number | undefined>();
+    });
+
+    it('should not leak packageId into the discrepancies package type', () => {
+      // ModelsItemDiscrepancyResponse (getSupplyDiscrepancies) is out of the WB news scope
+      expectTypeOf<ModelsItemDiscrepancyResponse>().not.toHaveProperty('packageId');
+      expectTypeOf<ModelsBox>().toHaveProperty('packageId');
     });
   });
 

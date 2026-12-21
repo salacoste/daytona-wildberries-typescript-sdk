@@ -71,6 +71,33 @@ for (const order of confirmed.results) {
 | `getSuppliesPackage(ID)` | GET | `/api/v1/supplies/{ID}/package` | Get supply packaging info |
 | `getSupplyDiscrepancies(supplyId)` | GET | `/api/supplies/v1/discrepancies/{supplyId}` | Get acceptance discrepancies (surplus/shortage/re-sorting) with acceptance video |
 
+#### getSuppliesPackage(): `packageId` and new `packageCode` semantics (WB news 2026-12-21)
+
+`getSuppliesPackage(ID)` returns `ModelsBox[]`. Changed by the WB news of 2026-12-21 (`#fbw`):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `packageId` | `number?` | **New.** ID of the packaging QR sticker (QR-стикер упаковки) |
+| `packageCode` | `string?` | **Semantics changed.** Now returns ONLY the encoded value of the packaging QR sticker — no longer the plain box barcode (old example `"WB_689"`) |
+| `quantity` | `number?` | Unchanged — total item quantity in the package |
+| `barcodes` | `ModelsGoodInBox[]?` | Unchanged — packed items |
+
+**Migration note:** if you parsed `packageCode` as a barcode (`WB_<digits>`), treat it as an
+opaque string from now on and use `packageId` when you need a numeric sticker ID. `packageId`
+is optional and may be `undefined` for packages registered before the change. The response
+shape and the rate limit (30 req/min) are unchanged.
+
+The change covers `getSuppliesPackage()` only — `packageCode` in
+`ModelsItemDiscrepancyResponse` (`getSupplyDiscrepancies()`) keeps its meaning and gets no
+`packageId`.
+
+```typescript
+const packages = await sdk.ordersFBW.getSuppliesPackage(supplyID);
+for (const pkg of packages) {
+  console.log(`  Sticker ${pkg.packageId ?? '?'} (${pkg.packageCode}): ${pkg.quantity} items`);
+}
+```
+
 ### Supply Acceptance Discrepancies (1 method) - NEW
 
 `getSupplyDiscrepancies(supplyId)` returns the discrepancies between the declared
@@ -474,6 +501,19 @@ interface ModelsSupplyDetails {
   discrepancies?: number;        // discrepancy count — only when statusID=5 (Accepted)
 }
 
+// Supply package (getSuppliesPackage) — packageId added, packageCode semantics changed 2026-12-21
+interface ModelsBox {
+  packageId?: number;                      // packaging QR sticker ID (added by WB news 2026-12-21)
+  packageCode?: string;                    // encoded QR sticker value ONLY — no longer the box barcode
+  quantity?: number;                       // total item quantity in the package
+  barcodes?: ModelsGoodInBox[];
+}
+
+interface ModelsGoodInBox {
+  barcode?: string;
+  quantity?: number;
+}
+
 // Supply acceptance discrepancy package (since 2026-09)
 interface ModelsItemDiscrepancyResponse {
   packageCode: string;                     // package ID
@@ -725,6 +765,7 @@ try {
 
 | Version | Date | Changes |
 |---------|------|---------|
+| Unreleased | 2026-12 | `getSuppliesPackage()`: added optional `packageId` (packaging QR sticker ID) to `ModelsBox` and changed the meaning of `packageCode` — it now returns only the encoded QR-sticker value, not the plain box barcode (WB news 2026-12-21). Response shape, method count and rate limits unchanged |
 | Unreleased | 2026-12 | Added `confirmBulk()` and `cancelBulk()` — DBW bulk status change (`new` → `confirm`, `new`/`confirm` → `cancel`; WB news 2026-12-21). They replace the single-order confirm/cancel endpoints WB disables on 2027-02-08. Body `{ ordersIds }`, strict response `DBWStatusSetResponses { requestId, results[] }` with per-order `isError` / `errors[]` (`404 NotFound`, `409 StatusMismatch`). 300 req/min, 200ms interval, burst 20, `penaltyMultiplier: 10`. New types `DBWOrdersRequestV2`, `DBWBatchErrorResponse`, `DBWStatusSetResult`, `DBWStatusSetResponses`; method count 18 -> 20 |
 | Unreleased | 2026-09 | Added six supply-drafts methods (`createDraft`, `listDrafts`, `deleteDraft`, `getDraftItems`, `addDraftItems`, `deleteDraftItems`) on `/api/supplies/v1/drafts` (30 req/min each); added `ModelsDraft*`/`ModelsItem` types; method count 13 -> 19 |
 | Unreleased | 2026-09 | Added `getSupplyDiscrepancies()` (GET `/api/supplies/v1/discrepancies/{supplyId}`, 1 req/min); added optional `discrepancies` to `ModelsSupplyDetails` (only when statusID=5); added `ModelsItemDiscrepancyResponse`, `ModelsDiscrepancyResponseItem`, `ModelsItemScans` types |

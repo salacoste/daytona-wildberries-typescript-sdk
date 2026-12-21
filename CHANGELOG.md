@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **orders-fbw**: `ModelsBox` (response of `getSuppliesPackage()`,
+  `GET /api/v1/supplies/{ID}/package`) gains the optional `packageId` — ID of the packaging
+  QR sticker (WB news 2026-12-21, `#fbw`). **Behaviour change in the same news:** `packageCode`
+  now returns ONLY the encoded value of the packaging QR sticker and is no longer the plain box
+  barcode (old example `"WB_689"`) — treat it as an opaque string. Response shape, methods and
+  rate limits (30 req/min) are unchanged; `packageCode` in `ModelsItemDiscrepancyResponse`
+  (`getSupplyDiscrepancies()`) is not affected. Schema mirrored into
+  `wildberries_api_doc/07-orders-fbw*` (task-253).
 - **user-management**: `AccessCode` gains `'reportRating'` — access to the Item Rating report
   («Оценка товара», WB news 2026-12-21, `#general`). Pass
   `{ code: 'reportRating', disabled: false }` in the `access` array of `createInvite()`

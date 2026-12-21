@@ -193,6 +193,14 @@ export class OrdersFbwModule {
    *
    * Метод возвращает информацию об упаковке поставки. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 30 запросов | 2 секунды | 10 запросов | </div>
    *
+   * **Changed by WB news 2026-12-21 (`#fbw`)** — each returned box now carries:
+   * - `packageId` — new field, ID of the packaging QR sticker (QR-стикер упаковки);
+   * - `packageCode` — now returns ONLY the encoded value of the packaging QR sticker,
+   *   no longer the plain box barcode (old example `"WB_689"`). If you parsed it as a
+   *   barcode, treat it as an opaque string from now on.
+   *
+   * Response shape and the rate limit are unchanged.
+   *
    * @param ID - ID поставки
    * @returns Успешно
    * @throws {AuthenticationError} When API key is invalid (401/403)

@@ -218,6 +218,7 @@ const supplyGoodsData: ModelsGoodInSupply[] = [
 
 const supplyPackageData: ModelsBox[] = [
   {
+    packageId: 123451,
     packageCode: 'WB-PKG-12345-A',
     quantity: 25,
     barcodes: [
@@ -226,6 +227,7 @@ const supplyPackageData: ModelsBox[] = [
     ],
   },
   {
+    packageId: 123452,
     packageCode: 'WB-PKG-12345-B',
     quantity: 75,
     barcodes: [
@@ -480,6 +482,7 @@ describe('OrdersFBW Integration Tests', () => {
 
       expect(Array.isArray(result)).toBe(true);
       expect(result).toHaveLength(2);
+      expect(result[0].packageId).toBe(123451); // added by WB news 2026-12-21
       expect(result[0].packageCode).toBe('WB-PKG-12345-A');
       expect(result[0].quantity).toBe(25);
       expect(result[0].barcodes).toHaveLength(2);
