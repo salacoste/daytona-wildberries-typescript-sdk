@@ -705,6 +705,12 @@ export class ProductsModule {
    * `WITH_PHOTO_FILTER.NO_PHOTO`) before 2026-06-16. See
    * `docs/guides/withphoto-semantic-migration.md` for the full migration matrix.
    *
+   * ⚠️ **Temporary (WB news 2026-12-21, content maintenance)**: rate limit is
+   * lowered to 80 req/min (steady state: 100) and WB may return incomplete card
+   * batches or fail on first attempt. WB recommends NOT using
+   * `settings.filter.textSearch` during the works, or only for sku-barcode lookups.
+   * Reverts when WB announces the maintenance is over (task-249).
+   *
    * @param data - Request body with settings, filters, and cursor
    * @param [options] - Query parameters
    * @param [options.locale] - Language locale (e.g., 'ru', 'en')
@@ -899,7 +905,12 @@ export class ProductsModule {
    * Returns product cards (drafts) that failed during creation or editing, with error descriptions.
    * Data is returned in batches. Use cursor pagination with updatedAt and batchUUID.
    *
-   * Rate limit: 10 req/min, 6s interval, burst 5
+   * ⚠️ **Temporary (WB news 2026-12-21, content maintenance)**: rate limit is
+   * lowered to 8 req/min (steady state: 10 req/min, 6s interval, burst 5) and WB
+   * may return incomplete batches or fail on first attempt. Reverts when WB
+   * announces the maintenance is over (task-249).
+   *
+   * Rate limit (steady state): 10 req/min, 6s interval, burst 5
    *
    * @param data - Request body with cursor and order settings
    * @param [options] - Query parameters

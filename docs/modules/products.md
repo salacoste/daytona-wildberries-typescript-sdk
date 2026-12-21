@@ -121,7 +121,7 @@ Core methods for managing product listings.
 |--------|-------------|------------|
 | `createCardsUpload(data)` | Create new product cards (async) | 10 req/min |
 | `createUploadAdd(data)` | Add cards to existing imtID | 10 req/min |
-| `getCardsList(data, options?)` | List product cards with pagination | 100 req/min |
+| `getCardsList(data, options?)` | List product cards with pagination | **80 req/min temporary** (WB content maintenance, 2026-12; steady state 100) |
 | `createCardsUpdate(data)` | Update product cards | 10 req/min |
 | `createCardsMovenm(data)` | Merge or split product cards | 100 req/min |
 | `createDeleteTrash(data)` | Move cards to trash (soft delete) | 100 req/min |
@@ -705,7 +705,7 @@ The Products module uses three different API domains with different rate limits:
 |------------|---------------|----------|-------|
 | Content API | 100 req/min | 600ms | Categories, cards, media, tags |
 | Content API (Brands) | 1 req/sec | 1000ms | Brands endpoint only |
-| Content API (Mutations) | 10 req/min | 6000ms | Card create/update, error list |
+| Content API (Mutations) | 10 req/min (error list: **8 req/min temporary**, WB maintenance 2026-12) | 6000ms | Card create/update, error list |
 | Pricing API | 10 req/6s | 600ms | Prices and discounts |
 | Marketplace API | 300 req/min | 200ms | Warehouses and stocks |
 

@@ -58,7 +58,6 @@ describe('productsRateLimits', () => {
       'products.patchContentTag',
       'products.deleteContentTag',
       'products.postContentTagNomenclatureLink',
-      'products.postContentGetCardsList',
       'products.postContentCardsMoveNm',
       'products.postContentCardsDeleteTrash',
       'products.postContentCardsRecover',
@@ -76,7 +75,6 @@ describe('productsRateLimits', () => {
 
   describe('Content Exceptions Tier (10 req/min, 6s interval, burst 5)', () => {
     const exceptionKeys = [
-      'products.postContentCardsErrorList',
       'products.postContentCardsUpdate',
       'products.postContentCardsUpload',
       'products.postContentCardsUploadAdd',
@@ -84,6 +82,19 @@ describe('productsRateLimits', () => {
 
     it.each(exceptionKeys)('should have correct values for %s', (key) => {
       expectExceptionsTier(key);
+    });
+  });
+
+  describe('Temporary content maintenance tier (WB news 2026-12-21, task-249)', () => {
+    it.each([
+      'products.postContentGetCardsList',
+      'products.postContentCardsErrorList',
+    ])('should have lowered temporary values for %s', (key) => {
+      expect(productsRateLimits[key]).toEqual({
+        requestsPerMinute: key === 'products.postContentGetCardsList' ? 80 : 8,
+        intervalSeconds: key === 'products.postContentGetCardsList' ? 0.75 : 7.5,
+        burstLimit: 5,
+      });
     });
   });
 
