@@ -192,6 +192,9 @@ paths:
                 $ref: "#/components/schemas/mediaErrors"
         "429":
           $ref: "#/components/responses/429"
+  # Mirrored from the EN portal (live capture 2026-12-22; the `{{ path }}` summary suffix is dropped). The EN
+  # description and rate-limit table are verbatim; the RU table is not part of the EN capture and is the standard WB
+  # wording of the same row, in full unit words for the rate-limit parser (it reads only the RU one).
   /api/content/v3/media/{taskId}/status:
     servers:
       - url: https://content-api.wildberries.ru
@@ -207,7 +210,7 @@ paths:
       security:
         - HeaderApiKey: []
       summary: Статус загрузки медиафайлов
-      description: "Метод проверяет статус загрузки медиафайлов в карточку товара.\n\nИдентификатор задачи `taskId` возвращается в ответе методов загрузки медиафайлов:\n\n* [Загрузить медиафайл](#tag/Mediafajly/paths/~1content~1v3~1media~1file/post)\n* [Загрузить медиафайлы по ссылкам](#tag/Mediafajly/paths/~1content~1v3~1media~1save/post)\n\nОтвет `200` со значением `\"status\": \"success\"` приходит только после того, как в карточку товара добавлен последний медиафайл задачи. Опрашивайте метод, пока не получите `success`. Дольше всего конвертируется видео.\n\nПока загрузка медиафайлов не завершена, метод возвращает `404` с ошибкой `RequestedEntityNotFound` — продолжайте опрос. Такой же ответ вернётся через 24 часа после завершения загрузки и при корректном по формату, но несуществующем `taskId`. Статус применяется ко всем загруженным файлам задачи.\n\nМетод доступен только для токенов personal, service и base-with-secret (`x-token-types`).\n\n<div class=\"description_limit\">\nЛимит запросов на один аккаунт продавца:\n\n| Период | Лимит | Интервал | Всплеск |\n| --- | --- | --- | --- |\n| 1 минута | 200 запросов | 300 миллисекунд | 5 запросов |\n\n</div>\n"
+      description: "Метод проверяет статус загрузки медиафайлов в карточку товара.\n\nИдентификатор задачи `taskId` возвращается в ответе методов загрузки медиафайлов:\n\n* [Загрузить медиафайл](#tag/Mediafajly/paths/~1content~1v3~1media~1file/post)\n* [Загрузить медиафайлы по ссылкам](#tag/Mediafajly/paths/~1content~1v3~1media~1save/post)\n\nОтвет `200` со значением `\"status\": \"success\"` приходит только после того, как в карточку товара добавлен последний медиафайл задачи. Опрашивайте метод, пока не получите `success`. Дольше всего конвертируется видео.\n\nПока загрузка медиафайлов не завершена, метод возвращает `404` с ошибкой `RequestedEntityNotFound` — продолжайте опрос. Такой же ответ вернётся через 24 часа после завершения загрузки и при корректном по формату, но несуществующем `taskId`. Статус применяется ко всем загруженным файлам задачи.\n\nМетод доступен только для токенов personal, service и base-with-secret (`x-token-types`).\n\n<div class=\"description_limit\">\nЛимит запросов на один аккаунт продавца:\n\n| Период | Лимит | Интервал | Всплеск |\n| --- | --- | --- | --- |\n| 1 минута | 200 запросов | 300 миллисекунд | 5 запросов |\n\n</div>\n\nEN (dev.wildberries.ru/en/docs, live capture 2026-12-22, verbatim):\nThe method returns the status of media file loading in the listing.\nThe status applies to all uploaded files. The method will start returning 200 response with `\"status\":\"success\"` only after the last media file in the request has been placed in the listing. Video always takes longer to convert.\nThe status can only be `success`.\n\n<div class=\"description_limit\">\nRate limit (EN portal, verbatim):\n\n| Period | Limit | Interval | Burst |\n| --- | --- | --- | --- |\n| 1 min | 200 requests | 300 ms | 5 requests |\n\n</div>\n"
       tags:
         - Медиафайлы
       parameters:
@@ -217,7 +220,7 @@ paths:
           schema:
             type: string
             format: uuid
-            example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+            example: "556ea173-41d7-4711-bf8a-14b0b669a7fe"
           required: true
       responses:
         "200":

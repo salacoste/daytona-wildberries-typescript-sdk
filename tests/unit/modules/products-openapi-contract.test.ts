@@ -3,6 +3,12 @@ import { resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
+import { productsRateLimits } from '../../../src/config/products-rate-limits';
+import {
+  extractRateLimitInfo,
+  generateRateLimitConfig,
+} from '../../../tools/generators/rate-limit-parser';
+
 interface Schema {
   type?: string;
   nullable?: boolean;
@@ -11,6 +17,7 @@ interface Schema {
   required?: string[];
   properties?: Record<string, Schema>;
   items?: Schema;
+  example?: unknown;
 }
 
 interface Operation {
@@ -137,13 +144,14 @@ describe('Products OpenAPI media upload status contract (December 2026)', () => 
   const mediaShard = readSpec('wildberries_api_doc/02-products/mediafayly.yaml');
   const statusRoute = '/api/content/v3/media/{taskId}/status';
   const uploadRoutes = ['/content/v3/media/file', '/content/v3/media/save'];
-  const statusOperation = () => root.paths[statusRoute].get as unknown as Operation & {
-    operationId: string;
-    'x-readonly-method': boolean;
-    'x-category': string;
-    'x-token-types': string[];
-    parameters: { name: string; in: string; required: boolean; schema: Schema }[];
-  };
+  const statusOperation = () =>
+    root.paths[statusRoute].get as unknown as Operation & {
+      operationId: string;
+      'x-readonly-method': boolean;
+      'x-category': string;
+      'x-token-types': string[];
+      parameters: { name: string; in: string; required: boolean; schema: Schema }[];
+    };
   interface Ref {
     $ref: string;
   }
@@ -282,5 +290,41 @@ describe('Products OpenAPI media upload status contract (December 2026)', () => 
     const description = statusOperation().description!;
 
     expect(description).toContain('| 1 минута | 200 запросов | 300 миллисекунд | 5 запросов |');
+  });
+
+  // Live EN portal capture 2026-12-22 (task-280) — the method was re-verified against the published contract
+  it('keeps the verbatim EN description, rate-limit row and taskId example from the live capture', () => {
+    const description = statusOperation().description!;
+
+    for (const line of [
+      'The method returns the status of media file loading in the listing.',
+      'The status applies to all uploaded files.',
+      'Video always takes longer to convert.',
+      'The status can only be `success`.',
+      '| 1 min | 200 requests | 300 ms | 5 requests |',
+    ]) {
+      expect(description).toContain(line);
+    }
+    expect((statusOperation().parameters[0].schema as { example?: unknown }).example).toBe(
+      '556ea173-41d7-4711-bf8a-14b0b669a7fe'
+    );
+  });
+
+  it('documents the limit in the full-unit-word form the rate-limit parser can read', () => {
+    // Abbreviated WB cells ("1 мин | 200 | 300 мс | 5") parse to null and fall back to the 10 req/min default
+    const info = extractRateLimitInfo(statusOperation().description!);
+
+    if (info === null) {
+      throw new Error('rate-limit parser returned null for the media status operation');
+    }
+    expect(generateRateLimitConfig(info)).toEqual({
+      requestsPerMinute: 200,
+      intervalSeconds: 0.3,
+      burstLimit: 5,
+    });
+    // ...and the parsed limit is what the SDK configures for the method
+    expect(generateRateLimitConfig(info)).toEqual(
+      productsRateLimits['products.getMediaUploadStatus']
+    );
   });
 });

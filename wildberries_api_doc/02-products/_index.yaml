@@ -59,4 +59,4 @@ _shards:
     endpoints: 7
     description: Seller Warehouses
 _shared_schemas: _schemas.yaml
-_total_endpoints: 52
+_total_endpoints: 53
