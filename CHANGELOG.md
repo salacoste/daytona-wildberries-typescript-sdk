@@ -221,6 +221,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (analytics), `GetTasksResponse`, `GetTasksResponseData` (reports) and
   `ModelsAcceptanceCoefficient` (tariffs). The root export list stays a curated allowlist —
   the rest of the module types are still available from `src/types/*.types` (task-284).
+- **orders-fbw**: 9 supply / warehouse types of `sdk.ordersFBW` are added to the root export allowlist —
+  `ModelsSupply`, `ModelsSupplyDetails`, `ModelsGoodInSupply`, `ModelsBox`, `ModelsSuppliesFiltersRequest`,
+  `ModelsGood`, `ModelsOptionsResultModel`, `ModelsWarehousesResultItems`, `ModelsTransitTariff`. They were
+  declared in `src/types/orders-fbw.types.ts` but reachable from neither the root nor a subpath (orders-fbw
+  has none), so the `import type { … } from 'daytona-wildberries-typescript-sdk'` examples of the FBW guide
+  did not compile for consumers. Type-only and additive; none of the names collided with an existing root
+  export, and the allowlist stays curated (task-286).
 
 
 ### Changed
@@ -389,6 +396,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   advertise "per-request timeout" through the SDK; to give a group of calls another timeout,
   create a second `WildberriesSDK` instance with its own `timeout`. JSDoc only, no runtime
   change (task-284).
+- **docs**: `getTariffsBox()` still took an object in the guides task-285 did not touch. All three tariff
+  methods take `date: string`, so the same object shape is fixed on `getTariffsPallet()` /
+  `getTariffsReturn()` too: 31 call sites (19 box, 12 pallet / return) in `commissions-fees`,
+  `tariffs-overview`, `supplies-tariffs`, `storage-fees-integration`, `performance-tuning`,
+  `troubleshooting` and `returns-handling` (EN + RU), plus the `getTariffs*(options)` headings of
+  `commissions-fees`, now `getTariffs*(date)`. `docs/modules/reports.md` Quick Start: the deprecated
+  `getAnalyticsRegionSale()` is called with its required `dateFrom` / `dateTo`. `fbo-supply-lifecycle`
+  (EN): a stray closing code fence inverted prose and code for the rest of the page, and the 10 in-page
+  links lacked the `_` prefix the site slugifier puts on digit-led headings; both are fixed, so the page
+  renders and its TOC works (task-286).
 
 
 ### Documentation
@@ -443,6 +460,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   29 headings). Example fixes found while type-checking the guides' code blocks against `src`:
   `getTariffsBox()` is called with a date string in `supplies-planning` (it takes `date: string`, not an
   object), and an unclosed parenthesis in the RU `supplies-planning` box-filter snippet is closed (task-285).
+- **guides** (RU): new `docs/ru/guides/fbo-supply-lifecycle.md` — a full Russian translation of the EN FBO
+  supply lifecycle guide: prose translated, the 14 code blocks byte-identical to the EN page, and the
+  marking-code link pointing at the RU copy of that guide. The RU `orders-fbw-getting-started` "next steps"
+  list links to it. The Orders FBW module reference stays the shared EN page `/modules/orders-fbw`: the RU
+  locale has no `docs/ru/modules/` tree by convention (task-286).
 
 ## [7.0.0] - 2026-12-21
 
