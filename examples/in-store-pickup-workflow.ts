@@ -105,40 +105,47 @@ async function completeOrderWorkflow() {
 
   try {
     // Step 1: Get new orders awaiting assembly
-    const newOrders = await sdk.inStorePickup.getOrdersNew();
-    console.log(`Found ${newOrders.orders.length} new orders`);
+    const newOrders = (await sdk.inStorePickup.getOrdersNew()).orders ?? [];
+    console.log(`Found ${newOrders.length} new orders`);
 
-    if (newOrders.orders.length === 0) {
+    if (newOrders.length === 0) {
       console.log('No new orders to process');
       return;
     }
 
-    const order = newOrders.orders[0];
-    console.log(`Processing order ${order.id} (${order.orderCode})`);
+    const order = newOrders[0];
+    // `id` is optional in the generated type; WB always assigns one to a returned order
+    const orderId = order?.id;
+    if (!order || orderId === undefined) {
+      console.log('First order has no ID, skipping');
+      return;
+    }
+    console.log(`Processing order ${orderId} (${order.orderCode})`);
 
     // Step 2: Confirm order and start assembly
     console.log('\n→ Confirming order...');
-    await sdk.inStorePickup.confirmBulk([order.id]);
+    await sdk.inStorePickup.confirmBulk([orderId]);
     console.log('✓ Order confirmed and moved to assembly');
 
     // Step 3: Check if metadata is required
-    if (order.requiredMeta && order.requiredMeta.length > 0) {
-      console.log(`\n→ Required metadata: ${order.requiredMeta.join(', ')}`);
+    const requiredMeta = order.requiredMeta ?? [];
+    if (requiredMeta.length > 0) {
+      console.log(`\n→ Required metadata: ${requiredMeta.join(', ')}`);
 
       // Set SGTIN codes if required (Честный знак marking)
-      if (order.requiredMeta.includes('sgtin')) {
+      if (requiredMeta.includes('sgtin')) {
         const sgtinCodes = ['01234567890123456789012345678'];
         await sdk.inStorePickup.setSgtinBulk({
-          orders: [{ orderId: order.id, sgtins: sgtinCodes }],
+          orders: [{ orderId, sgtins: sgtinCodes }],
         });
         console.log('✓ SGTIN codes set');
       }
 
       // Set IMEI if required (for electronics)
-      if (order.requiredMeta.includes('imei')) {
+      if (requiredMeta.includes('imei')) {
         const imei = '123456789012345';
         await sdk.inStorePickup.setImeiBulk({
-          orders: [{ orderId: order.id, imei }],
+          orders: [{ orderId, imei }],
         });
         console.log('✓ IMEI code set');
       }
@@ -146,7 +153,7 @@ async function completeOrderWorkflow() {
 
     // Step 4: Complete assembly
     console.log('\n→ Marking order as prepared...');
-    await sdk.inStorePickup.prepareBulk([order.id]);
+    await sdk.inStorePickup.prepareBulk([orderId]);
     console.log('✓ Order ready for pickup');
 
     // Step 5: Wait for customer arrival (simulated)
@@ -160,12 +167,12 @@ async function completeOrderWorkflow() {
       passcode: '1234', // Customer provides this from their app
     });
 
-    if (verification.checked) {
-      console.log(`✓ Customer verified for order ${verification.orderId}`);
+    if (verification.ok) {
+      console.log(`✓ Customer verified for order ${orderId}`);
 
       // Step 7: Hand over order
       console.log('\n→ Handing over order...');
-      await sdk.inStorePickup.receiveBulk([order.id]);
+      await sdk.inStorePickup.receiveBulk([orderId]);
       console.log('✓ Order completed successfully!');
     } else {
       console.log('✗ Customer verification failed');
@@ -186,11 +193,12 @@ async function customerVerificationWorkflow() {
     // Step 1: Get customer information by order IDs
     const orderIds = [12345, 67890];
     const customerInfo = await sdk.inStorePickup.createOrdersClient({ orders: orderIds });
+    const customerOrders = customerInfo.orders ?? [];
 
-    console.log(`Found customer info for ${customerInfo.orders.length} orders:`);
-    customerInfo.orders.forEach((info) => {
+    console.log(`Found customer info for ${customerOrders.length} orders:`);
+    customerOrders.forEach((info) => {
       console.log(`\nOrder ${info.orderID}:`);
-      console.log(`  Name: ${info.firstName} ${info.lastName}`);
+      console.log(`  Name: ${info.firstName}`);
       console.log(`  Phone: ${info.phone} (ext: ${info.phoneCode})`);
     });
 
@@ -226,7 +234,7 @@ async function metadataManagementWorkflow() {
     // Step 1: Get current metadata
     console.log('→ Fetching order metadata...');
     const metadata = await sdk.inStorePickup.getMetaBulk({ ordersIds: [orderId] });
-    const meta = metadata.orders?.[0];
+    const meta = metadata.orders[0];
 
     console.log('\nCurrent metadata:');
     console.log(`  SGTIN codes: ${meta?.sgtin?.length ?? 0} items`);
@@ -265,7 +273,7 @@ async function metadataManagementWorkflow() {
 
     // Step 6: Verify updated metadata
     const updatedMetadata = await sdk.inStorePickup.getMetaBulk({ ordersIds: [orderId] });
-    const updatedMeta = updatedMetadata.orders?.[0];
+    const updatedMeta = updatedMetadata.orders[0];
     console.log('\n✓ All metadata updated successfully');
     console.log(`  SGTIN: ${updatedMeta?.sgtin?.length ?? 0} codes`);
     console.log(`  UIN: ${updatedMeta?.uin ? 1 : 0} codes`);
@@ -302,33 +310,36 @@ async function orderStatusTracking() {
       dateTo: tomorrow,
     });
 
-    console.log(`Found ${ordersResponse.orders.length} orders`);
-    console.log(`Next cursor: ${ordersResponse.next}`);
+    const orders = ordersResponse.orders ?? [];
+    const nextCursor = ordersResponse.next ?? 0;
+    console.log(`Found ${orders.length} orders`);
+    console.log(`Next cursor: ${nextCursor}`);
 
-    if (ordersResponse.orders.length > 0) {
+    if (orders.length > 0) {
       // Step 2: Get detailed status for specific orders
-      const orderIds = ordersResponse.orders.slice(0, 5).map((o) => o.id);
+      // `id` is optional in the generated type; keep only orders that have one
+      const orderIds = orders.slice(0, 5).flatMap((o) => (o.id === undefined ? [] : [o.id]));
       console.log(`\n→ Getting status for ${orderIds.length} orders...`);
 
       const statuses = await sdk.inStorePickup.getStatusesBulk(orderIds);
 
       console.log('\nOrder statuses:');
-      statuses.orders?.forEach((status) => {
+      statuses.orders.forEach((status) => {
         console.log(`\nOrder ${status.orderId}:`);
         console.log(`  Supplier Status: ${status.supplierStatus}`);
         console.log(`  WB Status: ${status.wbStatus}`);
       });
 
       // Step 3: Handle pagination if more results exist
-      if (ordersResponse.next > 0) {
-        console.log(`\n→ Fetching next page (cursor: ${ordersResponse.next})...`);
+      if (nextCursor > 0) {
+        console.log(`\n→ Fetching next page (cursor: ${nextCursor})...`);
         const nextPage = await sdk.inStorePickup.getClickCollectOrders({
           limit: 10,
-          next: ordersResponse.next,
+          next: nextCursor,
           dateFrom: oneDayAgo,
           dateTo: tomorrow,
         });
-        console.log(`Found ${nextPage.orders.length} more orders`);
+        console.log(`Found ${(nextPage.orders ?? []).length} more orders`);
       }
     }
   } catch (error) {
@@ -368,12 +379,12 @@ async function orderRejectionWorkflow() {
 async function errorHandlingExamples() {
   console.log('\n=== Example 6: Error Handling Best Practices ===\n');
 
+  // RateLimitError is already imported statically at the top of the file
   const {
     InvalidOrderStateError,
     PickupOrderNotFoundError,
     CustomerVerificationError,
     MetadataValidationError,
-    RateLimitError,
   } = await import('../src');
 
   try {
@@ -438,10 +449,11 @@ async function errorHandlingExamples() {
 
         // Check order status and required metadata
         const newOrders = await sdk.inStorePickup.getOrdersNew();
-        const order = newOrders.orders.find((o) => o.id === 12345);
+        const order = newOrders.orders?.find((o) => o.id === 12345);
         if (order) {
           console.log(`\n→ Required metadata: ${order.requiredMeta}`);
-          console.log(`→ Current status: ${order.supplierStatus}`);
+          // getOrdersNew() only returns orders in the "new" status
+          console.log('→ Current status: new');
         }
       }
     }

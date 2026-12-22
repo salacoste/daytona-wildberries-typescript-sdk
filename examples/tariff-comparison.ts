@@ -71,6 +71,8 @@ import {
   type TariffComparison,
   type TariffRecommendation,
 } from '../src';
+import type { ModelsAcceptanceCoefficient as HelperCoefficient } from '../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../src/types/tariffs.types';
 
 // Configuration
 const API_KEY = process.env.WB_API_KEY;
@@ -97,6 +99,40 @@ const WAREHOUSES_TO_COMPARE = ['Коледино', 'Казань', 'Красно
 /**
  * Interpret and explain the recommendation
  */
+/** Supply type name for the `boxTypeID` returned by `getAcceptanceCoefficients()` */
+function getBoxTypeName(boxTypeID: number | undefined): string {
+  switch (boxTypeID) {
+    case 2:
+      return 'Короба';
+    case 5:
+      return 'Монопаллеты';
+    case 6:
+      return 'Суперсейф';
+    default:
+      return `Unknown (boxTypeID: ${boxTypeID ?? 'n/a'})`;
+  }
+}
+
+/**
+ * Adapt coefficients from `sdk.tariffs.getAcceptanceCoefficients()` to the flavour expected by the
+ * SDK helpers `calculateSupplyCost()` / `compareTariffs()`:
+ * - the helpers declare the money fields as `string | undefined`, the API returns `string | null`;
+ * - the helpers pick the supply type by `boxTypeName`, which the API no longer returns — it is
+ *   derived from `boxTypeID` (`2` — boxes, `5` — monopallets, `6` — Supersafe).
+ */
+function toHelperCoefficients(coefficients: ModelsAcceptanceCoefficient[]): HelperCoefficient[] {
+  return coefficients.map((c) => ({
+    ...c,
+    boxTypeName: getBoxTypeName(c.boxTypeID),
+    storageCoef: c.storageCoef ?? undefined,
+    deliveryCoef: c.deliveryCoef ?? undefined,
+    deliveryBaseLiter: c.deliveryBaseLiter ?? undefined,
+    deliveryAdditionalLiter: c.deliveryAdditionalLiter ?? undefined,
+    storageBaseLiter: c.storageBaseLiter ?? undefined,
+    storageAdditionalLiter: c.storageAdditionalLiter ?? undefined,
+  }));
+}
+
 function explainRecommendation(recommendation: TariffRecommendation): string {
   switch (recommendation) {
     case 'SUPPLY_CHEAPER':
@@ -179,13 +215,15 @@ async function main() {
 
     // Get box tariffs (inventory storage)
     console.log('  Fetching inventory storage tariffs (tariffs/box)...');
-    const boxTariffs = await sdk.tariffs.getTariffsBox();
+    // `date` is required (YYYY-MM-DD): tariffs are fixed per date
+    const today = new Date().toISOString().split('T')[0];
+    const boxTariffs = await sdk.tariffs.getTariffsBox(today);
     const boxTariffList = boxTariffs.response?.data?.warehouseList ?? [];
     console.log(`  Found ${boxTariffList.length} warehouses in box tariffs\n`);
 
     // Get acceptance coefficients (supply tariffs)
     console.log('  Fetching supply acceptance tariffs (acceptance/coefficients)...');
-    const acceptanceCoefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+    const acceptanceCoefficients = await sdk.tariffs.getAcceptanceCoefficients();
     console.log(`  Found ${acceptanceCoefficients.length} coefficient records\n`);
 
     // ============================================================================
@@ -194,14 +232,13 @@ async function main() {
     console.log('Step 2: Comparing tariffs for popular warehouses...\n');
 
     const results: TariffComparison[] = [];
-    const today = new Date().toISOString().split('T')[0];
 
     for (const warehouseName of WAREHOUSES_TO_COMPARE) {
       try {
         const comparison = await compareTariffs(
           { warehouseName, date: today },
           async () => boxTariffList,
-          async () => acceptanceCoefficients
+          async () => toHelperCoefficients(acceptanceCoefficients)
         );
         results.push(comparison);
       } catch (error) {

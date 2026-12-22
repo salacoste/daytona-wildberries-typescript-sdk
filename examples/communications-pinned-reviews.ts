@@ -72,6 +72,16 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
+import type {
+  Chat,
+  ChatsResponse,
+  Event,
+  EventsResponse,
+  ResponseFeedback,
+} from '../src/types/communications.types';
+
+/** A single review from the `feedbacks()` response */
+type FeedbackItem = ResponseFeedback[number];
 
 // Configuration
 const API_KEY = process.env.WB_API_KEY;
@@ -120,10 +130,10 @@ async function checkPinningLimits(): Promise<void> {
     if (limits.data.subscription) {
       const sub = limits.data.subscription;
       console.log('   Subscription limits:');
-      console.log(`      Total: ${sub.total || 0}`);
-      console.log(`      Used: ${sub.used || 0}`);
-      console.log(`      Remaining: ${sub.remaining || 0}`);
-      console.log(`      Per product: ${sub.perUnit || 'N/A'}`);
+      console.log(`      Total: ${sub.totalLimit}`);
+      console.log(`      Used: ${sub.used}`);
+      console.log(`      Remaining: ${sub.remaining}`);
+      console.log(`      Per product: ${sub.perUnitLimit}${sub.unlimited ? ' (unlimited)' : ''}`);
     } else {
       console.log('   No active subscription for pinning');
     }
@@ -131,9 +141,12 @@ async function checkPinningLimits(): Promise<void> {
     if (limits.data.tariff) {
       const tariff = limits.data.tariff;
       console.log('   Tariff limits:');
-      console.log(`      Total: ${tariff.total || 0}`);
-      console.log(`      Used: ${tariff.used || 0}`);
-      console.log(`      Remaining: ${tariff.remaining || 0}`);
+      console.log(`      Total: ${tariff.totalLimit}`);
+      console.log(`      Used: ${tariff.used}`);
+      console.log(`      Remaining: ${tariff.remaining}`);
+      console.log(
+        `      Per product: ${tariff.perUnitLimit}${tariff.unlimited ? ' (unlimited)' : ''}`
+      );
     } else {
       console.log('   No tariff option for pinning');
     }
@@ -186,21 +199,20 @@ async function listPinnedReviews(): Promise<void> {
     limit: DEMO_CONFIG.pageSize,
   });
 
-  if (response.data && response.data.pins && response.data.pins.length > 0) {
-    console.log(`   Found ${response.data.pins.length} pinned reviews:`);
-    response.data.pins.slice(0, 5).forEach((pin) => {
+  // `data` is the array of pinned reviews itself; `next` is the pagination cursor
+  if (response.data.length > 0) {
+    console.log(`   Found ${response.data.length} pinned reviews:`);
+    response.data.slice(0, 5).forEach((pin) => {
       console.log(`      Pin ID: ${pin.pinId}`);
       console.log(`        Feedback: ${pin.feedbackId}`);
       console.log(`        Product (nmId): ${pin.nmId}`);
       console.log(`        Pinned on: ${pin.pinOn === 'nm' ? 'Product card' : 'Merged group'}`);
       console.log(`        Method: ${pin.pinMethod}`);
-      if (pin.pinnedAt) {
-        console.log(`        Pinned at: ${pin.pinnedAt}`);
-      }
+      console.log(`        Pinned at: ${pin.changeStateAt}`);
     });
 
-    if (response.data.next) {
-      console.log(`\n   More results available (cursor: ${response.data.next})`);
+    if (response.next !== undefined) {
+      console.log(`\n   More results available (cursor: ${response.next})`);
     }
   } else {
     console.log('   No pinned reviews found');
@@ -220,7 +232,6 @@ async function pinReviewExample(): Promise<void> {
   console.log('   const result = await sdk.communications.pinFeedback([');
   console.log('     {');
   console.log("       feedbackId: 'feedback-uuid',");
-  console.log('       nmId: 12345678,');
   console.log("       pinOn: 'nm',        // 'nm' = product card, 'imt' = merged group");
   console.log("       pinMethod: 'subscription' // or 'tariff'");
   console.log('     }');
@@ -232,7 +243,6 @@ async function pinReviewExample(): Promise<void> {
   const result = await sdk.communications.pinFeedback([
     {
       feedbackId: DEMO_CONFIG.feedbackId,
-      nmId: DEMO_CONFIG.productId,
       pinOn: 'nm',
       pinMethod: 'subscription',
     },
@@ -261,7 +271,7 @@ async function unpinReviewExample(): Promise<void> {
   console.log(
     "   const pinned = await sdk.communications.getPinnedFeedbacks({ state: 'pinned' });"
   );
-  console.log('   const pinIds = pinned.data.pins.map(p => p.pinId);');
+  console.log('   const pinIds = pinned.data.map(p => p.pinId);');
   console.log('');
   console.log('   const result = await sdk.communications.unpinFeedback(pinIds);');
   console.log('   console.log("Unpinned:", result.data);');
@@ -270,10 +280,10 @@ async function unpinReviewExample(): Promise<void> {
   /*
   // UNCOMMENT TO UNPIN REAL REVIEWS:
   const pinned = await sdk.communications.getPinnedFeedbacks({ state: 'pinned', limit: 3 });
-  if (pinned.data?.pins?.length) {
-    const pinIds = pinned.data.pins.map((p) => p.pinId);
+  if (pinned.data.length > 0) {
+    const pinIds = pinned.data.map((p) => p.pinId);
     const result = await sdk.communications.unpinFeedback(pinIds);
-    console.log(`   ✅ Unpinned: ${result.data?.join(', ')}`);
+    console.log(`   ✅ Unpinned: ${result.data.join(', ')}`);
   }
   */
 }
@@ -318,17 +328,12 @@ async function listFeedbacks(): Promise<void> {
     order: 'dateDesc',
   });
 
-  if (feedbacks.data?.feedbacks && Array.isArray(feedbacks.data.feedbacks)) {
-    console.log(`   Unanswered: ${feedbacks.data.countUnanswered || 0}`);
-    console.log(`   Archive: ${feedbacks.data.countArchive || 0}`);
-    console.log('   Recent feedbacks:');
+  const feedbackList: FeedbackItem[] = feedbacks.data?.feedbacks ?? [];
 
-    const feedbackList = feedbacks.data.feedbacks as Array<{
-      id?: string;
-      text?: string;
-      productValuation?: number;
-      productDetails?: { productName?: string };
-    }>;
+  if (feedbackList.length > 0) {
+    console.log(`   Unanswered: ${feedbacks.data?.countUnanswered || 0}`);
+    console.log(`   Archive: ${feedbacks.data?.countArchive || 0}`);
+    console.log('   Recent feedbacks:');
 
     feedbackList.slice(0, 3).forEach((fb) => {
       console.log(`      ID: ${fb.id}`);
@@ -460,12 +465,18 @@ async function listBuyerChats(): Promise<void> {
   console.log('💬 Listing buyer chats...\n');
 
   try {
-    const chats = await sdk.communications.getSellerChats();
-    if (chats.chats && chats.chats.length > 0) {
-      console.log(`   Active chats: ${chats.chats.length}`);
-      chats.chats.slice(0, 3).forEach((chat) => {
+    const chats: ChatsResponse = await sdk.communications.getSellerChats();
+    const chatList = chats.result ?? [];
+    if (chatList.length > 0) {
+      console.log(`   Active chats: ${chatList.length}`);
+      chatList.slice(0, 3).forEach((chat: Chat) => {
         console.log(`      Chat ID: ${chat.chatID}`);
-        console.log(`        Unread: ${chat.unreadCount || 0} messages`);
+        console.log(`        Customer: ${chat.clientName ?? 'unknown'}`);
+        if (chat.lastMessage?.addTimestamp) {
+          console.log(
+            `        Last message: ${new Date(chat.lastMessage.addTimestamp).toLocaleString()}`
+          );
+        }
       });
     } else {
       console.log('   No active chats');
@@ -483,17 +494,18 @@ async function getChatEvents(): Promise<void> {
   console.log('📨 Getting chat events...\n');
 
   try {
-    const events = await sdk.communications.getSellerEvents({});
-    if (events.events && events.events.length > 0) {
-      console.log(`   Total events: ${events.totalEvents || events.events.length}`);
-      events.events.slice(0, 3).forEach((event) => {
-        console.log(`      Event ID: ${event.id}`);
-        console.log(`        Type: ${event.type}`);
+    const events: EventsResponse = await sdk.communications.getSellerEvents({});
+    const eventList = events.result?.events ?? [];
+    if (eventList.length > 0) {
+      console.log(`   Total events: ${events.result?.totalEvents || eventList.length}`);
+      eventList.slice(0, 3).forEach((event: Event) => {
+        console.log(`      Event ID: ${event.eventID}`);
+        console.log(`        Type: ${event.eventType}`);
         console.log(`        Chat: ${event.chatID}`);
       });
 
-      if (events.next) {
-        console.log(`   More events available (next: ${events.next})`);
+      if (events.result?.next !== undefined) {
+        console.log(`   More events available (next: ${events.result.next})`);
       }
     } else {
       console.log('   No chat events');

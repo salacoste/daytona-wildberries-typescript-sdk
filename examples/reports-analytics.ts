@@ -2,7 +2,7 @@
  * Reports and Analytics - Comprehensive Reporting Workflows
  *
  * This comprehensive example demonstrates complete reporting workflows for operational analytics:
- * - Inbound shipments tracking with cursor-based pagination (up to 100K records/request)
+ * - Inbound shipments tracking via the async paid acceptance report (create → poll → download)
  * - Real-time stock level monitoring and low-stock alerts
  * - Customer order tracking with regional and warehouse analysis
  * - Sales revenue analysis with category performance breakdowns
@@ -17,12 +17,12 @@
  * - Valid Wildberries API key set in WB_API_KEY environment variable
  * - Reports module permissions enabled
  * - Active seller account with transaction history
- * - Warehouse operations data (incomes, stocks, orders, sales)
- * - Understanding of pagination cursors (lastChangeDate)
+ * - Warehouse operations data (acceptance, stocks, orders, sales)
+ * - Understanding of async report tasks (create → poll → download)
  * - Optional: Excise goods for compliance reporting
  *
  * **What This Example Covers:**
- * - **Inbound Shipments**: Paginated fetching with 100K record batches
+ * - **Inbound Shipments**: Acceptance report task with per-shipment aggregation
  * - **Stock Monitoring**: Low-stock alerts, out-of-stock detection, transit tracking
  * - **Order Analytics**: Regional distribution, warehouse performance, cancellation rates
  * - **Sales Analysis**: Revenue metrics, category breakdown, discount distribution
@@ -33,16 +33,15 @@
  * **Expected Output:**
  * ```
  * === Fetching Inbound Shipments ===
- *   Page 1: Fetching from 2024-01-01T00:00:00+03:00...
- *   ✓ Received 100,000 records
- *   Page 2: Fetching from 2024-03-15T14:32:01+03:00...
+ *   ✓ Task created: a1b2c3d4-e5f6
+ *   Attempt 1: Status = processing
+ *   Attempt 5: Status = done
  *   ✓ Received 45,234 records
- *   ✓ No more records
  *
- * Total incomes fetched: 145,234
+ * Total records fetched: 45,234
  * Summary:
  *   Total items received: 567,890
- *   Unique warehouses: 12
+ *   Unique shipments: 12
  *
  * === Monitoring Stock Levels ===
  * Total SKUs in stock: 3,456
@@ -59,7 +58,10 @@
  * Step 2: Polling task status...
  *   Attempt 1: Status = queue
  *   Attempt 5: Status = done
- * ✓ Report ready! Download URL: https://...
+ * ✓ Report ready (status = done)
+ *
+ * Step 3: Downloading report...
+ * ✓ Report downloaded: 3,456 rows
  * ```
  *
  * **Usage:**
@@ -74,7 +76,7 @@
  * - finances-reports-payouts.ts - Financial reporting workflows
  *
  * **Common Issues:**
- * - "Pagination timeout": Use lastChangeDate cursor from last record
+ * - "Truncated results": stocks/orders/sales cap rows per response — re-request with the last row's lastChangeDate as dateFrom
  * - "Async report timeout": Large reports may take 5+ minutes
  * - "Stock data delayed": Stock updates may have 15-minute lag
  * - "Excise report empty": No regulated goods or wrong date range
@@ -89,16 +91,18 @@ import {
   AuthenticationError,
   ValidationError,
   NetworkError,
-  WBAPIError
+  WBAPIError,
 } from '../src';
 import type {
-  IncomesItem,
-  StocksItem,
+  AcceptanceReportDownloadItem,
+  CreateTaskResponse,
+  ExciseReportResponse,
+  GetTasksResponse,
+  ModelsExciseReportResponseData,
   OrdersItem,
   SalesItem,
-  ExciseReportResponse,
-  ReportTaskResponse,
-  ReportStatus,
+  StocksItem,
+  WarehouseRemainsDownloadItem,
 } from '../src/types/reports.types';
 
 // ============================================================================
@@ -111,68 +115,137 @@ const sdk = new WildberriesSDK({
   logLevel: 'info',
 });
 
+/** Wait before the next polling attempt. */
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Extract the task ID from a "create report task" response.
+ *
+ * `data.taskId` is optional in the response — fail fast instead of polling with `undefined`.
+ */
+function requireTaskId(response: CreateTaskResponse, reportName: string): string {
+  const taskId = response.data?.taskId;
+  if (!taskId) {
+    throw new Error(`WB did not return a task ID for the ${reportName} report`);
+  }
+  return taskId;
+}
+
+/**
+ * Poll a report task until WB finishes generating it.
+ *
+ * Statuses returned by WB: `new` → `processing` → `done`
+ * (`canceled` and `purged` are terminal failures). Returns the final status.
+ *
+ * @param taskId - ID returned by the "create task" method
+ * @param pollStatus - One of the `get*TaskStatus()` methods, wrapped in an arrow function to keep `this` bound
+ */
+async function waitForReportTask(
+  taskId: string,
+  pollStatus: (id: string) => Promise<GetTasksResponse>,
+  maxAttempts = 60, // 5 minutes max (5s interval)
+  intervalMs = 5000
+): Promise<string> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const statusResponse = await pollStatus(taskId);
+    const status = statusResponse.data?.status ?? 'unknown';
+
+    console.log(`  Attempt ${attempt}: Status = ${status}`);
+
+    if (status === 'done') {
+      return status;
+    }
+    if (status === 'canceled' || status === 'purged') {
+      throw new Error(`Report generation failed (status = ${status})`);
+    }
+
+    await sleep(intervalMs);
+  }
+
+  throw new Error('Report generation timeout');
+}
+
 // ============================================================================
-// Example 1: Fetch Inbound Shipments (Incomes) with Pagination
+// Example 1: Fetch Inbound Shipments (Paid Acceptance Report)
 // ============================================================================
 
 /**
- * Fetch all inbound shipments since a specific date using cursor-based pagination.
+ * Fetch inbound shipments for a period using the paid acceptance report.
  *
- * The API returns up to 100,000 records per request. Use the lastChangeDate
- * from the last record to fetch the next page until an empty array is returned.
+ * The old `GET /api/v1/supplier/incomes` endpoint (and the SDK's `getIncomes()`)
+ * was removed in SDK v3.0.0. WB now serves inbound data as an async report, so
+ * the flow is the same 3-step workflow as Example 6: create a task → poll → download.
+ * Each downloaded row belongs to one shipment (`incomeId`) and one article (`nmID`).
  */
-async function fetchAllIncomes() {
+async function fetchInboundShipments(): Promise<AcceptanceReportDownloadItem[]> {
   console.log('📦 Fetching inbound shipments...\n');
 
-  let dateFrom = '2024-01-01T00:00:00+03:00'; // Moscow timezone (UTC+3)
-  let allIncomes: IncomesItem[] = [];
-  let pageNumber = 1;
+  // Step 1: Create a report task for the period
+  const task = await sdk.reports.acceptanceReport({
+    dateFrom: '2024-01-01',
+    dateTo: '2024-01-07',
+  });
+  const taskId = requireTaskId(task, 'acceptance');
+  console.log(`  ✓ Task created: ${taskId}`);
 
-  while (true) {
-    console.log(`  Page ${pageNumber}: Fetching from ${dateFrom}...`);
+  // Step 2: Poll status until done
+  await waitForReportTask(taskId, (id) => sdk.reports.getAcceptanceReportTaskStatus(id));
 
-    const incomes = await sdk.reports.getIncomes(dateFrom);
+  // Step 3: Download the report rows
+  const rows = await sdk.reports.downloadAcceptanceReport(taskId);
+  console.log(`  ✓ Received ${rows.length} records\n`);
 
-    if (incomes.length === 0) {
-      console.log('  ✓ No more records\n');
-      break;
-    }
+  console.log(`Total records fetched: ${rows.length}\n`);
 
-    allIncomes = allIncomes.concat(incomes);
-    console.log(`  ✓ Received ${incomes.length} records`);
+  // Analyze the data (numeric fields are optional — WB omits them when empty)
+  const totalQuantity = rows.reduce((sum, row) => sum + (row.count ?? 0), 0);
+  const shipments = new Set(
+    rows.map((row) => row.incomeId).filter((incomeId): incomeId is number => incomeId !== undefined)
+  );
 
-    // Use lastChangeDate of the last record as cursor for next page
-    const lastRecord = incomes[incomes.length - 1];
-    dateFrom = lastRecord.lastChangeDate;
+  console.log('Summary:');
+  console.log(`  Total items received: ${totalQuantity}`);
+  console.log(`  Unique shipments: ${shipments.size}\n`);
 
-    pageNumber++;
-
-    // Safety limit for example
-    if (pageNumber > 5) {
-      console.log('  ⚠️  Reached page limit for example\n');
-      break;
-    }
-  }
-
-  console.log(`Total incomes fetched: ${allIncomes.length}\n`);
-
-  // Analyze the data
-  if (allIncomes.length > 0) {
-    const totalQuantity = allIncomes.reduce((sum, income) => sum + income.quantity, 0);
-    const warehouses = new Set(allIncomes.map((income) => income.warehouseName));
-
-    console.log('Summary:');
-    console.log(`  Total items received: ${totalQuantity}`);
-    console.log(`  Unique warehouses: ${warehouses.size}`);
-    console.log(`  Warehouses: ${Array.from(warehouses).join(', ')}\n`);
-  }
-
-  return allIncomes;
+  return rows;
 }
 
 // ============================================================================
 // Example 2: Monitor Stock Levels and Inventory
 // ============================================================================
+
+/**
+ * Stock row with the numeric fields defaulted to 0.
+ *
+ * Every field in {@link StocksItem} is optional (WB omits empty values), so
+ * normalize once before filtering / summing instead of repeating `?? 0`.
+ */
+interface StockLevel {
+  supplierArticle: string;
+  subject: string;
+  warehouseName: string;
+  /** Items available for sale */
+  quantity: number;
+  /** Items being delivered to customers */
+  inWayToClient: number;
+  /** Items being returned by customers */
+  inWayFromClient: number;
+  /** Total unsold quantity registered at the warehouse */
+  quantityFull: number;
+}
+
+/** Normalize a raw stock row into a {@link StockLevel}. */
+function toStockLevel(stock: StocksItem): StockLevel {
+  return {
+    supplierArticle: stock.supplierArticle ?? 'unknown',
+    subject: stock.subject ?? 'unknown',
+    warehouseName: stock.warehouseName ?? 'unknown',
+    quantity: stock.quantity ?? 0,
+    inWayToClient: stock.inWayToClient ?? 0,
+    inWayFromClient: stock.inWayFromClient ?? 0,
+    quantityFull: stock.quantityFull ?? 0,
+  };
+}
 
 /**
  * Fetch current stock levels for all products and analyze inventory distribution.
@@ -183,16 +256,19 @@ async function fetchAllIncomes() {
  * - inWayFromClient: Items being returned by customers
  * - quantityFull: Total (quantity + inWayToClient + inWayFromClient)
  */
-async function monitorStockLevels() {
+async function monitorStockLevels(): Promise<StockLevel[]> {
   console.log('📊 Monitoring stock levels...\n');
 
   // Fetch stocks (use old date to get all records)
-  const stocks = await sdk.reports.getStocks('2019-01-01T00:00:00+03:00');
+  const stocks = await sdk.reports.getSupplierStocks({
+    dateFrom: '2019-01-01T00:00:00+03:00',
+  });
+  const levels = stocks.map(toStockLevel);
 
-  console.log(`Total SKUs in stock: ${stocks.length}\n`);
+  console.log(`Total SKUs in stock: ${levels.length}\n`);
 
   // Find low stock items (less than 5 units available)
-  const lowStock = stocks.filter((stock) => stock.quantity < 5 && stock.quantity > 0);
+  const lowStock = levels.filter((stock) => stock.quantity < 5 && stock.quantity > 0);
   console.log(`⚠️  Low stock items (< 5 units): ${lowStock.length}`);
   if (lowStock.length > 0) {
     console.log('Top 5 low stock items:');
@@ -205,11 +281,11 @@ async function monitorStockLevels() {
   }
 
   // Find out-of-stock items
-  const outOfStock = stocks.filter((stock) => stock.quantity === 0);
+  const outOfStock = levels.filter((stock) => stock.quantity === 0);
   console.log(`🚨 Out of stock items: ${outOfStock.length}\n`);
 
   // Analyze items in transit
-  const inTransit = stocks.filter((stock) => stock.inWayToClient > 0 || stock.inWayFromClient > 0);
+  const inTransit = levels.filter((stock) => stock.inWayToClient > 0 || stock.inWayFromClient > 0);
   console.log(`🚚 Items in transit: ${inTransit.length}`);
   if (inTransit.length > 0) {
     const toClient = inTransit.reduce((sum, stock) => sum + stock.inWayToClient, 0);
@@ -220,8 +296,8 @@ async function monitorStockLevels() {
 
   // Warehouse distribution
   const warehouseStats = new Map<string, { count: number; totalQty: number }>();
-  stocks.forEach((stock) => {
-    const stats = warehouseStats.get(stock.warehouseName) || { count: 0, totalQty: 0 };
+  levels.forEach((stock) => {
+    const stats = warehouseStats.get(stock.warehouseName) ?? { count: 0, totalQty: 0 };
     stats.count++;
     stats.totalQty += stock.quantityFull;
     warehouseStats.set(stock.warehouseName, stats);
@@ -236,7 +312,7 @@ async function monitorStockLevels() {
     });
   console.log();
 
-  return stocks;
+  return levels;
 }
 
 // ============================================================================
@@ -250,18 +326,18 @@ async function monitorStockLevels() {
  * - flag=0 or undefined: All changes (new orders + status updates)
  * - flag=1: Only new orders
  */
-async function trackCustomerOrders() {
+async function trackCustomerOrders(): Promise<OrdersItem[]> {
   console.log('🛒 Tracking customer orders...\n');
 
   const dateFrom = '2024-01-01T00:00:00+03:00';
 
   // Get only new orders (flag=1)
-  const newOrders = await sdk.reports.getOrders(dateFrom, 1);
+  const newOrders = await sdk.reports.getSupplierOrders({ dateFrom, flag: 1 });
   console.log(`New orders: ${newOrders.length}\n`);
 
   if (newOrders.length > 0) {
-    // Calculate order statistics
-    const totalRevenue = newOrders.reduce((sum, order) => sum + order.finishedPrice, 0);
+    // Calculate order statistics (finishedPrice is optional — default to 0)
+    const totalRevenue = newOrders.reduce((sum, order) => sum + (order.finishedPrice ?? 0), 0);
     const averageOrderValue = totalRevenue / newOrders.length;
 
     console.log('Order Statistics:');
@@ -272,8 +348,9 @@ async function trackCustomerOrders() {
     // Analyze by warehouse
     const warehouseOrders = new Map<string, number>();
     newOrders.forEach((order) => {
-      const count = warehouseOrders.get(order.warehouseName) || 0;
-      warehouseOrders.set(order.warehouseName, count + 1);
+      const warehouse = order.warehouseName ?? 'unknown';
+      const count = warehouseOrders.get(warehouse) || 0;
+      warehouseOrders.set(warehouse, count + 1);
     });
 
     console.log('Orders by warehouse:');
@@ -287,8 +364,9 @@ async function trackCustomerOrders() {
     // Analyze by region
     const regionOrders = new Map<string, number>();
     newOrders.forEach((order) => {
-      const count = regionOrders.get(order.regionName) || 0;
-      regionOrders.set(order.regionName, count + 1);
+      const region = order.regionName ?? 'unknown';
+      const count = regionOrders.get(region) || 0;
+      regionOrders.set(region, count + 1);
     });
 
     console.log('Top 5 regions by order count:');
@@ -317,31 +395,33 @@ async function trackCustomerOrders() {
 /**
  * Fetch and analyze sales data including returns and revenue metrics.
  */
-async function analyzeSalesAndReturns() {
+async function analyzeSalesAndReturns(): Promise<SalesItem[]> {
   console.log('💰 Analyzing sales and returns...\n');
 
   const dateFrom = '2024-01-01T00:00:00+03:00';
 
-  const sales = await sdk.reports.getSales(dateFrom);
+  const sales = await sdk.reports.getSupplierSales({ dateFrom });
   console.log(`Total sales records: ${sales.length}\n`);
 
   if (sales.length > 0) {
     // Calculate revenue metrics
-    const totalSaleAmount = sales.reduce((sum, sale) => sum + sale.paymentSaleAmount, 0);
-    const totalForPay = sales.reduce((sum, sale) => sum + sale.forPay, 0);
+    // Money / percent fields are optional — default to 0
+    const totalSaleAmount = sales.reduce((sum, sale) => sum + (sale.paymentSaleAmount ?? 0), 0);
+    const totalForPay = sales.reduce((sum, sale) => sum + (sale.forPay ?? 0), 0);
 
     console.log('Revenue Metrics:');
     console.log(`  Total sale amount: ${totalSaleAmount.toFixed(2)} RUB`);
     console.log(`  Total for payout: ${totalForPay.toFixed(2)} RUB`);
     console.log(`  Commission: ${(totalSaleAmount - totalForPay).toFixed(2)} RUB\n`);
 
-    // Analyze by category
+    // Analyze by category (category is optional — group missing ones under a label)
     const categoryRevenue = new Map<string, { count: number; revenue: number }>();
     sales.forEach((sale) => {
-      const stats = categoryRevenue.get(sale.category) || { count: 0, revenue: 0 };
+      const category = sale.category ?? 'unknown';
+      const stats = categoryRevenue.get(category) || { count: 0, revenue: 0 };
       stats.count++;
-      stats.revenue += sale.forPay;
-      categoryRevenue.set(sale.category, stats);
+      stats.revenue += sale.forPay ?? 0;
+      categoryRevenue.set(category, stats);
     });
 
     console.log('Top 5 categories by revenue:');
@@ -349,16 +429,14 @@ async function analyzeSalesAndReturns() {
       .sort((a, b) => b[1].revenue - a[1].revenue)
       .slice(0, 5)
       .forEach(([category, stats]) => {
-        console.log(
-          `  ${category}: ${stats.count} sales, ${stats.revenue.toFixed(2)} RUB`
-        );
+        console.log(`  ${category}: ${stats.count} sales, ${stats.revenue.toFixed(2)} RUB`);
       });
     console.log();
 
     // Analyze discount distribution
     const avgDiscount =
-      sales.reduce((sum, sale) => sum + sale.discountPercent, 0) / sales.length;
-    const avgSPP = sales.reduce((sum, sale) => sum + sale.spp, 0) / sales.length;
+      sales.reduce((sum, sale) => sum + (sale.discountPercent ?? 0), 0) / sales.length;
+    const avgSPP = sales.reduce((sum, sale) => sum + (sale.spp ?? 0), 0) / sales.length;
 
     console.log('Discount Analysis:');
     console.log(`  Average discount: ${avgDiscount.toFixed(2)}%`);
@@ -378,40 +456,50 @@ async function analyzeSalesAndReturns() {
  * This report is useful for tracking excise goods (alcohol, tobacco, etc.)
  * for tax and regulatory compliance.
  */
-async function generateExciseReport() {
+async function generateExciseReport(): Promise<ExciseReportResponse> {
   console.log('📋 Generating excise report...\n');
 
   const dateFrom = '2024-01-01';
   const dateTo = '2024-01-31';
 
   // Generate report for all countries
-  const report = await sdk.reports.getExciseReport(dateFrom, dateTo);
+  const report = await sdk.reports.createAnalyticsExciseReport({ dateFrom, dateTo });
 
-  console.log(`Excise records: ${report.response.data.length}\n`);
+  // `response` and `data` are optional — default to an empty list.
+  // `ModelsExciseReportResponseData` is the array type; index it to get one row.
+  const records: ModelsExciseReportResponseData = report.response?.data ?? [];
+  console.log(`Excise records: ${records.length}\n`);
 
-  if (report.response.data.length > 0) {
-    // Analyze by country
+  if (records.length > 0) {
+    const currency = records[0].currency_name_short ?? '';
+
+    // Analyze by country (name / price are optional in each record)
     const countryStats = new Map<string, { count: number; totalPrice: number }>();
-    report.response.data.forEach((record) => {
-      const stats = countryStats.get(record.name) || { count: 0, totalPrice: 0 };
+    records.forEach((record) => {
+      const country = record.name ?? 'unknown';
+      const stats = countryStats.get(country) ?? { count: 0, totalPrice: 0 };
       stats.count++;
-      stats.totalPrice += record.price;
-      countryStats.set(record.name, stats);
+      stats.totalPrice += record.price ?? 0;
+      countryStats.set(country, stats);
     });
 
     console.log('Excise by country:');
     Array.from(countryStats.entries()).forEach(([country, stats]) => {
       console.log(
-        `  ${country}: ${stats.count} operations, ${stats.totalPrice.toFixed(2)} ${report.response.data[0].currency_name_short}`
+        `  ${country}: ${stats.count} operations, ${stats.totalPrice.toFixed(2)} ${currency}`
       );
     });
     console.log();
 
-    // Analyze by operation type
+    // Analyze by operation type: 1 — withdrawn from circulation, 2 — returned to circulation
     const operationTypes = new Map<number, number>();
-    report.response.data.forEach((record) => {
-      const count = operationTypes.get(record.operation_type_id) || 0;
-      operationTypes.set(record.operation_type_id, count + 1);
+    records.forEach((record) => {
+      const typeId = record.operation_type_id;
+      if (typeId === undefined) {
+        return;
+      }
+      const count = operationTypes.get(typeId) ?? 0;
+      operationTypes.set(typeId, count + 1);
     });
 
     console.log('Operations by type:');
@@ -422,11 +510,13 @@ async function generateExciseReport() {
   }
 
   // Generate report filtered by specific countries
-  const filteredReport = await sdk.reports.getExciseReport(dateFrom, dateTo, {
-    countries: ['RU', 'BY'],
-  });
+  const filteredReport = await sdk.reports.createAnalyticsExciseReport(
+    { dateFrom, dateTo },
+    { countries: ['RU', 'BY'] }
+  );
+  const filteredRecords: ModelsExciseReportResponseData = filteredReport.response?.data ?? [];
 
-  console.log(`Filtered report (RU, BY): ${filteredReport.response.data.length} records\n`);
+  console.log(`Filtered report (RU, BY): ${filteredRecords.length} records\n`);
 
   return report;
 }
@@ -443,64 +533,51 @@ async function generateExciseReport() {
  * 2. Poll status until done
  * 3. Download the report file
  */
-async function generateWarehouseRemainsReport() {
+async function generateWarehouseRemainsReport(): Promise<WarehouseRemainsDownloadItem[]> {
   console.log('📊 Generating warehouse remains report (async)...\n');
 
   // Step 1: Create report task
   console.log('Step 1: Creating report task...');
-  const task = await sdk.reports.createWarehouseRemainsReport({
+  const task = await sdk.reports.warehouseRemains({
     locale: 'ru',
     groupByBrand: true,
     groupBySubject: true,
   });
 
-  console.log(`✓ Task created: ${task.data.taskId}\n`);
+  const taskId = requireTaskId(task, 'warehouse remains');
+  console.log(`✓ Task created: ${taskId}\n`);
 
   // Step 2: Poll status until done
   console.log('Step 2: Polling task status...');
-  let status: ReportStatus;
-  let attempts = 0;
-  const maxAttempts = 60; // 5 minutes max (5s interval)
-
-  while (attempts < maxAttempts) {
-    status = await sdk.reports.checkReportStatus(task.data.taskId, 'warehouse_remains');
-
-    console.log(`  Attempt ${attempts + 1}: Status = ${status.data.status}`);
-
-    if (status.data.status === 'done') {
-      console.log(`✓ Report ready! Download URL: ${status.data.file?.url}\n`);
-      break;
-    }
-
-    if (status.data.status === 'error') {
-      throw new Error('Report generation failed');
-    }
-
-    // Wait 5 seconds before next poll
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-    attempts++;
-  }
-
-  if (attempts >= maxAttempts) {
-    throw new Error('Report generation timeout');
-  }
+  const status = await waitForReportTask(taskId, (id) =>
+    sdk.reports.getWarehouseRemainsTaskStatus(id)
+  );
+  console.log(`✓ Report ready (status = ${status})\n`);
 
   // Step 3: Download report
+  // The SDK returns the parsed report rows (not a file / Blob). Rows are grouped
+  // by the `groupBy*` flags from step 1 — brand + subject here.
   console.log('Step 3: Downloading report...');
-  const reportBlob = await sdk.reports.downloadReport(
-    task.data.taskId,
-    'warehouse_remains'
-  );
+  const report = await sdk.reports.downloadWarehouseRemainsReport(taskId);
 
-  console.log(`✓ Report downloaded successfully\n`);
-  console.log(`Report type: ${typeof reportBlob}`);
+  console.log(`✓ Report downloaded: ${report.length} rows\n`);
 
-  // In real application, save to file:
-  // const fs = require('fs');
-  // const buffer = Buffer.from(await reportBlob.arrayBuffer());
-  // fs.writeFileSync('warehouse_remains.xlsx', buffer);
+  const sumWarehouses = (item: WarehouseRemainsDownloadItem): number =>
+    (item.warehouses ?? []).reduce((sum, w) => sum + (w.quantity ?? 0), 0);
 
-  return reportBlob;
+  const totalUnits = report.reduce((sum, item) => sum + sumWarehouses(item), 0);
+  console.log(`Total units across all warehouses: ${totalUnits}`);
+  console.log('Top 5 brand / subject groups:');
+  report
+    .slice(0, 5)
+    .forEach((item) =>
+      console.log(
+        `  - ${item.brand ?? '?'} / ${item.subjectName ?? '?'}: ${sumWarehouses(item)} units`
+      )
+    );
+  console.log();
+
+  return report;
 }
 
 // ============================================================================
@@ -510,7 +587,7 @@ async function generateWarehouseRemainsReport() {
 /**
  * Generate reports in different locales for international teams.
  */
-async function generateReportsInDifferentLocales() {
+async function generateReportsInDifferentLocales(): Promise<void> {
   console.log('🌍 Generating reports in different locales...\n');
 
   const locales = ['ru', 'en', 'zh'];
@@ -518,13 +595,11 @@ async function generateReportsInDifferentLocales() {
   for (const locale of locales) {
     console.log(`Generating report in ${locale.toUpperCase()}...`);
 
-    const task = await sdk.reports.createWarehouseRemainsReport({
-      locale: locale as 'ru' | 'en' | 'zh',
-    });
+    const task = await sdk.reports.warehouseRemains({ locale });
 
-    console.log(`  Task ID: ${task.data.taskId}\n`);
+    console.log(`  Task ID: ${task.data?.taskId ?? 'N/A'}\n`);
 
-    // In production, you would poll and download each report
+    // In production, you would poll and download each report (see Example 6)
   }
 }
 
@@ -539,7 +614,7 @@ async function main() {
     console.log();
 
     // Run examples (comment out as needed)
-    await fetchAllIncomes();
+    await fetchInboundShipments();
     await monitorStockLevels();
     await trackCustomerOrders();
     await analyzeSalesAndReturns();

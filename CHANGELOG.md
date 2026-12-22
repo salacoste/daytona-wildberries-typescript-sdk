@@ -315,6 +315,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keep the 409-only rule WB documents for them, and keys without `penaltyMultiplier` are never
   charged. `RateLimiter.applyConflictPenalty(key, status = 409)` keeps its name and gains the
   status argument (task-275).
+- **examples**: fixed the type-check debt across the 40 example files that `tsconfig.examples.json`
+  had excluded from the `type-check:examples` gate (460 strict-mode errors → 0), so the gate now
+  covers all 47 example files and the `exclude` list of examples is gone. Most of the debt was
+  examples written against methods and types that do not exist in the SDK (`createCardsList`,
+  `createProduct`, `communications.getQuestions` / `getReviews` / `getChats` / `sendMessage`,
+  `ordersFBW.getAcceptanceCoefficients`, `finances.getBalance` / `getTransactions` /
+  `getSupplierReportdetailbyperiod`, `reports.getIncomes`, and the types `Transaction`,
+  `CreateProductRequest`, `Review`, `Question`, `ReportStatus`); they are rewritten against the
+  real API (`products.getCardsList` / `createCardsUpload` / `createCardsUpdate`,
+  `communications.questions` / `feedbacks` / `getSellerChats` / `createSellerMessage`,
+  `tariffs.getAcceptanceCoefficients`, `finances.getAccountBalance` / `getSalesReportsDetailed`,
+  the async `reports` task → status → download flow). Three examples in `examples/supplies/` and
+  `examples/tariffs/` now import the SDK from `src/` like the rest, because importing it by
+  package name resolves to the built `dist/`, which does not exist when the gate runs in CI
+  (task-278).
 
 ### Documentation
 

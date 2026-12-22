@@ -76,7 +76,8 @@ import {
   type SupplyCostResult,
   type TariffComparison,
 } from '../src';
-import type { ModelsAcceptanceCoefficient } from '../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient as HelperCoefficient } from '../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../src/types/tariffs.types';
 
 // Configuration
 const API_KEY = process.env.WB_API_KEY;
@@ -97,6 +98,43 @@ const sdk = new WildberriesSDK({
 /**
  * Format coefficient value to human-readable status
  */
+/**
+ * Human-readable supply type for the `boxTypeID` returned by `getAcceptanceCoefficients()`
+ * (`2` — boxes, `5` — monopallets, `6` — Supersafe; QR-supply with boxes has no ID).
+ */
+function getBoxTypeName(boxTypeID: number | undefined): string {
+  switch (boxTypeID) {
+    case 2:
+      return 'Короба';
+    case 5:
+      return 'Монопаллеты';
+    case 6:
+      return 'Суперсейф';
+    default:
+      return `Unknown (boxTypeID: ${boxTypeID ?? 'n/a'})`;
+  }
+}
+
+/**
+ * Adapt coefficients from `sdk.tariffs.getAcceptanceCoefficients()` to the flavour expected by the
+ * SDK helpers `calculateSupplyCost()` / `compareTariffs()`:
+ * - the helpers declare the money fields as `string | undefined`, the API returns `string | null`;
+ * - the helpers pick the supply type by `boxTypeName`, which the API no longer returns — it is
+ *   derived from `boxTypeID` (`2` — boxes, `5` — monopallets, `6` — Supersafe).
+ */
+function toHelperCoefficients(coefficients: ModelsAcceptanceCoefficient[]): HelperCoefficient[] {
+  return coefficients.map((c) => ({
+    ...c,
+    boxTypeName: getBoxTypeName(c.boxTypeID),
+    storageCoef: c.storageCoef ?? undefined,
+    deliveryCoef: c.deliveryCoef ?? undefined,
+    deliveryBaseLiter: c.deliveryBaseLiter ?? undefined,
+    deliveryAdditionalLiter: c.deliveryAdditionalLiter ?? undefined,
+    storageBaseLiter: c.storageBaseLiter ?? undefined,
+    storageAdditionalLiter: c.storageAdditionalLiter ?? undefined,
+  }));
+}
+
 function formatCoefficient(coefficient: number): string {
   if (coefficient === -1) return 'Unavailable';
   if (coefficient === 0) return 'FREE';
@@ -109,14 +147,14 @@ function formatCoefficient(coefficient: number): string {
 function findFreeAcceptanceDates(
   coefficients: ModelsAcceptanceCoefficient[],
   warehouseID: number,
-  boxType: string = 'Короба'
+  boxTypeID: number = 2 // 2 — boxes
 ): ModelsAcceptanceCoefficient[] {
   return coefficients.filter(
     (c) =>
       c.warehouseID === warehouseID &&
       c.coefficient === 0 &&
       c.allowUnload === true &&
-      c.boxTypeName === boxType
+      c.boxTypeID === boxTypeID
   );
 }
 
@@ -125,7 +163,7 @@ function findFreeAcceptanceDates(
  */
 function findBestWarehouse(
   coefficients: ModelsAcceptanceCoefficient[],
-  boxType: string = 'Короба'
+  boxTypeID: number = 2 // 2 — boxes
 ): ModelsAcceptanceCoefficient | null {
   // Filter for available acceptance with free or low coefficient
   const available = coefficients.filter(
@@ -133,7 +171,7 @@ function findBestWarehouse(
       c.coefficient !== undefined &&
       c.coefficient !== -1 &&
       c.allowUnload === true &&
-      c.boxTypeName === boxType
+      c.boxTypeID === boxTypeID
   );
 
   if (available.length === 0) return null;
@@ -192,7 +230,7 @@ async function supplyPlanningWorkflow() {
     // ============================================================================
     console.log('Step 2: Checking acceptance coefficients...\n');
 
-    const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+    const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
     console.log(`Retrieved ${coefficients.length} coefficient records\n`);
 
     // Group by warehouse to analyze
@@ -211,10 +249,8 @@ async function supplyPlanningWorkflow() {
       freeDates: ModelsAcceptanceCoefficient[];
     }> = [];
 
-    warehouseCoefs.forEach((coefs, warehouseID) => {
-      const freeDates = coefs.filter(
-        (c) => c.coefficient === 0 && c.allowUnload === true && c.boxTypeName === 'Короба'
-      );
+    for (const warehouseID of warehouseCoefs.keys()) {
+      const freeDates = findFreeAcceptanceDates(coefficients, warehouseID);
       if (freeDates.length > 0) {
         warehousesWithFreeAcceptance.push({
           warehouseID,
@@ -222,7 +258,7 @@ async function supplyPlanningWorkflow() {
           freeDates,
         });
       }
-    });
+    }
 
     console.log(`Warehouses with free acceptance: ${warehousesWithFreeAcceptance.length}\n`);
 
@@ -232,7 +268,7 @@ async function supplyPlanningWorkflow() {
         console.log(`\n  ${wh.warehouseName} (ID: ${wh.warehouseID}):`);
         console.log(`    Free dates: ${wh.freeDates.length}`);
         wh.freeDates.slice(0, 3).forEach((date) => {
-          console.log(`      - ${date.date} (${date.boxTypeName})`);
+          console.log(`      - ${date.date} (${getBoxTypeName(date.boxTypeID)})`);
           console.log(`        Storage coef: ${date.storageCoef}%`);
           console.log(`        Delivery coef: ${date.deliveryCoef}%`);
         });
@@ -252,7 +288,7 @@ async function supplyPlanningWorkflow() {
       console.log(`Best warehouse found: ${bestWarehouse.warehouseName}`);
       console.log(`  Date: ${bestWarehouse.date}`);
       console.log(`  Coefficient: ${formatCoefficient(bestWarehouse.coefficient ?? 0)}`);
-      console.log(`  Box Type: ${bestWarehouse.boxTypeName}\n`);
+      console.log(`  Box Type: ${getBoxTypeName(bestWarehouse.boxTypeID)}\n`);
 
       // Calculate cost for example supply
       const supplyInput: SupplyCostInput = {
@@ -268,8 +304,8 @@ async function supplyPlanningWorkflow() {
       console.log(`  Box type: ${supplyInput.boxType}\n`);
 
       try {
-        const costResult: SupplyCostResult = await calculateSupplyCost(supplyInput, () =>
-          sdk.ordersFBW.getAcceptanceCoefficients()
+        const costResult: SupplyCostResult = await calculateSupplyCost(supplyInput, async () =>
+          toHelperCoefficients(await sdk.tariffs.getAcceptanceCoefficients())
         );
 
         console.log('Supply Cost Breakdown:');
@@ -297,8 +333,8 @@ async function supplyPlanningWorkflow() {
       console.log('--------------------------');
       for (const volume of [5, 10, 25, 50]) {
         try {
-          const result = await calculateSupplyCost({ ...supplyInput, volume }, () =>
-            sdk.ordersFBW.getAcceptanceCoefficients()
+          const result = await calculateSupplyCost({ ...supplyInput, volume }, async () =>
+            toHelperCoefficients(await sdk.tariffs.getAcceptanceCoefficients())
           );
           console.log(
             `  ${volume}L: ${result.totalCost.toFixed(2)} RUB (${(result.totalCost / volume).toFixed(2)} RUB/L)`
@@ -319,18 +355,19 @@ async function supplyPlanningWorkflow() {
 
     // Select a warehouse for comparison
     const comparisonWarehouse = bestWarehouse?.warehouseName ?? 'Коледино';
+    const comparisonDate = new Date().toISOString().split('T')[0];
 
     try {
       const comparison: TariffComparison = await compareTariffs(
         {
           warehouseName: comparisonWarehouse,
-          date: new Date().toISOString().split('T')[0],
+          date: comparisonDate,
         },
         async () => {
-          const tariffs = await sdk.tariffs.getTariffsBox();
+          const tariffs = await sdk.tariffs.getTariffsBox(comparisonDate);
           return tariffs.response?.data?.warehouseList ?? [];
         },
-        () => sdk.ordersFBW.getAcceptanceCoefficients()
+        async () => toHelperCoefficients(await sdk.tariffs.getAcceptanceCoefficients())
       );
 
       console.log(`Tariff Comparison for: ${comparison.warehouseName}`);
@@ -394,7 +431,7 @@ async function supplyPlanningWorkflow() {
       console.log(`  Warehouse: ${recommended.warehouseName}`);
       console.log(`  Optimal Date: ${bestDate.date}`);
       console.log(`  Acceptance: FREE (coefficient = 0)`);
-      console.log(`  Box Type: ${bestDate.boxTypeName}`);
+      console.log(`  Box Type: ${getBoxTypeName(bestDate.boxTypeID)}`);
       console.log('');
 
       console.log('Tips for cost optimization:');

@@ -181,15 +181,18 @@ async function main() {
 
     console.log('📍 Step 2: Fetching storage and delivery tariffs...\n');
 
-    const boxTariffs = await sdk.tariffs.getTariffsBox();
+    // `date` is required (YYYY-MM-DD); the API returns the tariffs fixed for that date
+    const tariffDate = new Date().toISOString().split('T')[0];
+    const boxTariffs = await sdk.tariffs.getTariffsBox(tariffDate);
 
-    if (!boxTariffs.response?.data || boxTariffs.response.data.warehouseList.length === 0) {
+    const boxWarehouseList = boxTariffs.response?.data?.warehouseList;
+    if (!boxWarehouseList || boxWarehouseList.length === 0) {
       console.log('⚠️  No box tariff data available');
       return;
     }
 
     // Get first warehouse tariff as example
-    const warehouseTariff = boxTariffs.response.data.warehouseList[0];
+    const warehouseTariff = boxWarehouseList[0];
 
     console.log(`✅ Tariffs for Warehouse: ${warehouseTariff.warehouseName}`);
     console.log('   Box Rates:');
@@ -203,14 +206,15 @@ async function main() {
 
     console.log('📍 Step 3: Fetching return shipping tariffs...\n');
 
-    const returnTariffs = await sdk.tariffs.getTariffsReturn();
+    const returnTariffs = await sdk.tariffs.getTariffsReturn(tariffDate);
 
-    if (!returnTariffs.response?.data || returnTariffs.response.data.warehouseList.length === 0) {
+    const returnWarehouseList = returnTariffs.response?.data?.warehouseList;
+    if (!returnWarehouseList || returnWarehouseList.length === 0) {
       console.log('⚠️  No return tariff data available');
       return;
     }
 
-    const returnWarehouse = returnTariffs.response.data.warehouseList[0];
+    const returnWarehouse = returnWarehouseList[0];
 
     console.log(`✅ Return Tariffs for Warehouse: ${returnWarehouse.warehouseName}`);
     console.log(`   Return to pickup point (base): ${returnWarehouse.deliveryDumpSupOfficeBase}₽/liter`);

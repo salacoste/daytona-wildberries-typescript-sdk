@@ -18,9 +18,6 @@ if (!API_KEY) {
 const W49_START = '2025-12-01';
 const W49_END = '2025-12-07';
 
-// For weekly report we need the Monday of the week
-const WEEK_MONDAY = '2025-12-01';
-
 interface WeeklyReportRow {
   realizationreport_id: number;
   date_from: string;
@@ -180,10 +177,8 @@ function analyzeWeeklyReport(data: WeeklyReportRow[]): void {
   console.log('=' .repeat(60));
 
   // Filter storage fees only
-  const storageRows = data.filter(row =>
-    row.supplier_oper_name === 'Хранение' ||
-    row.storage_fee !== 0
-  );
+  // Rows that carry a non-zero storage fee
+  const storageRows = data.filter(row => row.storage_fee !== 0);
 
   // Total storage_fee
   const totalStorageFee = data.reduce((sum, row) => sum + (row.storage_fee || 0), 0);
@@ -202,7 +197,7 @@ function analyzeWeeklyReport(data: WeeklyReportRow[]): void {
   }
 
   console.log(`Total rows: ${data.length}`);
-  console.log(`Rows with storage_fee ≠ 0: ${data.filter(r => r.storage_fee !== 0).length}`);
+  console.log(`Rows with storage_fee ≠ 0: ${storageRows.length}`);
   console.log(`Pure storage rows (supplier_oper_name='Хранение'): ${pureStorageRows.length}`);
   console.log(`\nTotal storage_fee (all rows): ${totalStorageFee.toFixed(2)}₽`);
   console.log(`Pure storage total: ${pureStorageTotal.toFixed(2)}₽`);

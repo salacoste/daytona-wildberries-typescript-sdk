@@ -122,8 +122,10 @@ import {
   ValidationError,
   NetworkError,
   WBAPIError,
+  parseMoneyAmount,
 } from '../src';
-import type { CreateProductRequest } from '../src/types/products.types';
+import type { SalesReportDetailedItem, SalesReportListItem } from '../src/types/finances.types';
+import type { ParentCategory } from '../src/types/products.types';
 
 // Configuration
 const API_KEY = process.env.WB_API_KEY;
@@ -140,16 +142,6 @@ const sdk = new WildberriesSDK({
   timeout: 30000,
   logLevel: 'info',
 });
-
-/**
- * Helper function to wait between steps
- */
-async function wait(ms: number, message?: string) {
-  if (message) {
-    console.log(`⏳ ${message}`);
-  }
-  await new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * Main function demonstrating multi-module integration
@@ -177,7 +169,7 @@ async function main() {
     console.log('📍 Step 1.1: Fetching product categories...\n');
 
     const parents = await sdk.products.getParentAll();
-    const parentData = parents.data as any[];
+    const parentData: ParentCategory[] = parents.data ?? [];
 
     if (!parentData || parentData.length === 0) {
       console.log('⚠️  No parent categories found');
@@ -202,7 +194,9 @@ async function main() {
 
       // UNCOMMENT TO CREATE REAL PRODUCT:
       /*
-      const productData: CreateProductRequest = {
+      // `createCardsUpload()` accepts an array of { subjectID, variants } — the request
+      // type is derived from the method signature (no named export exists for it)
+      const productData: NonNullable<Parameters<typeof sdk.products.createCardsUpload>[0]> = [{
         subjectID: 123, // Replace with real subject ID
         variants: [{
           vendorCode: `DEMO-${Date.now()}`,
@@ -223,24 +217,27 @@ async function main() {
             // Add required characteristics for your category
           ]
         }]
-      };
+      }];
 
-      const createResult = await sdk.products.createProduct(productData);
-      vendorCode = productData.variants[0].vendorCode;
+      await sdk.products.createCardsUpload(productData);
+      vendorCode = productData[0].variants[0].vendorCode;
       console.log(`✅ Product created successfully`);
       console.log(`   Vendor Code: ${vendorCode}\n`);
 
       // Wait for product to be processed
-      await wait(2000, 'Waiting for product to be indexed...');
+      console.log('⏳ Waiting for product to be indexed...');
+      await new Promise((resolve) => setTimeout(resolve, 2000));
 
       // Get product NM ID
-      const productList = await sdk.products.listProducts({
-        limit: 1,
-        vendorCodes: [vendorCode]
+      const cardList = await sdk.products.getCardsList({
+        settings: {
+          filter: { textSearch: vendorCode },
+          cursor: { limit: 1 },
+        },
       });
 
-      if (productList.cursor.total > 0) {
-        productNmId = productList.cards[0].nmID;
+      if ((cardList.cursor?.total ?? 0) > 0) {
+        productNmId = cardList.cards?.[0]?.nmID;
         console.log(`✅ Product NM ID: ${productNmId}\n`);
       }
       */
@@ -348,7 +345,11 @@ async function main() {
     console.log('📍 Step 2.3: Checking order statuses...\n');
 
     if (recentOrders.length > 0) {
-      const orderIds = recentOrders.slice(0, 3).map((o) => o.id);
+      // `id` is optional on the SDK type — only pass orders that actually have one
+      const orderIds = recentOrders
+        .slice(0, 3)
+        .map((o) => o.id)
+        .filter((id): id is number => id !== undefined);
       const statusResponse = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
       const orderStatuses = statusResponse.orders ?? [];
 
@@ -383,8 +384,6 @@ async function main() {
     console.log(`   Currency: ${balance.currency ?? 'RUB'}`);
     console.log(`   Current Balance: ${(balance.current ?? 0).toFixed(2)}₽`);
     console.log(`   Available for Withdrawal: ${(balance.for_withdraw ?? 0).toFixed(2)}₽`);
-    {
-    }
     console.log('');
 
     // ────────────────────────────────────────────────────────────────────────
@@ -393,19 +392,20 @@ async function main() {
 
     console.log('📍 Step 3.2: Fetching recent transactions...\n');
 
-    const transactions = await sdk.finances.getSalesReportsDetailed({
+    // Detailed sales-report rows — money fields are strings in v1 finance reports
+    const transactions: SalesReportDetailedItem[] = await sdk.finances.getSalesReportsDetailed({
       dateFrom: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       dateTo: new Date().toISOString().split('T')[0],
       limit: 10,
     });
 
-    if (Array.isArray(transactions) && transactions.length > 0) {
+    if (transactions.length > 0) {
       console.log(`✅ Found ${transactions.length} recent transactions:\n`);
-      transactions.slice(0, 3).forEach((tx: any) => {
-        console.log(`   Transaction ID: ${tx.id || 'N/A'}`);
-        console.log(`   Date: ${tx.date || 'N/A'}`);
-        console.log(`   Amount: ${tx.amount || 0}₽`);
-        console.log(`   Type: ${tx.type || 'Unknown'}\n`);
+      transactions.slice(0, 3).forEach((tx) => {
+        console.log(`   Transaction ID: ${tx.rrdId ?? 'N/A'}`);
+        console.log(`   Date: ${tx.saleDt ?? 'N/A'}`);
+        console.log(`   Amount: ${parseMoneyAmount(tx.forPay).toFixed(2)}₽`);
+        console.log(`   Type: ${tx.sellerOperName ?? 'Unknown'}\n`);
       });
     } else {
       console.log('   No recent transactions found\n');
@@ -415,13 +415,25 @@ async function main() {
     // Step 3.3: Get payout information
     // ────────────────────────────────────────────────────────────────────────
 
-    console.log('📍 Step 3.3: Checking account balance...\n');
+    console.log('📍 Step 3.3: Fetching payout reports (last 30 days)...\n');
 
-    const balance = await sdk.finances.getAccountBalance();
+    // Each sales report is one payout document: period totals paid out to the seller
+    const payouts: SalesReportListItem[] = await sdk.finances.getSalesReportsList({
+      dateFrom: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      dateTo: new Date().toISOString().split('T')[0],
+    });
 
-    console.log(`✅ Current account balance:\n`);
-    console.log(`   Balance: ${balance.current ?? 0}₽`);
-    console.log(`   Available for withdrawal: ${balance.for_withdraw ?? 0}₽\n`);
+    if (payouts.length > 0) {
+      console.log(`✅ Found ${payouts.length} payout reports:\n`);
+      payouts.slice(0, 3).forEach((payout) => {
+        console.log(`   Report ID: ${payout.reportId ?? 'N/A'}`);
+        console.log(`   Period: ${payout.dateFrom ?? 'N/A'} → ${payout.dateTo ?? 'N/A'}`);
+        console.log(`   To Pay Seller: ${parseMoneyAmount(payout.forPaySum).toFixed(2)}₽`);
+        console.log(`   Currency: ${payout.currency ?? 'RUB'}\n`);
+      });
+    } else {
+      console.log('   No payout reports found\n');
+    }
 
     // ============================================================================
     // INTEGRATION SUMMARY
@@ -435,10 +447,10 @@ async function main() {
 
     console.log('📊 Key Metrics:');
     console.log(`   Products: ${productNmId ? '1 product configured' : 'Using existing products'}`);
-    console.log(`   Orders: ${ordersResponse.orders.length} orders in last 7 days`);
+    console.log(`   Orders: ${recentOrders.length} orders in last 7 days`);
     console.log(`   New Orders: ${newOrders.length} awaiting processing`);
-    console.log(`   Transactions: ${Array.isArray(transactions) ? transactions.length : 0} recent`);
-    console.log(`   Payouts: ${Array.isArray(payouts) ? payouts.length : 0} in last 30 days\n`);
+    console.log(`   Transactions: ${transactions.length} recent`);
+    console.log(`   Payouts: ${payouts.length} in last 30 days\n`);
 
     console.log('💡 Integration Insights:\n');
     console.log('1. Product-Order Connection:');

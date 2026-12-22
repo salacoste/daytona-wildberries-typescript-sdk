@@ -64,7 +64,8 @@ import {
   type SupplyCostInput,
   type SupplyCostResult,
 } from '../src';
-import type { ModelsAcceptanceCoefficient } from '../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient as HelperCoefficient } from '../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../src/types/tariffs.types';
 
 // Configuration
 const API_KEY = process.env.WB_API_KEY;
@@ -107,7 +108,7 @@ async function calculateCostForWarehouse(
   };
 
   try {
-    const result = await calculateSupplyCost(input, async () => coefficients);
+    const result = await calculateSupplyCost(input, async () => toHelperCoefficients(coefficients));
     return result;
   } catch (error) {
     // Warehouse may not have available acceptance
@@ -118,6 +119,40 @@ async function calculateCostForWarehouse(
 /**
  * Display cost breakdown in formatted output
  */
+/** Supply type name for the `boxTypeID` returned by `getAcceptanceCoefficients()` */
+function getBoxTypeName(boxTypeID: number | undefined): string {
+  switch (boxTypeID) {
+    case 2:
+      return 'Короба';
+    case 5:
+      return 'Монопаллеты';
+    case 6:
+      return 'Суперсейф';
+    default:
+      return `Unknown (boxTypeID: ${boxTypeID ?? 'n/a'})`;
+  }
+}
+
+/**
+ * Adapt coefficients from `sdk.tariffs.getAcceptanceCoefficients()` to the flavour expected by the
+ * SDK helpers `calculateSupplyCost()` / `compareTariffs()`:
+ * - the helpers declare the money fields as `string | undefined`, the API returns `string | null`;
+ * - the helpers pick the supply type by `boxTypeName`, which the API no longer returns — it is
+ *   derived from `boxTypeID` (`2` — boxes, `5` — monopallets, `6` — Supersafe).
+ */
+function toHelperCoefficients(coefficients: ModelsAcceptanceCoefficient[]): HelperCoefficient[] {
+  return coefficients.map((c) => ({
+    ...c,
+    boxTypeName: getBoxTypeName(c.boxTypeID),
+    storageCoef: c.storageCoef ?? undefined,
+    deliveryCoef: c.deliveryCoef ?? undefined,
+    deliveryBaseLiter: c.deliveryBaseLiter ?? undefined,
+    deliveryAdditionalLiter: c.deliveryAdditionalLiter ?? undefined,
+    storageBaseLiter: c.storageBaseLiter ?? undefined,
+    storageAdditionalLiter: c.storageAdditionalLiter ?? undefined,
+  }));
+}
+
 function displayCostBreakdown(result: SupplyCostResult, params: typeof SUPPLY_PARAMS): void {
   console.log(`\nCost Breakdown for Warehouse: ${result.warehouseName}`);
   console.log('-------------------------------------------');
@@ -154,7 +189,7 @@ async function main() {
     // Step 1: Fetch acceptance coefficients (required for cost calculation)
     // ============================================================================
     console.log('Step 1: Fetching acceptance coefficients...');
-    const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+    const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
     console.log(`Retrieved ${coefficients.length} coefficient records\n`);
 
     // ============================================================================
@@ -169,7 +204,7 @@ async function main() {
         coef.coefficient !== undefined &&
         coef.coefficient !== -1 &&
         coef.allowUnload === true &&
-        coef.boxTypeName === 'Короба' && // Filter for boxes
+        coef.boxTypeID === 2 && // Filter for boxes (2 — boxes)
         !availableWarehouses.has(coef.warehouseID ?? 0)
       ) {
         availableWarehouses.set(coef.warehouseID ?? 0, coef);
@@ -251,7 +286,7 @@ async function main() {
               days: SUPPLY_PARAMS.days,
               boxType: SUPPLY_PARAMS.boxType,
             },
-            async () => coefficients
+            async () => toHelperCoefficients(coefficients)
           );
 
           const costPerLiter = (result.totalCost / volume).toFixed(2);
@@ -282,7 +317,7 @@ async function main() {
               days,
               boxType: SUPPLY_PARAMS.boxType,
             },
-            async () => coefficients
+            async () => toHelperCoefficients(coefficients)
           );
 
           const dailyStorage = (result.storageCost / days).toFixed(2);

@@ -8,9 +8,13 @@
  * - Maximum limit: 100 cards per request
  * - Values > 100 will cause ValidationError (HTTP 400)
  * - Always implement pagination to fetch all cards
+ *
+ * OPTIONAL environment variables:
+ * - WB_VENDOR_CODE - also run the vendor-code search example
+ * - WB_BRANDS      - comma-separated brand list, also runs the brand example
  */
 
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK, WBAPIError } from '../src';
 
 const apiKey = process.env.WB_API_KEY;
 
@@ -22,6 +26,24 @@ const sdk = new WildberriesSDK({
   apiKey
 });
 
+/** Maximum cards per `getCardsList()` request (WB hard limit). */
+const MAX_PAGE_SIZE = 100;
+
+/** Cursor-based pagination state accepted by `getCardsList()`. */
+type CardsCursor = NonNullable<
+  NonNullable<Parameters<typeof sdk.products.getCardsList>[0]>['settings']
+>['cursor'];
+
+/** One product card as returned by `getCardsList()`. */
+type ProductCard = NonNullable<
+  Awaited<ReturnType<typeof sdk.products.getCardsList>>['cards']
+>[number];
+
+/** Human-readable message for any thrown value (SDK errors extend `Error`). */
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /**
  * Example 1: Fetch ALL Product Cards with Pagination
  *
@@ -30,15 +52,15 @@ const sdk = new WildberriesSDK({
 async function getAllProductCards() {
   console.log('📦 Fetching ALL product cards with pagination...\n');
 
-  const allCards = [];
-  let cursor: any = { limit: 100 };  // MAXIMUM: 100 cards
+  const allCards: ProductCard[] = [];
+  let cursor: CardsCursor = { limit: MAX_PAGE_SIZE };  // MAXIMUM: 100 cards
   let pageNumber = 1;
 
   while (true) {
     console.log(`📄 Fetching page ${pageNumber}...`);
 
     try {
-      const response = await sdk.products.createCardsList({
+      const response = await sdk.products.getCardsList({
         settings: {
           filter: {
             withPhoto: -1  // All cards (with and without photos)
@@ -83,10 +105,10 @@ async function getAllProductCards() {
       // Rate limit protection (100 req/min = 600ms interval + buffer)
       await new Promise(resolve => setTimeout(resolve, 650));
 
-    } catch (error: any) {
-      console.error(`\n❌ Error on page ${pageNumber}:`, error.message);
+    } catch (error) {
+      console.error(`\n❌ Error on page ${pageNumber}:`, errorMessage(error));
 
-      if (error.statusCode === 400) {
+      if (error instanceof WBAPIError && error.statusCode === 400) {
         console.error('   💡 Hint: You may have used limit > 100 (maximum is 100)');
       }
 
@@ -109,12 +131,12 @@ async function getAllProductCards() {
 async function getCardsWithPhotos() {
   console.log('📸 Fetching cards with photos only...\n');
 
-  const cardsWithPhotos = [];
-  let cursor: any = { limit: 100 };
+  const cardsWithPhotos: ProductCard[] = [];
+  let cursor: CardsCursor = { limit: MAX_PAGE_SIZE };
   let pageNumber = 1;
 
   while (true) {
-    const response = await sdk.products.createCardsList({
+    const response = await sdk.products.getCardsList({
       settings: {
         filter: {
           withPhoto: 1  // Only cards WITH photos
@@ -156,11 +178,11 @@ async function getCardsWithPhotos() {
 async function searchByVendorCode(searchQuery: string) {
   console.log(`🔍 Searching for: "${searchQuery}"...\n`);
 
-  const matchingCards = [];
-  let cursor: any = { limit: 100 };
+  const matchingCards: ProductCard[] = [];
+  let cursor: CardsCursor = { limit: MAX_PAGE_SIZE };
 
   while (true) {
-    const response = await sdk.products.createCardsList({
+    const response = await sdk.products.getCardsList({
       settings: {
         filter: {
           textSearch: searchQuery,  // Search by vendor code, nmID, or barcode
@@ -210,11 +232,11 @@ async function searchByVendorCode(searchQuery: string) {
 async function getCardsByBrand(brandNames: string[]) {
   console.log(`🏷️  Fetching cards for brands: ${brandNames.join(', ')}...\n`);
 
-  const brandCards = [];
-  let cursor: any = { limit: 100 };
+  const brandCards: ProductCard[] = [];
+  let cursor: CardsCursor = { limit: MAX_PAGE_SIZE };
 
   while (true) {
-    const response = await sdk.products.createCardsList({
+    const response = await sdk.products.getCardsList({
       settings: {
         filter: {
           brands: brandNames,
@@ -257,7 +279,7 @@ async function wrongApproachExceedingLimit() {
   console.log('❌ WRONG APPROACH - This will fail!\n');
 
   try {
-    const response = await sdk.products.createCardsList({
+    const response = await sdk.products.getCardsList({
       settings: {
         cursor: {
           limit: 1000  // ❌ EXCEEDS MAXIMUM! Will fail with ValidationError
@@ -269,11 +291,11 @@ async function wrongApproachExceedingLimit() {
     });
 
     console.log('✅ Unexpectedly succeeded:', response);
-  } catch (error: any) {
+  } catch (error) {
     console.error('❌ FAILED (as expected):');
-    console.error(`   Error: ${error.constructor.name}`);
-    console.error(`   Message: ${error.message}`);
-    console.error(`   Status: ${error.statusCode || 'N/A'}`);
+    console.error(`   Error: ${error instanceof Error ? error.constructor.name : typeof error}`);
+    console.error(`   Message: ${errorMessage(error)}`);
+    console.error(`   Status: ${error instanceof WBAPIError ? error.statusCode ?? 'N/A' : 'N/A'}`);
     console.error('\n💡 Solution: Use limit: 100 (maximum) with pagination\n');
   }
 }
@@ -289,7 +311,7 @@ async function main() {
 
   try {
     // Example 1: Fetch all cards
-    const allCards = await getAllProductCards();
+    await getAllProductCards();
     console.log();
     console.log('-'.repeat(70));
     console.log();
@@ -299,17 +321,19 @@ async function main() {
     console.log('-'.repeat(70));
     console.log();
 
-    // Example 3: Search by vendor code (if you know a specific code)
-    // Uncomment and replace with your vendor code:
-    // await searchByVendorCode('YOUR-VENDOR-CODE-HERE');
-    // console.log('-'.repeat(70));
-    // console.log();
+    // Example 3: Search by vendor code (opt-in: set WB_VENDOR_CODE)
+    if (process.env.WB_VENDOR_CODE) {
+      await searchByVendorCode(process.env.WB_VENDOR_CODE);
+      console.log('-'.repeat(70));
+      console.log();
+    }
 
-    // Example 4: Cards by brand (if you have specific brands)
-    // Uncomment and replace with your brand names:
-    // await getCardsByBrand(['BrandName1', 'BrandName2']);
-    // console.log('-'.repeat(70));
-    // console.log();
+    // Example 4: Cards by brand (opt-in: comma-separated WB_BRANDS)
+    if (process.env.WB_BRANDS) {
+      await getCardsByBrand(process.env.WB_BRANDS.split(',').map((brand) => brand.trim()));
+      console.log('-'.repeat(70));
+      console.log();
+    }
 
     // Example 5: Wrong approach (demonstrates common mistake)
     await wrongApproachExceedingLimit();
@@ -319,8 +343,8 @@ async function main() {
     console.log('✅ All examples completed successfully!');
     console.log('=' .repeat(70));
 
-  } catch (error: any) {
-    console.error('\n💥 Critical error:', error.message);
+  } catch (error) {
+    console.error('\n💥 Critical error:', errorMessage(error));
     process.exit(1);
   }
 }

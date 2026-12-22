@@ -74,11 +74,91 @@ import {
   NetworkError,
   WBAPIError
 } from '../src';
+import type { Goods, GoodsList } from '../src/types/products.types';
 
 // Initialize SDK with your API key
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY || 'your-api-key-here'
 });
+
+/**
+ * Current photo URLs of a card. WB has no dedicated "list media" endpoint —
+ * photos are part of the card returned by `getCardsList()`.
+ */
+async function getMediaList(nmID: number): Promise<string[]> {
+  const page = await sdk.products.getCardsList({
+    settings: { filter: { textSearch: String(nmID) }, cursor: { limit: 100 } }
+  });
+  const photos = page.cards?.find(card => card.nmID === nmID)?.photos ?? [];
+  return photos.flatMap(photo => (photo.big ? [photo.big] : []));
+}
+
+/**
+ * Media and price uploads are asynchronous: `createMediaSave()` / `createUploadTask()`
+ * only queue a task. Poll until WB reports the result.
+ */
+async function waitForMediaUpload(taskId: string, maxPolls = 10): Promise<void> {
+  for (let attempt = 1; attempt <= maxPolls; attempt++) {
+    const status = await sdk.products.getMediaUploadStatus(taskId);
+    if (status.data.status === 'success') {
+      return;
+    }
+    await sleep(2000);
+  }
+  throw new Error(`Media upload task ${taskId} was not processed in time`);
+}
+
+/**
+ * Wait for a price upload task to be processed and report per-item errors.
+ * `getHistoryTasks()` returns the processed-task metadata, `getGoodsTask()` the
+ * per-item outcome (`errorText` is set for items WB rejected).
+ */
+async function waitForPricingTask(uploadID: number, maxPolls = 10): Promise<void> {
+  for (let attempt = 1; attempt <= maxPolls; attempt++) {
+    const history = await sdk.products.getHistoryTasks({ uploadID });
+    if (history.data?.status !== undefined) {
+      const details = await sdk.products.getGoodsTask({ limit: 100, uploadID });
+      const items = details.data ?? [];
+      const failed = items.filter(item => item.errorText);
+      console.log(`✓ Pricing task processed: ${items.length - failed.length} ok, ${failed.length} failed`);
+      for (const item of failed) {
+        console.log(`  ✗ nmID ${item.nmID}: ${item.errorText}`);
+      }
+      return;
+    }
+    console.log(`Polling... (attempt ${attempt}/${maxPolls})`);
+    await sleep(2000);
+  }
+  throw new Error(`Pricing task ${uploadID} was not processed in time`);
+}
+
+/** Current prices and discounts of one nomenclature (`nmID`). */
+async function getPricing(nmID: number): Promise<GoodsList | undefined> {
+  const response = await sdk.products.getGoodsFilter({ limit: 1, filterNmID: nmID });
+  return response.data?.listGoods?.[0];
+}
+
+/** Current prices and discounts for several nomenclatures at once. */
+async function fetchBulkPricing(nmIDs: number[]): Promise<GoodsList[]> {
+  const response = await sdk.products.createGoodsFilter({ nmList: nmIDs });
+  return response.data?.listGoods ?? [];
+}
+
+/** Print one product's pricing (WB reports the price per size). */
+function logPricing(pricing: GoodsList): void {
+  const price = pricing.sizes?.[0]?.price ?? 0;
+  const currency = pricing.currencyIsoCode4217 ?? '';
+  const discount = pricing.discount ?? 0;
+
+  console.log(`Product ${pricing.nmID}:`);
+  console.log(`  Price: ${price} ${currency}`);
+  console.log(`  Discount: ${discount}%`);
+  console.log(`  Final: ${price * (1 - discount / 100)} ${currency}`);
+  if ((pricing.clubDiscount ?? 0) > 0) {
+    console.log(`  WB Club discount: ${pricing.clubDiscount}%`);
+  }
+  console.log();
+}
 
 /**
  * Complete workflow for setting up product with media and pricing
@@ -93,10 +173,12 @@ async function setupProductWithMediaAndPricing() {
     // Option A: Upload file directly (single file per request)
     console.log('Uploading image directly from file...');
 
-    // Example with Buffer (Node.js file upload)
-    // const fs = require('fs');
-    // const imageBuffer = fs.readFileSync('path/to/image.jpg');
-    // await sdk.products.uploadMediaFile(nmID, imageBuffer, 1);
+    // Example with FormData (Node.js 18+ has fetch, FormData and Blob globally):
+    // const blob = new Blob([await fs.readFile('path/to/image.jpg')], { type: 'image/jpeg' });
+    // const formData = new FormData();
+    // formData.append('photo', blob, 'image.jpg');
+    // const upload = await sdk.products.createMediaFile(nmID, 1, formData);  // photo number 1 = main
+    // await waitForMediaUpload(upload.data.taskId);
     // console.log('✓ Image 1 uploaded via direct file upload');
 
     // Option B: Upload via URLs (RECOMMENDED for multiple files)
@@ -110,30 +192,31 @@ async function setupProductWithMediaAndPricing() {
       'https://example.com/product-video.mp4'      // Video (always photo number 1)
     ];
 
-    const uploadResponse = await sdk.products.uploadMediaByURLs(nmID, mediaURLs);
+    const uploadResponse = await sdk.products.createMediaSave({ nmId: nmID, data: mediaURLs });
 
     if (uploadResponse.error) {
       console.error('✗ Media upload failed:', uploadResponse.errorText);
       return;
     }
 
+    await waitForMediaUpload(uploadResponse.data.taskId);
     console.log('✓ All media uploaded successfully via URLs');
 
-    // CRITICAL: uploadMediaByURLs() REPLACES all existing media
+    // CRITICAL: createMediaSave() REPLACES all existing media
     // To ADD media while preserving existing, you must:
     // 1. Get current media list
     // 2. Include both old and new URLs in upload
     //
     // BAD Example (loses existing media):
-    // await sdk.products.uploadMediaByURLs(nmID, ['https://new-photo.jpg']);
+    // await sdk.products.createMediaSave({ nmId: nmID, data: ['https://new-photo.jpg'] });
     //
     // GOOD Example (preserves existing media):
-    // const existing = await sdk.products.getMediaList(nmID);
-    // await sdk.products.uploadMediaByURLs(nmID, [...existing, 'https://new-photo.jpg']);
+    // const existing = await getMediaList(nmID);
+    // await sdk.products.createMediaSave({ nmId: nmID, data: [...existing, 'https://new-photo.jpg'] });
 
     console.log('\n=== Step 2: Verify Media Uploaded ===\n');
 
-    const currentMedia = await sdk.products.getMediaList(nmID);
+    const currentMedia = await getMediaList(nmID);
     console.log(`Product has ${currentMedia.length} media files:`);
     currentMedia.forEach((url, index) => {
       console.log(`  ${index + 1}. ${url}`);
@@ -142,9 +225,9 @@ async function setupProductWithMediaAndPricing() {
     console.log('\n=== Step 3: Set Pricing and Discounts ===\n');
 
     // Pricing updates are processed asynchronously
-    // You'll receive a task ID and must poll for completion
+    // You'll receive a task ID (uploadID) and must poll for completion
 
-    const pricingUpdates = [
+    const pricingUpdates: Goods = [
       {
         nmID,
         price: 2999,      // Price in rubles (MUST be integer!)
@@ -153,8 +236,12 @@ async function setupProductWithMediaAndPricing() {
     ];
 
     console.log('Submitting pricing update...');
-    const pricingTask = await sdk.products.updatePricing(pricingUpdates);
-    console.log(`✓ Pricing task created: ${pricingTask.uploadID}`);
+    const pricingTask = await sdk.products.createUploadTask(pricingUpdates);
+    const uploadID = pricingTask.data?.id;
+    if (uploadID === undefined) {
+      throw new Error('WB did not return an upload task ID for the pricing update');
+    }
+    console.log(`✓ Pricing task created: ${uploadID}`);
 
     // IMPORTANT: 200 OK response means task queued, NOT that prices are updated
     // You MUST poll the task status endpoint to verify completion
@@ -163,68 +250,43 @@ async function setupProductWithMediaAndPricing() {
 
     // Wait a moment before checking (pricing updates aren't instant)
     await sleep(2000);
-
-    let taskStatus = await sdk.products.getPricingTaskStatus(pricingTask.uploadID);
-    console.log(`Task status: ${taskStatus.status}`);
-
-    // In production, you'd poll until status is 'completed' or 'failed'
-    let pollAttempts = 0;
-    const maxPolls = 10;
-
-    while (taskStatus.status === 'pending' || taskStatus.status === 'processing') {
-      if (pollAttempts >= maxPolls) {
-        console.log('⚠ Max polling attempts reached');
-        break;
-      }
-
-      console.log(`Polling... (attempt ${pollAttempts + 1}/${maxPolls})`);
-      await sleep(2000);
-      taskStatus = await sdk.products.getPricingTaskStatus(pricingTask.uploadID);
-      pollAttempts++;
-    }
-
-    if (taskStatus.status === 'completed') {
-      console.log('✓ Pricing task completed successfully');
-    } else if (taskStatus.status === 'failed') {
-      console.log('✗ Pricing task failed');
-      return;
-    }
+    await waitForPricingTask(uploadID);
 
     console.log('\n=== Step 5: Verify Pricing Applied ===\n');
 
     // Get current pricing for verification
-    const pricing = await sdk.products.getPricing(nmID);
+    const pricing = await getPricing(nmID);
 
-    console.log('Current pricing:');
-    console.log(`  Price: ${pricing[0].price} ${pricing[0].currency}`);
-    console.log(`  Discount: ${pricing[0].discount}%`);
-    console.log(`  Final price: ${pricing[0].price * (1 - pricing[0].discount / 100)} ${pricing[0].currency}`);
-
-    if (pricing[0].wbClubDiscount > 0) {
-      console.log(`  WB Club discount: ${pricing[0].wbClubDiscount}%`);
+    if (!pricing) {
+      console.error('✗ Pricing not found for this nmID');
+      return;
     }
 
-    console.log('\n=== Step 6: Update Media (Remove/Replace) ===\n');
+    console.log('Current pricing:');
+    logPricing(pricing);
+
+    console.log('=== Step 6: Update Media (Remove/Replace) ===\n');
 
     // Wildberries API doesn't have a dedicated "delete media" endpoint
-    // To remove media, use uploadMediaByURLs() with only the URLs you want to keep
+    // To remove media, use createMediaSave() with only the URLs you want to keep
 
     console.log('Removing some media files (keeping only first 2)...');
 
     const keepURLs = currentMedia.slice(0, 2); // Keep only first 2 media files
-    const removeResponse = await sdk.products.uploadMediaByURLs(nmID, keepURLs);
+    const removeResponse = await sdk.products.createMediaSave({ nmId: nmID, data: keepURLs });
 
     if (!removeResponse.error) {
+      await waitForMediaUpload(removeResponse.data.taskId);
       console.log('✓ Media updated (removed extra files)');
 
-      const updatedMedia = await sdk.products.getMediaList(nmID);
+      const updatedMedia = await getMediaList(nmID);
       console.log(`Product now has ${updatedMedia.length} media files`);
     }
 
     console.log('\n=== Workflow Complete! ===\n');
     console.log('Summary:');
     console.log(`  ✓ Uploaded ${mediaURLs.length} media files`);
-    console.log(`  ✓ Set price to ${pricing[0].price} ${pricing[0].currency} with ${pricing[0].discount}% discount`);
+    console.log(`  ✓ Set price to ${pricing.sizes?.[0]?.price ?? 0} ${pricing.currencyIsoCode4217 ?? ''} with ${pricing.discount ?? 0}% discount`);
     console.log(`  ✓ Managed media (reduced to ${keepURLs.length} files)`);
 
   } catch (error) {
@@ -278,16 +340,10 @@ async function getBulkPricing() {
     // Query pricing for multiple products at once
     const nmIDs = [12345, 54321, 67890];
 
-    const pricingList = await sdk.products.getPricing(nmIDs);
+    const pricingList = await fetchBulkPricing(nmIDs);
 
     console.log(`Retrieved pricing for ${pricingList.length} products:\n`);
-
-    pricingList.forEach(pricing => {
-      console.log(`Product ${pricing.nmID}:`);
-      console.log(`  Price: ${pricing.price} ${pricing.currency}`);
-      console.log(`  Discount: ${pricing.discount}%`);
-      console.log(`  Final: ${pricing.price * (1 - pricing.discount / 100)} ${pricing.currency}\n`);
-    });
+    pricingList.forEach(pricing => logPricing(pricing));
 
   } catch (error) {
     if (error instanceof AuthenticationError) {
@@ -308,7 +364,7 @@ async function updateBulkPricing() {
     console.log('\n=== Bulk Pricing Update ===\n');
 
     // Update pricing for multiple products at once
-    const bulkUpdates = [
+    const bulkUpdates: Goods = [
       { nmID: 12345, price: 2999, discount: 15 },
       { nmID: 54321, price: 1499, discount: 10 },
       { nmID: 67890, price: 999, discount: 5 }
@@ -316,18 +372,17 @@ async function updateBulkPricing() {
 
     console.log(`Updating pricing for ${bulkUpdates.length} products...`);
 
-    const task = await sdk.products.updatePricing(bulkUpdates);
-    console.log(`✓ Bulk pricing task created: ${task.uploadID}`);
+    const task = await sdk.products.createUploadTask(bulkUpdates);
+    const uploadID = task.data?.id;
+    if (uploadID === undefined) {
+      throw new Error('WB did not return an upload task ID for the bulk pricing update');
+    }
+    console.log(`✓ Bulk pricing task created: ${uploadID}`);
 
     // Poll for completion
     await sleep(2000);
-
-    const status = await sdk.products.getPricingTaskStatus(task.uploadID);
-    console.log(`Task status: ${status.status}`);
-
-    if (status.status === 'completed') {
-      console.log('✓ All products updated successfully');
-    }
+    await waitForPricingTask(uploadID);
+    console.log('✓ Bulk pricing task completed');
 
   } catch (error) {
     if (error instanceof RateLimitError) {
@@ -354,6 +409,8 @@ if (require.main === module) {
   console.log('='.repeat(60));
 
   setupProductWithMediaAndPricing()
+    .then(() => getBulkPricing())
+    .then(() => updateBulkPricing())
     .then(() => {
       console.log('\n' + '='.repeat(60));
       console.log('  Example completed successfully!');

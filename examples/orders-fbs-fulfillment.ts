@@ -83,6 +83,7 @@ import {
   WBAPIError,
 } from '../src';
 import { writeFileSync } from 'fs';
+import type { CargoType } from '../src/types/orders-fbs.types';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
@@ -122,7 +123,14 @@ async function completeFBSFulfillment() {
     console.log('Step 2: Creating supply...');
     const supplyName = `FBS Supply ${new Date().toISOString().split('T')[0]}`;
     const supply = await sdk.ordersFBS.createSupply({ name: supplyName });
-    console.log(`Supply created: ${supply.id}\n`);
+
+    // `id` is optional in the generated response type — resolve it once
+    const supplyId = supply.id;
+    if (!supplyId) {
+      console.log('Supply created but no ID was returned. Aborting.');
+      return;
+    }
+    console.log(`Supply created: ${supplyId}\n`);
 
     // ============================================================================
     // Step 3: Add orders to supply (changes status new → confirm)
@@ -131,28 +139,38 @@ async function completeFBSFulfillment() {
     console.log('IMPORTANT: Supply can only contain orders of same cargo type!\n');
 
     const ordersToAdd = newOrders.slice(0, 5);
-    let addedCount = 0;
+
+    // Track exactly which orders were accepted into the supply
+    const addedOrderIds: number[] = [];
 
     for (const order of ordersToAdd) {
+      // `id` is optional in the generated type; skip orders without one
+      const orderId = order.id;
+      if (orderId === undefined) {
+        console.log(`  ⚠️  Skipped order without ID (article: ${order.article})`);
+        continue;
+      }
+
       try {
-        await sdk.ordersFBS.addOrdersToSupply(supply.id, { orders: [order.id] });
+        await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: [orderId] });
         console.log(
-          `  ✅ Added order ${order.id} (article: ${order.article}, cargoType: ${order.cargoType})`
+          `  ✅ Added order ${orderId} (article: ${order.article}, cargoType: ${order.cargoType})`
         );
-        addedCount++;
+        addedOrderIds.push(orderId);
       } catch (error) {
         if (error instanceof Error) {
-          console.log(`  ❌ Failed to add order ${order.id}: ${error.message}`);
+          console.log(`  ❌ Failed to add order ${orderId}: ${error.message}`);
           console.log(`     Reason: Cargo type mismatch or warehouse mismatch`);
         }
       }
     }
 
+    const addedCount = addedOrderIds.length;
     console.log(`\nSuccessfully added ${addedCount} orders to supply\n`);
 
     if (addedCount === 0) {
       console.log('No orders were added to supply. Cleaning up...');
-      await sdk.ordersFBS.deleteSupply(supply.id);
+      await sdk.ordersFBS.deleteSupply(supplyId);
       console.log('Empty supply deleted. Workflow complete.');
       return;
     }
@@ -161,7 +179,7 @@ async function completeFBSFulfillment() {
     // Step 4: Verify order statuses changed to "confirm"
     // ============================================================================
     console.log('Step 4: Verifying order statuses...');
-    const orderIds = ordersToAdd.slice(0, addedCount).map((o) => o.id);
+    const orderIds = addedOrderIds;
     const statusResponse = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
     const statuses = statusResponse.orders ?? [];
 
@@ -176,7 +194,10 @@ async function completeFBSFulfillment() {
     // ============================================================================
     console.log('Step 5: Generating shipping labels (PNG, 580×400)...');
 
-    const confirmedOrders = statuses.filter((s) => s.supplierStatus === 'confirm').map((s) => s.id);
+    // `id` is optional on status items — keep only the ones that have it
+    const confirmedOrders = statuses.flatMap((s) =>
+      s.supplierStatus === 'confirm' && s.id !== undefined ? [s.id] : []
+    );
 
     if (confirmedOrders.length > 0) {
       const stickerResponse = await sdk.ordersFBS.createOrdersSticker(
@@ -188,26 +209,30 @@ async function completeFBSFulfillment() {
       console.log(`Generated ${stickers.length} shipping labels`);
 
       // Save first sticker to file as example
-      if (stickers.length > 0) {
-        const stickerData = Buffer.from(stickers[0].file, 'base64');
+      const [firstSticker] = stickers;
+      if (firstSticker?.file) {
+        const stickerData = Buffer.from(firstSticker.file, 'base64');
         writeFileSync('order-sticker.png', stickerData);
         console.log(`  ✅ Saved first sticker to order-sticker.png`);
-        console.log(`     Order ID: ${stickers[0].orderId}`);
-        console.log(`     Part A: ${stickers[0].partA}`);
-        console.log(`     Part B: ${stickers[0].partB}`);
-        console.log(`     Barcode: ${stickers[0].barcode}\n`);
+        console.log(`     Order ID: ${firstSticker.orderId}`);
+        console.log(`     Part A: ${firstSticker.partA}`);
+        console.log(`     Part B: ${firstSticker.partB}`);
+        console.log(`     Barcode: ${firstSticker.barcode}\n`);
       }
 
       // Also demonstrate SVG format
-      const svgResponse = await sdk.ordersFBS.createOrdersSticker(
-        { type: 'svg', width: 58, height: 40 },
-        { orders: [confirmedOrders[0]] }
-      );
-      const svgStickers = svgResponse.stickers ?? [];
-      if (svgStickers.length > 0) {
-        const svgData = Buffer.from(svgStickers[0].file, 'base64');
-        writeFileSync('order-sticker.svg', svgData);
-        console.log(`  ✅ Saved SVG sticker to order-sticker.svg\n`);
+      const [firstConfirmedOrderId] = confirmedOrders;
+      if (firstConfirmedOrderId !== undefined) {
+        const svgResponse = await sdk.ordersFBS.createOrdersSticker(
+          { type: 'svg', width: 58, height: 40 },
+          { orders: [firstConfirmedOrderId] }
+        );
+        const [svgSticker] = svgResponse.stickers ?? [];
+        if (svgSticker?.file) {
+          const svgData = Buffer.from(svgSticker.file, 'base64');
+          writeFileSync('order-sticker.svg', svgData);
+          console.log(`  ✅ Saved SVG sticker to order-sticker.svg\n`);
+        }
       }
     } else {
       console.log('No orders in "confirm" status, skipping sticker generation\n');
@@ -217,15 +242,15 @@ async function completeFBSFulfillment() {
     // Step 6: Deliver supply (changes status confirm → complete)
     // ============================================================================
     console.log('Step 6: Marking supply as delivered...');
-    await sdk.ordersFBS.updateSuppliesDeliver(supply.id);
-    console.log(`Supply ${supply.id} delivered successfully`);
+    await sdk.ordersFBS.updateSuppliesDeliver(supplyId);
+    console.log(`Supply ${supplyId} delivered successfully`);
     console.log('All orders transitioned to "complete" status\n');
 
     // ============================================================================
     // Step 7: Get supply QR code (only available after delivery)
     // ============================================================================
     console.log('Step 7: Generating supply QR code...');
-    const qrCode = await sdk.ordersFBS.getSuppliesBarcode(supply.id, { type: 'png' });
+    const qrCode = await sdk.ordersFBS.getSuppliesBarcode(supplyId, { type: 'png' });
     if (qrCode.file) {
       const qrData = Buffer.from(qrCode.file, 'base64');
       writeFileSync('supply-qrcode.png', qrData);
@@ -317,15 +342,20 @@ async function completeFBSFulfillment() {
 }
 
 /**
- * Helper: Get cargo type name
+ * Helper: Get cargo type name.
+ * `cargoType` is optional on FBS orders, so `undefined` maps to "Unknown".
  */
-function getCargoTypeName(cargoType: 1 | 2 | 3): string {
-  const names = {
-    1: 'МГТ (small cargo)',
-    2: 'СГТ (oversized cargo)',
-    3: 'КГТ+ (large cargo)',
-  };
-  return names[cargoType];
+function getCargoTypeName(cargoType: CargoType | undefined): string {
+  switch (cargoType) {
+    case 1:
+      return 'МГТ (small cargo)';
+    case 2:
+      return 'СГТ (oversized cargo)';
+    case 3:
+      return 'КГТ+ (large cargo)';
+    default:
+      return 'Unknown';
+  }
 }
 
 // Run the example

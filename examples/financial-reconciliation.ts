@@ -2,7 +2,7 @@
  * Financial Reconciliation - Transaction-to-Sales Matching
  *
  * This comprehensive example demonstrates complete financial reconciliation workflows:
- * - Match financial transactions (ppvz_for_pay) to sales data (forPay)
+ * - Match financial report rows (`forPay` of `getSalesReportsDetailed()`) to sales data (`forPay` of `getSupplierSales()`)
  * - Identify timing discrepancies between sale and payment records
  * - Flag unmatched transactions and sales for investigation
  * - Calculate reconciliation metrics (match rate, variance, discrepancies)
@@ -22,7 +22,7 @@
  * - Optional: Accounting system for report export
  *
  * **What This Example Covers:**
- * - **Transaction Fetching**: Retrieve ppvz_for_pay records from Finances
+ * - **Transaction Fetching**: Retrieve detailed sales-report rows (`forPay`) from Finances
  * - **Sales Data Fetching**: Retrieve forPay records from Reports
  * - **Smart Matching**: Match by nmId, amount (±1%), and timing proximity
  * - **Confidence Levels**: Exact, probable, and possible match classification
@@ -99,8 +99,12 @@ import {
   ValidationError,
   NetworkError,
   WBAPIError,
+  parseMoneyAmount,
 } from '../src';
-import type { Transaction, TransactionFilters } from '../src/types/finances.types';
+import type {
+  SalesReportDetailedItem,
+  SalesReportDetailedRequest,
+} from '../src/types/finances.types';
 import type { SalesItem } from '../src/types/reports.types';
 
 /**
@@ -111,20 +115,20 @@ interface ReconciliationReport {
     from: string;
     to: string;
   };
-  totalTransactionValue: number; // Sum of ppvz_for_pay from transactions
+  totalTransactionValue: number; // Sum of `forPay` from sales-report rows
   totalSalesRevenue: number; // Sum of forPay from sales
   transactionCount: number;
   salesCount: number;
   matched: Array<{
-    transactionId: number; // rrd_id
+    transactionId: number; // rrdId
     saleId: string; // saleID
     nmId: number; // Product ID
-    amount: number; // ppvz_for_pay
+    amount: number; // forPay
     matchConfidence: 'exact' | 'probable' | 'possible';
   }>;
   unmatched: {
     sales: SalesItem[];
-    transactions: Transaction[];
+    transactions: SalesReportDetailedItem[];
   };
   discrepancies: Array<{
     type:
@@ -146,48 +150,55 @@ interface ReconciliationReport {
 }
 
 /**
- * Match a transaction to a sale by nmId, amount, and timing proximity
+ * Match a sales-report row to a sale by nmId, amount, and timing proximity
+ *
+ * Both SDK types mark every field optional, so a sale is only considered when WB
+ * returned its ID, date and payout amount — a row without them cannot be reconciled.
+ * The report's `forPay` is a string (v1 finance reports), hence `parseMoneyAmount()`.
  */
 function matchTransactionToSale(
-  transaction: Transaction,
+  transaction: SalesReportDetailedItem,
   sales: SalesItem[],
   maxTimingDifferenceHours: number = 72 // 3 days
-): { sale: SalesItem; confidence: 'exact' | 'probable' | 'possible' } | null {
-  const transactionTime = transaction.sale_dt ? new Date(transaction.sale_dt).getTime() : 0;
-  const transactionAmount = Math.abs(transaction.ppvz_for_pay);
-  const transactionNmId = transaction.nm_id;
+): { sale: SalesItem; saleId: string; confidence: 'exact' | 'probable' | 'possible' } | null {
+  const transactionTime = transaction.saleDt ? new Date(transaction.saleDt).getTime() : 0;
+  const transactionAmount = Math.abs(parseMoneyAmount(transaction.forPay));
+  const transactionNmId = transaction.nmId;
 
   for (const sale of sales) {
-    const saleTime = new Date(sale.date).getTime();
-    const saleAmount = Math.abs(sale.forPay);
+    const { saleID: saleId, date, forPay } = sale;
+    if (saleId === undefined || date === undefined || forPay === undefined) continue;
+
+    const saleTime = new Date(date).getTime();
+    const saleAmount = Math.abs(forPay);
     const saleNmId = sale.nmId;
 
     // Check product ID match
-    const productMatch = transactionNmId === saleNmId;
+    const productMatch = transactionNmId !== undefined && transactionNmId === saleNmId;
 
     // Check amount match (exact or within 1% for rounding)
     const amountDiff = Math.abs(transactionAmount - saleAmount);
     const amountMatchExact = amountDiff < 0.01;
     const amountMatchClose = saleAmount > 0 && amountDiff / saleAmount < 0.01;
 
-    // Check timing proximity (if transaction has sale_dt)
+    // Check timing proximity (if transaction has saleDt)
     const timeDiffHours =
       transactionTime > 0 ? Math.abs(transactionTime - saleTime) / (1000 * 60 * 60) : 999;
     const withinTimeWindow = timeDiffHours <= maxTimingDifferenceHours;
 
     // Exact match: Product + Amount + Timing all match
     if (productMatch && amountMatchExact && withinTimeWindow) {
-      return { sale, confidence: 'exact' };
+      return { sale, saleId, confidence: 'exact' };
     }
 
     // Probable match: Product + Amount match, timing is close or unknown
     if (productMatch && amountMatchClose && (withinTimeWindow || transactionTime === 0)) {
-      return { sale, confidence: 'probable' };
+      return { sale, saleId, confidence: 'probable' };
     }
 
     // Possible match: Amount matches but product or timing differs
     if (amountMatchExact && withinTimeWindow) {
-      return { sale, confidence: 'possible' };
+      return { sale, saleId, confidence: 'possible' };
     }
   }
 
@@ -223,17 +234,15 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
     console.log('[1/2] Fetching financial transactions...');
     const transactionsStart = Date.now();
 
-    let allTransactions: Transaction[] = [];
+    let allTransactions: SalesReportDetailedItem[] = [];
     try {
-      // Fetch transaction records (realizationreport contains all financial details)
-      const filters: TransactionFilters = {
+      // Detailed sales-report rows: one row per sold item with the payout amount (`forPay`)
+      const request: SalesReportDetailedRequest = {
         dateFrom: startDate.toISOString().split('T')[0],
         dateTo: endDate.toISOString().split('T')[0],
       };
 
-      allTransactions = (await sdk.finances.getSalesReportsDetailed(
-        filters as Parameters<typeof sdk.finances.getSalesReportsDetailed>[0]
-      )) as unknown as Transaction[];
+      allTransactions = await sdk.finances.getSalesReportsDetailed(request);
       console.log(`  ✓ Fetched ${allTransactions.length} transaction records`);
     } catch (error) {
       console.error('  ✗ Failed to fetch transactions:', error);
@@ -279,14 +288,18 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
     const matchingStart = Date.now();
 
     const matched: ReconciliationReport['matched'] = [];
-    const unmatchedTransactions: Transaction[] = [];
+    const unmatchedTransactions: SalesReportDetailedItem[] = [];
     const unmatchedSales: SalesItem[] = [...allSales];
     const discrepancies: ReconciliationReport['discrepancies'] = [];
 
     // Match transactions to sales
     for (const transaction of allTransactions) {
-      // Only match transactions with payment amounts
-      if (transaction.ppvz_for_pay === 0) {
+      const transactionId = transaction.rrdId;
+      const nmId = transaction.nmId;
+      const payout = parseMoneyAmount(transaction.forPay);
+
+      // Only reconcile rows that WB returned with an ID, a product and a non-zero payout
+      if (transactionId === undefined || nmId === undefined || payout === 0) {
         unmatchedTransactions.push(transaction);
         continue;
       }
@@ -295,15 +308,15 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
 
       if (matchResult) {
         matched.push({
-          transactionId: transaction.rrd_id,
-          saleId: matchResult.sale.saleID,
-          nmId: transaction.nm_id,
-          amount: transaction.ppvz_for_pay,
+          transactionId,
+          saleId: matchResult.saleId,
+          nmId,
+          amount: payout,
           matchConfidence: matchResult.confidence,
         });
 
         // Remove matched sale from unmatched list
-        const saleIndex = unmatchedSales.findIndex((s) => s.saleID === matchResult.sale.saleID);
+        const saleIndex = unmatchedSales.findIndex((s) => s.saleID === matchResult.saleId);
         if (saleIndex !== -1) {
           unmatchedSales.splice(saleIndex, 1);
         }
@@ -312,19 +325,19 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
         if (matchResult.confidence === 'possible') {
           discrepancies.push({
             type: 'product_mismatch',
-            description: `Transaction ${transaction.rrd_id} matched to sale ${matchResult.sale.saleID} but products differ`,
-            amount: transaction.ppvz_for_pay,
-            transactionId: transaction.rrd_id,
-            saleId: matchResult.sale.saleID,
+            description: `Transaction ${transactionId} matched to sale ${matchResult.saleId} but products differ`,
+            amount: payout,
+            transactionId,
+            saleId: matchResult.saleId,
           });
         }
       } else {
         unmatchedTransactions.push(transaction);
         discrepancies.push({
           type: 'missing_sale',
-          description: `Transaction ${transaction.rrd_id} (nmId: ${transaction.nm_id}) has no matching sale`,
-          amount: transaction.ppvz_for_pay,
-          transactionId: transaction.rrd_id,
+          description: `Transaction ${transactionId} (nmId: ${nmId}) has no matching sale`,
+          amount: payout,
+          transactionId,
         });
       }
     }
@@ -333,8 +346,8 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
     for (const sale of unmatchedSales) {
       discrepancies.push({
         type: 'missing_transaction',
-        description: `Sale ${sale.saleID} (nmId: ${sale.nmId}) has no matching transaction`,
-        amount: sale.forPay,
+        description: `Sale ${sale.saleID ?? 'n/a'} (nmId: ${sale.nmId ?? 'n/a'}) has no matching transaction`,
+        amount: sale.forPay ?? 0,
         saleId: sale.saleID,
       });
     }
@@ -344,8 +357,11 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
     console.log();
 
     // Step 4: Calculate metrics
-    const totalTransactionValue = allTransactions.reduce((sum, tx) => sum + tx.ppvz_for_pay, 0);
-    const totalSalesRevenue = allSales.reduce((sum, sale) => sum + sale.forPay, 0);
+    const totalTransactionValue = allTransactions.reduce(
+      (sum, tx) => sum + parseMoneyAmount(tx.forPay),
+      0
+    );
+    const totalSalesRevenue = allSales.reduce((sum, sale) => sum + (sale.forPay ?? 0), 0);
 
     const matchRate = allSales.length > 0 ? (matched.length / allSales.length) * 100 : 0;
     const totalDiscrepancyAmount = discrepancies.reduce(
@@ -358,10 +374,10 @@ async function performReconciliation(apiKey: string): Promise<ReconciliationRepo
     let averageTimingLag = 0;
     if (exactMatches.length > 0) {
       const timingLags = exactMatches.map((m) => {
-        const transaction = allTransactions.find((t) => t.rrd_id === m.transactionId);
+        const transaction = allTransactions.find((t) => t.rrdId === m.transactionId);
         const sale = allSales.find((s) => s.saleID === m.saleId);
-        if (transaction && sale && transaction.sale_dt) {
-          const txTime = new Date(transaction.sale_dt).getTime();
+        if (transaction && sale && transaction.saleDt && sale.date) {
+          const txTime = new Date(transaction.saleDt).getTime();
           const saleTime = new Date(sale.date).getTime();
           return Math.abs(txTime - saleTime) / (1000 * 60 * 60); // hours
         }
@@ -493,7 +509,7 @@ if (require.main === module) {
   }
 
   performReconciliation(apiKey)
-    .then((report) => {
+    .then(() => {
       console.log('✅ Reconciliation completed successfully');
       console.log();
       console.log('📊 Next Steps:');

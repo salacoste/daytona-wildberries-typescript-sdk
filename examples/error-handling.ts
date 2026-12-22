@@ -19,6 +19,22 @@ const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY || 'your-api-key-here',
 });
 
+/**
+ * Response shape of `products.getCardsList()` — derived from the method itself
+ * so the type always follows the real SDK signature.
+ */
+type ProductListResponse = Awaited<ReturnType<WildberriesSDK['products']['getCardsList']>>;
+
+/** Fetch one page of product cards (10 items) — shared by all examples below. */
+function fetchProducts() {
+  return sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
+}
+
+/** Number of cards in a `getCardsList()` page (`cards` is optional in the response). */
+function countProducts(products: ProductListResponse): number {
+  return products.cards?.length ?? 0;
+}
+
 // ============================================================================
 // Basic Error Handling
 // ============================================================================
@@ -27,8 +43,8 @@ async function basicErrorHandling() {
   console.log('\n📋 Basic Error Handling\n');
 
   try {
-    const products = await sdk.products.getProductList({ limit: 10 });
-    console.log(`✅ Successfully fetched ${products.data.length} products`);
+    const products = await fetchProducts();
+    console.log(`✅ Successfully fetched ${countProducts(products)} products`);
   } catch (error) {
     console.error('❌ Error fetching products:', error);
   }
@@ -42,8 +58,8 @@ async function typedErrorHandling() {
   console.log('\n📋 Typed Error Handling\n');
 
   try {
-    const products = await sdk.products.getProductList({ limit: 10 });
-    console.log(`✅ Successfully fetched ${products.data.length} products`);
+    const products = await fetchProducts();
+    console.log(`✅ Successfully fetched ${countProducts(products)} products`);
   } catch (error) {
     if (error instanceof AuthenticationError) {
       console.error('❌ Authentication failed:', error.message);
@@ -102,8 +118,11 @@ async function rateLimitRetryExample() {
   console.log('\n📋 Rate Limit Retry Example\n');
 
   try {
-    const products = await retryOnRateLimit(() => sdk.products.getProductList({ limit: 100 }), 5);
-    console.log(`✅ Fetched ${products.data.length} products after retry logic`);
+    const products = await retryOnRateLimit(
+      () => sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } }),
+      5
+    );
+    console.log(`✅ Fetched ${countProducts(products)} products after retry logic`);
   } catch (error) {
     console.error('❌ Failed after all retries:', error);
   }
@@ -120,7 +139,7 @@ class ErrorRecoveryManager {
       onAuthError?: () => Promise<T>;
       onRateLimit?: (retryAfter: number) => Promise<T>;
       onNetworkError?: () => Promise<T>;
-      onValidationError?: (details: any) => Promise<T>;
+      onValidationError?: (details: Record<string, string>) => Promise<T>;
       onOtherError?: (error: Error) => Promise<T>;
     }
   ): Promise<T> {
@@ -144,7 +163,7 @@ class ErrorRecoveryManager {
 
       if (error instanceof ValidationError && recoveryStrategies.onValidationError) {
         console.log('🔄 Attempting recovery from validation error...');
-        return await recoveryStrategies.onValidationError(error.fieldErrors);
+        return await recoveryStrategies.onValidationError(error.fieldErrors ?? {});
       }
 
       if (recoveryStrategies.onOtherError) {
@@ -162,28 +181,25 @@ async function errorRecoveryExample() {
 
   const recovery = new ErrorRecoveryManager();
 
-  const result = await recovery.executeWithRecovery(
-    () => sdk.products.getProductList({ limit: 10 }),
-    {
-      onAuthError: async () => {
-        console.log('   → Refreshing API key...');
-        // Implement API key refresh logic
-        return sdk.products.getProductList({ limit: 10 });
-      },
-      onRateLimit: async (retryAfter) => {
-        console.log(`   → Waiting ${retryAfter}ms before retry...`);
-        await sleep(retryAfter);
-        return sdk.products.getProductList({ limit: 10 });
-      },
-      onNetworkError: async () => {
-        console.log('   → Retrying with exponential backoff...');
-        await sleep(5000);
-        return sdk.products.getProductList({ limit: 10 });
-      },
-    }
-  );
+  const result = await recovery.executeWithRecovery(() => fetchProducts(), {
+    onAuthError: async () => {
+      console.log('   → Refreshing API key...');
+      // Implement API key refresh logic
+      return fetchProducts();
+    },
+    onRateLimit: async (retryAfter) => {
+      console.log(`   → Waiting ${retryAfter}ms before retry...`);
+      await sleep(retryAfter);
+      return fetchProducts();
+    },
+    onNetworkError: async () => {
+      console.log('   → Retrying with exponential backoff...');
+      await sleep(5000);
+      return fetchProducts();
+    },
+  });
 
-  console.log(`✅ Successfully recovered and fetched ${result.data.length} products`);
+  console.log(`✅ Successfully recovered and fetched ${countProducts(result)} products`);
 }
 
 // ============================================================================
@@ -194,26 +210,27 @@ async function gracefulDegradation() {
   console.log('\n📋 Graceful Degradation Example\n');
 
   // Try to fetch products, fall back to cache on error
-  let products;
+  let products: ProductListResponse;
 
   try {
-    products = await sdk.products.getProductList({ limit: 10 });
-    console.log(`✅ Fetched ${products.data.length} products from API`);
+    products = await fetchProducts();
+    console.log(`✅ Fetched ${countProducts(products)} products from API`);
 
     // Cache the result
     await cache.set('products', products, 300);
   } catch (error) {
     console.warn('⚠️  API error, falling back to cache...');
 
-    products = await cache.get('products');
+    const cached = await cache.get('products');
 
-    if (products) {
-      console.log(`✅ Using cached products (${products.data.length} items)`);
+    if (cached) {
+      products = cached;
+      console.log(`✅ Using cached products (${countProducts(products)} items)`);
     } else {
       console.error('❌ No cached data available');
 
-      // Use default/empty data as last resort
-      products = { data: [], cursor: { total: 0, limit: 10 } };
+      // Use default/empty data as last resort (same shape as a real empty page)
+      products = { cards: [], cursor: { total: 0 } };
       console.log('⚠️  Using empty default data');
     }
   }
@@ -285,8 +302,8 @@ async function circuitBreakerExample() {
 
   for (let i = 0; i < 5; i++) {
     try {
-      const products = await breaker.execute(() => sdk.products.getProductList({ limit: 10 }));
-      console.log(`✅ Request ${i + 1}: Fetched ${products.data.length} products`);
+      const products = await breaker.execute(() => fetchProducts());
+      console.log(`✅ Request ${i + 1}: Fetched ${countProducts(products)} products`);
     } catch (error) {
       if (error instanceof Error && error.message.includes('Circuit breaker is OPEN')) {
         console.log(`⚠️  Request ${i + 1}: Circuit breaker prevented execution`);
@@ -308,7 +325,8 @@ interface ErrorLog {
   errorType: string;
   message: string;
   statusCode?: number;
-  details?: any;
+  /** Raw API response body (WBAPIError.response is `unknown`) */
+  details?: unknown;
   stack?: string;
 }
 
@@ -365,9 +383,9 @@ async function errorLoggingExample() {
 
   // Simulate multiple operations with errors
   const operations = [
-    () => sdk.products.getProductList({ limit: 10 }),
-    () => sdk.finances.getBalance(),
-    () => sdk.ordersFBS.getOrders({ limit: 10 }),
+    () => sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } }),
+    () => sdk.finances.getAccountBalance(),
+    () => sdk.ordersFBS.orders({ limit: 10, next: 0 }),
   ];
 
   for (const operation of operations) {
@@ -391,11 +409,11 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Simple in-memory cache for examples
+// Simple in-memory cache for examples (typed to the value it stores)
 const cache = {
-  storage: new Map<string, any>(),
+  storage: new Map<string, ProductListResponse>(),
 
-  async set(key: string, value: any, ttl: number) {
+  async set(key: string, value: ProductListResponse, ttl: number): Promise<void> {
     this.storage.set(key, value);
 
     setTimeout(() => {
@@ -403,7 +421,7 @@ const cache = {
     }, ttl * 1000);
   },
 
-  async get(key: string) {
+  async get(key: string): Promise<ProductListResponse | undefined> {
     return this.storage.get(key);
   },
 };

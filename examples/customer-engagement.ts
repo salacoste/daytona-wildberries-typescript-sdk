@@ -52,14 +52,24 @@ import {
   AuthenticationError,
   ValidationError,
   NetworkError,
-  WBAPIError
+  WBAPIError,
 } from '../src';
-import type {
-  Review,
-  Question,
-  ReviewFilters,
-  QuestionFilters,
-} from '../src/types/communications.types';
+import type { CommunicationsModule } from '../src/modules/communications';
+import type { ResponseFeedback } from '../src/types/communications.types';
+
+/**
+ * A single product review, as returned by `sdk.communications.feedbacks()`
+ * (the `data.feedbacks` array of the {@link ResponseFeedback} response).
+ */
+type Review = ResponseFeedback[number];
+
+/**
+ * A single product question, as returned by `sdk.communications.questions()`.
+ * Derived from the method's return type because the SDK does not export a
+ * standalone question type.
+ */
+type QuestionsResponse = Awaited<ReturnType<CommunicationsModule['questions']>>;
+type Question = NonNullable<NonNullable<QuestionsResponse['data']>['questions']>[number];
 
 /**
  * Customer engagement report structure
@@ -146,9 +156,7 @@ function calculateUrgencyScore(data: ProductUrgency): {
 /**
  * Perform customer engagement analysis across communication channels
  */
-async function analyzeCustomerEngagement(
-  apiKey: string
-): Promise<CustomerEngagementReport> {
+async function analyzeCustomerEngagement(apiKey: string): Promise<CustomerEngagementReport> {
   const sdk = new WildberriesSDK({ apiKey });
 
   const timestamp = new Date().toISOString();
@@ -170,20 +178,21 @@ async function analyzeCustomerEngagement(
     let answeredReviewCount = 0;
 
     try {
-      // Fetch unanswered reviews
-      const reviewFilters: ReviewFilters = {
+      // Fetch unanswered reviews (`isAnswered`, `take` and `skip` are required params)
+      const reviewsResponse = await sdk.communications.feedbacks({
         isAnswered: false,
         take: 5000,
         skip: 0,
-      };
-      const reviewsResponse = await sdk.communications.getReviews(reviewFilters);
+      });
 
       allReviews = reviewsResponse.data?.feedbacks || [];
       unansweredReviewCount = reviewsResponse.data?.countUnanswered || 0;
       answeredReviewCount = reviewsResponse.data?.countArchive || 0;
 
       console.log(`  ✓ Fetched ${allReviews.length} unanswered reviews`);
-      console.log(`  ℹ  Total: ${unansweredReviewCount} unanswered, ${answeredReviewCount} answered`);
+      console.log(
+        `  ℹ  Total: ${unansweredReviewCount} unanswered, ${answeredReviewCount} answered`
+      );
     } catch (error) {
       console.error('  ✗ Failed to fetch reviews:', error);
       // Continue with empty reviews
@@ -205,13 +214,12 @@ async function analyzeCustomerEngagement(
     let answeredQuestionCount = 0;
 
     try {
-      // Fetch unanswered questions
-      const questionFilters: QuestionFilters = {
+      // Fetch unanswered questions (`isAnswered`, `take` and `skip` are required params)
+      const questionsResponse = await sdk.communications.questions({
         isAnswered: false,
         take: 5000,
         skip: 0,
-      };
-      const questionsResponse = await sdk.communications.getQuestions(questionFilters);
+      });
 
       unansweredQuestions = questionsResponse.data?.questions || [];
       unansweredQuestionCount = questionsResponse.data?.countUnanswered || 0;
@@ -287,16 +295,18 @@ async function analyzeCustomerEngagement(
       const urgency = productUrgencyMap.get(nmId)!;
       urgency.unansweredQuestions += 1;
 
-      // Calculate age of question in days
-      const questionDate = new Date(question.createdDate);
-      const now = new Date();
-      const ageInDays = Math.floor(
-        (now.getTime() - questionDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
+      // Calculate age of question in days (`createdDate` may be absent)
+      if (question.createdDate) {
+        const questionDate = new Date(question.createdDate);
+        const now = new Date();
+        const ageInDays = Math.floor(
+          (now.getTime() - questionDate.getTime()) / (1000 * 60 * 60 * 24)
+        );
 
-      // Track oldest question age for this product
-      if (ageInDays > urgency.oldestQuestionDays) {
-        urgency.oldestQuestionDays = ageInDays;
+        // Track oldest question age for this product
+        if (ageInDays > urgency.oldestQuestionDays) {
+          urgency.oldestQuestionDays = ageInDays;
+        }
       }
     }
 
@@ -330,8 +340,7 @@ async function analyzeCustomerEngagement(
       totalRatings.length > 0
         ? totalRatings.reduce((sum, rating) => sum + rating, 0) / totalRatings.length
         : 0;
-    const negativeReviewRate =
-      totalReviews > 0 ? (negativeReviews.length / totalReviews) * 100 : 0;
+    const negativeReviewRate = totalReviews > 0 ? (negativeReviews.length / totalReviews) * 100 : 0;
 
     // Customer satisfaction score (0-100)
     // Based on: average rating (70%) and review response activity (30%)
@@ -411,9 +420,7 @@ async function analyzeCustomerEngagement(
     const totalTime = (Date.now() - perfStart) / 1000;
     console.log('=== Performance Summary ===');
     console.log(`Total analysis time: ${totalTime.toFixed(1)}s`);
-    console.log(
-      `  Data fetching: ${((modulePerf.reviews + modulePerf.qa) / 1000).toFixed(1)}s`
-    );
+    console.log(`  Data fetching: ${((modulePerf.reviews + modulePerf.qa) / 1000).toFixed(1)}s`);
     console.log(`  Analysis logic: ${(analysisTime / 1000).toFixed(1)}s`);
     console.log();
 
@@ -450,9 +457,7 @@ if (require.main === module) {
 
   if (!apiKey) {
     console.error('❌ Error: WB_API_KEY environment variable not set');
-    console.error(
-      'Usage: WB_API_KEY=your-api-key npx ts-node examples/customer-engagement.ts'
-    );
+    console.error('Usage: WB_API_KEY=your-api-key npx ts-node examples/customer-engagement.ts');
     process.exit(1);
   }
 
@@ -464,9 +469,7 @@ if (require.main === module) {
       console.log(
         `1. Address ${report.urgentActions.negativeReviews.length} negative reviews immediately`
       );
-      console.log(
-        `2. Answer ${report.urgentActions.unansweredQuestions.length} pending questions`
-      );
+      console.log(`2. Answer ${report.urgentActions.unansweredQuestions.length} pending questions`);
       console.log(`3. Focus on top ${Math.min(10, report.priorities.length)} priority products`);
       console.log('4. Schedule next analysis in 2-4 hours');
       process.exit(0);

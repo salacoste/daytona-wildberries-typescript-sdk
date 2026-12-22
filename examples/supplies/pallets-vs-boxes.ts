@@ -15,7 +15,9 @@
  * - Supersafe: For high-value items requiring enhanced security
  */
 
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+// Imported from src/ rather than the package name so this example is type-checked against
+// the SDK source (tsconfig.examples.json gate) instead of a pre-built dist/.
+import { WildberriesSDK } from '../../src';
 
 /**
  * CRITICAL: Helper function to parse Wildberries API numbers
@@ -104,7 +106,12 @@ function compareBoxVsPallet(
   // This is an approximation
   const palletCostPerDay = (palletBase * palletCoef) / 100;
   const boxCostPerLiterPerDay = (boxAdditional * boxCoef) / 100;
-  const breakevenVolume = Math.ceil(palletCostPerDay / boxCostPerLiterPerDay);
+  // breakevenVolume is the smallest integer V satisfying that equation
+  const boxFirstLiterCostPerDay = (boxBase * boxCoef) / 100;
+  const breakevenVolume = Math.max(
+    1,
+    Math.ceil(1 + (palletCostPerDay - boxFirstLiterCostPerDay) / boxCostPerLiterPerDay)
+  );
 
   return {
     boxCost,
@@ -128,7 +135,7 @@ async function main() {
   console.log('=== Pallets vs Boxes Storage Cost Comparison ===\n');
 
   // Get SUPPLY tariffs for planning
-  const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
   // Find Краснодар (Тихорецкая) warehouse
   const warehouseID = 130744;

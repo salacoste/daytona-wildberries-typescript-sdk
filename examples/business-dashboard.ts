@@ -92,11 +92,18 @@ import {
   AuthenticationError,
   ValidationError,
   NetworkError,
-  WBAPIError
+  WBAPIError,
+  parseMoneyAmount,
 } from '../src';
-import type { Transaction } from '../src/types/finances.types';
-import type { ProductCardAnalytics } from '../src/types/analytics.types';
-import type { Review } from '../src/types/communications.types';
+import type { SalesReportDetailedItem } from '../src/types/finances.types';
+import type { SalesFunnelProductsResponse } from '../src/types/analytics.types';
+import type { ResponseFeedback } from '../src/types/communications.types';
+
+/** One product with its sales-funnel statistics (`products[]` entry of the sales funnel response) */
+type SalesFunnelProductEntry = SalesFunnelProductsResponse['products'][number];
+
+/** One customer review (element of the `feedbacks` array returned by `communications.feedbacks()`) */
+type Review = ResponseFeedback[number];
 
 // ============================================================================
 // Types and Interfaces
@@ -202,9 +209,12 @@ function formatPercent(value: number): string {
 // ============================================================================
 
 /**
- * Fetch financial data (balance + transactions)
+ * Fetch financial data (balance + detailed sales-report rows)
  *
- * Rate limit: 1 request/minute
+ * The Finances module exposes money as strings in its v1 reports — `parseMoneyAmount()`
+ * converts them to JS numbers for aggregation.
+ *
+ * Rate limit: `getSalesReportsDetailed` is 1 request/minute
  */
 async function fetchFinancialData(
   sdk: WildberriesSDK,
@@ -218,24 +228,25 @@ async function fetchFinancialData(
     console.log('\n📊 Fetching financial data...');
 
     // Fetch current balance
-    const balance = await sdk.finances.getBalance();
-    console.log(`  ✓ Balance retrieved: ${formatCurrency(balance.current, balance.currency)}`);
+    const balance = await sdk.finances.getAccountBalance();
+    const currency = balance.currency ?? 'RUB';
+    console.log(`  ✓ Balance retrieved: ${formatCurrency(balance.current ?? 0, currency)}`);
 
     // Wait for rate limit (1 req/min)
     console.log('  ⏳ Waiting 5 seconds (rate limit: 1 req/min)...');
     await sleep(5000);
 
-    // Fetch recent transactions
-    const transactions = await sdk.finances.getTransactions({
+    // Fetch detailed sales-report rows (the financial "transactions" of the period)
+    const transactions: SalesReportDetailedItem[] = await sdk.finances.getSalesReportsDetailed({
       dateFrom,
       dateTo,
     });
 
     console.log(`  ✓ Transactions retrieved: ${transactions.length} records`);
 
-    // Calculate total revenue from completed transactions
+    // Calculate total revenue ("WB realized" amount of each row)
     const totalRevenue = transactions.reduce(
-      (sum: number, txn: Transaction) => sum + (txn.retail_amount || 0),
+      (sum, txn) => sum + parseMoneyAmount(txn.retailAmount),
       0
     );
 
@@ -243,10 +254,10 @@ async function fetchFinancialData(
     console.log(`  ⚡ Finances module: ${performance.financesTime}ms\n`);
 
     return {
-      currentBalance: balance.current,
+      currentBalance: balance.current ?? 0,
       totalRevenue,
       transactionCount: transactions.length,
-      currency: balance.currency,
+      currency,
     };
   } catch (error) {
     console.error('  ❌ Error fetching financial data:', error);
@@ -278,36 +289,37 @@ async function fetchPerformanceData(
   try {
     console.log('📈 Fetching performance analytics...');
 
-    // Fetch sales funnel statistics
-    const analytics = await sdk.analytics.getSalesFunnel({
-      period: {
-        begin: dateFrom,
+    // Fetch sales funnel statistics for every product card
+    const analytics = await sdk.analytics.getSalesFunnelProducts({
+      selectedPeriod: {
+        start: dateFrom,
         end: dateTo,
       },
     });
+    const cards = analytics.products;
 
-    console.log(`  ✓ Analytics retrieved: ${analytics.data.cards.length} products`);
+    console.log(`  ✓ Analytics retrieved: ${cards.length} products`);
 
-    // Calculate aggregate metrics
-    const totalViews = analytics.data.cards.reduce(
-      (sum, card: ProductCardAnalytics) => sum + (card.statistics.selectedPeriod.openCardCount || 0),
+    // Calculate aggregate metrics from the selected-period statistics
+    const totalViews = cards.reduce(
+      (sum, card: SalesFunnelProductEntry) => sum + card.statistic.selected.openCount,
       0
     );
 
-    const totalOrders = analytics.data.cards.reduce(
-      (sum, card: ProductCardAnalytics) => sum + (card.statistics.selectedPeriod.ordersCount || 0),
+    const totalOrders = cards.reduce(
+      (sum, card: SalesFunnelProductEntry) => sum + card.statistic.selected.orderCount,
       0
     );
 
     const conversionRate = totalViews > 0 ? (totalOrders / totalViews) * 100 : 0;
 
     // Identify top 5 products by order count
-    const topProducts = analytics.data.cards
-      .map((card: ProductCardAnalytics) => ({
-        nmId: card.nmID,
-        orders: card.statistics.selectedPeriod.ordersCount || 0,
-        revenue: card.statistics.selectedPeriod.ordersSumRub || 0,
-        productName: card.object?.name || undefined,
+    const topProducts: BusinessDashboard['performance']['topProducts'] = cards
+      .map((card) => ({
+        nmId: card.product.nmId,
+        orders: card.statistic.selected.orderCount,
+        revenue: card.statistic.selected.orderSum,
+        productName: card.product.title,
       }))
       .sort((a, b) => b.orders - a.orders)
       .slice(0, 5);
@@ -358,33 +370,28 @@ async function fetchCustomerSentiment(
     console.log('  ⏳ Waiting 5 seconds (rate limit: 1 req/min)...');
     await sleep(5000);
 
-    // Fetch recent product reviews
-    const reviews = await sdk.communications.getReviews({
+    // Fetch recent product reviews (unanswered only)
+    const reviewsResponse = await sdk.communications.feedbacks({
       isAnswered: false,
       take: 100,
       skip: 0,
     });
 
-    const feedbacks = reviews.data.feedbacks || [];
+    const feedbacks: Review[] = reviewsResponse.data?.feedbacks ?? [];
     console.log(`  ✓ Reviews retrieved: ${feedbacks.length} records`);
 
     // Calculate average rating
-    const totalRating = feedbacks.reduce(
-      (sum: number, review: Review) => sum + (review.productValuation || 0),
-      0
-    );
+    const totalRating = feedbacks.reduce((sum, review) => sum + (review.productValuation ?? 0), 0);
     const averageRating = feedbacks.length > 0 ? totalRating / feedbacks.length : 0;
 
     // Count negative reviews (rating 1-2)
-    const negativeReviews = feedbacks.filter(
-      (review: Review) => (review.productValuation || 0) <= 2
-    );
+    const negativeReviews = feedbacks.filter((review) => (review.productValuation ?? 0) <= 2);
 
     // Identify products with negative feedback
-    const productsNeedingAttention = Array.from(
+    const productsNeedingAttention: number[] = Array.from(
       new Set(
         negativeReviews
-          .map((review: Review) => review.productDetails.nmId)
+          .map((review) => review.productDetails?.nmId)
           .filter((nmId): nmId is number => nmId !== undefined)
       )
     );
@@ -456,8 +463,13 @@ async function generateBusinessDashboard(
   };
 
   // Initialize SDK
+  const apiKey = process.env.WB_API_KEY;
+  if (!apiKey) {
+    throw new Error('WB_API_KEY environment variable is not set');
+  }
+
   const sdk = new WildberriesSDK({
-    apiKey: process.env.WB_API_KEY!,
+    apiKey,
     timeout: 60000,
     logLevel: 'warn', // Reduce noise in output
   });
@@ -498,8 +510,12 @@ function displayDashboard(dashboard: BusinessDashboard): void {
   // Financials section
   console.log('\n💰 FINANCIAL METRICS');
   console.log('-'.repeat(60));
-  console.log(`Current Balance:    ${formatCurrency(dashboard.financials.currentBalance, dashboard.financials.currency)}`);
-  console.log(`Revenue (Period):   ${formatCurrency(dashboard.financials.totalRevenue, dashboard.financials.currency)}`);
+  console.log(
+    `Current Balance:    ${formatCurrency(dashboard.financials.currentBalance, dashboard.financials.currency)}`
+  );
+  console.log(
+    `Revenue (Period):   ${formatCurrency(dashboard.financials.totalRevenue, dashboard.financials.currency)}`
+  );
   console.log(`Transactions:       ${dashboard.financials.transactionCount.toLocaleString()}`);
 
   // Performance section
@@ -523,12 +539,20 @@ function displayDashboard(dashboard: BusinessDashboard): void {
   console.log('-'.repeat(60));
   console.log(`Average Rating:     ${dashboard.customerSentiment.averageRating.toFixed(2)}/5 ⭐`);
   console.log(`Total Reviews:      ${dashboard.customerSentiment.totalReviews.toLocaleString()}`);
-  console.log(`Negative Reviews:   ${dashboard.customerSentiment.negativeReviewCount} (${
-    dashboard.customerSentiment.totalReviews > 0
-      ? formatPercent((dashboard.customerSentiment.negativeReviewCount / dashboard.customerSentiment.totalReviews) * 100)
-      : '0%'
-  })`);
-  console.log(`Products Needing Attention: ${dashboard.customerSentiment.productsNeedingAttention.length}`);
+  console.log(
+    `Negative Reviews:   ${dashboard.customerSentiment.negativeReviewCount} (${
+      dashboard.customerSentiment.totalReviews > 0
+        ? formatPercent(
+            (dashboard.customerSentiment.negativeReviewCount /
+              dashboard.customerSentiment.totalReviews) *
+              100
+          )
+        : '0%'
+    })`
+  );
+  console.log(
+    `Products Needing Attention: ${dashboard.customerSentiment.productsNeedingAttention.length}`
+  );
 
   if (dashboard.customerSentiment.productsNeedingAttention.length > 0) {
     console.log(
@@ -542,7 +566,9 @@ function displayDashboard(dashboard: BusinessDashboard): void {
   console.log('\n⚡ PERFORMANCE');
   console.log('-'.repeat(60));
   console.log(`Total Execution Time: ${dashboard.metadata.executionTimeMs}ms`);
-  console.log(`Generated At:         ${new Date(dashboard.metadata.generatedAt).toLocaleString('ru-RU')}`);
+  console.log(
+    `Generated At:         ${new Date(dashboard.metadata.generatedAt).toLocaleString('ru-RU')}`
+  );
 
   console.log('\n' + '='.repeat(60));
 }

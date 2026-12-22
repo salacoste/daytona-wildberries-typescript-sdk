@@ -30,12 +30,10 @@
  * **API Documentation:**
  * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Soderzhanie-kartochek} - Product Cards API Reference
  * @see {@link ../docs/api/classes/ProductsModule.html} - ProductsModule Class Reference
- * @see {@link ../docs/api/classes/ProductsModule.html#createProduct} - createProduct() Method
- * @see {@link ../docs/api/classes/ProductsModule.html#listProducts} - listProducts() Method
- * @see {@link ../docs/api/classes/ProductsModule.html#getProduct} - getProduct() Method
- * @see {@link ../docs/api/classes/ProductsModule.html#updateProduct} - updateProduct() Method
- * @see {@link ../docs/api/classes/ProductsModule.html#deleteProduct} - deleteProduct() Method
- * @see {@link ../docs/api/interfaces/CreateProductRequest.html} - CreateProductRequest Interface
+ * @see {@link ../docs/api/classes/ProductsModule.html#createCardsUpload} - createCardsUpload() Method
+ * @see {@link ../docs/api/classes/ProductsModule.html#getCardsList} - getCardsList() Method
+ * @see {@link ../docs/api/classes/ProductsModule.html#createCardsUpdate} - createCardsUpdate() Method
+ * @see {@link ../docs/api/classes/ProductsModule.html#createDeleteTrash} - createDeleteTrash() Method
  *
  * **Related Examples:**
  * - products-categories.ts - Get category/subject IDs first
@@ -98,12 +96,102 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src/index';
-import type { CreateProductRequest, UpdateProductRequest } from '../src/types/products.types';
+import type {
+  CardCharacteristicInput,
+  CardCharacteristicOutput,
+} from '../src/types/products.types';
 
 // Initialize SDK with your API key
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY || 'your-api-key-here'
 });
+
+// Request/response shapes are derived from the real method signatures, so the
+// examples stay in sync with the SDK without separate request interfaces.
+/** One entry of the `createCardsUpload()` array — new cards grouped by subject ID. */
+type CreateCardsRequest = NonNullable<Parameters<typeof sdk.products.createCardsUpload>[0]>[number];
+/** Single card entry of the array passed to `createCardsUpdate()`. */
+type CardUpdate = NonNullable<Parameters<typeof sdk.products.createCardsUpdate>[0]>[number];
+/** One product card as returned by `getCardsList()`. */
+type ProductCard = NonNullable<
+  Awaited<ReturnType<typeof sdk.products.getCardsList>>['cards']
+>[number];
+/** `settings` object (filter + cursor + sort) accepted by `getCardsList()`. */
+type CardsSettings = NonNullable<Parameters<typeof sdk.products.getCardsList>[0]>['settings'];
+/** Card filter accepted by `getCardsList()`. */
+type CardsFilter = NonNullable<CardsSettings>['filter'];
+/** Cursor pagination state accepted by `getCardsList()`. */
+type CardsCursor = NonNullable<CardsSettings>['cursor'];
+
+/**
+ * Fetch ALL cards for a filter by following the cursor until the last page.
+ * `getCardsList()` returns a single page (max 100 cards), so "get everything"
+ * means advancing `cursor` with the `updatedAt` / `nmID` of the previous page.
+ */
+async function getAllProducts(
+  filter: CardsFilter,
+  { maxProducts = Number.POSITIVE_INFINITY }: { maxProducts?: number } = {}
+): Promise<ProductCard[]> {
+  const cards: ProductCard[] = [];
+  let cursor: CardsCursor = { limit: 100 };
+
+  do {
+    const page = await sdk.products.getCardsList({ settings: { filter, cursor } });
+    cards.push(...(page.cards ?? []));
+
+    if (cards.length >= maxProducts || !page.cursor?.updatedAt || page.cursor.nmID === undefined) {
+      break;
+    }
+
+    cursor = { limit: 100, updatedAt: page.cursor.updatedAt, nmID: page.cursor.nmID };
+
+    // Rate limit protection (100 req/min = 600ms interval + buffer)
+    await new Promise(resolve => setTimeout(resolve, 650));
+  } while (true);
+
+  return cards.slice(0, maxProducts);
+}
+
+/**
+ * Get a single card by its nmID. Cards are listed by text search
+ * (vendor code / nmID / barcode) and then matched on `nmID` exactly.
+ */
+async function getProductCard(nmID: number): Promise<ProductCard | undefined> {
+  const page = await sdk.products.getCardsList({
+    settings: { filter: { textSearch: String(nmID) }, cursor: { limit: 100 } }
+  });
+  return page.cards?.find(card => card.nmID === nmID);
+}
+
+/**
+ * `createCardsUpdate()` takes characteristic values as `string | number | string[]`,
+ * while `getCardsList()` returns them loosely typed. Narrow before re-sending.
+ */
+function toCharacteristicInput(
+  characteristic: CardCharacteristicOutput
+): CardCharacteristicInput | undefined {
+  const { id, value } = characteristic;
+  if (id === undefined) {
+    return undefined;
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    return { id, value };
+  }
+  if (Array.isArray(value) && value.every((item): item is string => typeof item === 'string')) {
+    return { id, value };
+  }
+  return undefined;
+}
+
+/** Re-map card characteristics to the update body, skipping unrepresentable ones. */
+function toCharacteristicsInput(
+  characteristics: CardCharacteristicOutput[] | undefined
+): CardCharacteristicInput[] {
+  return (characteristics ?? []).flatMap(characteristic => {
+    const input = toCharacteristicInput(characteristic);
+    return input ? [input] : [];
+  });
+}
 
 /**
  * Example 1: Create a Complete Product Card
@@ -114,7 +202,7 @@ const sdk = new WildberriesSDK({
 async function createProductExample() {
   console.log('\n=== Example 1: Create Product ===\n');
 
-  const newProduct: CreateProductRequest = {
+  const newProduct: CreateCardsRequest = {
     subjectID: 105,  // Category ID from getCategories endpoint
     variants: [{
       // Required fields
@@ -179,7 +267,7 @@ async function createProductExample() {
   };
 
   try {
-    const result = await sdk.products.createProduct(newProduct);
+    const result = await sdk.products.createCardsUpload([newProduct]);
 
     if (result.error) {
       console.error('❌ Product creation failed:', result.errorText);
@@ -232,17 +320,19 @@ async function listProductsExample() {
     // Method 1: Get first page only (up to 100 products)
     // WARNING: For large catalogs, this returns only the first page!
     console.log('--- Method 1: First page only (manual pagination) ---');
-    const page1 = await sdk.products.listProducts({
-      filter: {
-        withPhoto: 1,                    // Only products with photos
-        brands: ['Example Brand'],       // Filter by brand
-        textSearch: 'T-Shirt'           // Search in vendorCode/nmID/barcode
-      },
-      cursor: {
-        limit: 100                       // Max 100 per page
-      },
-      sort: {
-        ascending: false                 // Newest first
+    const page1 = await sdk.products.getCardsList({
+      settings: {
+        filter: {
+          withPhoto: 1,                    // Only products with photos
+          brands: ['Example Brand'],       // Filter by brand
+          textSearch: 'T-Shirt'            // Search in vendorCode/nmID/barcode
+        },
+        cursor: {
+          limit: 100                       // Max 100 per page
+        },
+        sort: {
+          ascending: false                 // Newest first
+        }
       }
     });
 
@@ -257,15 +347,17 @@ async function listProductsExample() {
     if (page1.cursor?.updatedAt && page1.cursor.nmID && (page1.cursor?.total ?? 0) > 100) {
       console.log('\nFetching page 2...');
 
-      const page2 = await sdk.products.listProducts({
-        filter: {
-          withPhoto: 1,
-          brands: ['Example Brand']
-        },
-        cursor: {
-          limit: 100,
-          updatedAt: page1.cursor.updatedAt,  // From previous response
-          nmID: page1.cursor.nmID              // From previous response
+      const page2 = await sdk.products.getCardsList({
+        settings: {
+          filter: {
+            withPhoto: 1,
+            brands: ['Example Brand']
+          },
+          cursor: {
+            limit: 100,
+            updatedAt: page1.cursor.updatedAt,  // From previous response
+            nmID: page1.cursor.nmID              // From previous response
+          }
         }
       });
 
@@ -276,11 +368,9 @@ async function listProductsExample() {
     console.log('\n--- Method 2: Get all products (automatic pagination) ---');
     console.log('⚠️  This may take several minutes for large catalogs (10,000+ products)');
     
-    const allProducts = await sdk.products.getAllProducts({
-      filter: {
-        withPhoto: 1,
-        brands: ['Example Brand']
-      }
+    const allProducts = await getAllProducts({
+      withPhoto: 1,
+      brands: ['Example Brand']
     });
 
     console.log(`✅ Retrieved all ${allProducts.length} products`);
@@ -289,10 +379,8 @@ async function listProductsExample() {
 
     // Method 3: Get all products with limit (for very large catalogs)
     console.log('\n--- Method 3: Get products with limit ---');
-    const limitedProducts = await sdk.products.getAllProducts(
-      {
-        filter: { withPhoto: 1 }
-      },
+    const limitedProducts = await getAllProducts(
+      { withPhoto: 1 },
       { maxProducts: 500 }  // Limit to first 500 products
     );
 
@@ -315,7 +403,7 @@ async function listProductsExample() {
 /**
  * Example 3: Get Single Product by nmID
  *
- * Convenience method wrapping listProducts with textSearch
+ * `getCardsList()` with a textSearch filter, then matched on nmID (see getProductCard above)
  * Rate limit: 100 requests/min, 600ms interval
  */
 async function getProductExample() {
@@ -324,7 +412,7 @@ async function getProductExample() {
   const nmID = 12345;  // Replace with actual Wildberries article ID
 
   try {
-    const product = await sdk.products.getProductCard(nmID);
+    const product = await getProductCard(nmID);
 
     if (product) {
       console.log('✅ Product found:');
@@ -372,7 +460,7 @@ async function updateProductExample() {
 
   try {
     // Step 1: Get current product state
-    const current = await sdk.products.getProductCard(nmID);
+    const current = await getProductCard(nmID);
 
     if (!current || !current.nmID || !current.vendorCode) {
       console.error('❌ Product not found or missing required fields');
@@ -382,7 +470,7 @@ async function updateProductExample() {
     console.log('Current product title:', current.title);
 
     // Step 2: Create update request with ALL fields
-    const updateRequest: UpdateProductRequest = {
+    const updateRequest: CardUpdate = {
       // Required fields
       nmID: current.nmID,
       vendorCode: current.vendorCode,
@@ -398,14 +486,11 @@ async function updateProductExample() {
       title: 'UPDATED: Premium Cotton T-Shirt',  // ← Only this changed
       description: current.description,           // ← Keep unchanged
       dimensions: current.dimensions,             // ← Keep unchanged
-      characteristics: current.characteristics?.map(c => ({
-        id: c.id ?? 0,
-        value: c.value
-      }))                                         // ← Keep unchanged
+      characteristics: toCharacteristicsInput(current.characteristics)  // ← Keep unchanged
     };
 
     // Step 3: Send update
-    const result = await sdk.products.updateProduct([updateRequest]);
+    const result = await sdk.products.createCardsUpdate([updateRequest]);
 
     if (result.error) {
       console.error('❌ Update failed:', result.errorText);
@@ -438,7 +523,7 @@ async function updateProductExample() {
 async function batchUpdateExample() {
   console.log('\n=== Example 5: Batch Update ===\n');
 
-  const updates: UpdateProductRequest[] = [
+  const updates: CardUpdate[] = [
     {
       nmID: 12345,
       vendorCode: 'PROD-001',
@@ -460,7 +545,7 @@ async function batchUpdateExample() {
   ];
 
   try {
-    const result = await sdk.products.updateProduct(updates);
+    const result = await sdk.products.createCardsUpdate(updates);
     console.log(`✅ Batch update ${updates.length} products queued`);
     console.log('Error:', result.error);
   } catch (error) {
@@ -491,7 +576,7 @@ async function deleteProductExample() {
   const nmIDsToDelete = [12345];  // Max 1000 per request
 
   try {
-    const result = await sdk.products.deleteProduct(nmIDsToDelete);
+    const result = await sdk.products.createDeleteTrash({ nmIDs: nmIDsToDelete });
 
     if (result.error) {
       console.error('❌ Deletion failed:', result.errorText);
@@ -526,7 +611,7 @@ async function completeLifecycleExample() {
   try {
     // 1. Create
     console.log('Step 1: Creating product...');
-    const createData: CreateProductRequest = {
+    const createData: CreateCardsRequest = {
       subjectID: 105,
       variants: [{
         vendorCode: 'LIFECYCLE-TEST-001',
@@ -535,7 +620,7 @@ async function completeLifecycleExample() {
         sizes: [{ techSize: 'M', skus: ['9999999999999'] }]
       }]
     };
-    await sdk.products.createProduct(createData);
+    await sdk.products.createCardsUpload([createData]);
     console.log('✅ Product created (async)');
 
     // Wait for async processing (in real app, poll or check later)
@@ -544,8 +629,8 @@ async function completeLifecycleExample() {
 
     // 2. Verify
     console.log('\nStep 2: Verifying product exists...');
-    const list = await sdk.products.listProducts({
-      filter: { textSearch: 'LIFECYCLE-TEST-001' }
+    const list = await sdk.products.getCardsList({
+      settings: { filter: { textSearch: 'LIFECYCLE-TEST-001' } }
     });
     const product = list.cards?.[0];
 
@@ -555,7 +640,7 @@ async function completeLifecycleExample() {
       // 3. Update
       console.log('\nStep 3: Updating product...');
       if (product.vendorCode) {
-        await sdk.products.updateProduct([{
+        await sdk.products.createCardsUpdate([{
           nmID: product.nmID,
           vendorCode: product.vendorCode,
           sizes: product.sizes?.map(s => ({
@@ -570,7 +655,7 @@ async function completeLifecycleExample() {
 
       // 4. Delete
       console.log('\nStep 4: Deleting product...');
-      await sdk.products.deleteProduct([product.nmID]);
+      await sdk.products.createDeleteTrash({ nmIDs: [product.nmID] });
       console.log('✅ Product moved to trash');
     }
 

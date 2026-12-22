@@ -24,8 +24,11 @@
  * @module examples/finances-loyalty-discount-analysis
  */
 
-import { WildberriesSDK } from '../src/index';
-import type { DetailReportItem } from '../src/types/finances.types';
+import { WildberriesSDK, parseMoneyAmount } from '../src/index';
+import type {
+  SalesReportDetailedField,
+  SalesReportDetailedItem,
+} from '../src/types/finances.types';
 
 // Initialize SDK
 const sdk = new WildberriesSDK({
@@ -56,7 +59,27 @@ interface LoyaltyAnalysis {
 }
 
 /**
+ * Report columns this analysis depends on.
+ *
+ * Passed as the `fields` parameter so WB returns only these fields instead of
+ * the full ~70-column row (all fields use the v1 camelCase names).
+ */
+const LOYALTY_REPORT_FIELDS: SalesReportDetailedField[] = [
+  'rrdId',
+  'srid',
+  'nmId',
+  'loyaltyId',
+  'loyaltyDiscount',
+  'cashbackDiscount',
+  'retailPrice',
+  'forPay',
+];
+
+/**
  * Fetch realization report for a specific period
+ *
+ * Uses the v1 `getSalesReportsDetailed()` endpoint, which replaced the v5
+ * `reportDetailByPeriod` method (disabled by WB on 2026-07-15).
  *
  * @param dateFrom - Start date (YYYY-MM-DD format)
  * @param dateTo - End date (YYYY-MM-DD format)
@@ -65,18 +88,50 @@ interface LoyaltyAnalysis {
 async function fetchRealizationReport(
   dateFrom: string,
   dateTo: string
-): Promise<DetailReportItem[]> {
+): Promise<SalesReportDetailedItem[]> {
   console.log(`\nFetching realization report: ${dateFrom} to ${dateTo}...`);
 
-  const report = await sdk.finances.getSupplierReportdetailbyperiod({
+  const report = await sdk.finances.getSalesReportsDetailed({
     dateFrom,
     dateTo,
     limit: 100000,
-    rrdid: 0,
+    rrdId: 0,
+    fields: LOYALTY_REPORT_FIELDS,
   });
 
   console.log(`✅ Fetched ${report.length} report items`);
   return report;
+}
+
+/**
+ * A report row that belongs to a seller loyalty program with a non-zero discount.
+ */
+type LoyaltyRow = SalesReportDetailedItem & {
+  loyaltyId: number;
+  loyaltyDiscount: number;
+};
+
+/**
+ * Type guard: narrows a row to {@link LoyaltyRow}.
+ */
+function hasSellerLoyaltyDiscount(item: SalesReportDetailedItem): item is LoyaltyRow {
+  return (
+    item.loyaltyId !== undefined && item.loyaltyDiscount !== undefined && item.loyaltyDiscount > 0
+  );
+}
+
+/**
+ * Create a fresh accumulator for one loyalty program.
+ */
+function createProgramStats(loyaltyId: number): LoyaltyProgramStats {
+  return {
+    loyaltyId,
+    orderCount: 0,
+    totalDiscountPercent: 0,
+    avgDiscountPercent: 0,
+    totalRevenue: 0,
+    estimatedDiscountAmount: 0,
+  };
 }
 
 /**
@@ -85,7 +140,7 @@ async function fetchRealizationReport(
  * @param report - Realization report items
  * @returns Comprehensive loyalty analysis
  */
-function analyzeLoyaltyDiscounts(report: DetailReportItem[]): LoyaltyAnalysis {
+function analyzeLoyaltyDiscounts(report: SalesReportDetailedItem[]): LoyaltyAnalysis {
   const analysis: LoyaltyAnalysis = {
     totalOrders: report.length,
     ordersWithLoyalty: 0,
@@ -94,42 +149,28 @@ function analyzeLoyaltyDiscounts(report: DetailReportItem[]): LoyaltyAnalysis {
     totalEstimatedDiscount: 0,
   };
 
-  // Filter orders with seller loyalty program
-  const loyaltyOrders = report.filter(
-    (item) =>
-      item.loyalty_id !== undefined &&
-      item.loyalty_discount !== undefined &&
-      item.loyalty_discount > 0
-  );
+  // Filter orders with seller loyalty program (the guard narrows the row type)
+  const loyaltyOrders = report.filter(hasSellerLoyaltyDiscount);
 
   analysis.ordersWithLoyalty = loyaltyOrders.length;
-  analysis.loyaltyUsagePercent = analysis.totalOrders > 0
-    ? (analysis.ordersWithLoyalty / analysis.totalOrders) * 100
-    : 0;
+  analysis.loyaltyUsagePercent =
+    analysis.totalOrders > 0 ? (analysis.ordersWithLoyalty / analysis.totalOrders) * 100 : 0;
 
   // Analyze each loyalty program
   for (const item of loyaltyOrders) {
-    const loyaltyId = item.loyalty_id!;
-    const discount = item.loyalty_discount || 0;
-    const revenue = item.ppvz_for_pay || 0;
+    const loyaltyId = item.loyaltyId;
+    const discount = item.loyaltyDiscount;
+
+    // v1 report returns money as strings — parse before doing math
+    const revenue = parseMoneyAmount(item.forPay);
 
     // Calculate estimated discount amount from percentage
     // Assuming discount was applied to retail price
-    const retailPrice = item.retail_price || 0;
+    const retailPrice = parseMoneyAmount(item.retailPrice);
     const estimatedDiscount = retailPrice * (discount / 100);
 
-    if (!analysis.programs.has(loyaltyId)) {
-      analysis.programs.set(loyaltyId, {
-        loyaltyId,
-        orderCount: 0,
-        totalDiscountPercent: 0,
-        avgDiscountPercent: 0,
-        totalRevenue: 0,
-        estimatedDiscountAmount: 0,
-      });
-    }
-
-    const stats = analysis.programs.get(loyaltyId)!;
+    const stats = analysis.programs.get(loyaltyId) ?? createProgramStats(loyaltyId);
+    analysis.programs.set(loyaltyId, stats);
     stats.orderCount++;
     stats.totalDiscountPercent += discount;
     stats.totalRevenue += revenue;
@@ -150,16 +191,15 @@ function analyzeLoyaltyDiscounts(report: DetailReportItem[]): LoyaltyAnalysis {
  *
  * @param report - Realization report items
  */
-function compareLoyaltyPrograms(report: DetailReportItem[]): void {
+function compareLoyaltyPrograms(report: SalesReportDetailedItem[]): void {
   let sellerLoyaltyCount = 0;
   let wbCashbackCount = 0;
   let bothProgramsCount = 0;
 
   for (const item of report) {
-    const hasSellerLoyalty =
-      item.loyalty_id !== undefined && item.loyalty_discount !== undefined;
-    const hasWbCashback =
-      item.cashback_discount !== undefined && item.cashback_discount > 0;
+    const hasSellerLoyalty = item.loyaltyId !== undefined && item.loyaltyDiscount !== undefined;
+    // cashbackDiscount is a string in v1 — parse before comparing
+    const hasWbCashback = parseMoneyAmount(item.cashbackDiscount) > 0;
 
     if (hasSellerLoyalty) sellerLoyaltyCount++;
     if (hasWbCashback) wbCashbackCount++;
@@ -170,19 +210,13 @@ function compareLoyaltyPrograms(report: DetailReportItem[]): void {
   console.log(`Total orders: ${report.length}`);
   console.log(`\nSeller Loyalty Program:`);
   console.log(`  Orders: ${sellerLoyaltyCount}`);
-  console.log(
-    `  Usage: ${((sellerLoyaltyCount / report.length) * 100).toFixed(2)}%`
-  );
+  console.log(`  Usage: ${((sellerLoyaltyCount / report.length) * 100).toFixed(2)}%`);
   console.log(`\nWB Cashback Program:`);
   console.log(`  Orders: ${wbCashbackCount}`);
-  console.log(
-    `  Usage: ${((wbCashbackCount / report.length) * 100).toFixed(2)}%`
-  );
+  console.log(`  Usage: ${((wbCashbackCount / report.length) * 100).toFixed(2)}%`);
   console.log(`\nBoth Programs:`);
   console.log(`  Orders: ${bothProgramsCount}`);
-  console.log(
-    `  Combined: ${((bothProgramsCount / report.length) * 100).toFixed(2)}%`
-  );
+  console.log(`  Combined: ${((bothProgramsCount / report.length) * 100).toFixed(2)}%`);
 }
 
 /**
@@ -196,9 +230,7 @@ function displayAnalysis(analysis: LoyaltyAnalysis): void {
   console.log(`  Total orders: ${analysis.totalOrders}`);
   console.log(`  Orders with loyalty: ${analysis.ordersWithLoyalty}`);
   console.log(`  Loyalty usage: ${analysis.loyaltyUsagePercent.toFixed(2)}%`);
-  console.log(
-    `  Total estimated discount: ${analysis.totalEstimatedDiscount.toFixed(2)} ₽`
-  );
+  console.log(`  Total estimated discount: ${analysis.totalEstimatedDiscount.toFixed(2)} ₽`);
 
   if (analysis.programs.size > 0) {
     console.log(`\n=== Loyalty Programs (${analysis.programs.size}) ===`);
@@ -211,22 +243,14 @@ function displayAnalysis(analysis: LoyaltyAnalysis): void {
     for (const stats of sortedPrograms) {
       console.log(`\nProgram #${stats.loyaltyId}:`);
       console.log(`  Orders: ${stats.orderCount}`);
-      console.log(
-        `  Avg discount: ${stats.avgDiscountPercent.toFixed(2)}%`
-      );
+      console.log(`  Avg discount: ${stats.avgDiscountPercent.toFixed(2)}%`);
       console.log(`  Total revenue: ${stats.totalRevenue.toFixed(2)} ₽`);
-      console.log(
-        `  Estimated discount: ${stats.estimatedDiscountAmount.toFixed(2)} ₽`
-      );
-      console.log(
-        `  Revenue per order: ${(stats.totalRevenue / stats.orderCount).toFixed(2)} ₽`
-      );
+      console.log(`  Estimated discount: ${stats.estimatedDiscountAmount.toFixed(2)} ₽`);
+      console.log(`  Revenue per order: ${(stats.totalRevenue / stats.orderCount).toFixed(2)} ₽`);
     }
   } else {
     console.log('\n⚠️ No loyalty programs found in this period');
-    console.log(
-      '   Note: Loyalty fields are available from January 12, 2026'
-    );
+    console.log('   Note: Loyalty fields are available from January 12, 2026');
   }
 }
 
@@ -255,10 +279,7 @@ function exportToCSV(analysis: LoyaltyAnalysis): string {
     (stats.totalRevenue / stats.orderCount).toFixed(2),
   ]);
 
-  return [
-    headers.join(','),
-    ...rows.map((row) => row.join(',')),
-  ].join('\n');
+  return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
 }
 
 /**
@@ -308,9 +329,7 @@ async function main() {
       if (error.message.includes('401')) {
         console.error('\n💡 Check your WB_API_KEY environment variable');
       } else if (error.message.includes('429')) {
-        console.error(
-          '\n💡 Rate limit exceeded. Wait 60 seconds before retrying'
-        );
+        console.error('\n💡 Rate limit exceeded. Wait 60 seconds before retrying');
       } else if (error.message.includes('204')) {
         console.error('\n💡 No data available for the specified period');
       }

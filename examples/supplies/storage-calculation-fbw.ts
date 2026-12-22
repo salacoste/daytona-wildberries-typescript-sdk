@@ -11,7 +11,9 @@
  * - Storage cost = (base + (volume-1) * additional) * (coef / 100) * days
  */
 
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+// Imported from src/ rather than the package name so this example is type-checked against
+// the SDK source (tsconfig.examples.json gate) instead of a pre-built dist/.
+import { WildberriesSDK } from '../../src';
 
 /**
  * CRITICAL: Helper function to parse Wildberries API numbers
@@ -24,6 +26,20 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
  * @param value - The number string from API (may contain commas)
  * @returns The parsed number
  */
+/** Supply type name for the `boxTypeID` returned by `getAcceptanceCoefficients()` */
+function getBoxTypeName(boxTypeID: number | undefined): string {
+  switch (boxTypeID) {
+    case 2:
+      return 'Короба';
+    case 5:
+      return 'Монопаллеты';
+    case 6:
+      return 'Суперсейф';
+    default:
+      return `Unknown (boxTypeID: ${boxTypeID ?? 'n/a'})`;
+  }
+}
+
 function parseWBNumber(value: string | null | undefined): number {
   if (!value) return 0;
   return parseFloat(value.replace(',', '.'));
@@ -92,7 +108,7 @@ async function main() {
   console.log('=== FBW Storage Cost Calculation Examples ===\n');
 
   // Get SUPPLY tariffs (for planning future supplies)
-  const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
   // Find Краснодар (Тихорецкая) warehouse for different box types
   const warehouseID = 130744;
@@ -103,7 +119,7 @@ async function main() {
 
   if (boxTariff) {
     console.log('Warehouse:', boxTariff.warehouseName);
-    console.log('Box Type:', boxTariff.boxTypeName);
+    console.log('Box Type:', getBoxTypeName(boxTariff.boxTypeID));
     console.log('Raw API values:');
     console.log('  storageBaseLiter:', boxTariff.storageBaseLiter);
     console.log('  storageAdditionalLiter:', boxTariff.storageAdditionalLiter);
@@ -125,7 +141,7 @@ async function main() {
 
   if (palletTariff) {
     console.log('Warehouse:', palletTariff.warehouseName);
-    console.log('Box Type:', palletTariff.boxTypeName);
+    console.log('Box Type:', getBoxTypeName(palletTariff.boxTypeID));
     console.log('Raw API values:');
     console.log('  storageBaseLiter:', palletTariff.storageBaseLiter);
     console.log('  storageAdditionalLiter:', palletTariff.storageAdditionalLiter); // null
@@ -150,7 +166,7 @@ async function main() {
 
   if (supersafeTariff) {
     console.log('Warehouse:', supersafeTariff.warehouseName);
-    console.log('Box Type:', supersafeTariff.boxTypeName);
+    console.log('Box Type:', getBoxTypeName(supersafeTariff.boxTypeID));
 
     const volume = 30; // liters
     const days = 30;

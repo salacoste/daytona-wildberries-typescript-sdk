@@ -111,15 +111,31 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-import type { ChatsResponse, EventsResponse } from '../src/types/communications.types';
+import type {
+  ChatsResponse,
+  Event,
+  EventsResponse,
+  ResponseFeedback,
+} from '../src/types/communications.types';
 
 // Initialize SDK
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY || '',
 });
 
+/** Empty events page used when `EventsResponse.result` is absent */
+const EMPTY_EVENTS_RESULT: NonNullable<EventsResponse['result']> = {
+  events: [],
+  next: undefined,
+  totalEvents: 0,
+};
+
+/** A single review from the `feedbacks()` response */
+type FeedbackItem = ResponseFeedback[number];
+
 /**
- * Helper function to format event timestamp
+ * Helper function to format event timestamp.
+ * `Event.addTimestamp` is a Unix timestamp in seconds, `Event.addTime` is UTC.
  */
 function formatTimestamp(timestamp: number): string {
   return new Date(timestamp * 1000).toLocaleString();
@@ -148,8 +164,8 @@ async function manageChatConversations() {
   try {
     // Step 1: Get all active chat conversations
     console.log('Step 1: Fetching all active chats...');
-    const chatsResponse = await sdk.communications.getSellerChats();
-    const chats = chatsResponse.result || [];
+    const chatsResponse: ChatsResponse = await sdk.communications.getSellerChats();
+    const chats = chatsResponse.result ?? [];
 
     if (chats.length === 0) {
       console.log('No active chats found.');
@@ -165,7 +181,8 @@ async function manageChatConversations() {
       console.log(`  Chat ID: ${chat.chatID}`);
       console.log(`  Customer: ${chat.clientName}`);
       if (chat.goodCard) {
-        console.log(`  Product: ${chat.goodCard.goodsName || chat.goodCard.productName}`);
+        // GoodCard carries the order reference, not a product title
+        console.log(`  Product: nmID ${chat.goodCard.nmID} (order ${chat.goodCard.rid})`);
       }
       console.log('');
     });
@@ -173,17 +190,15 @@ async function manageChatConversations() {
     // Step 2: Poll for new events (messages)
     console.log('Step 2: Polling for new messages...');
     const eventsResponse = await sdk.communications.getSellerEvents();
-    const { events, next, totalEvents } = eventsResponse.result || {
-      events: [],
-      next: undefined,
-      totalEvents: 0,
-    };
+    const { events, next, totalEvents }: EventsResponse['result'] =
+      eventsResponse.result ?? EMPTY_EVENTS_RESULT;
+    const eventList: Event[] = events ?? [];
 
     console.log(`Total events available: ${totalEvents || 0}`);
-    console.log(`Events in this batch: ${events.length}`);
+    console.log(`Events in this batch: ${eventList.length}`);
     console.log(`Next cursor: ${next || 'N/A'}\n`);
 
-    if (events.length === 0) {
+    if (eventList.length === 0) {
       console.log('No new events found.');
       console.log('Events include all messages across all chats.');
       return;
@@ -192,7 +207,7 @@ async function manageChatConversations() {
     // Step 3: Filter and display recent customer messages
     console.log('Step 3: Recent customer messages:\n');
 
-    const customerMessages = events.filter(
+    const customerMessages = eventList.filter(
       (event) => event.sender === 'client' && event.eventType === 'message'
     );
 
@@ -202,7 +217,9 @@ async function manageChatConversations() {
       customerMessages.slice(0, 5).forEach((event, index) => {
         console.log(`Message ${index + 1}:`);
         console.log(`  Chat: ${event.chatID}`);
-        console.log(`  Time: ${formatTimestamp(event.time)}`);
+        console.log(
+          `  Time: ${event.addTimestamp !== undefined ? formatTimestamp(event.addTimestamp) : event.addTime ?? 'unknown'}`
+        );
         console.log(`  Text: ${truncate(event.message?.text || '')}`);
         console.log('');
       });
@@ -216,11 +233,12 @@ async function manageChatConversations() {
     }
 
     // Step 5: Continue pagination if more events exist
-    if (next && totalEvents && totalEvents > events.length) {
+    if (next && totalEvents && totalEvents > eventList.length) {
       console.log('Step 5: Fetching more events with pagination...\n');
       const moreEventsResponse = await sdk.communications.getSellerEvents({ next });
-      console.log(`Fetched ${moreEventsResponse.result?.events.length || 0} more events`);
-      console.log(`Next cursor: ${moreEventsResponse.result?.next || 'End of stream'}\n`);
+      const moreResult: EventsResponse['result'] = moreEventsResponse.result ?? EMPTY_EVENTS_RESULT;
+      console.log(`Fetched ${moreResult.events?.length || 0} more events`);
+      console.log(`Next cursor: ${moreResult.next || 'End of stream'}\n`);
     }
   } catch (error) {
     if (error instanceof RateLimitError) {
@@ -264,35 +282,41 @@ async function manageCustomerQuestions() {
       skip: 0,
     });
 
-    const { data, countUnanswered, countArchive } = questionsResponse;
+    // Counts live under `data`, not on the response root
+    const { data } = questionsResponse;
+    const countUnanswered = data?.countUnanswered ?? 0;
+    const countArchive = data?.countArchive ?? 0;
+    const questions = data?.questions ?? [];
 
     console.log(`Total unanswered questions: ${countUnanswered}`);
     console.log(`Archived questions: ${countArchive}`);
-    console.log(`Questions in this batch: ${data?.questions?.length || 0}\n`);
+    console.log(`Questions in this batch: ${questions.length}\n`);
 
-    if (!data?.questions || data.questions.length === 0) {
+    if (questions.length === 0) {
       console.log('No unanswered questions found.');
       console.log('Questions appear when customers ask about your products.\n');
       return;
     }
 
     // Display questions
-    data.questions.forEach((question, index) => {
+    questions.forEach((question, index) => {
       console.log(`Question ${index + 1}:`);
       console.log(`  ID: ${question.id}`);
       console.log(`  Product: ${question.productDetails?.productName || 'Unknown'}`);
-      console.log(`  Asked: ${new Date(question.createdDate).toLocaleDateString()}`);
-      console.log(`  Question: ${truncate(question.text, 100)}`);
+      console.log(
+        `  Asked: ${question.createdDate ? new Date(question.createdDate).toLocaleDateString() : 'unknown'}`
+      );
+      console.log(`  Question: ${truncate(question.text ?? '', 100)}`);
       console.log(`  Answered: ${question.answer?.text ? 'Yes' : 'No'}`);
       console.log('');
     });
 
     // Step 2: Answer a question (demonstration)
-    if (data.questions.length > 0) {
-      const firstQuestion = data.questions[0];
+    if (questions.length > 0) {
+      const firstQuestion = questions[0];
 
       console.log('Step 2: Answering first question (dry run)...\n');
-      console.log(`Question: ${truncate(firstQuestion.text, 80)}`);
+      console.log(`Question: ${truncate(firstQuestion.text ?? '', 80)}`);
       console.log(`Answer: "Thank you for your question! [Your helpful answer here]"`);
       console.log('');
 
@@ -336,13 +360,14 @@ async function manageCustomerQuestions() {
       skip: 0,
     });
 
-    const answeredCount = answeredResponse.data?.questions?.length || 0;
+    const answeredQuestions = answeredResponse.data?.questions ?? [];
+    const answeredCount = answeredQuestions.length;
     console.log(`Answered questions retrieved: ${answeredCount}\n`);
 
-    if (answeredCount > 0 && answeredResponse.data?.questions) {
-      answeredResponse.data.questions.forEach((question, index) => {
+    if (answeredCount > 0) {
+      answeredQuestions.forEach((question, index) => {
         console.log(`Answered Q${index + 1}:`);
-        console.log(`  Question: ${truncate(question.text, 60)}`);
+        console.log(`  Question: ${truncate(question.text ?? '', 60)}`);
         console.log(`  Answer: ${truncate(question.answer?.text || 'N/A', 60)}`);
         console.log('');
       });
@@ -388,22 +413,21 @@ async function manageCustomerReviews() {
       skip: 0,
     });
 
-    const { data, countUnanswered, countArchive } = reviewsResponse;
+    // Counts live under `data`; `data.feedbacks` is always an array (`ResponseFeedback`)
+    const { data } = reviewsResponse;
+    const countUnanswered = data?.countUnanswered ?? 0;
+    const countArchive = data?.countArchive ?? 0;
+    const feedbacksList: FeedbackItem[] = data?.feedbacks ?? [];
 
     console.log(`Total unanswered reviews: ${countUnanswered}`);
     console.log(`Archived reviews: ${countArchive}`);
-    console.log(
-      `Reviews in this batch: ${data?.feedbacks ? (Array.isArray(data.feedbacks) ? data.feedbacks.length : 1) : 0}\n`
-    );
+    console.log(`Reviews in this batch: ${feedbacksList.length}\n`);
 
-    if (!data?.feedbacks || (Array.isArray(data.feedbacks) && data.feedbacks.length === 0)) {
+    if (feedbacksList.length === 0) {
       console.log('No unanswered reviews found.');
       console.log('Reviews appear after customers purchase and rate your products.\n');
       return;
     }
-
-    // Get feedbacks array (handle both array and single object cases)
-    const feedbacksList = Array.isArray(data.feedbacks) ? data.feedbacks : [data.feedbacks];
 
     // Display reviews
     feedbacksList.forEach((review, index) => {
@@ -411,10 +435,12 @@ async function manageCustomerReviews() {
       console.log(`  ID: ${review.id}`);
       console.log(`  Product: ${review.productDetails?.productName || 'Unknown'}`);
       console.log(
-        `  Rating: ${'⭐'.repeat(review.productValuation)} (${review.productValuation}/5)`
+        `  Rating: ${'⭐'.repeat(review.productValuation ?? 0)} (${review.productValuation ?? '?'}/5)`
       );
       console.log(`  Customer: ${review.userName}`);
-      console.log(`  Date: ${new Date(review.createdDate).toLocaleDateString()}`);
+      console.log(
+        `  Date: ${review.createdDate ? new Date(review.createdDate).toLocaleDateString() : 'unknown'}`
+      );
       console.log(`  Review: ${truncate(review.text || 'No text', 100)}`);
       console.log(`  Answered: ${review.answer?.text ? 'Yes' : 'No'}`);
       console.log('');
@@ -423,28 +449,31 @@ async function manageCustomerReviews() {
     // Step 2: Respond to a review (demonstration)
     if (feedbacksList.length > 0) {
       const firstReview = feedbacksList[0];
+      const rating = firstReview.productValuation ?? 0;
 
       console.log('Step 2: Responding to first review (dry run)...\n');
-      console.log(`Rating: ${firstReview.productValuation}/5`);
+      console.log(`Rating: ${rating}/5`);
       console.log(`Review: ${truncate(firstReview.text || '', 80)}`);
 
       const responseText =
-        firstReview.productValuation >= 4
+        rating >= 4
           ? 'Thank you for your positive feedback! We appreciate your business!'
           : 'Thank you for your feedback. We are sorry to hear about your experience. Please contact us so we can help resolve this issue.';
 
       console.log(`Response: "${responseText}"`);
       console.log('');
 
-      // Uncomment to actually respond:
-      // try {
-      //   await sdk.communications.createFeedbacksAnswer({
-      //     id: firstReview.id,
-      //     text: responseText
-      //   });
-      //   console.log('✅ Response submitted successfully!\n');
-      // } catch (error) {
-      //   console.error('❌ Failed to respond to review:', (error as Error).message);
+      // Uncomment to actually respond (the review `id` is required by the API):
+      // if (firstReview.id) {
+      //   try {
+      //     await sdk.communications.createFeedbacksAnswer({
+      //       id: firstReview.id,
+      //       text: responseText
+      //     });
+      //     console.log('✅ Response submitted successfully!\n');
+      //   } catch (error) {
+      //     console.error('❌ Failed to respond to review:', (error as Error).message);
+      //   }
       // }
 
       console.log('(Response not submitted - uncomment code to respond)\n');
@@ -459,11 +488,7 @@ async function manageCustomerReviews() {
       skip: 0,
     });
 
-    const answeredFeedbacks = answeredResponse.data?.feedbacks
-      ? Array.isArray(answeredResponse.data.feedbacks)
-        ? answeredResponse.data.feedbacks
-        : [answeredResponse.data.feedbacks]
-      : [];
+    const answeredFeedbacks: FeedbackItem[] = answeredResponse.data?.feedbacks ?? [];
 
     const answeredCount = answeredFeedbacks.length;
     console.log(`Reviews with responses retrieved: ${answeredCount}\n`);
@@ -471,7 +496,7 @@ async function manageCustomerReviews() {
     if (answeredCount > 0) {
       answeredFeedbacks.forEach((review, index) => {
         console.log(`Review with Response ${index + 1}:`);
-        console.log(`  Rating: ${review.productValuation}/5`);
+        console.log(`  Rating: ${review.productValuation ?? '?'}/5`);
         console.log(`  Review: ${truncate(review.text || '', 60)}`);
         console.log(`  Your Response: ${truncate(review.answer?.text || 'N/A', 60)}`);
         console.log('');
@@ -487,15 +512,17 @@ async function manageCustomerReviews() {
         );
         console.log('');
 
-        // Uncomment to actually edit:
-        // try {
-        //   await sdk.communications.updateFeedbacksAnswer({
-        //     id: firstAnswered.id,
-        //     text: 'Thank you for your valuable feedback! We are constantly working to improve.'
-        //   });
-        //   console.log('✅ Response updated successfully!\n');
-        // } catch (error) {
-        //   console.error('❌ Failed to update response:', (error as Error).message);
+        // Uncomment to actually edit (the review `id` is required by the API):
+        // if (firstAnswered.id) {
+        //   try {
+        //     await sdk.communications.updateFeedbacksAnswer({
+        //       id: firstAnswered.id,
+        //       text: 'Thank you for your valuable feedback! We are constantly working to improve.'
+        //     });
+        //     console.log('✅ Response updated successfully!\n');
+        //   } catch (error) {
+        //     console.error('❌ Failed to update response:', (error as Error).message);
+        //   }
         // }
 
         console.log('(Response not updated - uncomment code to edit)\n');
@@ -512,11 +539,7 @@ async function manageCustomerReviews() {
       order: 'dateDesc', // Sort by date descending
     });
 
-    const fiveStarFeedbacks = fiveStarResponse.data?.feedbacks
-      ? Array.isArray(fiveStarResponse.data.feedbacks)
-        ? fiveStarResponse.data.feedbacks
-        : [fiveStarResponse.data.feedbacks]
-      : [];
+    const fiveStarFeedbacks: FeedbackItem[] = fiveStarResponse.data?.feedbacks ?? [];
 
     // Filter 5-star reviews client-side
     const fiveStarReviews = fiveStarFeedbacks.filter((r) => r.productValuation === 5);

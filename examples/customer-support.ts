@@ -84,13 +84,35 @@
 
 import {
   WildberriesSDK,
-  ChatEvent,
   ValidationError,
   RateLimitError,
   AuthenticationError,
   NetworkError,
   WBAPIError,
 } from '../src';
+import type { CommunicationsModule } from '../src/modules/communications';
+import type {
+  Chat,
+  ChatsResponse,
+  Event,
+  EventsResponse,
+  MessageResponse,
+  ResponseFeedback,
+} from '../src/types/communications.types';
+
+/** A single review from the `feedbacks()` response */
+type FeedbackItem = ResponseFeedback[number];
+
+/** A single question from the `questions()` response (derived from the method's return type) */
+type QuestionsResponse = Awaited<ReturnType<CommunicationsModule['questions']>>;
+type QuestionItem = NonNullable<NonNullable<QuestionsResponse['data']>['questions']>[number];
+
+/** Empty events page used when `EventsResponse.result` is absent */
+const EMPTY_EVENTS_RESULT: NonNullable<EventsResponse['result']> = {
+  events: [],
+  next: undefined,
+  totalEvents: 0,
+};
 
 // Initialize SDK
 const sdk = new WildberriesSDK({
@@ -131,7 +153,7 @@ async function getAllChats() {
   console.log('\n=== Example 1: Get All Chats ===\n');
 
   try {
-    const chatsResponse = await sdk.communications.getChats();
+    const chatsResponse: ChatsResponse = await sdk.communications.getSellerChats();
 
     if (!chatsResponse.result || chatsResponse.result.length === 0) {
       console.log('No active chats found');
@@ -140,11 +162,11 @@ async function getAllChats() {
 
     console.log(`Found ${chatsResponse.result.length} active chat(s):\n`);
 
-    chatsResponse.result.forEach((chat, index) => {
+    chatsResponse.result.forEach((chat: Chat, index) => {
       console.log(`Chat ${index + 1}:`);
       console.log(`  Chat ID: ${chat.chatID}`);
       console.log(`  Customer: ${chat.clientName}`);
-      console.log(`  Reply Sign: ${chat.replySign.slice(0, 30)}...`);
+      console.log(`  Reply Sign: ${chat.replySign?.slice(0, 30)}...`);
 
       if (chat.goodCard) {
         console.log(`  Product: nmID ${chat.goodCard.nmID}`);
@@ -152,9 +174,9 @@ async function getAllChats() {
         console.log(`  Price: ${chat.goodCard.price} ${chat.goodCard.priceCurrency}`);
       }
 
-      // NEW: Display last message (added in v2.3.2)
-      if (chat.lastMessage) {
-        const date = new Date(chat.lastMessage.addTimestamp!);
+      // Display last message preview and timestamp
+      if (chat.lastMessage?.addTimestamp !== undefined) {
+        const date = new Date(chat.lastMessage.addTimestamp);
         const timeAgo = getTimeAgo(date);
         console.log(
           `  Last Message: "${chat.lastMessage.text?.substring(0, 50)}${(chat.lastMessage.text?.length ?? 0) > 50 ? '...' : ''}"`
@@ -192,31 +214,34 @@ async function getAllChatEvents() {
   console.log('\n=== Example 2: Get All Chat Events (Paginated) ===\n');
 
   try {
-    const allEvents: ChatEvent[] = [];
+    const allEvents: Event[] = [];
     let cursor: number | undefined;
     let pageCount = 0;
 
-    // Paginate through all events
+    // Paginate through all events using the `next` cursor
     do {
       pageCount++;
-      const eventsResponse = await sdk.communications.getEvents(cursor);
+      const eventsResponse = await sdk.communications.getSellerEvents(
+        cursor !== undefined ? { next: cursor } : {}
+      );
+      const result = eventsResponse.result ?? EMPTY_EVENTS_RESULT;
 
-      console.log(`Page ${pageCount}: ${eventsResponse.result.totalEvents} event(s)`);
+      console.log(`Page ${pageCount}: ${result.totalEvents ?? 0} event(s)`);
 
-      allEvents.push(...eventsResponse.result.events);
-      cursor = eventsResponse.result.next;
+      allEvents.push(...(result.events ?? []));
+      cursor = result.next;
 
       // Stop when no more events
-      if (eventsResponse.result.totalEvents === 0) {
+      if (result.totalEvents === 0) {
         break;
       }
-    } while (cursor);
+    } while (cursor !== undefined);
 
     console.log(`\nTotal events retrieved: ${allEvents.length}\n`);
 
     // Display recent events
     const recentEvents = allEvents.slice(0, 5);
-    recentEvents.forEach((event, index) => {
+    recentEvents.forEach((event: Event, index) => {
       console.log(`Event ${index + 1}:`);
       console.log(`  Type: ${event.eventType}`);
       console.log(`  From: ${event.sender} (${event.clientName})`);
@@ -248,38 +273,48 @@ async function getAllChatEvents() {
 }
 
 /**
+ * Helper: find the first chat that has a `replySign` (required to send a message).
+ * Always fetch chats right before sending: WB rejects stale/old-format `replySign` values.
+ */
+async function findChatWithReplySign(): Promise<Chat | undefined> {
+  const chatsResponse = await sdk.communications.getSellerChats();
+  return chatsResponse.result?.find((chat: Chat) => Boolean(chat.replySign));
+}
+
+/**
  * Example 3: Send message to customer
  *
  * Demonstrates how to send a text message to a customer.
- * The replySign can be obtained from Chat or ChatEvent (for new chats).
+ * The replySign can be obtained from `Chat` (getSellerChats) or from an `Event`
+ * whose `isNewChat` is true (getSellerEvents).
  */
 async function sendMessageToCustomer() {
   console.log('\n=== Example 3: Send Message ===\n');
 
   try {
-    // Get first chat
-    const chatsResponse = await sdk.communications.getChats();
+    // Get first chat with a valid replySign
+    const chat = await findChatWithReplySign();
 
-    if (!chatsResponse.result || chatsResponse.result.length === 0) {
+    if (!chat || !chat.replySign) {
       console.log('No chats available to send message');
       return;
     }
-
-    const chat = chatsResponse.result[0];
-    const replySign = chat.replySign;
 
     console.log(`Sending message to: ${chat.clientName}`);
     console.log(`Chat ID: ${chat.chatID}\n`);
 
     // Send message
-    const messageResponse = await sdk.communications.sendMessage(
-      replySign,
-      'Thank you for your message! We are reviewing your request and will respond shortly.'
-    );
+    const messageResponse: MessageResponse = await sdk.communications.createSellerMessage({
+      replySign: chat.replySign,
+      message:
+        'Thank you for your message! We are reviewing your request and will respond shortly.',
+    });
 
     console.log('✅ Message sent successfully!');
-    console.log(`Message ID: ${messageResponse.result.chatID}`);
-    console.log(`Timestamp: ${new Date(messageResponse.result.addTime).toISOString()}`);
+    console.log(`Message ID: ${messageResponse.result?.chatID}`);
+    console.log(
+      `Timestamp: ${messageResponse.result?.addTime ? new Date(messageResponse.result.addTime).toISOString() : 'unknown'}`
+    );
   } catch (error) {
     if (error instanceof RateLimitError) {
       console.error('⚠️ Rate Limit Error:', error.message);
@@ -311,16 +346,13 @@ async function sendMessageWithFiles() {
   console.log('\n=== Example 4: Send Message with Files ===\n');
 
   try {
-    // Get first chat
-    const chatsResponse = await sdk.communications.getChats();
+    // Get first chat with a valid replySign
+    const chat = await findChatWithReplySign();
 
-    if (!chatsResponse.result || chatsResponse.result.length === 0) {
+    if (!chat || !chat.replySign) {
       console.log('No chats available');
       return;
     }
-
-    const chat = chatsResponse.result[0];
-    const replySign = chat.replySign;
 
     // Note: In a real application, you would read files from disk or receive them from a form
     // For this example, we're showing the structure
@@ -332,11 +364,11 @@ async function sendMessageWithFiles() {
     const fileBuffer = readFileSync('path/to/invoice.pdf');
     const file = new Blob([fileBuffer], { type: 'application/pdf' });
 
-    await sdk.communications.sendMessage(
-      replySign,
-      'Here is your invoice.',
-      [file]
-    );
+    await sdk.communications.createSellerMessage({
+      replySign: chat.replySign,
+      message: 'Here is your invoice.',
+      file: [file],
+    });
     `);
 
     console.log('Note: File upload not executed in this example');
@@ -354,65 +386,95 @@ async function sendMessageWithFiles() {
 /**
  * Example 5: Real-time event polling
  *
- * NOTE: This example is commented out because pollForNewEvents() is not an SDK method.
- * To implement event polling, use setInterval() with sdk.communications.getEvents()
+ * The SDK has no built-in poller: build one from setInterval() + getSellerEvents().
+ * Each poll passes back the `next` cursor from the previous response, so only
+ * events that arrived since the last poll are returned.
  *
  * Demonstrates how to set up real-time polling for new chat events.
  * This is useful for building automated customer support systems.
+ *
+ * @param intervalMs - Polling interval. Chat API allows 10 requests / 10 seconds,
+ *   so 10 000 ms keeps this example safely within the limit.
+ * @param durationMs - How long to poll before stopping.
  */
-/*
-async function startRealTimePolling() {
+async function startRealTimePolling(intervalMs = 10000, durationMs = 30000): Promise<void> {
   console.log('\n=== Example 5: Real-Time Event Polling ===\n');
-  console.log('Starting event polling (will run for 30 seconds)...\n');
+  console.log(
+    `Starting event polling (every ${intervalMs / 1000}s for ${durationMs / 1000}s)...\n`
+  );
 
   let eventCount = 0;
+  let cursor: number | undefined;
 
-  // Start polling for new events every 10 seconds
-  const polling = sdk.communications.pollForNewEvents(10000, async (events) => {
-    if (events.length === 0) {
-      console.log(`[${new Date().toISOString()}] No new events`);
-      return;
-    }
+  const poll = async (): Promise<void> => {
+    try {
+      const eventsResponse = await sdk.communications.getSellerEvents(
+        cursor !== undefined ? { next: cursor } : {}
+      );
+      const result = eventsResponse.result ?? EMPTY_EVENTS_RESULT;
+      const events: Event[] = result.events ?? [];
+      cursor = result.next;
 
-    console.log(`\n[${new Date().toISOString()}] Received ${events.length} new event(s):`);
-
-    for (const event of events) {
-      eventCount++;
-
-      console.log(`\nEvent #${eventCount}:`);
-      console.log(`  Type: ${event.eventType}`);
-      console.log(`  From: ${event.sender} - ${event.clientName}`);
-      console.log(`  Chat ID: ${event.chatID}`);
-
-      if (event.message?.text) {
-        console.log(`  Message: "${event.message.text}"`);
+      if (events.length === 0) {
+        console.log(`[${new Date().toISOString()}] No new events`);
+        return;
       }
 
-      // Auto-respond to new customer messages
-      if (event.sender === 'client' && event.isNewChat && event.replySign) {
-        console.log('  🤖 Auto-responding to new chat...');
+      console.log(`\n[${new Date().toISOString()}] Received ${events.length} new event(s):`);
 
-        try {
-          await sdk.communications.sendMessage(
-            event.replySign,
-            'Thank you for contacting us! A support agent will assist you shortly.'
-          );
-          console.log('  ✅ Auto-response sent');
-        } catch (error) {
-          console.error('  ❌ Failed to send auto-response:', error);
+      for (const event of events) {
+        eventCount++;
+
+        console.log(`\nEvent #${eventCount}:`);
+        console.log(`  Type: ${event.eventType}`);
+        console.log(`  From: ${event.sender} - ${event.clientName}`);
+        console.log(`  Chat ID: ${event.chatID}`);
+
+        if (event.message?.text) {
+          console.log(`  Message: "${event.message.text}"`);
+        }
+
+        // Auto-respond to new customer chats. `replySign` is only present
+        // on events where `isNewChat` is true.
+        if (event.sender === 'client' && event.isNewChat && event.replySign) {
+          console.log('  🤖 Auto-responding to new chat...');
+
+          try {
+            await sdk.communications.createSellerMessage({
+              replySign: event.replySign,
+              message: 'Thank you for contacting us! A support agent will assist you shortly.',
+            });
+            console.log('  ✅ Auto-response sent');
+          } catch (error) {
+            console.error('  ❌ Failed to send auto-response:', error);
+          }
         }
       }
+    } catch (error) {
+      console.error(`[${new Date().toISOString()}] Poll failed:`, error);
     }
-  });
+  };
 
-  // Stop polling after 30 seconds
-  setTimeout(() => {
-    polling.stop();
-    console.log('\n\nPolling stopped.');
-    console.log(`Total events processed: ${eventCount}`);
-  }, 30000);
+  // Poll immediately, then on the interval; guard against overlapping polls
+  let polling = false;
+  const timer = setInterval(() => {
+    if (polling) return;
+    polling = true;
+    poll().finally(() => {
+      polling = false;
+    });
+  }, intervalMs);
+  await poll();
+
+  // Stop polling after the configured duration
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, durationMs);
+  });
+  clearInterval(timer);
+
+  console.log('\n\nPolling stopped.');
+  console.log(`Total events processed: ${eventCount}`);
 }
-*/
 
 /**
  * Example 6: Filter events by chatID
@@ -424,28 +486,27 @@ async function filterEventsByChat() {
 
   try {
     // Get all events
-    const eventsResponse = await sdk.communications.getEvents();
+    const eventsResponse = await sdk.communications.getSellerEvents();
+    const events: Event[] = eventsResponse.result?.events ?? [];
 
-    if (eventsResponse.result.events.length === 0) {
+    if (events.length === 0) {
       console.log('No events found');
       return;
     }
 
     // Get first chatID
-    const targetChatID = eventsResponse.result.events[0].chatID;
+    const targetChatID = events[0].chatID;
 
     // Filter events for this specific chat
-    const chatEvents = eventsResponse.result.events.filter(
-      (event) => event.chatID === targetChatID
-    );
+    const chatEvents = events.filter((event: Event) => event.chatID === targetChatID);
 
     console.log(`Chat ID: ${targetChatID}`);
-    console.log(`Total events: ${eventsResponse.result.events.length}`);
+    console.log(`Total events: ${events.length}`);
     console.log(`Events for this chat: ${chatEvents.length}\n`);
 
     // Display conversation history
     console.log('Conversation history:');
-    chatEvents.forEach((event, index) => {
+    chatEvents.forEach((event: Event, index) => {
       const sender = event.sender === 'client' ? '👤 Customer' : '🏢 Seller';
       console.log(`\n${index + 1}. ${sender} (${event.addTime})`);
       if (event.message?.text) {
@@ -473,19 +534,18 @@ async function getOnlyCustomerMessages() {
   console.log('\n=== Example 7: Get Customer Messages Only ===\n');
 
   try {
-    const eventsResponse = await sdk.communications.getEvents();
+    const eventsResponse = await sdk.communications.getSellerEvents();
+    const events: Event[] = eventsResponse.result?.events ?? [];
 
     // Filter for client messages only
-    const customerMessages = eventsResponse.result.events.filter(
-      (event) => event.sender === 'client'
-    );
+    const customerMessages = events.filter((event: Event) => event.sender === 'client');
 
-    console.log(`Total events: ${eventsResponse.result.events.length}`);
+    console.log(`Total events: ${events.length}`);
     console.log(`Customer messages: ${customerMessages.length}\n`);
 
     // Display recent customer messages
     const recentMessages = customerMessages.slice(0, 10);
-    recentMessages.forEach((event, index) => {
+    recentMessages.forEach((event: Event, index) => {
       console.log(`\n${index + 1}. ${event.clientName} (${event.addTime})`);
       console.log(`   Chat: ${event.chatID}`);
       if (event.message?.text) {
@@ -517,7 +577,7 @@ async function demonstrateErrorHandling() {
   // Test 1: Validation error - empty replySign
   try {
     console.log('Test 1: Sending message with empty replySign');
-    await sdk.communications.sendMessage('', 'Test message');
+    await sdk.communications.createSellerMessage({ replySign: '', message: 'Test message' });
   } catch (error) {
     if (error instanceof ValidationError) {
       console.log('✅ Caught ValidationError:', error.message);
@@ -528,17 +588,25 @@ async function demonstrateErrorHandling() {
   try {
     console.log('\nTest 2: Sending message >1000 characters');
     const longMessage = 'a'.repeat(1001);
-    await sdk.communications.sendMessage('test:signature', longMessage);
+    await sdk.communications.createSellerMessage({
+      replySign: 'test:signature',
+      message: longMessage,
+    });
   } catch (error) {
     if (error instanceof ValidationError) {
       console.log('✅ Caught ValidationError:', error.message);
     }
   }
 
-  // Test 3: Validation error - no message or files
+  // Test 3: Validation error - attachment larger than 5 MB
   try {
-    console.log('\nTest 3: Sending message without text or files');
-    await sdk.communications.sendMessage('test:signature');
+    console.log('\nTest 3: Sending a file larger than 5MB');
+    await sdk.communications.createSellerMessage({
+      replySign: 'test:signature',
+      message: 'Oversized attachment',
+      // Node's Buffer extends Uint8Array, so it is a valid file content type
+      file: [{ filename: 'big.pdf', content: Buffer.alloc(5 * 1024 * 1024 + 1) }],
+    });
   } catch (error) {
     if (error instanceof ValidationError) {
       console.log('✅ Caught ValidationError:', error.message);
@@ -562,27 +630,30 @@ async function answerProductQuestions() {
 
   try {
     // Get unanswered questions
-    const questionsResponse = await sdk.communications.getQuestions({
+    const questionsResponse = await sdk.communications.questions({
       isAnswered: false,
       take: 10,
       skip: 0,
       order: 'dateDesc', // Newest first
     });
 
-    console.log(`Unanswered questions: ${questionsResponse.data.countUnanswered}`);
-    console.log(`Archived questions: ${questionsResponse.data.countArchive}\n`);
+    const questions: QuestionItem[] = questionsResponse.data?.questions ?? [];
+    console.log(`Unanswered questions: ${questionsResponse.data?.countUnanswered ?? 0}`);
+    console.log(`Archived questions: ${questionsResponse.data?.countArchive ?? 0}\n`);
 
-    if (questionsResponse.data.questions.length === 0) {
+    if (questions.length === 0) {
       console.log('No unanswered questions found');
       return;
     }
 
     // Display and answer questions
-    for (const question of questionsResponse.data.questions.slice(0, 3)) {
+    for (const question of questions.slice(0, 3)) {
+      // The question `id` is required by every updateQuestion() call
+      if (!question.id) continue;
+
+      const productName = question.productDetails?.productName ?? 'Unknown product';
       console.log(`Question ID: ${question.id}`);
-      console.log(
-        `Product: ${question.productDetails.productName} (nmId: ${question.productDetails.nmId})`
-      );
+      console.log(`Product: ${productName} (nmId: ${question.productDetails?.nmId ?? '?'})`);
       console.log(`Question: "${question.text}"`);
       console.log(`Created: ${question.createdDate}`);
       console.log(`Status: ${question.state}`);
@@ -592,15 +663,19 @@ async function answerProductQuestions() {
         console.log('⚠️  This question is marked as suspicious');
       }
 
-      // Example: Answer the question
-      const answer = `Thank you for your question about ${question.productDetails.productName}. Our team has reviewed your inquiry and will provide detailed information shortly.`;
+      // Example: Answer the question. `state: 'wbRu'` publishes the answer on the site.
+      const answer = `Thank you for your question about ${productName}. Our team has reviewed your inquiry and will provide detailed information shortly.`;
 
       console.log(`\nSending answer...`);
-      await sdk.communications.answerQuestion(question.id, answer);
+      await sdk.communications.updateQuestion({
+        id: question.id,
+        answer: { text: answer },
+        state: 'wbRu',
+      });
       console.log('✅ Answer sent successfully!\n');
 
       // Mark as viewed
-      await sdk.communications.markQuestionViewed(question.id);
+      await sdk.communications.updateQuestion({ id: question.id, wasViewed: true });
       console.log('---\n');
     }
   } catch (error) {
@@ -632,19 +707,23 @@ async function getQuestionsByProduct() {
   try {
     const targetNmId = 12345; // Example product ID
 
-    const questionsResponse = await sdk.communications.getQuestions({
+    const questionsResponse = await sdk.communications.questions({
       isAnswered: false,
       nmId: targetNmId,
       take: 20,
       skip: 0,
     });
 
-    console.log(`Questions for product nmId ${targetNmId}:`);
-    console.log(`Count: ${questionsResponse.data.questions.length}\n`);
+    const questions: QuestionItem[] = questionsResponse.data?.questions ?? [];
 
-    questionsResponse.data.questions.forEach((q, index) => {
+    console.log(`Questions for product nmId ${targetNmId}:`);
+    console.log(`Count: ${questions.length}\n`);
+
+    questions.forEach((q: QuestionItem, index) => {
       console.log(`${index + 1}. "${q.text}"`);
-      console.log(`   Asked on: ${new Date(q.createdDate).toLocaleDateString()}`);
+      console.log(
+        `   Asked on: ${q.createdDate ? new Date(q.createdDate).toLocaleDateString() : 'unknown'}`
+      );
       console.log(`   Status: ${q.state}\n`);
     });
   } catch (error) {
@@ -668,7 +747,7 @@ async function rejectInappropriateQuestions() {
   console.log('\n=== Example 11: Reject Inappropriate Questions ===\n');
 
   try {
-    const questionsResponse = await sdk.communications.getQuestions({
+    const questionsResponse = await sdk.communications.questions({
       isAnswered: false,
       take: 50,
       skip: 0,
@@ -677,9 +756,9 @@ async function rejectInappropriateQuestions() {
     // Example: Check for inappropriate content (simplified)
     const inappropriateKeywords = ['spam', 'inappropriate', 'offensive'];
 
-    for (const question of questionsResponse.data.questions) {
+    for (const question of questionsResponse.data?.questions ?? []) {
       const hasInappropriateContent = inappropriateKeywords.some((keyword) =>
-        question.text.toLowerCase().includes(keyword)
+        (question.text ?? '').toLowerCase().includes(keyword)
       );
 
       if (hasInappropriateContent || question.isWarned) {
@@ -688,14 +767,16 @@ async function rejectInappropriateQuestions() {
           `Reason: ${question.isWarned ? 'Marked as suspicious' : 'Inappropriate content'}`
         );
 
-        // Reject question (state='none', not visible to customers)
-        await sdk.communications.answerQuestion(
-          question.id,
-          'This question violates our community guidelines.',
-          true // reject = true
-        );
-
-        console.log('✅ Question rejected\n');
+        // Reject question: there is no `reject` flag in the SDK. Use updateQuestion()
+        // with the rejection text and `state: 'none'` (not visible to customers).
+        if (question.id) {
+          await sdk.communications.updateQuestion({
+            id: question.id,
+            answer: { text: 'This question violates our community guidelines.' },
+            state: 'none',
+          });
+          console.log('✅ Question rejected\n');
+        }
       }
     }
   } catch (error) {
@@ -724,33 +805,41 @@ async function respondToCustomerReviews() {
 
   try {
     // Get unanswered reviews
-    const reviewsResponse = await sdk.communications.getReviews({
+    const reviewsResponse = await sdk.communications.feedbacks({
       isAnswered: false,
       take: 10,
       skip: 0,
       order: 'dateDesc',
     });
 
-    console.log(`Unanswered reviews: ${reviewsResponse.data.countUnanswered}`);
-    console.log(`Answered reviews: ${reviewsResponse.data.countArchive}\n`);
+    const reviews: FeedbackItem[] = reviewsResponse.data?.feedbacks ?? [];
+    console.log(`Unanswered reviews: ${reviewsResponse.data?.countUnanswered ?? 0}`);
+    console.log(`Answered reviews: ${reviewsResponse.data?.countArchive ?? 0}\n`);
 
-    if (reviewsResponse.data.feedbacks.length === 0) {
+    if (reviews.length === 0) {
       console.log('No unanswered reviews found');
       return;
     }
 
     // Display and respond to reviews
-    for (const review of reviewsResponse.data.feedbacks.slice(0, 3)) {
+    for (const review of reviews.slice(0, 3)) {
+      // The review `id` is required by createFeedbacksAnswer()
+      if (!review.id) continue;
+
+      const rating = review.productValuation ?? 0;
+      const productName = review.productDetails?.productName ?? 'our product';
+      const customerName = review.userName ?? 'customer';
+
       console.log(`Review ID: ${review.id}`);
-      console.log(`Product: ${review.productDetails.productName}`);
-      console.log(`Rating: ${'⭐'.repeat(review.productValuation)} (${review.productValuation}/5)`);
+      console.log(`Product: ${productName}`);
+      console.log(`Rating: ${'⭐'.repeat(rating)} (${rating}/5)`);
       console.log(`Customer: ${review.userName}`);
       console.log(`Date: ${review.createdDate}`);
       console.log(`Text: "${review.text}"`);
 
       if (review.pros) console.log(`Pros: ${review.pros}`);
       if (review.cons) console.log(`Cons: ${review.cons}`);
-      if (review.matchingSize !== ' ') {
+      if (review.matchingSize && review.matchingSize !== ' ') {
         console.log(`Size fit: ${review.matchingSize}`);
       }
 
@@ -772,16 +861,16 @@ async function respondToCustomerReviews() {
       // Generate appropriate response based on rating
       let response: string;
 
-      if (review.productValuation >= 4) {
-        response = `Thank you for your wonderful ${review.productValuation}-star review, ${review.userName}! We're thrilled that you're enjoying our ${review.productDetails.productName}. Your feedback means a lot to us!`;
-      } else if (review.productValuation === 3) {
-        response = `Thank you for your feedback, ${review.userName}. We appreciate your honest review of our ${review.productDetails.productName}. We're always working to improve our products and services.`;
+      if (rating >= 4) {
+        response = `Thank you for your wonderful ${rating}-star review, ${customerName}! We're thrilled that you're enjoying our ${productName}. Your feedback means a lot to us!`;
+      } else if (rating === 3) {
+        response = `Thank you for your feedback, ${customerName}. We appreciate your honest review of our ${productName}. We're always working to improve our products and services.`;
       } else {
-        response = `We sincerely apologize for your experience with our ${review.productDetails.productName}, ${review.userName}. Customer satisfaction is our top priority. Please contact us directly so we can make this right.`;
+        response = `We sincerely apologize for your experience with our ${productName}, ${customerName}. Customer satisfaction is our top priority. Please contact us directly so we can make this right.`;
       }
 
       console.log(`\nSending response...`);
-      await sdk.communications.respondToReview(review.id, response);
+      await sdk.communications.createFeedbacksAnswer({ id: review.id, text: response });
       console.log('✅ Response sent successfully!');
       console.log('---\n');
     }
@@ -814,17 +903,19 @@ async function filterReviewsByProductAndRating() {
   try {
     const targetNmId = 12345; // Example product ID
 
-    const reviewsResponse = await sdk.communications.getReviews({
+    const reviewsResponse = await sdk.communications.feedbacks({
       isAnswered: false,
       nmId: targetNmId,
       take: 50,
       skip: 0,
     });
 
+    const reviews: FeedbackItem[] = reviewsResponse.data?.feedbacks ?? [];
+
     console.log(`Reviews for product nmId ${targetNmId}:\n`);
 
     // Group by rating
-    const reviewsByRating: Record<number, typeof reviewsResponse.data.feedbacks> = {
+    const reviewsByRating: Record<number, FeedbackItem[]> = {
       5: [],
       4: [],
       3: [],
@@ -832,8 +923,10 @@ async function filterReviewsByProductAndRating() {
       1: [],
     };
 
-    reviewsResponse.data.feedbacks.forEach((review) => {
-      reviewsByRating[review.productValuation]?.push(review);
+    reviews.forEach((review: FeedbackItem) => {
+      if (review.productValuation !== undefined) {
+        reviewsByRating[review.productValuation]?.push(review);
+      }
     });
 
     // Display statistics
@@ -846,7 +939,7 @@ async function filterReviewsByProductAndRating() {
     }
 
     // Prioritize low ratings for immediate response
-    const lowRatingReviews = reviewsResponse.data.feedbacks.filter((r) => r.productValuation <= 2);
+    const lowRatingReviews = reviews.filter((r) => (r.productValuation ?? 0) <= 2);
 
     if (lowRatingReviews.length > 0) {
       console.log(`\n⚠️  ${lowRatingReviews.length} low-rating review(s) need attention!`);
@@ -867,15 +960,15 @@ async function editReviewResponse() {
 
   try {
     // Get answered reviews to find editable ones
-    const reviewsResponse = await sdk.communications.getReviews({
+    const reviewsResponse = await sdk.communications.feedbacks({
       isAnswered: true,
       take: 20,
       skip: 0,
     });
 
     // Find reviews with editable responses
-    const editableReviews = reviewsResponse.data.feedbacks.filter(
-      (r) => r.answer && r.answer.editable
+    const editableReviews = (reviewsResponse.data?.feedbacks ?? []).filter(
+      (r: FeedbackItem) => r.answer && r.answer.editable
     );
 
     if (editableReviews.length === 0) {
@@ -886,16 +979,22 @@ async function editReviewResponse() {
 
     const review = editableReviews[0];
 
+    // The review `id` is required by updateFeedbacksAnswer()
+    if (!review.id) {
+      console.log('Review has no id - cannot update response');
+      return;
+    }
+
     console.log(`Review ID: ${review.id}`);
-    console.log(`Product: ${review.productDetails.productName}`);
-    console.log(`Rating: ${review.productValuation}/5`);
+    console.log(`Product: ${review.productDetails?.productName}`);
+    console.log(`Rating: ${review.productValuation ?? '?'}/5`);
     console.log(`\nCurrent response:`);
     console.log(`"${review.answer?.text}"\n`);
 
-    const updatedResponse = `${review.answer?.text} We've also added new features based on customer feedback like yours. Thank you for helping us improve!`;
+    const updatedResponse = `${review.answer?.text ?? ''} We've also added new features based on customer feedback like yours. Thank you for helping us improve!`;
 
     console.log(`Updating response...`);
-    await sdk.communications.editReviewResponse(review.id, updatedResponse);
+    await sdk.communications.updateFeedbacksAnswer({ id: review.id, text: updatedResponse });
     console.log('✅ Response updated successfully!');
     console.log(`\nNew response:`);
     console.log(`"${updatedResponse}"`);
@@ -913,35 +1012,36 @@ async function analyzeReviewsWithMedia() {
   console.log('\n=== Example 15: Analyze Reviews with Media ===\n');
 
   try {
-    const reviewsResponse = await sdk.communications.getReviews({
+    const reviewsResponse = await sdk.communications.feedbacks({
       isAnswered: false,
       take: 100,
       skip: 0,
     });
 
-    const reviews = reviewsResponse.data.feedbacks;
+    const reviews: FeedbackItem[] = reviewsResponse.data?.feedbacks ?? [];
+    const total = reviews.length;
 
     // Statistics
-    const withPhotos = reviews.filter((r) => r.photoLinks && r.photoLinks.length > 0);
-    const withVideos = reviews.filter((r) => r.video !== null);
-    const withTags = reviews.filter((r) => r.bables && r.bables.length > 0);
+    const withPhotos = reviews.filter((r) => (r.photoLinks?.length ?? 0) > 0);
+    const withVideos = reviews.filter((r) => r.video != null);
+    const withTags = reviews.filter((r) => (r.bables?.length ?? 0) > 0);
 
-    console.log(`Total reviews: ${reviews.length}`);
-    console.log(
-      `With photos: ${withPhotos.length} (${((withPhotos.length / reviews.length) * 100).toFixed(1)}%)`
-    );
-    console.log(
-      `With videos: ${withVideos.length} (${((withVideos.length / reviews.length) * 100).toFixed(1)}%)`
-    );
+    const pct = (n: number): string => (total > 0 ? ((n / total) * 100).toFixed(1) : '0.0');
+
+    console.log(`Total reviews: ${total}`);
+    console.log(`With photos: ${withPhotos.length} (${pct(withPhotos.length)}%)`);
+    console.log(`With videos: ${withVideos.length} (${pct(withVideos.length)}%)`);
     console.log(`With tags: ${withTags.length}\n`);
 
     // Show reviews with media
     if (withPhotos.length > 0) {
       console.log('Sample reviews with photos:');
-      withPhotos.slice(0, 3).forEach((review, index) => {
-        console.log(`\n${index + 1}. ${review.userName} - ${review.productValuation}⭐`);
-        console.log(`   Product: ${review.productDetails.productName}`);
-        console.log(`   Photos: ${review.photoLinks?.length}`);
+      withPhotos.slice(0, 3).forEach((review: FeedbackItem, index) => {
+        console.log(
+          `\n${index + 1}. ${review.userName ?? 'Anonymous'} - ${'⭐'.repeat(review.productValuation ?? 0)}`
+        );
+        console.log(`   Product: ${review.productDetails?.productName}`);
+        console.log(`   Photos: ${review.photoLinks?.length ?? 0}`);
         if (review.bables && review.bables.length > 0) {
           console.log(`   Tags: ${review.bables.join(', ')}`);
         }
@@ -951,17 +1051,14 @@ async function analyzeReviewsWithMedia() {
     // Analyze customer tags
     if (withTags.length > 0) {
       const allTags: string[] = [];
-      withTags.forEach((r) => {
+      withTags.forEach((r: FeedbackItem) => {
         if (r.bables) allTags.push(...r.bables);
       });
 
-      const tagCounts = allTags.reduce(
-        (acc, tag) => {
-          acc[tag] = (acc[tag] || 0) + 1;
-          return acc;
-        },
-        {} as Record<string, number>
-      );
+      const tagCounts: Record<string, number> = {};
+      for (const tag of allTags) {
+        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+      }
 
       console.log('\n\nMost common customer tags:');
       Object.entries(tagCounts)
@@ -1021,11 +1118,8 @@ async function main() {
     await editReviewResponse();
     await analyzeReviewsWithMedia();
 
-    // Real-time polling (runs for 30 seconds)
+    // Real-time polling (resolves after its 30 second duration)
     await startRealTimePolling();
-
-    // Wait for polling to finish
-    await new Promise((resolve) => setTimeout(resolve, 31000));
   } catch (error) {
     if (error instanceof RateLimitError) {
       console.error('\n⚠️ Rate Limit Error:', error.message);

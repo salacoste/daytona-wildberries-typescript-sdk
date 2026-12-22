@@ -1,14 +1,31 @@
 /**
- * Безопасный тест метода createCardsList - ТОЛЬКО ЧТЕНИЕ
+ * Безопасный тест метода getCardsList - ТОЛЬКО ЧТЕНИЕ
  *
  * Этот скрипт тестирует получение списка товаров с разными параметрами limit
  * БЕЗ каких-либо операций записи/изменения
  */
 
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK, ValidationError, WBAPIError } from '../src';
 
-async function testCreateCardsListReadOnly() {
-  console.log('🧪 Тест createCardsList - ТОЛЬКО ЧТЕНИЕ\n');
+/** Prints the type, message, HTTP status and payload of any thrown value. */
+function describeError(error: unknown): void {
+  console.error(`   Тип ошибки: ${error instanceof Error ? error.name : typeof error}`);
+  console.error(`   Сообщение: ${error instanceof Error ? error.message : String(error)}`);
+  if (error instanceof WBAPIError) {
+    if (error.statusCode !== undefined) {
+      console.error(`   HTTP Status: ${error.statusCode}`);
+    }
+    if (error.response !== undefined) {
+      console.error('   Response data:', JSON.stringify(error.response, null, 2));
+    }
+  }
+  if (error instanceof ValidationError && error.fieldErrors) {
+    console.error('   Field Errors:', error.fieldErrors);
+  }
+}
+
+async function testGetCardsListReadOnly() {
+  console.log('🧪 Тест getCardsList - ТОЛЬКО ЧТЕНИЕ\n');
   console.log('=' .repeat(60));
 
   // Получаем API ключ из переменной окружения
@@ -42,19 +59,19 @@ async function testCreateCardsListReadOnly() {
     const pingResponse = await sdk.general.ping();
     console.log('✅ Ping успешен:', pingResponse);
     console.log();
-  } catch (error: any) {
-    console.error('❌ Ping failed:', error.message);
+  } catch (error) {
+    console.error('❌ Ping failed:', error instanceof Error ? error.message : String(error));
     console.log();
   }
 
   // ========================================
-  // ТЕСТ 2: createCardsList с limit: 10
+  // ТЕСТ 2: getCardsList с limit: 10
   // ========================================
   console.log('📦 ТЕСТ 2: Получение списка товаров (limit: 10)...');
   console.log('-'.repeat(60));
 
   try {
-    const response1 = await sdk.products.createCardsList({
+    const response1 = await sdk.products.getCardsList({
       settings: {
         filter: { withPhoto: -1 },
         cursor: { limit: 10 }
@@ -74,27 +91,20 @@ async function testCreateCardsListReadOnly() {
       console.log(`   Артикул продавца: ${firstCard.vendorCode || 'нет данных'}`);
     }
     console.log();
-  } catch (error: any) {
+  } catch (error) {
     console.error('❌ Ошибка при limit: 10');
-    console.error(`   Тип ошибки: ${error.constructor.name}`);
-    console.error(`   Сообщение: ${error.message}`);
-    if (error.statusCode) {
-      console.error(`   HTTP Status: ${error.statusCode}`);
-    }
-    if (error.response) {
-      console.error(`   Response data:`, JSON.stringify(error.response, null, 2));
-    }
+    describeError(error);
     console.log();
   }
 
   // ========================================
-  // ТЕСТ 3: createCardsList с limit: 100
+  // ТЕСТ 3: getCardsList с limit: 100
   // ========================================
   console.log('📦 ТЕСТ 3: Получение списка товаров (limit: 100)...');
   console.log('-'.repeat(60));
 
   try {
-    const response2 = await sdk.products.createCardsList({
+    const response2 = await sdk.products.getCardsList({
       settings: {
         filter: { withPhoto: -1 },
         cursor: { limit: 100 }
@@ -111,27 +121,20 @@ async function testCreateCardsListReadOnly() {
       console.log(`   nmID: ${response2.cursor.nmID || 'нет данных'}`);
     }
     console.log();
-  } catch (error: any) {
+  } catch (error) {
     console.error('❌ Ошибка при limit: 100');
-    console.error(`   Тип ошибки: ${error.constructor.name}`);
-    console.error(`   Сообщение: ${error.message}`);
-    if (error.statusCode) {
-      console.error(`   HTTP Status: ${error.statusCode}`);
-    }
-    if (error.response) {
-      console.error(`   Response data:`, JSON.stringify(error.response, null, 2));
-    }
+    describeError(error);
     console.log();
   }
 
   // ========================================
-  // ТЕСТ 4: createCardsList с limit: 1000
+  // ТЕСТ 4: getCardsList с limit: 1000
   // ========================================
   console.log('📦 ТЕСТ 4: Получение списка товаров (limit: 1000) - проблемный случай клиента...');
   console.log('-'.repeat(60));
 
   try {
-    const response3 = await sdk.products.createCardsList({
+    const response3 = await sdk.products.getCardsList({
       settings: {
         filter: { withPhoto: -1 },
         cursor: { limit: 1000 }
@@ -142,19 +145,9 @@ async function testCreateCardsListReadOnly() {
     console.log(`📊 Получено карточек: ${response3.cards?.length || 0}`);
     console.log(`📊 Total в курсоре: ${response3.cursor?.total || 'нет данных'}`);
     console.log();
-  } catch (error: any) {
+  } catch (error) {
     console.error('❌ Ошибка при limit: 1000 - ЭТО ОЖИДАЕМО!');
-    console.error(`   Тип ошибки: ${error.constructor.name}`);
-    console.error(`   Сообщение: ${error.message}`);
-    if (error.statusCode) {
-      console.error(`   HTTP Status: ${error.statusCode}`);
-    }
-    if (error.response) {
-      console.error(`   Response data:`, JSON.stringify(error.response, null, 2));
-    }
-    if (error.fieldErrors) {
-      console.error(`   Field Errors:`, error.fieldErrors);
-    }
+    describeError(error);
     console.log();
   }
 
@@ -176,8 +169,8 @@ async function testCreateCardsListReadOnly() {
       });
     }
     console.log();
-  } catch (error: any) {
-    console.error('❌ Ошибка при получении категорий:', error.message);
+  } catch (error) {
+    console.error('❌ Ошибка при получении категорий:', error instanceof Error ? error.message : String(error));
     console.log();
   }
 
@@ -188,7 +181,7 @@ async function testCreateCardsListReadOnly() {
 }
 
 // Запуск теста
-testCreateCardsListReadOnly()
+testGetCardsListReadOnly()
   .then(() => {
     console.log('\n🎉 Все тесты выполнены успешно!');
     process.exit(0);

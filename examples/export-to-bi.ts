@@ -103,11 +103,14 @@ import {
   AuthenticationError,
   ValidationError,
   NetworkError,
-  WBAPIError
+  WBAPIError,
+  parseMoneyAmount,
 } from '../src';
-import type { Transaction, TransactionFilters } from '../src/types/finances.types';
+import type {
+  SalesReportDetailedItem,
+  SalesReportDetailedRequest,
+} from '../src/types/finances.types';
 import type { SalesItem } from '../src/types/reports.types';
-import type { ReviewFilters } from '../src/types/communications.types';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -163,15 +166,7 @@ function convertToCSV(records: BIExportRecord[]): string {
   if (records.length === 0) return '';
 
   // CSV header
-  const headers = [
-    'timestamp',
-    'dataType',
-    'productId',
-    'metric',
-    'value',
-    'date',
-    'metadata',
-  ];
+  const headers = ['timestamp', 'dataType', 'productId', 'metric', 'value', 'date', 'metadata'];
   const csvLines = [headers.join(',')];
 
   // CSV rows
@@ -194,11 +189,7 @@ function convertToCSV(records: BIExportRecord[]): string {
 /**
  * Save data to file
  */
-function saveToFile(
-  data: string,
-  filename: string,
-  outputDir: string
-): string {
+function saveToFile(data: string, filename: string, outputDir: string): string {
   // Ensure output directory exists
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
@@ -210,46 +201,52 @@ function saveToFile(
 }
 
 /**
- * Transform financial transactions to BI format
+ * Transform financial sales-report rows to BI format
+ *
+ * v1 finance reports return money as strings — `parseMoneyAmount()` converts them to numbers.
  */
 function transformFinancialData(
-  transactions: Transaction[],
+  transactions: SalesReportDetailedItem[],
   timestamp: string
 ): BIExportRecord[] {
   const records: BIExportRecord[] = [];
 
   for (const tx of transactions) {
+    const date = tx.saleDt ?? tx.dateFrom ?? '';
+    const forPay = parseMoneyAmount(tx.forPay);
+    const commission = parseMoneyAmount(tx.ppvzSalesCommission);
+
     // Revenue record
-    if (tx.ppvz_for_pay > 0) {
+    if (forPay > 0) {
       records.push({
         timestamp,
         dataType: 'finance',
-        productId: tx.nm_id,
+        productId: tx.nmId,
         metric: 'revenue',
-        value: tx.ppvz_for_pay,
-        date: tx.sale_dt || tx.date_from,
+        value: forPay,
+        date,
         metadata: {
-          transactionId: tx.rrd_id,
-          reportId: tx.realizationreport_id,
+          transactionId: tx.rrdId,
+          reportId: tx.reportId,
           quantity: tx.quantity,
-          retailPrice: tx.retail_price,
-          commission: tx.commission_percent,
+          retailPrice: parseMoneyAmount(tx.retailPrice),
+          commissionPercent: tx.commissionPercent,
         },
       });
     }
 
     // Commission record
-    if (tx.ppvz_sales_commission > 0) {
+    if (commission > 0) {
       records.push({
         timestamp,
         dataType: 'finance',
-        productId: tx.nm_id,
+        productId: tx.nmId,
         metric: 'commission',
-        value: tx.ppvz_sales_commission,
-        date: tx.sale_dt || tx.date_from,
+        value: commission,
+        date,
         metadata: {
-          transactionId: tx.rrd_id,
-          commissionPercent: tx.commission_percent,
+          transactionId: tx.rrdId,
+          commissionPercent: tx.commissionPercent,
         },
       });
     }
@@ -261,21 +258,21 @@ function transformFinancialData(
 /**
  * Transform sales data to BI format
  */
-function transformSalesData(
-  sales: SalesItem[],
-  timestamp: string
-): BIExportRecord[] {
+function transformSalesData(sales: SalesItem[], timestamp: string): BIExportRecord[] {
   const records: BIExportRecord[] = [];
 
   for (const sale of sales) {
+    // Every field of SalesItem is optional — fall back to neutral BI values
+    const date = sale.date ?? '';
+
     // Sale amount record
     records.push({
       timestamp,
       dataType: 'sales',
       productId: sale.nmId,
       metric: 'sale_amount',
-      value: sale.forPay,
-      date: sale.date,
+      value: sale.forPay ?? 0,
+      date,
       metadata: {
         saleId: sale.saleID,
         orderId: sale.srid,
@@ -293,7 +290,7 @@ function transformSalesData(
       productId: sale.nmId,
       metric: 'quantity_sold',
       value: 1,
-      date: sale.date,
+      date,
       metadata: {
         saleId: sale.saleID,
         category: sale.category,
@@ -336,10 +333,7 @@ function transformReviewMetrics(
 /**
  * Perform comprehensive BI data export
  */
-async function performBIExport(
-  apiKey: string,
-  config: ExportConfig
-): Promise<ExportStats> {
+async function performBIExport(apiKey: string, config: ExportConfig): Promise<ExportStats> {
   const sdk = new WildberriesSDK({ apiKey });
   const timestamp = new Date().toISOString();
 
@@ -360,16 +354,18 @@ async function performBIExport(
     const financesStart = Date.now();
 
     try {
-      const filters: TransactionFilters = {
+      const request: SalesReportDetailedRequest = {
         dateFrom: config.dateRange.from,
         dateTo: config.dateRange.to,
       };
 
-      const transactions = await sdk.finances.getTransactions(filters);
+      const transactions = await sdk.finances.getSalesReportsDetailed(request);
       const financeRecords = transformFinancialData(transactions, timestamp);
       allRecords.push(...financeRecords);
 
-      console.log(`  ✓ Exported ${transactions.length} transactions → ${financeRecords.length} records`);
+      console.log(
+        `  ✓ Exported ${transactions.length} transactions → ${financeRecords.length} records`
+      );
     } catch (error) {
       console.error('  ✗ Failed to export financial data:', error);
     }
@@ -385,7 +381,10 @@ async function performBIExport(
     const salesStart = Date.now();
 
     try {
-      const sales = await sdk.reports.getSales(config.dateRange.from, 1);
+      const sales = await sdk.reports.getSupplierSales({
+        dateFrom: config.dateRange.from,
+        flag: 1, // flag=1 — dateFrom filters by sale date and returns all sales
+      });
       const salesRecords = transformSalesData(sales, timestamp);
       allRecords.push(...salesRecords);
 
@@ -405,13 +404,12 @@ async function performBIExport(
     const reviewsStart = Date.now();
 
     try {
-      const reviewFilters: ReviewFilters = {
+      const reviewsResponse = await sdk.communications.feedbacks({
         isAnswered: false,
         take: 5000,
         skip: 0,
-      };
-      const reviewsResponse = await sdk.communications.getReviews(reviewFilters);
-      const reviews = reviewsResponse.data?.feedbacks || [];
+      });
+      const reviews = reviewsResponse.data?.feedbacks ?? [];
 
       // Aggregate reviews by product and rating
       const reviewAggregates = new Map<string, { nmId: number; rating: number; count: number }>();
@@ -422,10 +420,9 @@ async function performBIExport(
 
         if (nmId && rating) {
           const key = `${nmId}-${rating}`;
-          if (!reviewAggregates.has(key)) {
-            reviewAggregates.set(key, { nmId, rating, count: 0 });
-          }
-          reviewAggregates.get(key)!.count += 1;
+          const aggregate = reviewAggregates.get(key) ?? { nmId, rating, count: 0 };
+          aggregate.count += 1;
+          reviewAggregates.set(key, aggregate);
         }
       }
 
@@ -452,14 +449,14 @@ async function performBIExport(
     const balanceStart = Date.now();
 
     try {
-      const balance = await sdk.finances.getBalance();
+      const balance = await sdk.finances.getAccountBalance();
 
       // Add balance as a financial metric
       allRecords.push({
         timestamp,
         dataType: 'finance',
         metric: 'current_balance',
-        value: balance.current || 0,
+        value: balance.current ?? 0,
         date: config.dateRange.to,
         metadata: {
           currency: balance.currency,
@@ -611,7 +608,7 @@ if (require.main === module) {
   };
 
   performBIExport(apiKey, config)
-    .then((stats) => {
+    .then(() => {
       console.log('✅ BI export completed successfully');
       console.log();
       console.log('📊 Next Steps:');

@@ -85,6 +85,7 @@ import {
   WBAPIError,
 } from '../src';
 import type { ModelsGood } from '../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../src/types/tariffs.types';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
@@ -104,18 +105,21 @@ function getSupplyStatusName(statusID: number): string {
 }
 
 /**
- * Format coefficient value to acceptance status
+ * Format coefficient value to acceptance status.
+ * `coefficient` is optional in the API response, so `undefined` maps to "Unknown".
  */
-function formatCoefficient(coefficient: number): string {
+function formatCoefficient(coefficient: number | undefined): string {
+  if (coefficient === undefined) return 'Unknown';
   if (coefficient === -1) return 'Unavailable';
   if (coefficient === 0) return 'Free (No fee)';
   return `${coefficient}x (Paid)`;
 }
 
 /**
- * Format box type ID to name
+ * Format box type ID to name (optional in the API response)
  */
-function getBoxTypeName(boxTypeID: number): string {
+function getBoxTypeName(boxTypeID: number | undefined): string {
+  if (boxTypeID === undefined) return 'Unknown';
   const boxTypeMap: Record<number, string> = {
     1: 'Boxes (Короба)',
     2: 'Monopallet (Монопаллеты)',
@@ -158,30 +162,35 @@ async function completeFBWWorkflow() {
     console.log('Step 2: Checking acceptance coefficients...');
     console.log('(Helps determine best delivery dates and potential fees)\n');
 
-    // Get coefficients for next 14 days
-    const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+    // Get coefficients for next 14 days (tariffs module, not ordersFBW)
+    const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
     console.log(`Retrieved coefficients for ${coefficients.length} warehouse-date combinations\n`);
 
     // Group by warehouse and show best dates
-    const warehouseCoefs = new Map<number, typeof coefficients>();
+    const warehouseCoefs = new Map<number, ModelsAcceptanceCoefficient[]>();
     coefficients.forEach((coef) => {
-      if (!warehouseCoefs.has(coef.warehouseID)) {
-        warehouseCoefs.set(coef.warehouseID, []);
+      if (coef.warehouseID === undefined) return;
+      const existing = warehouseCoefs.get(coef.warehouseID);
+      if (existing) {
+        existing.push(coef);
+      } else {
+        warehouseCoefs.set(coef.warehouseID, [coef]);
       }
-      warehouseCoefs.get(coef.warehouseID)!.push(coef);
     });
 
     // Show coefficients for first warehouse with free dates
     const targetWarehouse = activeWarehouses[0];
-    const warehouseCoefData = warehouseCoefs.get(targetWarehouse.ID) || [];
+    const targetWarehouseId = targetWarehouse?.ID;
+    const warehouseCoefData =
+      targetWarehouseId !== undefined ? warehouseCoefs.get(targetWarehouseId) ?? [] : [];
 
-    if (warehouseCoefData.length > 0) {
+    if (targetWarehouse && targetWarehouseId !== undefined && warehouseCoefData.length > 0) {
       console.log(
-        `Acceptance coefficients for ${targetWarehouse.name} (ID: ${targetWarehouse.ID}):`
+        `Acceptance coefficients for ${targetWarehouse.name} (ID: ${targetWarehouseId}):`
       );
 
       const freeDates = warehouseCoefData.filter((c) => c.coefficient === 0);
-      const paidDates = warehouseCoefData.filter((c) => c.coefficient > 0);
+      const paidDates = warehouseCoefData.filter((c) => (c.coefficient ?? 0) > 0);
 
       console.log(`\n  Free delivery dates (coefficient = 0): ${freeDates.length} days`);
       freeDates.slice(0, 3).forEach((coef) => {
@@ -265,7 +274,7 @@ async function completeFBWWorkflow() {
         console.log(`  Active from: ${tariff.activeFrom}`);
         console.log(`  Pallet tariff: ${tariff.palletTariff} RUB`);
         console.log('  Box tariff tiers:');
-        tariff.boxTariff.forEach((tier) => {
+        tariff.boxTariff?.forEach((tier) => {
           console.log(`    ${tier.from}-${tier.to} boxes: ${tier.value} RUB/box`);
         });
       });
@@ -300,8 +309,12 @@ async function completeFBWWorkflow() {
       supplies.slice(0, 5).forEach((supply) => {
         console.log(`\n  Supply ID: ${supply.supplyID}`);
         console.log(`    Preorder ID: ${supply.preorderID}`);
-        console.log(`    Status: ${getSupplyStatusName(supply.statusID)} (${supply.statusName})`);
-        console.log(`    Created: ${new Date(supply.createDate).toLocaleString()}`);
+        console.log(
+          `    Status: ${getSupplyStatusName(supply.statusID ?? 0)} (${supply.statusName})`
+        );
+        console.log(
+          `    Created: ${supply.createDate ? new Date(supply.createDate).toLocaleString() : 'N/A'}`
+        );
         console.log(`    Planned date: ${supply.supplyDate}`);
         if (supply.factDate) {
           console.log(`    Actual date: ${new Date(supply.factDate).toLocaleString()}`);
@@ -313,15 +326,17 @@ async function completeFBWWorkflow() {
       // ============================================================================
       // Step 6: Get detailed supply information
       // ============================================================================
-      if (supplies.length > 0) {
-        const firstSupply = supplies[0];
+      const firstSupply = supplies[0];
+      // `supplyID` is optional in the generated type — resolve it before use
+      const firstSupplyId = firstSupply.supplyID;
+      if (firstSupplyId !== undefined) {
         console.log('Step 6: Getting detailed supply information...\n');
 
-        const supplyDetails = await sdk.ordersFBW.getSupply(firstSupply.supplyID, {
+        const supplyDetails = await sdk.ordersFBW.getSupply(firstSupplyId, {
           isPreorderID: false,
         });
 
-        console.log(`Supply ${firstSupply.supplyID} details:`);
+        console.log(`Supply ${firstSupplyId} details:`);
         console.log(
           `  Status: ${getSupplyStatusName(supplyDetails.statusID ?? 0)} (${supplyDetails.statusName})`
         );
@@ -342,7 +357,7 @@ async function completeFBWWorkflow() {
         // ============================================================================
         console.log('Step 7: Getting goods within supply...\n');
 
-        const supplyGoods = await sdk.ordersFBW.getSuppliesGood(firstSupply.supplyID, {
+        const supplyGoods = await sdk.ordersFBW.getSuppliesGood(firstSupplyId, {
           isPreorderID: false,
           limit: 100,
           offset: 0,
@@ -372,7 +387,7 @@ async function completeFBWWorkflow() {
         // ============================================================================
         console.log('Step 8: Getting package information...\n');
 
-        const packages = await sdk.ordersFBW.getSuppliesPackage(firstSupply.supplyID);
+        const packages = await sdk.ordersFBW.getSuppliesPackage(firstSupplyId);
         console.log(`Supply packaged into ${packages.length} box(es)\n`);
 
         if (packages.length > 0) {
@@ -381,7 +396,7 @@ async function completeFBWWorkflow() {
             console.log(`\n  Package Code: ${pkg.packageCode}`);
             console.log(`    Total quantity: ${pkg.quantity}`);
             console.log('    Contents:');
-            pkg.barcodes.forEach((item) => {
+            pkg.barcodes?.forEach((item) => {
               console.log(`      - Barcode: ${item.barcode}, Quantity: ${item.quantity}`);
             });
           });

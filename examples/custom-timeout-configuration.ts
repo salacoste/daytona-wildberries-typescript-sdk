@@ -42,27 +42,31 @@ async function globalTimeoutSetup() {
 }
 
 // ============================================================================
-// 3. Per-Request Timeout
+// 3. Per-Call Timeout (dedicated SDK instances)
 // ============================================================================
 
-async function perRequestTimeout() {
-  console.log('\n🎯 Per-Request Timeout — override for specific calls\n');
+async function perCallTimeout() {
+  console.log('\n🎯 Per-Call Timeout — dedicated SDK instances for specific calls\n');
 
-  const sdk = new WildberriesSDK({
-    apiKey: process.env.WB_API_KEY!,
-    timeout: 30000, // 30s default
-  });
+  const apiKey = process.env.WB_API_KEY!;
 
+  // Module methods (e.g. `general.ping()`) take no per-call options, so the
+  // cleanest way to get a different timeout for one call is a short-lived
+  // SDK instance with its own `timeout`. Instances are cheap: they only share
+  // the API key, nothing else.
+  //
   // Quick health check — 5 second timeout
-  const ping = await sdk.general.ping({ timeout: 5000 });
+  const quickSdk = new WildberriesSDK({ apiKey, timeout: 5000 });
+  const ping = await quickSdk.general.ping();
   console.log('✅ Quick ping:', ping.Status);
 
-  // Long-running analytics — 2 minute timeout
-  // const report = await sdk.analytics.getReportDetail(
-  //   { id: 'some-report-id' },
-  //   { timeout: 120000 }
-  // );
-  console.log('✅ Per-request timeout works independently of global timeout');
+  // Long-running analytics download (ZIP with CSV) — 2 minute timeout
+  const longRunningSdk = new WildberriesSDK({ apiKey, timeout: 120000 });
+  // e.g. const archive = await longRunningSdk.analytics.getDownloadsFile('some-report-id');
+  const slowPing = await longRunningSdk.general.ping();
+  console.log('✅ Ping via long-running instance:', slowPing.Status);
+
+  console.log('✅ Each SDK instance applies its own timeout independently');
 }
 
 // ============================================================================
@@ -168,7 +172,7 @@ async function main() {
 
   await minimalSetup();
   await globalTimeoutSetup();
-  await perRequestTimeout();
+  await perCallTimeout();
   await productionSetup();
   await debugSetup();
   await timeoutRetryInteraction();

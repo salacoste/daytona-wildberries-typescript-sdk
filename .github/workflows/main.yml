@@ -52,8 +52,8 @@ jobs:
         run: npm run type-check
 
       # Examples are user-facing code: type-check them against src/ so drift between
-      # examples and the SDK (task-273) fails CI instead of shipping. Ratchet config:
-      # examples with pre-existing type errors are listed in tsconfig.examples.json.
+      # examples and the SDK (task-273, task-278) fails CI instead of shipping. All
+      # example files are covered — tsconfig.examples.json carries no exclude list.
       - name: Type check examples
         run: npm run type-check:examples
 

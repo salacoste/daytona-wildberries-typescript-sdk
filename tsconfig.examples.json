@@ -2,12 +2,10 @@
   // Type-check gate for examples/** (`npm run type-check:examples`, run in CI).
   //
   // Ratchet: every file matched by `include` is type-checked with the repo's strict
-  // settings and any error fails the gate. Files listed in `exclude` are legacy
-  // examples with pre-existing type errors (task-273 baseline: 460 errors in 40
-  // files); they are surfaced here, not hidden. To pay down the debt, fix a file,
-  // remove its line from `exclude` and commit both.
+  // settings and any error fails the gate. There is deliberately no `exclude` list of
+  // example files: the 460 pre-existing errors task-273 had parked there (40 files) were
+  // fixed in task-278. Do NOT add example files to `exclude` to get a clean run — fix them.
   //
-  // New example files are covered automatically — do NOT add them to `exclude`.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
@@ -15,48 +13,5 @@
     "types": ["node"]
   },
   "include": ["examples/**/*"],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "examples/analytics-dashboard.ts",
-    "examples/business-dashboard.ts",
-    "examples/communications-customer-engagement.ts",
-    "examples/communications-pinned-reviews.ts",
-    "examples/complete-product-workflow.ts",
-    "examples/custom-timeout-configuration.ts",
-    "examples/customer-engagement.ts",
-    "examples/customer-support.ts",
-    "examples/error-handling.ts",
-    "examples/export-to-bi.ts",
-    "examples/finances-balance-transactions.ts",
-    "examples/finances-loyalty-discount-analysis.ts",
-    "examples/finances-reports-payouts.ts",
-    "examples/financial-reconciliation.ts",
-    "examples/in-store-pickup-workflow.ts",
-    "examples/integration-product-order-finance.ts",
-    "examples/orders-fbs-fulfillment.ts",
-    "examples/orders-fbs-processing.ts",
-    "examples/orders-fbw-fulfillment.ts",
-    "examples/products-categories.ts",
-    "examples/products-crud.ts",
-    "examples/products-media-pricing.ts",
-    "examples/products-pagination-correct.ts",
-    "examples/products-warehouse-stock.ts",
-    "examples/quickstart.ts",
-    "examples/reports-analytics.ts",
-    "examples/supplies-planning.ts",
-    "examples/supplies/pallets-vs-boxes.ts",
-    "examples/supplies/storage-calculation-fbw.ts",
-    "examples/supply-cost-calculator.ts",
-    "examples/tariff-comparison.ts",
-    "examples/tariffs-pricing-calculator.ts",
-    "examples/tariffs/storage-calculation-fbs.ts",
-    "examples/test-createCardsList-readonly.ts",
-    "examples/test-limit-validation.ts",
-    "examples/test_campaign_stats.ts",
-    "examples/test_sdk_storage_w49.ts",
-    "examples/verify_paid_storage_standalone.ts",
-    "examples/verify_sdk_storage.ts",
-    "examples/verify_w49_2025.ts",
-  ]
+  "exclude": ["node_modules", "dist"],
 }

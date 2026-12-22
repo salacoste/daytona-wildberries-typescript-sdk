@@ -93,14 +93,26 @@ async function setupInventoryManagement() {
     console.log('Step 1: Fetching WB warehouses for FBS binding...');
     const wbOffices = await sdk.products.offices();
     console.log(`✓ Found ${wbOffices.length} WB warehouses`);
-    console.log(`  Selected: ${wbOffices[0].name} (ID: ${wbOffices[0].id})`);
+
+    const [selectedOffice] = wbOffices;
+    if (!selectedOffice || selectedOffice.id === undefined) {
+      throw new Error('No WB office is available for FBS warehouse binding');
+    }
+    console.log(`  Selected: ${selectedOffice.name} (ID: ${selectedOffice.id})`);
 
     // ========================================
     // 2. CREATE SELLER WAREHOUSE
     // ========================================
     console.log('\nStep 2: Creating seller warehouse...');
-    const newWarehouse = await sdk.products.createWarehouse('Склад Москва Центр', wbOffices[0].id);
-    console.log(`✓ Warehouse created with ID: ${newWarehouse.id}`);
+    const newWarehouse = await sdk.products.createWarehouse({
+      name: 'Склад Москва Центр',
+      officeId: selectedOffice.id,
+    });
+    const warehouseId = newWarehouse.id;
+    if (warehouseId === undefined) {
+      throw new Error('Warehouse was created but the API returned no ID');
+    }
+    console.log(`✓ Warehouse created with ID: ${warehouseId}`);
 
     // ========================================
     // 3. LIST ALL WAREHOUSES
@@ -118,7 +130,7 @@ async function setupInventoryManagement() {
     // chrtId is the size ID returned by POST /content/v2/get/cards/list
     // (sizes[].chrtID — same numeric value, lowercase d in the SDK stocks API).
     console.log('\nStep 4: Updating stock levels...');
-    await sdk.products.updateStock(newWarehouse.id, {
+    await sdk.products.updateStock(warehouseId, {
       stocks: [
         { chrtId: 12345678, amount: 100 },
         { chrtId: 12345679, amount: 50 },
@@ -131,7 +143,7 @@ async function setupInventoryManagement() {
     // 5. GET CURRENT STOCK LEVELS
     // ========================================
     console.log('\nStep 5: Fetching current stock...');
-    const stocksResp = await sdk.products.getStocks(newWarehouse.id, {
+    const stocksResp = await sdk.products.getStocks(warehouseId, {
       chrtIds: [12345678, 12345679, 12345680],
     });
     console.log('✓ Current stock levels:');
@@ -143,18 +155,17 @@ async function setupInventoryManagement() {
     // 6. UPDATE WAREHOUSE NAME
     // ========================================
     console.log('\nStep 6: Updating warehouse name...');
-    await sdk.products.updateWarehouse(
-      newWarehouse.id,
-      'Склад Москва Обновлённый',
-      wbOffices[0].id
-    );
+    await sdk.products.updateWarehouse(warehouseId, {
+      name: 'Склад Москва Обновлённый',
+      officeId: selectedOffice.id,
+    });
     console.log('✓ Warehouse name updated');
 
     // ========================================
     // 7. ADJUST STOCK (RESTOCK)
     // ========================================
     console.log('\nStep 7: Adjusting stock quantities...');
-    await sdk.products.updateStock(newWarehouse.id, {
+    await sdk.products.updateStock(warehouseId, {
       stocks: [
         { chrtId: 12345678, amount: 150 }, // Increased
         { chrtId: 12345679, amount: 30 }, // Decreased
@@ -163,7 +174,7 @@ async function setupInventoryManagement() {
     console.log('✓ Stock adjusted for 2 sizes');
 
     // Verify adjustments
-    const updatedResp = await sdk.products.getStocks(newWarehouse.id, {
+    const updatedResp = await sdk.products.getStocks(warehouseId, {
       chrtIds: [12345678, 12345679],
     });
     console.log('  New stock levels:');
@@ -176,14 +187,14 @@ async function setupInventoryManagement() {
     // ========================================
     console.log('\nStep 8: Deleting stock for chrtId 12345680...');
     console.log('  ⚠️  WARNING: This operation is IRREVERSIBLE!');
-    await sdk.products.deleteStock(newWarehouse.id, { chrtIds: [12345680] });
+    await sdk.products.deleteStock(warehouseId, { chrtIds: [12345680] });
     console.log('✓ Stock deleted (must re-upload to resume sales)');
 
     // ========================================
     // 9. VERIFY REMAINING STOCK
     // ========================================
     console.log('\nStep 9: Verifying remaining stock...');
-    const finalResp = await sdk.products.getStocks(newWarehouse.id, {
+    const finalResp = await sdk.products.getStocks(warehouseId, {
       chrtIds: [12345678, 12345679],
     });
     console.log(`✓ Final stock count: ${finalResp.stocks?.length ?? 0} sizes remaining`);
@@ -285,7 +296,7 @@ async function demonstrateErrorHandling() {
     // Example 1: Validation error (name too long)
     console.log('Example 1: Testing validation error (name > 200 chars)...');
     try {
-      await sdk.products.createWarehouse('A'.repeat(201), 1);
+      await sdk.products.createWarehouse({ name: 'A'.repeat(201), officeId: 1 });
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'ValidationError') {
         console.log('✓ Validation error caught:', error.message);

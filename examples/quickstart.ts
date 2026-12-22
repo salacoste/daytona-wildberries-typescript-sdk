@@ -230,5 +230,9 @@ main().catch((error) => {
   process.exit(1);
 });
 
-// Uncomment to run advanced example:
+// The advanced example is exported so it can be imported and run on demand:
+//   import { advancedExample } from './quickstart';
+//   advancedExample().catch(console.error);
+// Or uncomment the line below to run it alongside the quickstart:
 // advancedExample().catch(console.error);
+export { advancedExample };

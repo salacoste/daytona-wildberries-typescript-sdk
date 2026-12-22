@@ -89,6 +89,16 @@ import {
 } from '../src';
 
 /**
+ * Format a document timestamp for display.
+ *
+ * `creationTime` is optional in the documents list response, so guard against
+ * `undefined` before passing it to `Date` (strict mode rejects `Date | undefined`).
+ */
+function formatCreationTime(creationTime: string | undefined): string {
+  return creationTime ? new Date(creationTime).toLocaleString() : 'N/A';
+}
+
+/**
  * Main function demonstrating Finances module usage
  */
 async function main() {
@@ -336,8 +346,11 @@ async function main() {
       console.log('   Fetching document categories...');
       const categories = await sdk.finances.getDocumentsCategories({ locale: 'en' });
 
-      console.log(`✅ ${categories.data.categories.length} categories available:`);
-      categories.data.categories.forEach((cat) => {
+      // `data` and `categories` are optional in GetCategories — default to an empty list
+      const categoryList = categories.data?.categories ?? [];
+
+      console.log(`✅ ${categoryList.length} categories available:`);
+      categoryList.forEach((cat) => {
         console.log(`   - ${cat.name}: ${cat.title}`);
       });
       console.log('');
@@ -349,28 +362,33 @@ async function main() {
         order: 'desc',
       });
 
-      console.log(`✅ ${documents.data.documents.length} documents found`);
+      // Same for GetList: `data.documents` is optional
+      const documentList = documents.data?.documents ?? [];
 
-      if (documents.data.documents.length > 0) {
+      console.log(`✅ ${documentList.length} documents found`);
+
+      if (documentList.length > 0) {
         console.log('   Recent documents:');
-        documents.data.documents.slice(0, 3).forEach((doc, index) => {
+        documentList.slice(0, 3).forEach((doc, index) => {
           console.log(`   ${index + 1}. ${doc.category}`);
           console.log(`      Service Name: ${doc.serviceName}`);
-          console.log(`      Formats: ${doc.extensions.join(', ')}`);
-          console.log(`      Created: ${new Date(doc.creationTime).toLocaleString()}`);
+          console.log(`      Formats: ${(doc.extensions ?? []).join(', ')}`);
+          console.log(`      Created: ${formatCreationTime(doc.creationTime)}`);
           console.log(`      Viewed: ${doc.viewed ? 'Yes' : 'No'}`);
           console.log('');
         });
 
         // Example: Download first document (commented out to avoid actual download)
-        // const firstDoc = documents.data.documents[0];
-        // console.log(`   Downloading ${firstDoc.serviceName}...`);
-        // const download = await sdk.finances.getDocumentsDownload({
-        //   serviceName: firstDoc.serviceName,
-        //   extension: firstDoc.extensions[0],
-        // });
-        // console.log(`   ✅ Downloaded: ${download.data.fileName}`);
-        // // To save: Buffer.from(download.data.document, 'base64')
+        // `serviceName` and `extensions` are optional — narrow both before downloading
+        // const firstDoc = documentList[0];
+        // const serviceName = firstDoc.serviceName;
+        // const extension = firstDoc.extensions?.[0];
+        // if (serviceName && extension) {
+        //   console.log(`   Downloading ${serviceName}.${extension}...`);
+        //   const download = await sdk.finances.getDocumentsDownload({ serviceName, extension });
+        //   console.log(`   ✅ Downloaded: ${download.data?.fileName}`);
+        //   // To save: fs.writeFileSync(`${serviceName}.${extension}`, Buffer.from(download.data?.document ?? '', 'base64'))
+        // }
       }
     } catch (error) {
       if (error instanceof RateLimitError) {

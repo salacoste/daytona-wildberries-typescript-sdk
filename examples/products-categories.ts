@@ -82,7 +82,6 @@ import {
   WildberriesSDK,
   RateLimitError,
   AuthenticationError,
-  ValidationError,
   NetworkError,
   WBAPIError,
 } from '../src/index';
@@ -91,7 +90,7 @@ import {
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY || 'your-api-key-here',
   timeout: 30000,
-  logLevel: 'info'
+  logLevel: 'info',
 });
 
 /**
@@ -118,7 +117,9 @@ async function exploreCategories() {
     if (Array.isArray(parents.data)) {
       parents.data.slice(0, 5).forEach((parent) => {
         const category = parent as { id: number; name: string; isVisible: boolean };
-        console.log(`   • ${category.name} (ID: ${category.id}) - ${category.isVisible ? 'Visible' : 'Hidden'}`);
+        console.log(
+          `   • ${category.name} (ID: ${category.id}) - ${category.isVisible ? 'Visible' : 'Hidden'}`
+        );
       });
       if (parents.data.length > 5) {
         console.log(`   ... and ${parents.data.length - 5} more\n`);
@@ -134,7 +135,7 @@ async function exploreCategories() {
     console.log(`\n📁 Step 2: Fetching categories for parent ID ${electronicsParentId}...`);
     const categories = await sdk.products.getObjectAll({
       parentID: electronicsParentId,
-      limit: 10
+      limit: 10,
     });
 
     if (categories.error) {
@@ -161,7 +162,9 @@ async function exploreCategories() {
       const subjectId = firstCategory.subjectID;
       const subjectName = firstCategory.subjectName;
 
-      console.log(`\n📋 Step 3: Fetching characteristics for "${subjectName}" (Subject ID: ${subjectId})...`);
+      console.log(
+        `\n📋 Step 3: Fetching characteristics for "${subjectName}" (Subject ID: ${subjectId})...`
+      );
       const characteristics = await sdk.products.getObjectCharc(subjectId);
 
       if (characteristics.error) {
@@ -185,13 +188,17 @@ async function exploreCategories() {
         console.log(`   📌 Required characteristics (${requiredCharcs.length}):`);
         requiredCharcs.slice(0, 5).forEach((charc) => {
           const c = charc as { name: string; unitName: string; charcType: number };
-          console.log(`      • ${c.name}${c.unitName ? ` (${c.unitName})` : ''} - Type: ${c.charcType}`);
+          console.log(
+            `      • ${c.name}${c.unitName ? ` (${c.unitName})` : ''} - Type: ${c.charcType}`
+          );
         });
 
         console.log(`\n   ✏️  Optional characteristics (${optionalCharcs.length}):`);
         optionalCharcs.slice(0, 5).forEach((charc) => {
           const c = charc as { name: string; unitName: string; charcType: number };
-          console.log(`      • ${c.name}${c.unitName ? ` (${c.unitName})` : ''} - Type: ${c.charcType}`);
+          console.log(
+            `      • ${c.name}${c.unitName ? ` (${c.unitName})` : ''} - Type: ${c.charcType}`
+          );
         });
 
         if (characteristics.data.length > 10) {
@@ -240,7 +247,7 @@ async function searchCategories() {
 
     const results = await sdk.products.getObjectAll({
       name: searchTerm,
-      limit: 5
+      limit: 5,
     });
 
     if (results.error) {
@@ -282,7 +289,7 @@ async function paginateCategories() {
 
     const results = await sdk.products.getObjectAll({
       limit: pageSize,
-      offset: page * pageSize
+      offset: page * pageSize,
     });
 
     if (results.error) {

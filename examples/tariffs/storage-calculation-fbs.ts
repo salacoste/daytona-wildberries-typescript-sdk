@@ -8,10 +8,12 @@
  * - INVENTORY API returns numbers with DOT separators (e.g., "0.13")
  * - parseFloat works directly without conversion
  * - Use this for calculating costs of EXISTING inventory
- * - For supply planning, use SUPPLY API (ordersFBW.getAcceptanceCoefficients)
+ * - For supply planning, use SUPPLY API (sdk.tariffs.getAcceptanceCoefficients)
  */
 
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+// Imported from src/ rather than the package name so this example is type-checked against
+// the SDK source (tsconfig.examples.json gate) instead of a pre-built dist/.
+import { WildberriesSDK } from '../../src';
 
 /**
  * Calculate storage cost for existing inventory using INVENTORY API
@@ -47,7 +49,7 @@ async function main() {
 
   // Get INVENTORY tariffs (for current costs)
   const date = new Date().toISOString().split('T')[0]; // Today's date
-  const tariffs = await sdk.tariffs.getTariffsBox({ date });
+  const tariffs = await sdk.tariffs.getTariffsBox(date);
 
   const warehouses = tariffs.response?.data?.warehouseList || [];
 

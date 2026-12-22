@@ -75,8 +75,17 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
+import type { Order } from '../src/types/orders-fbs.types';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+
+/**
+ * Helper: extract order IDs.
+ * `id` is optional in the generated `Order` type, so orders without one are skipped.
+ */
+function toOrderIds(orders: Order[]): number[] {
+  return orders.flatMap((order) => (order.id === undefined ? [] : [order.id]));
+}
 
 async function processFBSOrders() {
   console.log('=== FBS Order Processing Workflow ===\n');
@@ -103,7 +112,7 @@ async function processFBSOrders() {
     const sevenDaysAgo = Math.floor(Date.now() / 1000) - 7 * 24 * 60 * 60;
     const now = Math.floor(Date.now() / 1000);
 
-    const allOrders = [];
+    const allOrders: Order[] = [];
     let nextCursor = 0;
     let pageCount = 0;
 
@@ -129,7 +138,7 @@ async function processFBSOrders() {
       console.log('Step 3: Checking order statuses...');
 
       // Get statuses for first 5 orders
-      const orderIds = allOrders.slice(0, Math.min(5, allOrders.length)).map((o) => o.id);
+      const orderIds = toOrderIds(allOrders.slice(0, Math.min(5, allOrders.length)));
       const statusResponse = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
       const statuses = statusResponse.orders ?? [];
 
@@ -145,17 +154,15 @@ async function processFBSOrders() {
     // Step 4: Status breakdown
     console.log('\nStep 4: Order status breakdown...');
     if (allOrders.length > 0) {
-      const orderIds = allOrders.map((o) => o.id);
+      const orderIds = toOrderIds(allOrders);
       const statusResponse2 = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
       const statuses = statusResponse2.orders ?? [];
 
-      const statusBreakdown = statuses.reduce(
-        (acc, status) => {
-          acc[status.supplierStatus] = (acc[status.supplierStatus] ?? 0) + 1;
-          return acc;
-        },
-        {} as Record<string, number>
-      );
+      const statusBreakdown = statuses.reduce<Record<string, number>>((acc, status) => {
+        const supplierStatus = status.supplierStatus ?? 'unknown';
+        acc[supplierStatus] = (acc[supplierStatus] ?? 0) + 1;
+        return acc;
+      }, {});
 
       console.log('By Supplier Status:');
       Object.entries(statusBreakdown).forEach(([status, count]) => {

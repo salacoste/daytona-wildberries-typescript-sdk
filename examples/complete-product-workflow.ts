@@ -84,8 +84,13 @@
  */
 
 import { WildberriesSDK } from '../src';
-import type { CreateProductRequest } from '../src/types/products.types';
+import type { SubjectCharacteristic } from '../src/types/products.types';
 import { RateLimitError, ValidationError, AuthenticationError, NetworkError } from '../src/errors';
+
+/** One entry of the `createCardsUpload()` array — new cards grouped by subject ID. */
+type CreateCardsRequest = NonNullable<
+  Parameters<WildberriesSDK['products']['createCardsUpload']>[0]
+>[number];
 
 /**
  * Main workflow function demonstrating complete product lifecycle
@@ -110,29 +115,33 @@ async function completeProductWorkflow() {
 
     // Get parent categories
     const parents = await sdk.products.getParentAll();
-    const parentData = parents.data as any[];
+    const parentData = parents.data ?? [];
     console.log(`✅ Retrieved ${parentData.length} parent categories`);
 
     // Use first parent category
     const selectedParent = parentData[0];
-    console.log(
-      `   Selected parent: ${selectedParent.name || 'Category'} (ID: ${selectedParent.id})\n`
-    );
+    if (!selectedParent) {
+      throw new Error('The API returned no parent categories');
+    }
+    console.log(`   Selected parent: ${selectedParent.name} (ID: ${selectedParent.id})\n`);
 
     // Get child categories/subjects
     const subjects = await sdk.products.getObjectAll({ parentID: selectedParent.id });
-    const subjectData = subjects.data as any[];
+    const subjectData = subjects.data ?? [];
     console.log(`✅ Retrieved ${subjectData.length} subjects/categories`);
 
     const selectedSubject = subjectData[0];
+    if (!selectedSubject?.subjectID) {
+      throw new Error(`No subjects found for parent category ${selectedParent.id}`);
+    }
     console.log(
       `   Selected subject: ${selectedSubject.subjectName} (ID: ${selectedSubject.subjectID})\n`
     );
 
     // Get characteristics for the subject
     const chars = await sdk.products.getObjectCharc(selectedSubject.subjectID);
-    const charData = chars.data as any[];
-    const requiredChars = charData.filter((c: any) => c.required);
+    const charData: SubjectCharacteristic[] = chars.data ?? [];
+    const requiredChars = charData.filter((c) => c.required);
     console.log(
       `✅ Retrieved ${charData.length} characteristics (${requiredChars.length} required)`
     );
@@ -143,7 +152,7 @@ async function completeProductWorkflow() {
     console.log('\n📦 Step 2: Product Creation');
     console.log('─'.repeat(50));
 
-    const productData: CreateProductRequest = {
+    const productData: CreateCardsRequest = {
       subjectID: selectedSubject.subjectID,
       variants: [
         {
@@ -169,25 +178,30 @@ async function completeProductWorkflow() {
           ],
 
           // Use first few characteristics as examples
-          characteristics: charData.slice(0, 3).map((char: any) => ({
-            id: char.charcID,
-            value: char.required ? ['Sample Value'] : ['Optional'],
-          })),
+          characteristics: charData
+            .slice(0, 3)
+            .filter(
+              (char): char is SubjectCharacteristic & { charcID: number } =>
+                char.charcID !== undefined
+            )
+            .map((char) => ({
+              id: char.charcID,
+              value: char.required ? ['Sample Value'] : ['Optional'],
+            })),
         },
       ],
     };
 
     console.log('Creating product card...');
-    const createResult = await sdk.products.createProduct(productData);
+    const createResult = await sdk.products.createCardsUpload([productData]);
 
     if (createResult.error) {
       console.error(`❌ Product creation failed: ${createResult.errorText}`);
       return;
     }
 
-    // Extract product ID (response format varies)
-    const productId = createResult.data?.id || 'created';
-    console.log(`✅ Product created successfully (ID: ${productId})`);
+    // Cards are created asynchronously; the response carries no card ID.
+    console.log(`✅ Product creation accepted`);
     console.log(`   Vendor code: ${productData.variants[0].vendorCode}`);
 
     // ========================================
@@ -197,12 +211,14 @@ async function completeProductWorkflow() {
     console.log('─'.repeat(50));
 
     console.log('Fetching product list to verify creation...');
-    const productList = await sdk.products.listProducts({
-      filter: {
-        textSearch: productData.variants[0].vendorCode,
-      },
-      cursor: {
-        limit: 10,
+    const productList = await sdk.products.getCardsList({
+      settings: {
+        filter: {
+          textSearch: productData.variants[0].vendorCode,
+        },
+        cursor: {
+          limit: 10,
+        },
       },
     });
 
@@ -224,28 +240,18 @@ async function completeProductWorkflow() {
 
     if (cards.length > 0) {
       const nmID = cards[0].nmID;
-      const sizes = cards[0].sizes || [];
 
-      if (sizes.length > 0 && sizes[0].chrtID) {
+      if (nmID !== undefined) {
         console.log('Creating pricing task...');
-        const pricingData = [
-          {
-            nmID: nmID,
-            price: 1999, // 19.99 RUB
-            sizes: [
-              {
-                chrtID: sizes[0].chrtID,
-              },
-            ],
-          },
-        ];
-
-        const pricingResult = await sdk.products.updatePricing(pricingData);
-        console.log(`✅ Pricing task created`);
-        console.log(`   Price set to: 1999₽ (19.99 RUB)`);
+        // Prices are set per nomenclature (nmID). Use createTaskSize() for per-size prices.
+        const pricingResult = await sdk.products.createUploadTask([
+          { nmID, price: 1999, discount: 0 },
+        ]);
+        console.log(`✅ Pricing task created (upload ID: ${pricingResult.data?.id ?? 'n/a'})`);
+        console.log(`   Price set to: 1999₽`);
         console.log(`   Task submitted for processing`);
       } else {
-        console.log('⚠️  No sizes available for pricing configuration');
+        console.log('⚠️  No nmID available for pricing configuration');
       }
     }
 
@@ -266,9 +272,8 @@ async function completeProductWorkflow() {
 
       if (chrtID !== undefined) {
         const warehouses = await sdk.products.warehouses();
-        if (warehouses.length > 0) {
-          const warehouseId = warehouses[0].id;
-
+        const warehouseId = warehouses[0]?.id;
+        if (warehouseId !== undefined) {
           console.log('Updating stock levels...');
           await sdk.products.updateStock(warehouseId, {
             stocks: [{ chrtId: chrtID, amount: 100 }],
@@ -339,7 +344,7 @@ if (require.main === module) {
     .then(() => {
       process.exit(0);
     })
-    .catch((error) => {
+    .catch(() => {
       process.exit(1);
     });
 }

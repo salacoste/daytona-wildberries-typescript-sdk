@@ -153,7 +153,7 @@ This document maps each example file to its corresponding API documentation refe
 **SDK Docs**:
 - ../docs/api/classes/OrdersFBWModule.html - OrdersFBWModule
 - ../docs/api/classes/OrdersFBWModule.html#getWarehouses - getWarehouses()
-- ../docs/api/classes/OrdersFBWModule.html#getAcceptanceCoefficients - getAcceptanceCoefficients()
+- ../docs/api/classes/TariffsModule.html#getAcceptanceCoefficients - getAcceptanceCoefficients()
 - ../docs/api/classes/OrdersFBWModule.html#validateAcceptance - validateAcceptance()
 - ../docs/api/classes/OrdersFBWModule.html#getTransitTariffs - getTransitTariffs()
 - ../docs/api/classes/OrdersFBWModule.html#getSupplies - getSupplies()

@@ -108,12 +108,16 @@ async function main() {
     console.log('\n💰 5. Campaign Budget:');
     console.log('-'.repeat(40));
     try {
+      // `adverts` has one slot per requested ID; a slot is `null` when the
+      // campaign is not in status 4 / 9 / 11 or does not belong to this seller.
       const budgets = await sdk.promotion.postV2Budget({ advertIds: [CAMPAIGN_ID] });
       const budget = budgets.adverts[0];
       if (budget) {
-        console.log(`   Cash: ${budget.cash}`);
-        console.log(`   Netting: ${budget.netting}`);
-        console.log(`   Total: ${budget.total}`);
+        // v2 returns a single total budget (no cash/netting split)
+        console.log(`   Campaign: ${budget.advertId}`);
+        console.log(`   Total: ${budget.total} ${budget.currency}`);
+      } else {
+        console.log('   No budget returned for this campaign (null slot)');
       }
     } catch (e: any) {
       console.log(`   ⚠️ Error: ${e.message}`);
