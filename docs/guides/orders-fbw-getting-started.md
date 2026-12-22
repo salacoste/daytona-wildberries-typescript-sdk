@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with FBW (Fulfillment by Wildberries) supplies in the Wildberries TypeScript SDK.
 
-> **Deprecation Notice**: The `getAcceptanceCoefficients()` method has been moved to the tariffs module at `common-api.wildberries.ru`. The `createSupply()` method is an alias for `listSupplies()` and will be removed in v3.0.0. See the [Deprecated Methods](#deprecated-methods) section for migration details.
+> **Deprecation Notice**: The `getAcceptanceCoefficients()` method has been moved to the tariffs module at `common-api.wildberries.ru`. New supplies are created as drafts (`createDraft()` -> `addDraftItems()`), not through `listSupplies()`. See the [Deprecated Methods](#deprecated-methods) section for migration details.
 
 ## Table of Contents
 
@@ -40,6 +40,9 @@ The seller is responsible for planning and shipping supplies to WB warehouses. T
 | **Warehouse Discovery** | List all WB warehouses with addresses, hours, and capabilities |
 | **Transit Tariffs** | View tariffs for transit routes between warehouses |
 | **Supply Management** | List, filter, and inspect supply details, goods, and packaging |
+| **Acceptance Discrepancies** | Compare declared and accepted quantities per package, with scan results and video |
+| **Supply Drafts** | Create a new supply as a draft and add goods to it |
+| **DBW Orders** | Buyer contacts and marking metadata for DBW assembly orders |
 
 ## FBW vs FBS vs DBS
 
@@ -114,18 +117,47 @@ Acceptance coefficients are not an FBW method: use `sdk.tariffs.getAcceptanceCoe
 | `getSupply(ID, options?)` | Get detailed information for a single supply | 30 rpm, 2s interval |
 | `getSuppliesGood(ID, options?)` | Get goods (items) within a supply | 30 rpm, 2s interval |
 | `getSuppliesPackage(ID)` | Get packaging information for a supply | 30 rpm, 2s interval |
+| `getSupplyDiscrepancies(supplyId)` | Declared vs accepted quantities, with a link to the discrepancy video | 1 rpm, 60s interval |
 
-### Deprecated
+### Supply Drafts
+
+| Method | Description | Rate Limit |
+|--------|-------------|------------|
+| `createDraft()` | Create an empty supply draft | 30 rpm, 2s interval |
+| `addDraftItems(draftId, data)` | Add goods to a draft (atomic, 1-1000 items per call) | 30 rpm, 2s interval |
+| `listDrafts(options?)` | List drafts with pagination and sorting | 30 rpm, 2s interval |
+| `getDraftItems(draftId)` | List the goods in a draft | 30 rpm, 2s interval |
+| `deleteDraftItems(draftId, data)` | Remove goods from a draft by SKU | 30 rpm, 2s interval |
+| `deleteDraft(draftId)` | Delete a draft | 30 rpm, 2s interval |
+
+### DBW Orders
+
+Served by `marketplace-api.wildberries.ru`, not by the supplies API.
+
+| Method | Description | Rate Limit |
+|--------|-------------|------------|
+| `getClientInfo(orderIds)` | Buyer contact data for DBW assembly orders | 300 rpm, 200ms interval |
+| `checkMetaValidation(request)` | Pre-flight check of marking metadata | 300 rpm, 200ms interval |
+| `setSgtinBulk(request)` | Set marking codes (SGTIN) for orders | 500 rpm, 120ms interval |
+| `deleteMetaBulk(request)` | Delete order metadata | 150 rpm, 400ms interval |
+| `deliverBulk(orderIds)` | Deliver orders (1-1000 per call) | 300 rpm, 200ms interval |
+| `confirmBulk(orderIds)` | Confirm orders (1-1000 per call) | 300 rpm, 200ms interval |
+| `cancelBulk(orderIds)` | Cancel orders (1-1000 per call) | 300 rpm, 200ms interval |
+
+A DBW request answered with 409 counts as 10 requests; for `confirmBulk()` and `cancelBulk()` any 4XX does.
+
+### Removed
 
 | Method | Replacement |
 |--------|-------------|
-| `createSupply(data, options?)` | Use `listSupplies()` -- identical functionality, removed in v3.0.0 |
+| `getAcceptanceCoefficients()` | `sdk.tariffs.getAcceptanceCoefficients()` -- see [Deprecated Methods](#deprecated-methods) |
 
 ## Common Workflows
 
-### Supply Planning: Coefficients, Options, and Creation
+### Supply Planning: Coefficients, Options, and Existing Supplies
 
-The typical FBW workflow begins with checking acceptance availability, then verifying warehouse options for your specific goods, and finally creating a supply.
+The typical FBW workflow begins with checking acceptance availability, then verifying warehouse options for your specific goods, and finally reviewing the supplies you already have. New supplies are
+created as drafts -- see [Creating a Supply: Drafts](#creating-a-supply-drafts).
 
 #### Step 1: Check Acceptance Coefficients
 
@@ -247,7 +279,7 @@ const filteredSupplies: ModelsSupply[] = await sdk.ordersFBW.listSupplies(
 
 **Supply status values:**
 
-| Status ID | Name (Russian) | Meaning |
+| Status ID | Name | Meaning |
 |-----------|----------------|---------|
 | `1` | Not planned | Supply created but not scheduled |
 | `2` | Planned | Supply scheduled for a date |
@@ -280,8 +312,8 @@ console.log(`  Acceptance coefficient: ${details.paidAcceptanceCoefficient}`);
 console.log(`  Quantities:`);
 console.log(`    In supply: ${details.quantity}`);
 console.log(`    Accepted: ${details.acceptedQuantity}`);
-console.log(`    Ready for sale: ${details.readyForSaleQuantity}`);
-console.log(`    Unloading: ${details.unloadingQuantity}`);
+console.log(`    Ready for sale: ${details.readyForSaleQuantity}`);  console.log(`    Unloading: ${details.unloadingQuantity}`);
+console.log(`    Corrected (adjustment act): ${details.correctedQuantity ?? 0}`);
 
 // For pre-orders, use isPreorderID flag
 const preorderDetails: ModelsSupplyDetails =
@@ -302,6 +334,7 @@ for (const good of goods) {
   console.log(`  Quantity in supply: ${good.quantity}`);
   console.log(`  Accepted: ${good.acceptedQuantity}`);
   console.log(`  Ready for sale: ${good.readyForSaleQuantity}`);
+  console.log(`  Corrected: ${good.correctedQuantity ?? 0}`);
   console.log(`  Needs marking code: ${good.needKiz ? 'yes' : 'no'}`);
   if (good.tnved) {
     console.log(`  HS code (TNVED): ${good.tnved}`);
@@ -321,7 +354,7 @@ import type { ModelsBox } from 'daytona-wildberries-typescript-sdk';
 const packages: ModelsBox[] = await sdk.ordersFBW.getSuppliesPackage(supplyId);
 
 for (const box of packages) {
-  console.log(`Package ${box.packageCode}: ${box.quantity} items`);
+  console.log(`Package ${box.packageId ?? box.packageCode}: ${box.quantity} items`);
 
   for (const item of box.barcodes ?? []) {
     console.log(`  ${item.barcode}: ${item.quantity} pcs`);
@@ -377,7 +410,84 @@ for (const tariff of tariffs) {
 }
 ```
 
-## Deprecated Methods
+### Acceptance Discrepancies
+
+`getSupplyDiscrepancies()` compares the declared and the accepted quantity of every item in a supply,
+based on the warehouse scan acceptance, and links to the video of the discrepancies.
+`discrepancyType` is `surplus`, `shortage` or `re-sorting`.
+
+```typescript
+const discrepancies = await sdk.ordersFBW.getSupplyDiscrepancies(supplyId);
+
+for (const pkg of discrepancies) {
+  const video = pkg.videoUnavailable ? 'unavailable' : pkg.videoUrl;
+  console.log(`Package ${pkg.packageCode} -- video: ${video}`);
+
+  for (const item of pkg.items) {
+    console.log(
+      `  ${item.declaredSku}: declared ${item.declaredAmount}, actual ${item.actualAmount} ` +
+        `(${item.discrepancyType})`
+    );
+  }
+}
+```
+
+The method works only for supplies accepted within the last year (older ones return 404).
+
+### Creating a Supply: Drafts
+
+A draft holds the item list of a future supply. It is created empty, and goods are added with
+`addDraftItems()`.
+
+```typescript
+// 1. Create an empty draft
+const { draftId } = await sdk.ordersFBW.createDraft();
+
+// 2. Add goods. The call is atomic: if `results` is not empty, nothing was added
+const { results } = await sdk.ordersFBW.addDraftItems(draftId, {
+  items: [
+    { quantity: 100, sku: '2000000512907' },
+    { quantity: 50, sku: '2039395667350' }
+  ]
+});
+for (const { sku, error } of results) {
+  console.error(`${sku}: ${error.title} -- ${error.detail}`);
+}
+
+// 3. Review the draft
+const draft = await sdk.ordersFBW.getDraftItems(draftId);
+console.log(`SKUs: ${draft.skuQuantity}, units: ${draft.itemQuantity}`);
+
+// 4. Remove a wrong SKU, or delete the whole draft when it is no longer needed
+await sdk.ordersFBW.deleteDraftItems(draftId, { skus: ['2039395667350'] });
+await sdk.ordersFBW.deleteDraft(draftId);
+```
+
+`addDraftItems()` is all-or-nothing: when `results` lists invalid SKUs, nothing was added -- fix the
+SKUs and resend the whole request. `deleteDraftItems()` removes SKUs without validating them. The
+module has no method that submits a draft as a supply.
+
+### DBW Orders
+
+Seven methods work with DBW assembly orders. They use a different API host and rate limit tier from
+the supply methods -- see the DBW Orders table in [Available Methods](#available-methods).
+
+```typescript
+// Buyer contacts for DBW assembly orders
+const info = await sdk.ordersFBW.getClientInfo([987654321, 123456789]);
+for (const order of info.orders ?? []) {
+  console.log(`Order ${order.orderID}: ${order.firstName}`);
+}
+
+// Validate marking metadata before delivering: an order with invalid metadata fails with 409
+const validation = await sdk.ordersFBW.checkMetaValidation({ orders: [987654321, 123456789] });
+const invalid = validation.metaDetails.filter(d => d.status === 'invalid');
+
+if (invalid.length === 0) {
+  await sdk.ordersFBW.deliverBulk([987654321, 123456789]);
+}
+```
+
 
 ### getAcceptanceCoefficients -- Moved to the Tariffs Module
 
@@ -391,15 +501,12 @@ for (const tariff of tariffs) {
 const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 ```
 
-### createSupply -- Renamed to listSupplies
+### listSupplies lists, it does not create
 
-The `createSupply()` method was misleadingly named. It actually lists/filters supplies rather than creating new ones. It has been renamed to `listSupplies()` and `createSupply()` is now an alias that will be removed in v3.0.0.
+`listSupplies()` returns and filters existing supplies (by default the last 1000). It does not create anything: the differently named method that older revisions of this guide showed for the same call no longer exists, and the call fails with `TypeError: ... is not a function`. New supplies are created with the draft methods -- see [Creating a Supply: Drafts](#creating-a-supply-drafts).
 
 ```typescript
-// Deprecated -- will be removed in v3.0.0
-const supplies = await sdk.ordersFBW.createSupply({});
-
-// Recommended
+// Current API
 const supplies = await sdk.ordersFBW.listSupplies({});
 ```
 
@@ -475,10 +582,11 @@ for (const item of options.result ?? []) {
 | 400 | `ValidationError` | Invalid barcode or quantity | Check barcode format; quantity max is 999,999 |
 | 429 | `RateLimitError` | Too many requests | SDK auto-retries; reduce request frequency |
 | 500+ | `WBAPIError` | Server-side issue | Retry after a brief delay |
+| 404 | `WBAPIError` | Supply or draft not found; discrepancies requested for a supply accepted more than a year ago | Check the ID; discrepancy data is kept for one year |
 
 ## Rate Limits
 
-The FBW API uses a **2-tier rate limit system**. The SDK enforces these limits automatically.
+The FBW module uses **several rate limit tiers**. The SDK enforces these limits automatically.
 
 ### Rate Limit Tiers
 
@@ -486,12 +594,16 @@ The FBW API uses a **2-tier rate limit system**. The SDK enforces these limits a
 |------|------|-------------|----------|-------|------------|
 | **T1** | Planning | 6 | 10s | 6 | `createAcceptanceOption`, `warehouses` (coefficients: `sdk.tariffs.getAcceptanceCoefficients`, same tier) |
 | **T1b** | Transit | 6 | 10s | 10 | `transitTariffs` |
-| **T2** | Supply Operations | 30 | 2s | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage` |
+| **T2** | Supply Operations | 30 | 2s | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage`, all draft methods |
+| **T3** | Discrepancies | 1 | 60s | 1 | `getSupplyDiscrepancies` |
+| **T4** | DBW Orders | 150-500 | 120-400ms | 20 | `getClientInfo`, `checkMetaValidation`, `setSgtinBulk`, `deleteMetaBulk`, `deliverBulk`, `confirmBulk`, `cancelBulk` (409 counts as 10) |
 
 ### Rate Limit Tips
 
 - **T1 (Planning)** is the most restrictive at 6 requests per minute with 10-second intervals. Cache coefficient and warehouse results for 10-15 minutes to avoid hitting this limit.
 - **T2 (Supply Operations)** is more generous at 30 requests per minute. You can iterate over multiple supplies without significant throttling.
+- **T3 (Discrepancies)** is the strictest limit in the module: 1 request per minute, no burst. Never call `getSupplyDiscrepancies()` in a loop over supplies.
+- **T4 (DBW Orders)** is the most generous tier. A request that fails with 409 costs 10 requests, so validate metadata with `checkMetaValidation()` before `deliverBulk()`.
 - The SDK handles rate limiting automatically. If a limit is hit, the request is queued and retried after the required interval.
 
 ```typescript
@@ -510,8 +622,10 @@ const cheapSlots = coefficients.filter(c => c.coefficient === 1 && c.allowUnload
 
 ## Next Steps
 
+- [Orders FBW Module reference](/modules/orders-fbw) -- Method-by-method reference, including DBW orders and drafts
+- [FBO Supply Lifecycle](/guides/fbo-supply-lifecycle) -- From draft to accepted supply
 - [API Reference: OrdersFbwModule](/api/classes/OrdersFbwModule)
-- [Supply Planning Guide (RU)](/guides/supplies-planning) -- Detailed guide on supply cost calculation and FBW vs FBS comparison
+- [Supply Planning Guide](/guides/supplies-planning) -- Detailed guide on supply cost calculation and FBW vs FBS comparison
 - [Tariffs Overview](/guides/tariffs-overview) -- Understanding WB tariff types
 - [Orders FBS Module](/modules/orders-fbs)
 - [Orders DBS Getting Started](/guides/orders-dbs-getting-started)

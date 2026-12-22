@@ -1,97 +1,99 @@
-# Планирование поставок на склады Wildberries
+# Planning Supplies to Wildberries Warehouses
 
-Руководство по планированию поставок на склады Wildberries: выбор оптимальных дат, расчёт затрат и сравнение стратегий FBW vs FBS.
+A guide to planning supplies to Wildberries warehouses: choosing the best dates, calculating costs and comparing the FBW vs FBS strategies.
 
-## Введение
+## Introduction
 
-### Почему планирование поставок важно для продавцов
+### Why supply planning matters for sellers
 
-Эффективное планирование поставок напрямую влияет на рентабельность бизнеса:
+Effective supply planning directly affects the profitability of your business:
 
-1. **Коэффициенты приёмки** меняются ежедневно — правильный выбор даты может сэкономить до 100% стоимости приёмки
-2. **Разные склады** имеют разные тарифы на хранение и логистику
-3. **Тип упаковки** (короба, монопаллеты, суперсейф) влияет на доступность и стоимость
-4. **Сезонность** влияет на загруженность складов и коэффициенты
+1. **Acceptance coefficients** change daily — choosing the right date can save up to 100% of the acceptance cost
+2. **Different warehouses** have different storage and logistics tariffs
+3. **The packaging type** (boxes, monopallets, supersafe) affects availability and cost
+4. **Seasonality** affects warehouse load and the coefficients
 
-### Два типа тарифов Wildberries
+### The two types of Wildberries tariffs
 
-| Тип | Назначение | API домен | Методы SDK |
-|-----|------------|-----------|------------|
-| **Тарифы на остаток** | Для товаров, уже находящихся на складе WB | `common-api.wildberries.ru` | `sdk.tariffs.getTariffsBox()` |
-| **Тарифы на поставку** | Для планирования новых поставок | `common-api.wildberries.ru` (коэффициенты), `supplies-api.wildberries.ru` (варианты приёмки) | `sdk.tariffs.getAcceptanceCoefficients()`, `sdk.ordersFBW.createAcceptanceOption()` |
+| Type | Purpose | API domain | SDK methods |
+|------|---------|------------|-------------|
+| **Stock tariffs** | For goods that are already at a WB warehouse | `common-api.wildberries.ru` | `sdk.tariffs.getTariffsBox()` |
+| **Supply tariffs** | For planning new supplies | `common-api.wildberries.ru` (coefficients), `supplies-api.wildberries.ru` (acceptance options) | `sdk.tariffs.getAcceptanceCoefficients()`, `sdk.ordersFBW.createAcceptanceOption()` |
 
-**Тарифы на остаток** — используйте для расчёта текущих затрат на хранение и логистику уже размещённых товаров.
+**Stock tariffs** — use them to calculate the current storage and logistics costs of goods that are already placed.
 
-**Тарифы на поставку** — используйте для планирования новых поставок, выбора оптимального склада и даты доставки.
+**Supply tariffs** — use them to plan new supplies and to choose the best warehouse and delivery date.
 
-### Обзор доступных методов
+### Overview of the available methods
 
 ```typescript
-// Получить коэффициенты приёмки на 14 дней вперёд
+// Get acceptance coefficients for the next 14 days
 const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
-// Проверить доступность приёмки для конкретных товаров
+// Check acceptance availability for specific goods
 const options = await sdk.ordersFBW.createAcceptanceOption(goods, { warehouseID: '507' });
 
-// Получить список складов WB
+// Get the list of WB warehouses
 const warehouses = await sdk.ordersFBW.warehouses();
 
-// Получить транзитные тарифы
+// Get transit tariffs
 const transitTariffs = await sdk.ordersFBW.transitTariffs();
 
-// Получить текущие тарифы на короба (для сравнения)
-const boxTariffs = await sdk.tariffs.getTariffsBox({ date: '2025-01-25' });
+// Get current box tariffs (for comparison)
+const boxTariffs = await sdk.tariffs.getTariffsBox('2025-01-25');
 ```
 
 ---
 
-## Понимание коэффициентов приёмки
+## Understanding acceptance coefficients
 
-### Что означают значения коэффициентов
+### What the coefficient values mean
 
-| Коэффициент | Значение | Рекомендация |
-|-------------|----------|--------------|
-| `-1` | Приёмка недоступна | Выбрать другую дату или склад |
-| `0` | Бесплатная приёмка | **Оптимальный выбор** |
-| `1` | Стандартная стоимость (базовая ставка) | Приемлемо |
-| `>1` | Повышенная стоимость (множитель) | Рассмотреть альтернативы |
+| Coefficient | Meaning | Recommendation |
+|-------------|---------|----------------|
+| `-1` | Acceptance unavailable | Choose another date or warehouse |
+| `0` | Free acceptance | **Best choice** |
+| `1` | Standard cost (base rate) | Acceptable |
+| `>1` | Increased cost (multiplier) | Consider alternatives |
 
-### Условия доступности приёмки
+### Acceptance availability conditions
 
-Приёмка доступна **только** при сочетании двух условий:
+Acceptance is available **only** when both conditions hold:
 
 ```typescript
-// Приёмка доступна, если:
+// Acceptance is available if:
 const isAcceptanceAvailable =
-  coefficient.coefficient !== -1 &&  // Коэффициент не равен -1
-  coefficient.allowUnload === true;   // Разгрузка разрешена
+  coefficient.coefficient !== -1 &&  // Coefficient is not -1
+  coefficient.allowUnload === true;   // Unloading is allowed
 ```
 
-**Важно:** Даже при `coefficient = 0` приёмка может быть недоступна, если `allowUnload = false`.
+**Important:** even with `coefficient = 0`, acceptance may be unavailable when `allowUnload = false`.
 
-### Типы упаковки (boxType)
+### Packaging types (boxType)
 
-| ID | Название | Описание |
-|----|----------|----------|
-| `2` | Короба | Стандартная коробочная поставка |
-| `5` | Монопаллеты | Паллетная поставка одного SKU |
-| `6` | Суперсейф | Безопасная поставка для ценных товаров |
-| — | QR-поставка с коробами | Поставка с QR-маркировкой (без ID) |
+| ID | Name | Description |
+|----|------|-------------|
+| `2` | Boxes | Standard box supply |
+| `5` | Monopallets | Pallet supply of a single SKU |
+| `6` | Supersafe | Secure supply for valuable goods |
+| — | QR supply with boxes | Supply with QR labeling (no ID) |
+
+The coefficients endpoint returns only `boxTypeID`, without the packaging type name:
 
 ```typescript
-// Фильтрация по типу упаковки: эндпоинт возвращает только ID (`boxTypeID`), без названия
-const boxCoefficients = coefficients.filter(c => c.boxTypeID === 2);       // Короба
-const palletCoefficients = coefficients.filter(c => c.boxTypeID === 5);    // Монопаллеты
-const supersafeCoefficients = coefficients.filter(c => c.boxTypeID === 6); // Суперсейф
-// QR-поставка с коробами: поля boxTypeID нет (undefined)
+// Filter by packaging type: the endpoint returns only the ID (`boxTypeID`), without a name
+const boxCoefficients = coefficients.filter(c => c.boxTypeID === 2);       // Boxes
+const palletCoefficients = coefficients.filter(c => c.boxTypeID === 5);    // Monopallets
+const supersafeCoefficients = coefficients.filter(c => c.boxTypeID === 6); // Supersafe
+// QR supply with boxes: no boxTypeID field (undefined)
 const qrBoxCoefficients = coefficients.filter(c => c.boxTypeID == null);
 ```
 
 ---
 
-## Поиск оптимальных дат доставки
+## Finding the best delivery dates
 
-### Получение коэффициентов приёмки
+### Getting acceptance coefficients
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
@@ -99,17 +101,17 @@ import type { ModelsAcceptanceCoefficient } from 'daytona-wildberries-typescript
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
-// Получить все коэффициенты на ближайшие 14 дней
+// Get all coefficients for the next 14 days
 const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
-console.log(`Получено ${coefficients.length} записей коэффициентов`);
+console.log(`Received ${coefficients.length} coefficient records`);
 
-// Структура данных коэффициента:
+// Structure of a coefficient record:
 // {
 //   date: '2025-01-26',
 //   coefficient: 0,
 //   warehouseID: 507,
-//   warehouseName: 'Краснодар (Тихорецкая)',
+//   warehouseName: 'Krasnodar (Tikhoretskaya)',
 //   allowUnload: true,
 //   boxTypeID: 2,
 //   storageCoef: '145',
@@ -122,25 +124,25 @@ console.log(`Получено ${coefficients.length} записей коэффи
 // }
 ```
 
-### Фильтрация дней с бесплатной приёмкой
+### Filtering days with free acceptance
 
 ```typescript
 interface FreeAcceptanceDay {
   date: string;
   warehouseID: number;
   warehouseName: string;
-  boxTypeID: number | undefined;       // 2 = Короба, 5 = Монопаллеты, 6 = Суперсейф; undefined = QR-поставка
+  boxTypeID: number | undefined;       // 2 = Boxes, 5 = Monopallets, 6 = Supersafe; undefined = QR supply
 }
 
 function findFreeAcceptanceDays(
   coefficients: ModelsAcceptanceCoefficient[],
-  boxTypeID?: number                  // Без аргумента — все типы упаковки
+  boxTypeID?: number                  // Without the argument — all packaging types
 ): FreeAcceptanceDay[] {
   return coefficients
     .filter(c =>
-      c.coefficient === 0 &&           // Бесплатная приёмка
-      c.allowUnload === true &&        // Разгрузка разрешена
-      (boxTypeID === undefined || c.boxTypeID === boxTypeID)  // Фильтр по типу упаковки
+      c.coefficient === 0 &&           // Free acceptance
+      c.allowUnload === true &&        // Unloading is allowed
+      (boxTypeID === undefined || c.boxTypeID === boxTypeID)  // Filter by packaging type
     )
     .map(c => ({
       date: c.date!,
@@ -151,17 +153,17 @@ function findFreeAcceptanceDays(
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// Использование
-const boxTypeIDBoxes = 2; // Короба
+// Usage
+const boxTypeIDBoxes = 2; // Boxes
 const freeBoxDays = findFreeAcceptanceDays(coefficients, boxTypeIDBoxes);
 
-console.log('=== Дни с бесплатной приёмкой коробов ===');
+console.log('=== Days with free acceptance for boxes ===');
 for (const day of freeBoxDays) {
   console.log(`${day.date}: ${day.warehouseName}`);
 }
 ```
 
-### Поиск самых дешёвых дат
+### Finding the cheapest dates
 
 ```typescript
 interface CheapestDateResult {
@@ -175,16 +177,16 @@ interface CheapestDateResult {
 function findCheapestDates(
   coefficients: ModelsAcceptanceCoefficient[],
   warehouseID?: number,
-  boxTypeID: number = 2,              // По умолчанию — Короба
+  boxTypeID: number = 2,              // Default — Boxes
   limit: number = 10
 ): CheapestDateResult[] {
-  const BASE_ACCEPTANCE_RATE = 50; // Базовая ставка за единицу
+  const BASE_ACCEPTANCE_RATE = 50; // Base rate per unit
 
   return coefficients
     .filter(c =>
       c.coefficient !== undefined &&
-      c.coefficient !== -1 &&          // Приёмка доступна
-      c.allowUnload === true &&        // Разгрузка разрешена
+      c.coefficient !== -1 &&          // Acceptance is available
+      c.allowUnload === true &&        // Unloading is allowed
       c.boxTypeID === boxTypeID &&
       (!warehouseID || c.warehouseID === warehouseID)
     )
@@ -199,93 +201,93 @@ function findCheapestDates(
     .slice(0, limit);
 }
 
-// Использование
-const cheapestDates = findCheapestDates(coefficients, undefined, 2, 10); // 2 = Короба
+// Usage
+const cheapestDates = findCheapestDates(coefficients, undefined, 2, 10); // 2 = Boxes
 
-console.log('=== Топ-10 самых дешёвых дат для поставки ===');
+console.log('=== Top 10 cheapest dates for a supply ===');
 for (const result of cheapestDates) {
-  const costLabel = result.coefficient === 0 ? 'БЕСПЛАТНО' : `~${result.estimatedAcceptanceCost} руб`;
-  console.log(`${result.date}: ${result.warehouseName} - коэф. ${result.coefficient} (${costLabel})`);
+  const costLabel = result.coefficient === 0 ? 'FREE' : `~${result.estimatedAcceptanceCost} RUB`;
+  console.log(`${result.date}: ${result.warehouseName} - coef. ${result.coefficient} (${costLabel})`);
 }
 ```
 
 ---
 
-## Расчёт затрат на поставку
+## Calculating supply costs
 
-### Формулы расчёта
+### Calculation formulas
 
-SDK предоставляет утилиту `calculateSupplyCost` для расчёта полной стоимости поставки. Строка коэффициентов склада выбирается по `boxTypeID`: `boxType: 'box'` → `2` (запасной вариант — QR-поставка коробами без `boxTypeID`), `'pallet'` → `5`, `'supersafe'` → `6`:
+The SDK provides the `calculateSupplyCost` utility for calculating the full cost of a supply. The warehouse coefficient row is selected by `boxTypeID`: `boxType: 'box'` → `2` (fallback — QR supply with boxes that has no `boxTypeID`), `'pallet'` → `5`, `'supersafe'` → `6`:
 
-**Стоимость хранения (для коробов):**
+**Storage cost (for boxes):**
 ```
 storageCost = (storageBaseLiter + (volume - 1) * storageAdditionalLiter) * (storageCoef / 100) * days
 ```
 
-**Стоимость хранения (для монопаллет):**
+**Storage cost (for monopallets):**
 ```
 storageCost = storageBaseLiter * (storageCoef / 100) * days
 ```
 
-**Стоимость логистики:**
+**Logistics cost:**
 ```
 logisticsCost = (deliveryBaseLiter + (volume - 1) * deliveryAdditionalLiter) * (deliveryCoef / 100)
 ```
 
-**Стоимость приёмки:**
+**Acceptance cost:**
 ```
-acceptanceCost = coefficient * BASE_RATE  // где BASE_RATE = 50 руб
-                 0                         // если coefficient = 0
+acceptanceCost = coefficient * BASE_RATE  // where BASE_RATE = 50 RUB
+                 0                         // if coefficient = 0
 ```
 
-### Использование calculateSupplyCost
+### Using calculateSupplyCost
 
 ```typescript
 import { WildberriesSDK, calculateSupplyCost } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
-// Расчёт затрат для склада Краснодар (ID: 507)
+// Calculate the costs for the Krasnodar warehouse (ID: 507)
 const result = await calculateSupplyCost(
   {
-    volume: 5,           // Объём товара в литрах
-    warehouseID: 507,    // ID склада
-    days: 30,            // Период хранения в днях
-    boxType: 'box'       // Тип упаковки: 'box' | 'pallet' | 'supersafe'
+    volume: 5,           // Product volume in litres
+    warehouseID: 507,    // Warehouse ID
+    days: 30,            // Storage period in days
+    boxType: 'box'       // Packaging type: 'box' | 'pallet' | 'supersafe'
   },
   () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
-console.log('=== Расчёт затрат на поставку ===');
-console.log(`Склад: ${result.warehouseName}`);
-console.log(`Приёмка: ${result.acceptanceCost} руб`);
-console.log(`Хранение (${30} дней): ${result.storageCost} руб`);
-console.log(`Логистика: ${result.logisticsCost} руб`);
-console.log(`ИТОГО: ${result.totalCost} руб`);
+console.log('=== Supply cost calculation ===');
+console.log(`Warehouse: ${result.warehouseName}`);
+console.log(`Acceptance: ${result.acceptanceCost} RUB`);
+console.log(`Storage (${30} days): ${result.storageCost} RUB`);
+console.log(`Logistics: ${result.logisticsCost} RUB`);
+console.log(`TOTAL: ${result.totalCost} RUB`);
 
-console.log('\nПрименённые коэффициенты:');
-console.log(`  Приёмка: ${result.appliedCoefficients.acceptance}`);
-console.log(`  Хранение: ${result.appliedCoefficients.storage}%`);
-console.log(`  Логистика: ${result.appliedCoefficients.delivery}%`);
+console.log('\nApplied coefficients:');
+console.log(`  Acceptance: ${result.appliedCoefficients.acceptance}`);
+console.log(`  Storage: ${result.appliedCoefficients.storage}%`);
+console.log(`  Logistics: ${result.appliedCoefficients.delivery}%`);
 ```
 
-### Пример вывода
+### Sample output
 
 ```
-=== Расчёт затрат на поставку ===
-Склад: Краснодар (Тихорецкая)
-Приёмка: 0 руб
-Хранение (30 дней): 8.54 руб
-Логистика: 193.44 руб
-ИТОГО: 201.98 руб
+=== Supply cost calculation ===
+Warehouse: Krasnodar (Tikhoretskaya)
+Acceptance: 0 RUB
+Storage (30 days): 8.54 RUB
+Logistics: 193.44 RUB
+TOTAL: 201.98 RUB
 
-Применённые коэффициенты:
-  Приёмка: 0
-  Хранение: 145%
-  Логистика: 160%
+Applied coefficients:
+  Acceptance: 0
+  Storage: 145%
+  Logistics: 160%
 ```
 
-### Сравнение затрат по нескольким складам
+### Comparing costs across several warehouses
 
 ```typescript
 interface WarehouseCostComparison {
@@ -321,138 +323,137 @@ async function compareWarehouseCosts(
         logisticsCost: cost.logisticsCost
       });
     } catch (error) {
-      console.warn(`Склад ${warehouseID}: ${error.message}`);
+      console.warn(`Warehouse ${warehouseID}: ${error.message}`);
     }
   }
 
   return results.sort((a, b) => a.totalCost - b.totalCost);
 }
 
-// Использование
-const warehouseIDs = [507, 117986, 120762, 206348]; // Примеры ID складов
+// Usage
+const warehouseIDs = [507, 117986, 120762, 206348]; // Example warehouse IDs
 const comparison = await compareWarehouseCosts(sdk, warehouseIDs, 5, 30);
 
-console.log('=== Сравнение затрат по складам (5л, 30 дней) ===');
+console.log('=== Cost comparison across warehouses (5 l, 30 days) ===');
 for (const wh of comparison) {
-  console.log(`${wh.warehouseName}: ${wh.totalCost} руб`);
-  console.log(`  Приёмка: ${wh.acceptanceCost} | Хранение: ${wh.storageCost} | Логистика: ${wh.logisticsCost}`);
+  console.log(`${wh.warehouseName}: ${wh.totalCost} RUB`);
+  console.log(`  Acceptance: ${wh.acceptanceCost} | Storage: ${wh.storageCost} | Logistics: ${wh.logisticsCost}`);
 }
 ```
 
 ---
 
-## Сравнение стратегий FBW vs FBS
+## Comparing the FBW vs FBS strategies
 
-### Когда использовать FBW (хранение на складе WB)
+### When to use FBW (storage at a WB warehouse)
 
-**Преимущества:**
-- Быстрая доставка покупателю (1-2 дня)
-- Меньше операционных затрат на логистику
-- Доступ к программам продвижения WB
-- Автоматическая обработка возвратов
+**Advantages:**
+- Fast delivery to the customer (1-2 days)
+- Lower logistics operating costs
+- Access to WB promotion programmes
+- Automatic returns handling
 
-**Недостатки:**
-- Затраты на хранение при низкой оборачиваемости
-- Зависимость от коэффициентов приёмки
-- Меньше контроля над запасами
+**Disadvantages:**
+- Storage costs when turnover is low
+- Dependence on acceptance coefficients
+- Less control over inventory
 
-**Рекомендуется для:**
-- Товаров с высокой оборачиваемостью (>10 продаж в месяц)
-- Сезонных товаров в пик сезона
-- Товаров с коротким сроком хранения
+**Recommended for:**
+- Goods with high turnover (>10 sales per month)
+- Seasonal goods at the peak of the season
+- Goods with a short shelf life
 
-### Когда использовать FBS (хранение у продавца)
+### When to use FBS (storage at the seller's warehouse)
 
-**Преимущества:**
-- Полный контроль над запасами
-- Нет затрат на хранение WB
-- Гибкость в управлении ценами
+**Advantages:**
+- Full control over inventory
+- No WB storage costs
+- Flexibility in price management
 
-**Недостатки:**
-- Более долгая доставка покупателю
-- Затраты на собственный склад и логистику
-- Необходимость самостоятельной обработки возвратов
+**Disadvantages:**
+- Longer delivery to the customer
+- Costs of your own warehouse and logistics
+- The need to handle returns yourself
 
-**Рекомендуется для:**
-- Товаров с низкой оборачиваемостью
-- Крупногабаритных товаров
-- Товаров с высокой маржой
+**Recommended for:**
+- Goods with low turnover
+- Bulky goods
+- Goods with a high margin
 
-### Использование compareTariffs
+### Using compareTariffs
 
 ```typescript
 import { WildberriesSDK, compareTariffs } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
-// Сравнить тарифы для склада Коледино
+// Compare tariffs for the Koledino warehouse.
+// `warehouseName` is matched against the name WB returns — keep its Cyrillic spelling.
 const comparison = await compareTariffs(
   {
     warehouseName: 'Коледино',
     date: new Date().toISOString().split('T')[0]
   },
   async () => {
-    const response = await sdk.tariffs.getTariffsBox({
-      date: new Date().toISOString().split('T')[0]
-    });
+    const response = await sdk.tariffs.getTariffsBox(new Date().toISOString().split('T')[0]);
     return response.response?.data?.warehouseList || [];
   },
   () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
-console.log('=== Сравнение тарифов: Остаток vs Поставка ===');
-console.log(`Склад: ${comparison.warehouseName}`);
-console.log(`Дата: ${comparison.date}`);
+console.log('=== Tariff comparison: Stock vs Supply ===');
+console.log(`Warehouse: ${comparison.warehouseName}`);
+console.log(`Date: ${comparison.date}`);
 
-console.log('\nТарифы на остаток (FBS/текущие товары):');
-console.log(`  Логистика (база): ${comparison.inventory.deliveryBase} руб/л`);
-console.log(`  Хранение (база): ${comparison.inventory.storageBase} руб/л/день`);
+console.log('\nStock tariffs (FBS / current goods):');
+console.log(`  Logistics (base): ${comparison.inventory.deliveryBase} RUB/l`);
+console.log(`  Storage (base): ${comparison.inventory.storageBase} RUB/l/day`);
 
-console.log('\nТарифы на поставку (FBW/новые товары):');
-console.log(`  Логистика (база): ${comparison.supply.deliveryBase} руб/л`);
-console.log(`  Хранение (база): ${comparison.supply.storageBase} руб/л/день`);
+console.log('\nSupply tariffs (FBW / new goods):');
+console.log(`  Logistics (base): ${comparison.supply.deliveryBase} RUB/l`);
+console.log(`  Storage (base): ${comparison.supply.storageBase} RUB/l/day`);
 
-console.log('\nРазница (поставка vs остаток):');
-console.log(`  Логистика: ${comparison.difference.deliveryBasePercent.toFixed(1)}%`);
-console.log(`  Хранение: ${comparison.difference.storageBasePercent.toFixed(1)}%`);
+console.log('\nDifference (supply vs stock):');
+console.log(`  Logistics: ${comparison.difference.deliveryBasePercent.toFixed(1)}%`);
+console.log(`  Storage: ${comparison.difference.storageBasePercent.toFixed(1)}%`);
 
-// Рекомендация
+// Recommendation
 const recommendations = {
-  'SUPPLY_CHEAPER': 'Рекомендуется FBW (поставка на склад WB)',
-  'INVENTORY_CHEAPER': 'Рекомендуется FBS (хранение у продавца)',
-  'EQUAL': 'Тарифы равны, выбирайте по операционным критериям'
+  'SUPPLY_CHEAPER': 'FBW is recommended (supply to a WB warehouse)',
+  'INVENTORY_CHEAPER': 'FBS is recommended (storage at the seller)',
+  'EQUAL': 'Tariffs are equal, decide on operational criteria'
 };
 
-console.log(`\nРекомендация: ${recommendations[comparison.recommendation]}`);
+console.log(`\nRecommendation: ${recommendations[comparison.recommendation]}`);
 ```
 
-### Пример вывода
+### Sample output
 
 ```
-=== Сравнение тарифов: Остаток vs Поставка ===
-Склад: Коледино
-Дата: 2025-01-25
+=== Tariff comparison: Stock vs Supply ===
+Warehouse: Koledino
+Date: 2025-01-25
 
-Тарифы на остаток (FBS/текущие товары):
-  Логистика (база): 73.6 руб/л
-  Хранение (база): 0.1 руб/л/день
+Stock tariffs (FBS / current goods):
+  Logistics (base): 73.6 RUB/l
+  Storage (base): 0.1 RUB/l/day
 
-Тарифы на поставку (FBW/новые товары):
-  Логистика (база): 75.9 руб/л
-  Хранение (база): 0.13 руб/л/день
+Supply tariffs (FBW / new goods):
+  Logistics (base): 75.9 RUB/l
+  Storage (base): 0.13 RUB/l/day
 
-Разница (поставка vs остаток):
-  Логистика: 3.1%
-  Хранение: 30.0%
+Difference (supply vs stock):
+  Logistics: 3.1%
+  Storage: 30.0%
 
-Рекомендация: Рекомендуется FBS (хранение у продавца)
+Recommendation: FBS is recommended (storage at the seller)
 ```
 
 ---
 
-## Полный рабочий процесс
+## Complete workflow
 
-### End-to-end пример: от проверки до выбора склада
+### End-to-end example: from check to warehouse choice
 
 ```typescript
 import {
@@ -485,32 +486,32 @@ async function planSupply(
 ): Promise<SupplyPlanResult> {
   const reasoning: string[] = [];
 
-  // Шаг 1: Получить все коэффициенты приёмки
-  console.log('Шаг 1: Получение коэффициентов приёмки...');
+  // Step 1: Get all acceptance coefficients
+  console.log('Step 1: Getting acceptance coefficients...');
   const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
-  reasoning.push(`Получено ${coefficients.length} записей коэффициентов`);
+  reasoning.push(`Received ${coefficients.length} coefficient records`);
 
-  // Шаг 2: Найти склады с бесплатной приёмкой
-  console.log('Шаг 2: Поиск бесплатной приёмки...');
+  // Step 2: Find warehouses with free acceptance
+  console.log('Step 2: Looking for free acceptance...');
   const freeAcceptance = coefficients.filter(c =>
     c.coefficient === 0 &&
     c.allowUnload === true &&
-    c.boxTypeID === 2 // Короба
+    c.boxTypeID === 2 // Boxes
   );
 
   if (freeAcceptance.length > 0) {
-    reasoning.push(`Найдено ${freeAcceptance.length} слотов с бесплатной приёмкой`);
+    reasoning.push(`Found ${freeAcceptance.length} slots with free acceptance`);
   } else {
-    reasoning.push('Бесплатная приёмка недоступна, ищем минимальный коэффициент');
+    reasoning.push('Free acceptance is unavailable, looking for the minimum coefficient');
   }
 
-  // Шаг 3: Выбрать лучший склад по затратам
-  console.log('Шаг 3: Расчёт затрат по складам...');
+  // Step 3: Choose the best warehouse by cost
+  console.log('Step 3: Calculating costs across warehouses...');
 
   const candidateWarehouses = freeAcceptance.length > 0
     ? freeAcceptance
     : coefficients
-        .filter(c => c.coefficient !== -1 && c.allowUnload && c.boxTypeID === 2 // Короба)
+        .filter(c => c.coefficient !== -1 && c.allowUnload && c.boxTypeID === 2) // Boxes
         .sort((a, b) => (a.coefficient || 0) - (b.coefficient || 0))
         .slice(0, 10);
 
@@ -530,18 +531,18 @@ async function planSupply(
         bestOption = { coefficient: coef, cost };
       }
     } catch (e) {
-      // Пропускаем склады с ошибками
+      // Skip warehouses with errors
     }
   }
 
   if (!bestOption) {
-    throw new Error('Не найдено подходящих складов для поставки');
+    throw new Error('No suitable warehouse found for the supply');
   }
 
-  reasoning.push(`Выбран склад: ${bestOption.cost.warehouseName} с затратами ${bestOption.cost.totalCost} руб`);
+  reasoning.push(`Selected warehouse: ${bestOption.cost.warehouseName} with costs of ${bestOption.cost.totalCost} RUB`);
 
-  // Шаг 4: Сравнить FBW vs FBS
-  console.log('Шаг 4: Сравнение FBW vs FBS...');
+  // Step 4: Compare FBW vs FBS
+  console.log('Step 4: Comparing FBW vs FBS...');
 
   let strategy: 'FBW' | 'FBS' = 'FBW';
 
@@ -552,9 +553,7 @@ async function planSupply(
         date: bestOption.coefficient.date!
       },
       async () => {
-        const response = await sdk.tariffs.getTariffsBox({
-          date: bestOption!.coefficient.date!
-        });
+        const response = await sdk.tariffs.getTariffsBox(bestOption!.coefficient.date!);
         return response.response?.data?.warehouseList || [];
       },
       () => Promise.resolve(coefficients)
@@ -562,12 +561,12 @@ async function planSupply(
 
     if (tariffComparison.recommendation === 'INVENTORY_CHEAPER') {
       strategy = 'FBS';
-      reasoning.push('FBS рекомендуется: тарифы на остаток ниже');
+      reasoning.push('FBS is recommended: stock tariffs are lower');
     } else {
-      reasoning.push('FBW рекомендуется: тарифы на поставку выгоднее');
+      reasoning.push('FBW is recommended: supply tariffs are more favourable');
     }
   } catch (e) {
-    reasoning.push('Сравнение тарифов недоступно, используем FBW по умолчанию');
+    reasoning.push('Tariff comparison is unavailable, using FBW by default');
   }
 
   return {
@@ -587,36 +586,36 @@ async function planSupply(
   };
 }
 
-// Использование
+// Usage
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 const plan = await planSupply(
   sdk,
   [{ barcode: '1234567890123', quantity: 100 }],
-  5,   // 5 литров
-  30   // 30 дней хранения
+  5,   // 5 litres
+  30   // 30 days of storage
 );
 
-console.log('\n=== ПЛАН ПОСТАВКИ ===');
-console.log(`Рекомендуемый склад: ${plan.recommendedWarehouse.name} (ID: ${plan.recommendedWarehouse.id})`);
-console.log(`Дата поставки: ${plan.recommendedWarehouse.date}`);
-console.log(`Стратегия: ${plan.strategy}`);
+console.log('\n=== SUPPLY PLAN ===');
+console.log(`Recommended warehouse: ${plan.recommendedWarehouse.name} (ID: ${plan.recommendedWarehouse.id})`);
+console.log(`Supply date: ${plan.recommendedWarehouse.date}`);
+console.log(`Strategy: ${plan.strategy}`);
 
-console.log('\nОценка затрат:');
-console.log(`  Приёмка: ${plan.estimatedCosts.acceptance} руб`);
-console.log(`  Хранение: ${plan.estimatedCosts.storage} руб`);
-console.log(`  Логистика: ${plan.estimatedCosts.logistics} руб`);
-console.log(`  ИТОГО: ${plan.estimatedCosts.total} руб`);
+console.log('\nCost estimate:');
+console.log(`  Acceptance: ${plan.estimatedCosts.acceptance} RUB`);
+console.log(`  Storage: ${plan.estimatedCosts.storage} RUB`);
+console.log(`  Logistics: ${plan.estimatedCosts.logistics} RUB`);
+console.log(`  TOTAL: ${plan.estimatedCosts.total} RUB`);
 
-console.log('\nОбоснование:');
+console.log('\nReasoning:');
 plan.reasoning.forEach((r, i) => console.log(`  ${i + 1}. ${r}`));
 ```
 
 ---
 
-## Обработка ошибок
+## Error handling
 
-### Типичные ошибки и их обработка
+### Typical errors and how to handle them
 
 ```typescript
 import {
@@ -640,28 +639,28 @@ async function safeCalculateCost(
     );
   } catch (error) {
     if (error instanceof AuthenticationError) {
-      console.error('Ошибка авторизации: проверьте API ключ');
+      console.error('Authentication error: check the API key');
       throw error;
     }
 
     if (error instanceof RateLimitError) {
-      console.error('Превышен лимит запросов, повторите через 10 секунд');
+      console.error('Rate limit exceeded, retry in 10 seconds');
       throw error;
     }
 
     if (error instanceof ValidationError) {
-      console.error('Ошибка валидации:', error.message);
+      console.error('Validation error:', error.message);
       throw error;
     }
 
-    // Специфичные ошибки расчёта
+    // Calculation-specific errors
     if (error.message.includes('not found')) {
-      console.error(`Склад с ID ${warehouseID} не найден`);
+      console.error(`Warehouse with ID ${warehouseID} not found`);
       return null;
     }
 
     if (error.message.includes('unavailable')) {
-      console.error(`Приёмка на склад ${warehouseID} временно недоступна`);
+      console.error(`Acceptance at warehouse ${warehouseID} is temporarily unavailable`);
       return null;
     }
 
@@ -672,24 +671,24 @@ async function safeCalculateCost(
 
 ---
 
-## Rate Limits
+## Rate limits
 
-| Метод | Лимит | Интервал |
-|-------|-------|----------|
-| `getAcceptanceCoefficients()` | 6 запросов/мин | 10 секунд |
-| `createAcceptanceOption()` | 6 запросов/мин | 10 секунд |
-| `warehouses()` | 6 запросов/мин | 10 секунд |
-| `transitTariffs()` | 6 запросов/мин | 10 секунд |
+| Method | Limit | Interval |
+|--------|-------|----------|
+| `getAcceptanceCoefficients()` | 6 requests/min | 10 seconds |
+| `createAcceptanceOption()` | 6 requests/min | 10 seconds |
+| `warehouses()` | 6 requests/min | 10 seconds |
+| `transitTariffs()` | 6 requests/min | 10 seconds |
 
-**Рекомендация:** Кешируйте результаты `getAcceptanceCoefficients()` на 10-15 минут для оптимизации запросов.
+**Recommendation:** Cache the results of `getAcceptanceCoefficients()` for 10-15 minutes to optimize requests.
 
 ---
 
-## Связанные документы
+## Related documents
 
-- [Обзор тарифов](./tariffs-overview.md) - Различия между тарифами на остаток и поставку
-- [Комиссии и сборы](./commissions-fees.md) - Расчёт комиссий Wildberries
-- [Платное хранение](./storage-fees-integration.md) - Интеграция с платным хранением
+- [Tariffs Overview](./tariffs-overview.md) - Differences between stock and supply tariffs
+- [Commissions and fees](./commissions-fees.md) - Calculating Wildberries commissions
+- [Paid storage](./storage-fees-integration.md) - Integration with paid storage
 - [API Reference: OrdersFbwModule](/api/classes/OrdersFbwModule)
 - [API Reference: TariffsModule](/api/classes/TariffsModule)
 

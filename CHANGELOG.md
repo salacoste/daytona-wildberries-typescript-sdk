@@ -416,6 +416,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Per-Request Timeout" section is now "Per-Operation Timeout" and describes the second-SDK-instance approach.
   Examples `customer-support` and `customer-engagement` use the exported
   `FeedbackItem` / `QuestionItem` instead of deriving them from the method return type (task-284).
+- **guides** (EN + RU): `reports-module` is rewritten against the current `ReportsModule` surface — the
+  three statistics feeds (`getSupplierStocks()` / `getSupplierOrders()` / `getSupplierSales()` with their
+  row caps, 90-day retention and the `flag` parameter), the three create → poll → download flows
+  (`warehouseRemains()` / `acceptanceReport()` / `paidStorage()` with their `…TaskStatus()` and
+  `download…()` methods and the `ReportTaskStatus` union), the synchronous analytics reports, the two
+  deprecated methods and a method/limit table taken from `src/config/reports-rate-limits.ts`. The guide
+  no longer documents pre-rename method names, response fields that the types do not have, or the
+  switched-off inbound-shipments endpoint; it points to `acceptanceReport()` for inbound-shipment data.
+  The EN-tree copy is now in English. `orders-fbw-getting-started`: the `createSupply` alias notice and
+  example are removed (the module has no such method) and the "creation" prose is corrected —
+  `listSupplies()` only lists; added the methods the guide skipped — `getSupplyDiscrepancies()`, the six
+  supply-draft methods and the seven DBW order methods (method tables, workflows, rate-limit tiers
+  T3/T4) — plus `correctedQuantity` and the `packageId` / opaque `packageCode` notes (WB news
+  2026-12-21); the RU "Next steps" links now point at the RU tree. `supplies-planning`: the EN-tree copy
+  was written in Russian and is retranslated to English; the RU copy was a truncated 204-line subset and
+  now carries the full content (cost calculation with `calculateSupplyCost`, `compareTariffs`, the
+  end-to-end planning workflow, error handling), so both trees are equivalent (same 17 code blocks and
+  29 headings). Example fixes found while type-checking the guides' code blocks against `src`:
+  `getTariffsBox()` is called with a date string in `supplies-planning` (it takes `date: string`, not an
+  object), and an unclosed parenthesis in the RU `supplies-planning` box-filter snippet is closed (task-285).
 
 ## [7.0.0] - 2026-12-21
 

@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с поставками FBW (Fulfillment by Wildberries) в TypeScript SDK Wildberries.
 
-> **Уведомление об устаревании**: Метод `getAcceptanceCoefficients()` перенесён в модуль тарифов на `common-api.wildberries.ru`. Метод `createSupply()` является псевдонимом для `listSupplies()` и будет удалён в v3.0.0. Подробности в разделе [Устаревшие методы](#устаревшие-методы).
+> **Уведомление об устаревании**: Метод `getAcceptanceCoefficients()` перенесён в модуль тарифов на `common-api.wildberries.ru`. Новые поставки создаются через черновики (`createDraft()` -> `addDraftItems()`), а не через `listSupplies()`. Подробности в разделе [Устаревшие методы](#устаревшие-методы).
 
 ## Содержание
 
@@ -40,6 +40,9 @@ layout: doc
 | **Поиск складов** | Список всех складов WB с адресами, часами работы и возможностями |
 | **Транзитные тарифы** | Тарифы на транзитные маршруты между складами |
 | **Управление поставками** | Просмотр, фильтрация и детальная информация о поставках, товарах и упаковке |
+| **Расхождения при приёмке** | Сравнение заявленного и фактически принятого количества по упаковкам, со сканами и видео |
+| **Черновики поставок** | Создание новой поставки через черновик и добавление товаров |
+| **Заказы DBW** | Контактные данные покупателя и маркировка сборочных заданий DBW |
 
 ## FBW vs FBS vs DBS
 
@@ -114,18 +117,47 @@ WB_API_KEY=your_api_key_here
 | `getSupply(ID, options?)` | Получить детальную информацию о конкретной поставке | 30 в мин, интервал 2 с |
 | `getSuppliesGood(ID, options?)` | Получить товары в поставке | 30 в мин, интервал 2 с |
 | `getSuppliesPackage(ID)` | Получить информацию об упаковке поставки | 30 в мин, интервал 2 с |
+| `getSupplyDiscrepancies(supplyId)` | Заявленное и фактически принятое количество со ссылкой на видео расхождений | 1 в мин, интервал 60 с |
 
-### Устаревшие
+### Черновики поставок
+
+| Метод | Описание | Лимит запросов |
+|--------|-------------|------------|
+| `createDraft()` | Создать пустой черновик поставки | 30 в мин, интервал 2 с |
+| `addDraftItems(draftId, data)` | Добавить товары в черновик (атомарно, 1-1000 позиций за запрос) | 30 в мин, интервал 2 с |
+| `listDrafts(options?)` | Список черновиков с пагинацией и сортировкой | 30 в мин, интервал 2 с |
+| `getDraftItems(draftId)` | Товары в черновике | 30 в мин, интервал 2 с |
+| `deleteDraftItems(draftId, data)` | Удалить товары из черновика по SKU | 30 в мин, интервал 2 с |
+| `deleteDraft(draftId)` | Удалить черновик | 30 в мин, интервал 2 с |
+
+### Заказы DBW
+
+Обслуживаются `marketplace-api.wildberries.ru`, а не API поставок.
+
+| Метод | Описание | Лимит запросов |
+|--------|-------------|------------|
+| `getClientInfo(orderIds)` | Контактные данные покупателя по сборочным заданиям DBW | 300 в мин, интервал 200 мс |
+| `checkMetaValidation(request)` | Предварительная проверка маркировки | 300 в мин, интервал 200 мс |
+| `setSgtinBulk(request)` | Установить коды маркировки (SGTIN) для заказов | 500 в мин, интервал 120 мс |
+| `deleteMetaBulk(request)` | Удалить метаданные заказов | 150 в мин, интервал 400 мс |
+| `deliverBulk(orderIds)` | Доставить заказы (1-1000 за запрос) | 300 в мин, интервал 200 мс |
+| `confirmBulk(orderIds)` | Подтвердить заказы (1-1000 за запрос) | 300 в мин, интервал 200 мс |
+| `cancelBulk(orderIds)` | Отменить заказы (1-1000 за запрос) | 300 в мин, интервал 200 мс |
+
+Запрос DBW с ответом 409 считается за 10 запросов; для `confirmBulk()` и `cancelBulk()` так считается любой 4XX.
+
+### Удалённые
 
 | Метод | Замена |
-|-------|--------|
-| `createSupply(data, options?)` | Используйте `listSupplies()` -- идентичная функциональность, будет удалён в v3.0.0 |
+|--------|-------------|
+| `getAcceptanceCoefficients()` | `sdk.tariffs.getAcceptanceCoefficients()` -- см. [Устаревшие методы](#устаревшие-методы) |
 
 ## Типовые сценарии работы
 
-### Планирование поставок: коэффициенты, варианты и создание
+### Планирование поставок: коэффициенты, варианты и существующие поставки
 
-Типичный сценарий работы с FBW начинается с проверки доступности приёмки, затем проверки вариантов складов для конкретных товаров и, наконец, создания поставки.
+Типичный сценарий работы с FBW начинается с проверки доступности приёмки, затем проверки вариантов складов для конкретных товаров и, наконец, просмотра уже существующих поставок. Новые поставки
+создаются через черновики -- см. [Создание поставки: черновики](#создание-поставки-черновики).
 
 #### Шаг 1: Проверка коэффициентов приёмки
 
@@ -280,8 +312,8 @@ console.log(`  Коэффициент приёмки: ${details.paidAcceptanceCo
 console.log(`  Количество:`);
 console.log(`    В поставке: ${details.quantity}`);
 console.log(`    Принято: ${details.acceptedQuantity}`);
-console.log(`    Готово к продаже: ${details.readyForSaleQuantity}`);
-console.log(`    На разгрузке: ${details.unloadingQuantity}`);
+console.log(`    Готово к продаже: ${details.readyForSaleQuantity}`);  console.log(`    Разгрузка: ${details.unloadingQuantity}`);
+console.log(`    Скорректировано (акт корректировки): ${details.correctedQuantity ?? 0}`);
 
 // Для предзаказов используйте флаг isPreorderID
 const preorderDetails: ModelsSupplyDetails =
@@ -302,6 +334,7 @@ for (const good of goods) {
   console.log(`  Количество в поставке: ${good.quantity}`);
   console.log(`  Принято: ${good.acceptedQuantity}`);
   console.log(`  Готово к продаже: ${good.readyForSaleQuantity}`);
+  console.log(`  Скорректировано: ${good.correctedQuantity ?? 0}`);
   console.log(`  Требуется маркировка: ${good.needKiz ? 'да' : 'нет'}`);
   if (good.tnved) {
     console.log(`  Код ТН ВЭД: ${good.tnved}`);
@@ -321,7 +354,7 @@ import type { ModelsBox } from 'daytona-wildberries-typescript-sdk';
 const packages: ModelsBox[] = await sdk.ordersFBW.getSuppliesPackage(supplyId);
 
 for (const box of packages) {
-  console.log(`Упаковка ${box.packageCode}: ${box.quantity} единиц`);
+  console.log(`Упаковка ${box.packageId ?? box.packageCode}: ${box.quantity} единиц`);
 
   for (const item of box.barcodes ?? []) {
     console.log(`  ${item.barcode}: ${item.quantity} шт.`);
@@ -377,7 +410,84 @@ for (const tariff of tariffs) {
 }
 ```
 
-## Устаревшие методы
+### Расхождения при приёмке
+
+`getSupplyDiscrepancies()` сравнивает заявленное и фактически принятое количество каждой позиции
+поставки по данным скан-приёмки на складе и даёт ссылку на видео расхождений.
+`discrepancyType` принимает значения `surplus`, `shortage` или `re-sorting`.
+
+```typescript
+const discrepancies = await sdk.ordersFBW.getSupplyDiscrepancies(supplyId);
+
+for (const pkg of discrepancies) {
+  const video = pkg.videoUnavailable ? 'недоступно' : pkg.videoUrl;
+  console.log(`Упаковка ${pkg.packageCode} -- видео: ${video}`);
+
+  for (const item of pkg.items) {
+    console.log(
+      `  ${item.declaredSku}: заявлено ${item.declaredAmount}, факт ${item.actualAmount} ` +
+        `(${item.discrepancyType})`
+    );
+  }
+}
+```
+
+Метод работает только для поставок, принятых не более года назад (для более старых -- 404).
+
+### Создание поставки: черновики
+
+Черновик хранит список товаров будущей поставки. Он создаётся пустым, товары добавляются через
+`addDraftItems()`.
+
+```typescript
+// 1. Создать пустой черновик
+const { draftId } = await sdk.ordersFBW.createDraft();
+
+// 2. Добавить товары. Запрос атомарный: если `results` не пуст, не добавлено ничего
+const { results } = await sdk.ordersFBW.addDraftItems(draftId, {
+  items: [
+    { quantity: 100, sku: '2000000512907' },
+    { quantity: 50, sku: '2039395667350' }
+  ]
+});
+for (const { sku, error } of results) {
+  console.error(`${sku}: ${error.title} -- ${error.detail}`);
+}
+
+// 3. Проверить содержимое черновика
+const draft = await sdk.ordersFBW.getDraftItems(draftId);
+console.log(`SKU: ${draft.skuQuantity}, единиц: ${draft.itemQuantity}`);
+
+// 4. Удалить ошибочный SKU либо удалить весь черновик, если он больше не нужен
+await sdk.ordersFBW.deleteDraftItems(draftId, { skus: ['2039395667350'] });
+await sdk.ordersFBW.deleteDraft(draftId);
+```
+
+`addDraftItems()` работает по принципу «всё или ничего»: если `results` содержит невалидные SKU,
+не добавлено ничего -- исправьте SKU и повторите запрос целиком. `deleteDraftItems()` удаляет SKU без
+проверки. В модуле нет метода, который отправляет черновик как поставку.
+
+### Заказы DBW
+
+Семь методов работают со сборочными заданиями DBW. Они используют другой API-хост и свой уровень
+лимитов -- см. таблицу «Заказы DBW» в разделе [Доступные методы](#доступные-методы).
+
+```typescript
+// Контактные данные покупателя по сборочным заданиям DBW
+const info = await sdk.ordersFBW.getClientInfo([987654321, 123456789]);
+for (const order of info.orders ?? []) {
+  console.log(`Заказ ${order.orderID}: ${order.firstName}`);
+}
+
+// Проверить маркировку до доставки: заказ с некорректными метаданными завершится ошибкой 409
+const validation = await sdk.ordersFBW.checkMetaValidation({ orders: [987654321, 123456789] });
+const invalid = validation.metaDetails.filter(d => d.status === 'invalid');
+
+if (invalid.length === 0) {
+  await sdk.ordersFBW.deliverBulk([987654321, 123456789]);
+}
+```
+
 
 ### getAcceptanceCoefficients -- перенесён в модуль тарифов
 
@@ -391,15 +501,12 @@ for (const tariff of tariffs) {
 const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 ```
 
-### createSupply -- переименован в listSupplies
+### listSupplies перечисляет, а не создаёт
 
-Метод `createSupply()` был назван некорректно. На самом деле он выводит/фильтрует поставки, а не создаёт новые. Он переименован в `listSupplies()`, а `createSupply()` теперь является псевдонимом и будет удалён в v3.0.0.
+`listSupplies()` возвращает и фильтрует существующие поставки (по умолчанию -- последние 1000). Он ничего не создаёт: метод с другим названием, который показывали старые редакции этого руководства для того же запроса, больше не существует, и вызов завершается ошибкой `TypeError: ... is not a function`. Новые поставки создаются методами черновиков -- см. [Создание поставки: черновики](#создание-поставки-черновики).
 
 ```typescript
-// Устарело -- будет удалён в v3.0.0
-const supplies = await sdk.ordersFBW.createSupply({});
-
-// Рекомендуется
+// Текущий API
 const supplies = await sdk.ordersFBW.listSupplies({});
 ```
 
@@ -475,10 +582,11 @@ for (const item of options.result ?? []) {
 | 400 | `ValidationError` | Неверный штрихкод или количество | Проверьте формат штрихкода; максимальное количество — 999 999 |
 | 429 | `RateLimitError` | Слишком много запросов | SDK повторяет автоматически; снизьте частоту запросов |
 | 500+ | `WBAPIError` | Ошибка на стороне сервера | Повторите запрос через короткий интервал |
+| 404 | `WBAPIError` | Поставка или черновик не найден; расхождения запрошены для поставки, принятой более года назад | Проверьте ID; данные о расхождениях хранятся один год |
 
 ## Лимиты запросов
 
-API FBW использует **2-уровневую систему лимитов запросов**. SDK применяет эти лимиты автоматически.
+Модуль FBW использует **несколько уровней лимитов запросов**. SDK применяет эти лимиты автоматически.
 
 ### Уровни лимитов
 
@@ -486,12 +594,16 @@ API FBW использует **2-уровневую систему лимито�
 |---------|----------|-------------|----------|---------|---------------|
 | **T1** | Планирование | 6 | 10 с | 6 | `createAcceptanceOption`, `warehouses` (коэффициенты: `sdk.tariffs.getAcceptanceCoefficients`, тот же уровень) |
 | **T1b** | Транзит | 6 | 10 с | 10 | `transitTariffs` |
-| **T2** | Операции с поставками | 30 | 2 с | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage` |
+| **T2** | Операции с поставками | 30 | 2 с | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage`, все методы черновиков |
+| **T3** | Расхождения | 1 | 60 с | 1 | `getSupplyDiscrepancies` |
+| **T4** | Заказы DBW | 150-500 | 120-400 мс | 20 | `getClientInfo`, `checkMetaValidation`, `setSgtinBulk`, `deleteMetaBulk`, `deliverBulk`, `confirmBulk`, `cancelBulk` (409 считается за 10) |
 
 ### Советы по лимитам запросов
 
 - **T1 (Планирование)** — самый строгий лимит: 6 запросов в минуту с интервалом 10 секунд. Кэшируйте результаты коэффициентов и складов на 10-15 минут, чтобы не достигать этого лимита.
 - **T2 (Операции с поставками)** — более щадящий лимит: 30 запросов в минуту. Можно перебирать несколько поставок без значительных задержек.
+- **T3 (Расхождения)** -- самый строгий лимит модуля: 1 запрос в минуту без всплеска. Не вызывайте `getSupplyDiscrepancies()` в цикле по поставкам.
+- **T4 (Заказы DBW)** -- самый щедрый уровень. Запрос с ответом 409 стоит 10 запросов, поэтому проверяйте маркировку через `checkMetaValidation()` перед `deliverBulk()`.
 - SDK обрабатывает лимиты автоматически. При достижении лимита запрос ставится в очередь и повторяется после необходимого интервала.
 
 ```typescript
@@ -510,9 +622,9 @@ const cheapSlots = coefficients.filter(c => c.coefficient === 1 && c.allowUnload
 
 ## Дальнейшие шаги
 
-- [Справочник API: OrdersFbwModule](/api/classes/OrdersFbwModule)
-- [Руководство по планированию поставок](/guides/supplies-planning) -- Подробное руководство по расчёту стоимости поставок и сравнению FBW и FBS
-- [Обзор тарифов](/guides/tariffs-overview) -- Описание типов тарифов WB
+- [Справочник по модулю Orders FBW](/modules/orders-fbw) -- Описание всех методов, включая заказы DBW и черновики (на английском)
+- [Руководство по планированию поставок](/ru/guides/supplies-planning) -- Подробное руководство по расчёту стоимости поставок и сравнению FBW и FBS
+- [Обзор тарифов](/ru/guides/tariffs-overview) -- Описание типов тарифов WB
 - [Модуль заказов FBS](/modules/orders-fbs)
-- [Начало работы с заказами DBS](/guides/orders-dbs-getting-started)
+- [Начало работы с заказами DBS](/ru/guides/orders-dbs-getting-started)
 - [Официальное API WB FBW](https://dev.wildberries.ru/openapi/orders-fbw)
