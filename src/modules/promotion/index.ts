@@ -291,8 +291,10 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.createBudgetDeposit({}, {});
-  console.log(result);
+   * const result = await sdk.promotion.createBudgetDeposit(
+   *   { sum: 1000 },
+   *   { id: 12345 }
+   * );
    */
   async createBudgetDeposit(
     data: {

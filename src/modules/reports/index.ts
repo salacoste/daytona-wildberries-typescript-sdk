@@ -141,7 +141,10 @@ export class ReportsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-   * const result = await sdk.reports.createAnalyticsExciseReport({}, {});
+   * const result = await sdk.reports.createAnalyticsExciseReport(
+   *   { dateFrom: '2026-01-01', dateTo: '2026-01-31' },
+   *   { countries: ['RU'] }
+   * );
    * console.log(result);
    */
   async createAnalyticsExciseReport(
@@ -288,7 +291,10 @@ export class ReportsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-   * const result = await sdk.reports.acceptanceReport({});
+   * const result = await sdk.reports.acceptanceReport({
+   *   dateFrom: '2026-01-01',
+   *   dateTo: '2026-01-31'
+   * });
    * console.log(result);
    */
   async acceptanceReport(options?: {
@@ -420,7 +426,10 @@ export class ReportsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-   * const result = await sdk.reports.getAnalyticsRegionSale({});
+   * const result = await sdk.reports.getAnalyticsRegionSale({
+   *   dateFrom: '2026-01-01',
+   *   dateTo: '2026-01-31'
+   * });
    * console.log(result);
    */
   async getAnalyticsRegionSale(options?: {

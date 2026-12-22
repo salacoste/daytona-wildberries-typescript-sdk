@@ -343,6 +343,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `examples/README.md#order-fulfillment-fbs` cross-links from FAQ/GLOSSARY EN + RU (6 files).
   README's 10 "CHANGELOG vX" links now point at `./CHANGELOG.md#…` instead of the README itself,
   and CONTRIBUTING's status anchor gained the emoji-heading `-` prefix (task-288).
+- **docs (JSDoc)**: stale argument-shape `@example` calls fixed on the same defect class as the
+  guide sweep: `getTariffsBox()` / `getTariffsPallet()` / `getTariffsReturn()` now pass a date
+  string in the `src/index.ts` tariffs example; `getAnalyticsRegionSale({})` and
+  `acceptanceReport({})` in the reports module pass required `dateFrom` / `dateTo`;
+  `createAnalyticsExciseReport({}, {})` passes the query dates and an `ExciseReportRequest`;
+  `createSearchReportReport({})` in the analytics module passes a real `MainRequest`
+  (`currentPeriod` / `orderBy` / `positionCluster`); the `createBudgetDeposit` example in the
+  promotion module passes `{ sum }` + `{ id }` and its example lines regained the JSDoc `*`
+  prefix they had lost. JSDoc only, no runtime change (task-289).
 - **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
   URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
   (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a

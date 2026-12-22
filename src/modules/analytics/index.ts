@@ -207,7 +207,11 @@ export class AnalyticsModule {
    * @throws {NetworkError} When network request fails or times out
    * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Poiskovye-zaprosy}
    * @example
-   * const result = await sdk.analytics.createSearchReportReport({});
+   * const result = await sdk.analytics.createSearchReportReport({
+   *   currentPeriod: { start: '2026-01-01', end: '2026-01-31' },
+   *   orderBy: { field: 'orders', mode: 'desc' },
+   *   positionCluster: 'all'
+   * });
    * console.log(result);
    */
   async createSearchReportReport(

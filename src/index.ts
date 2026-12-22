@@ -373,13 +373,13 @@ export class WildberriesSDK {
    * const commissions = await sdk.tariffs.getTariffsCommission();
    *
    * // Get box storage tariffs
-   * const boxTariffs = await sdk.tariffs.getTariffsBox();
+   * const boxTariffs = await sdk.tariffs.getTariffsBox('2026-01-15');
    *
    * // Get pallet storage tariffs
-   * const palletTariffs = await sdk.tariffs.getTariffsPallet();
+   * const palletTariffs = await sdk.tariffs.getTariffsPallet('2026-01-15');
    *
    * // Get return handling tariffs
-   * const returnTariffs = await sdk.tariffs.getTariffsReturn();
+   * const returnTariffs = await sdk.tariffs.getTariffsReturn('2026-01-15');
    * ```
    */
   public readonly tariffs: TariffsModule;
