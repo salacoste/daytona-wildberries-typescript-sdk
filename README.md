@@ -31,7 +31,7 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 
 - **🔐 Complete Type Safety** - Auto-generated TypeScript types from OpenAPI specifications for all 14 API modules
 - **⚡ Automatic Rate Limiting** - Built-in enforcement of per-endpoint rate limits with intelligent queuing and Basic/Test token multipliers
-- **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with per-request timeout support
+- **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with a configurable timeout per SDK instance
 - **🛡️ Rich Error Handling** - Typed error hierarchy with detailed recovery guidance
 - **📦 Tree-Shakeable** - Dual ESM/CommonJS builds, import only what you need (<100KB gzipped)
 - **✅ Battle-Tested** - 2,376 tests passing across all modules

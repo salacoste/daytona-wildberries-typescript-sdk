@@ -963,6 +963,7 @@ export type {
   NmReportRetryReportRequest,
   NmReportCreateReportResponse,
   NmReportGetReportsResponse,
+  AnalyticsReportStatus,
   NmReportRetryReportResponse,
   Response429Download,
   Response429DownloadDaily,

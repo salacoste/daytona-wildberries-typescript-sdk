@@ -1582,3 +1582,348 @@ export interface MediaUploadStatusResponse {
   /** Additional errors (`null` when none) */
   additionalErrors: string | null;
 }
+
+// ============================================================================
+// Card list / create / update bodies (task-284 — named types for inline literals)
+// ============================================================================
+
+/**
+ * Photo of a product card, as returned by {@link ProductsModule.getCardsList}.
+ *
+ * @since task-284
+ */
+export interface CardPhoto {
+  /** Full-size photo URL */
+  big?: string;
+  /** 246x328 preview URL */
+  c246x328?: string;
+  /** 516x688 preview URL */
+  c516x688?: string;
+  /** Square preview URL */
+  square?: string;
+  /** Thumbnail URL */
+  tm?: string;
+}
+
+/**
+ * Card dimensions in create/update requests. Dimensions in cm, weight in kg.
+ *
+ * @since task-284
+ */
+export interface CardDimensions {
+  length?: number;
+  width?: number;
+  height?: number;
+  weightBrutto?: number;
+}
+
+/**
+ * Card dimensions, as returned by {@link ProductsModule.getCardsList}.
+ * Extends {@link CardDimensions} with WB's validity flag.
+ *
+ * @since task-284
+ */
+export interface CardListDimensions extends CardDimensions {
+  /** Whether the dimensions passed WB validation */
+  isValid?: boolean;
+}
+
+/**
+ * Size (variant) row of a card: a `chrtID`-identified size with its barcodes.
+ * Used by {@link ProductsModule.getCardsList} and {@link ProductsModule.createCardsUpdate}.
+ *
+ * @since task-284
+ */
+export interface CardSize {
+  /** Size ID */
+  chrtID?: number;
+  /** Size label (`techSize` in the card) */
+  techSize?: string;
+  /** WB size (`wbSize`) */
+  wbSize?: string;
+  /** Barcodes of the size */
+  skus?: string[];
+}
+
+/**
+ * Size row of a card being created: no `chrtID` yet, WB price per size is allowed.
+ * Used by {@link ProductsModule.createCardsUpload}.
+ *
+ * @since task-284
+ */
+export interface CardUploadSize {
+  /** Size label (`techSize` in the card) */
+  techSize?: string;
+  /** WB size (`wbSize`) */
+  wbSize?: string;
+  /** Price, before discounts */
+  price?: number;
+  /** Barcodes of the size */
+  skus?: string[];
+}
+
+/**
+ * Tag attached to a product card, as returned by {@link ProductsModule.getCardsList}.
+ *
+ * @since task-284
+ */
+export interface CardListTag {
+  /** Tag ID */
+  id?: number;
+  /** Tag name */
+  name?: string;
+  /** Tag color */
+  color?: string;
+}
+
+/**
+ * One product card, as returned by {@link ProductsModule.getCardsList}.
+ *
+ * @since task-284
+ */
+export interface CardListItem {
+  /** Article ID (nmID) */
+  nmID?: number;
+  /** Parent card ID (imtID) */
+  imtID?: number;
+  /** Card UUID */
+  nmUUID?: string;
+  /** Subject ID */
+  subjectID?: number;
+  /** Subject name */
+  subjectName?: string;
+  /** Seller's article */
+  vendorCode?: string;
+  /** Brand */
+  brand?: string;
+  /** Title */
+  title?: string;
+  /** Additional GTIN for RF sellers, returned only when populated. */
+  gtin?: string;
+  /** Description */
+  description?: string;
+  /** Whether the mandatory marking code (Честный ЗНАК) is required */
+  needKiz?: boolean;
+  /** Confirmed mandatory marking code (Честный ЗНАК) applied to product @since v3.6.2 */
+  kizMarked?: boolean;
+  /** Card photos */
+  photos?: CardPhoto[];
+  /** Video URL */
+  video?: string;
+  /** Wholesale terms */
+  wholesale?: { enabled?: boolean; quantum?: number };
+  /** Dimensions */
+  dimensions?: CardListDimensions;
+  /** Characteristics with names */
+  characteristics?: CardCharacteristicOutput[];
+  /** Sizes with barcodes */
+  sizes?: CardSize[];
+  /** Tags */
+  tags?: CardListTag[];
+  /**
+   * Card documents with validation verdicts (WB news 2026-09).
+   * Documents passed earlier via `characteristics` are auto-duplicated here by WB.
+   *
+   * @since 4.3.0
+   */
+  documents?: CardDocumentsResponse;
+  /** Creation date */
+  createdAt?: string;
+  /** Last update date */
+  updatedAt?: string;
+}
+
+/**
+ * Pagination cursor returned by {@link ProductsModule.getCardsList}.
+ *
+ * @since task-284
+ */
+export interface CardListCursor {
+  /** Date and time to request the next page from (`settings.cursor.updatedAt`) */
+  updatedAt?: string;
+  /** WB article to request the next page from (`settings.cursor.nmID`) */
+  nmID?: number;
+  /** Number of cards in this response */
+  total?: number;
+}
+
+/**
+ * Response from {@link ProductsModule.getCardsList}.
+ *
+ * @since task-284
+ */
+export interface CardListResponse {
+  /** Page of product cards */
+  cards?: CardListItem[];
+  /** Cursor for the next page */
+  cursor?: CardListCursor;
+}
+
+/**
+ * Card filter of {@link ProductsModule.getCardsList} (`settings.filter`).
+ *
+ * @since task-284
+ */
+export interface CardListFilter {
+  /**
+   * Photo filter. Schema changes 2026-06-16:
+   * - `-1` — all cards (unchanged)
+   * - `0` or missing — all cards (was "no photo only" until 2026-06-16)
+   * - `1` — only with photo (unchanged)
+   * - `2` — only without photo (NEW; replaces legacy `0` semantic)
+   *
+   * Use {@link WITH_PHOTO_FILTER} for self-documenting code that survives the schema change.
+   */
+  withPhoto?: number;
+  /** Search by seller's article, WB article (nmID) or barcode */
+  textSearch?: string;
+  /** Search by tag IDs */
+  tagIDs?: number[];
+  /** Whether to return only cards of categories allowed for the seller */
+  allowedCategoriesOnly?: boolean;
+  /** Search by subject IDs */
+  objectIDs?: number[];
+  /** Search by brands */
+  brands?: string[];
+  /** Search by the ID of merged cards (imtID) */
+  imtID?: number;
+}
+
+/**
+ * Pagination cursor of {@link ProductsModule.getCardsList} (`settings.cursor`).
+ * `limit` must be 1..100.
+ *
+ * @since task-284
+ */
+export interface CardListRequestCursor {
+  /** Page size (default 10, max 100 — WB rejects values above 100) */
+  limit?: number;
+  /** Date and time of the last card of the previous page (`cursor.updatedAt`) */
+  updatedAt?: string;
+  /** WB article to request the next page from */
+  nmID?: number;
+}
+
+/**
+ * Request body of {@link ProductsModule.getCardsList}.
+ *
+ * @since task-284
+ */
+export interface CardListRequest {
+  settings?: {
+    /** Sort by `updatedAt` (`false` — descending by default, `true` — ascending) */
+    sort?: { ascending?: boolean };
+    /** Card filter — see {@link CardListFilter} */
+    filter?: CardListFilter;
+    /** Pagination cursor — see {@link CardListRequestCursor} */
+    cursor?: CardListRequestCursor;
+  };
+}
+
+/**
+ * One product card to update, an element of {@link ProductsModule.createCardsUpdate}.
+ * The card is fully overwritten, so all parameters must be sent including unchanged ones.
+ *
+ * @since task-284
+ */
+export interface CardUpdateItem {
+  /** Article ID of the card to update */
+  nmID: number;
+  /** Seller's article */
+  vendorCode: string;
+  /** Brand */
+  brand?: string;
+  /** Title */
+  title?: string;
+  /**
+   * Additional GTIN. WB accepts a value previously used in `skus` of one of the
+   * seller's listings. Values in `skus` must remain unique across listings and sizes.
+   * The pinned contract marks the field as RF-seller-only. These account-wide rules
+   * are enforced by WB, not by the SDK.
+   */
+  gtin?: string;
+  /** Description */
+  description?: string;
+  /** Dimensions */
+  dimensions?: CardDimensions;
+  /** Characteristics with values */
+  characteristics?: CardCharacteristicInput[];
+  /** Sizes with barcodes */
+  sizes: CardSize[];
+  /** Confirmed mandatory marking code (Честный ЗНАК) applied to product. Default: false. @since v3.6.2 */
+  kizMarked?: boolean;
+  /**
+   * Card documents (WB news 2026-09). Update overwrites the card — pass ALL
+   * documents, including unchanged ones (reuse their `id` from `getCardsList()`).
+   *
+   * @since 4.3.0
+   */
+  documents?: CardUpdateDocumentsRequest;
+}
+
+/**
+ * Request body of {@link ProductsModule.createCardsUpdate}: up to 3000 cards, 10 MB max.
+ *
+ * @since task-284
+ */
+export type CardsUpdateRequest = CardUpdateItem[];
+
+/**
+ * One card (variant) to create, an element of {@link CardUploadGroup.variants}.
+ *
+ * @since task-284
+ */
+export interface CardUploadVariant {
+  /** Brand */
+  brand?: string;
+  /** Title */
+  title?: string;
+  /**
+   * Additional GTIN. WB accepts a value previously used in `skus` of one of the
+   * seller's listings. Values in `skus` must remain unique across listings and sizes.
+   * The pinned contract marks the field as RF-seller-only. These account-wide rules
+   * are enforced by WB, not by the SDK.
+   */
+  gtin?: string;
+  /** Description */
+  description?: string;
+  /** Seller's article */
+  vendorCode: string;
+  /** Wholesale terms */
+  wholesale?: { enabled?: boolean; quantum?: number };
+  /** Dimensions */
+  dimensions?: CardDimensions;
+  /** Sizes being created */
+  sizes?: CardUploadSize[];
+  /** Characteristics with values */
+  characteristics?: CardCharacteristicInput[];
+  /** Confirmed mandatory marking code (Честный ЗНАК) applied to product. Default: false. @since v3.6.2 */
+  kizMarked?: boolean;
+  /**
+   * Card documents (WB news 2026-09). Prefer this over passing documents via
+   * `characteristics` — see {@link CardDocumentsRequest}.
+   *
+   * @since 4.3.0
+   */
+  documents?: CardDocumentsRequest;
+}
+
+/**
+ * A group of cards sharing one subject: one merged card (imtID) of up to 30 cards.
+ * Element of {@link ProductsModule.createCardsUpload}.
+ *
+ * @since task-284
+ */
+export interface CardUploadGroup {
+  /** Subject ID */
+  subjectID: number;
+  /** Cards of the group (max 30) */
+  variants: CardUploadVariant[];
+}
+
+/**
+ * Request body of {@link ProductsModule.createCardsUpload}: up to 100 groups, 10 MB max.
+ *
+ * @since task-284
+ */
+export type CardsUploadRequest = CardUploadGroup[];

@@ -440,7 +440,7 @@ async function answerQuestionExample(): Promise<void> {
   console.log('   ```typescript');
   console.log('   await sdk.communications.updateQuestion({');
   console.log("     id: 'question-uuid',");
-  console.log("     state: 'answered',");
+  console.log("     state: 'wbRu',");
   console.log("     answer: { text: 'Thank you for your question! The answer is...' }");
   console.log('   });');
   console.log('   ```');

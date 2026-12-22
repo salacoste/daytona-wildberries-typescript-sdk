@@ -18,7 +18,7 @@
 | Тип | Назначение | API домен | Методы SDK |
 |-----|------------|-----------|------------|
 | **Тарифы на остаток** | Для товаров, уже находящихся на складе WB | `common-api.wildberries.ru` | `sdk.tariffs.getTariffsBox()` |
-| **Тарифы на поставку** | Для планирования новых поставок | `supplies-api.wildberries.ru` | `sdk.ordersFBW.getAcceptanceCoefficients()` |
+| **Тарифы на поставку** | Для планирования новых поставок | `common-api.wildberries.ru` (коэффициенты), `supplies-api.wildberries.ru` (варианты приёмки) | `sdk.tariffs.getAcceptanceCoefficients()`, `sdk.ordersFBW.createAcceptanceOption()` |
 
 **Тарифы на остаток** — используйте для расчёта текущих затрат на хранение и логистику уже размещённых товаров.
 
@@ -28,7 +28,7 @@
 
 ```typescript
 // Получить коэффициенты приёмки на 14 дней вперёд
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 // Проверить доступность приёмки для конкретных товаров
 const options = await sdk.ordersFBW.createAcceptanceOption(goods, { warehouseID: '507' });
@@ -79,10 +79,12 @@ const isAcceptanceAvailable =
 | — | QR-поставка с коробами | Поставка с QR-маркировкой (без ID) |
 
 ```typescript
-// Фильтрация по типу упаковки
-const boxCoefficients = coefficients.filter(c => c.boxTypeName === 'Короба');
-const palletCoefficients = coefficients.filter(c => c.boxTypeName === 'Монопаллеты');
-const supersafeCoefficients = coefficients.filter(c => c.boxTypeName === 'Суперсейф');
+// Фильтрация по типу упаковки: эндпоинт возвращает только ID (`boxTypeID`), без названия
+const boxCoefficients = coefficients.filter(c => c.boxTypeID === 2);       // Короба
+const palletCoefficients = coefficients.filter(c => c.boxTypeID === 5);    // Монопаллеты
+const supersafeCoefficients = coefficients.filter(c => c.boxTypeID === 6); // Суперсейф
+// QR-поставка с коробами: поля boxTypeID нет (undefined)
+const qrBoxCoefficients = coefficients.filter(c => c.boxTypeID == null);
 ```
 
 ---
@@ -93,11 +95,12 @@ const supersafeCoefficients = coefficients.filter(c => c.boxTypeName === 'Суп
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import type { ModelsAcceptanceCoefficient } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить все коэффициенты на ближайшие 14 дней
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 console.log(`Получено ${coefficients.length} записей коэффициентов`);
 
@@ -108,7 +111,6 @@ console.log(`Получено ${coefficients.length} записей коэффи
 //   warehouseID: 507,
 //   warehouseName: 'Краснодар (Тихорецкая)',
 //   allowUnload: true,
-//   boxTypeName: 'Короба',
 //   boxTypeID: 2,
 //   storageCoef: '145',
 //   deliveryCoef: '160',
@@ -127,30 +129,31 @@ interface FreeAcceptanceDay {
   date: string;
   warehouseID: number;
   warehouseName: string;
-  boxTypeName: string;
+  boxTypeID: number | undefined;       // 2 = Короба, 5 = Монопаллеты, 6 = Суперсейф; undefined = QR-поставка
 }
 
 function findFreeAcceptanceDays(
   coefficients: ModelsAcceptanceCoefficient[],
-  boxType?: string
+  boxTypeID?: number                  // Без аргумента — все типы упаковки
 ): FreeAcceptanceDay[] {
   return coefficients
     .filter(c =>
       c.coefficient === 0 &&           // Бесплатная приёмка
       c.allowUnload === true &&        // Разгрузка разрешена
-      (!boxType || c.boxTypeName === boxType)  // Фильтр по типу упаковки
+      (boxTypeID === undefined || c.boxTypeID === boxTypeID)  // Фильтр по типу упаковки
     )
     .map(c => ({
       date: c.date!,
       warehouseID: c.warehouseID!,
       warehouseName: c.warehouseName!,
-      boxTypeName: c.boxTypeName!
+      boxTypeID: c.boxTypeID
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // Использование
-const freeBoxDays = findFreeAcceptanceDays(coefficients, 'Короба');
+const boxTypeIDBoxes = 2; // Короба
+const freeBoxDays = findFreeAcceptanceDays(coefficients, boxTypeIDBoxes);
 
 console.log('=== Дни с бесплатной приёмкой коробов ===');
 for (const day of freeBoxDays) {
@@ -172,7 +175,7 @@ interface CheapestDateResult {
 function findCheapestDates(
   coefficients: ModelsAcceptanceCoefficient[],
   warehouseID?: number,
-  boxType: string = 'Короба',
+  boxTypeID: number = 2,              // По умолчанию — Короба
   limit: number = 10
 ): CheapestDateResult[] {
   const BASE_ACCEPTANCE_RATE = 50; // Базовая ставка за единицу
@@ -182,7 +185,7 @@ function findCheapestDates(
       c.coefficient !== undefined &&
       c.coefficient !== -1 &&          // Приёмка доступна
       c.allowUnload === true &&        // Разгрузка разрешена
-      c.boxTypeName === boxType &&
+      c.boxTypeID === boxTypeID &&
       (!warehouseID || c.warehouseID === warehouseID)
     )
     .map(c => ({
@@ -197,7 +200,7 @@ function findCheapestDates(
 }
 
 // Использование
-const cheapestDates = findCheapestDates(coefficients, undefined, 'Короба', 10);
+const cheapestDates = findCheapestDates(coefficients, undefined, 2, 10); // 2 = Короба
 
 console.log('=== Топ-10 самых дешёвых дат для поставки ===');
 for (const result of cheapestDates) {
@@ -212,7 +215,7 @@ for (const result of cheapestDates) {
 
 ### Формулы расчёта
 
-SDK предоставляет утилиту `calculateSupplyCost` для расчёта полной стоимости поставки:
+SDK предоставляет утилиту `calculateSupplyCost` для расчёта полной стоимости поставки. Строка коэффициентов склада выбирается по `boxTypeID`: `boxType: 'box'` → `2` (запасной вариант — QR-поставка коробами без `boxTypeID`), `'pallet'` → `5`, `'supersafe'` → `6`:
 
 **Стоимость хранения (для коробов):**
 ```
@@ -250,7 +253,7 @@ const result = await calculateSupplyCost(
     days: 30,            // Период хранения в днях
     boxType: 'box'       // Тип упаковки: 'box' | 'pallet' | 'supersafe'
   },
-  () => sdk.ordersFBW.getAcceptanceCoefficients()
+  () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
 console.log('=== Расчёт затрат на поставку ===');
@@ -306,7 +309,7 @@ async function compareWarehouseCosts(
     try {
       const cost = await calculateSupplyCost(
         { volume, warehouseID, days, boxType: 'box' },
-        () => sdk.ordersFBW.getAcceptanceCoefficients()
+        () => sdk.tariffs.getAcceptanceCoefficients()
       );
 
       results.push({
@@ -394,7 +397,7 @@ const comparison = await compareTariffs(
     });
     return response.response?.data?.warehouseList || [];
   },
-  () => sdk.ordersFBW.getAcceptanceCoefficients()
+  () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
 console.log('=== Сравнение тарифов: Остаток vs Поставка ===');
@@ -484,7 +487,7 @@ async function planSupply(
 
   // Шаг 1: Получить все коэффициенты приёмки
   console.log('Шаг 1: Получение коэффициентов приёмки...');
-  const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
   reasoning.push(`Получено ${coefficients.length} записей коэффициентов`);
 
   // Шаг 2: Найти склады с бесплатной приёмкой
@@ -492,7 +495,7 @@ async function planSupply(
   const freeAcceptance = coefficients.filter(c =>
     c.coefficient === 0 &&
     c.allowUnload === true &&
-    c.boxTypeName === 'Короба'
+    c.boxTypeID === 2 // Короба
   );
 
   if (freeAcceptance.length > 0) {
@@ -507,7 +510,7 @@ async function planSupply(
   const candidateWarehouses = freeAcceptance.length > 0
     ? freeAcceptance
     : coefficients
-        .filter(c => c.coefficient !== -1 && c.allowUnload && c.boxTypeName === 'Короба')
+        .filter(c => c.coefficient !== -1 && c.allowUnload && c.boxTypeID === 2 // Короба)
         .sort((a, b) => (a.coefficient || 0) - (b.coefficient || 0))
         .slice(0, 10);
 
@@ -633,7 +636,7 @@ async function safeCalculateCost(
   try {
     return await calculateSupplyCost(
       { volume, warehouseID, days, boxType: 'box' },
-      () => sdk.ordersFBW.getAcceptanceCoefficients()
+      () => sdk.tariffs.getAcceptanceCoefficients()
     );
   } catch (error) {
     if (error instanceof AuthenticationError) {

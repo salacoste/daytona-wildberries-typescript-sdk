@@ -20,8 +20,13 @@ import type {
   PinnedReviewsLimitsResponse,
   PinnedReviewsListParams,
   PinnedReviewsListResponse,
-  ResponseFeedback,
   SellerMessageRequest,
+  FeedbackArchiveListResponse,
+  FeedbackListResponse,
+  QuestionResponse,
+  QuestionsListResponse,
+  QuestionUpdateRequest,
+  QuestionUpdateResponse,
 } from '../../types/communications.types';
 
 /** Matches the new WB `replySign` format: `<version>:<UUID>:<hex-signature>` */
@@ -172,63 +177,14 @@ export class CommunicationsModule {
     order?: string;
     dateFrom?: number;
     dateTo?: number;
-  }): Promise<{
-    data?: {
-      countUnanswered?: number;
-      countArchive?: number;
-      questions?: {
-        id?: string;
-        text?: string;
-        createdDate?: string;
-        state?: string;
-        answer?: { text?: string; editable?: boolean; createDate?: string };
-        productDetails?: {
-          nmId?: number;
-          imtId?: number;
-          productName?: string;
-          supplierArticle?: string;
-          supplierName?: string;
-          brandName?: string;
-          size?: string;
-        };
-        wasViewed?: boolean;
-        isWarned?: boolean;
-      }[];
-    };
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: string[];
-  }> {
-    return this.client.get<{
-      data?: {
-        countUnanswered?: number;
-        countArchive?: number;
-        questions?: {
-          id?: string;
-          text?: string;
-          createdDate?: string;
-          state?: string;
-          answer?: { text?: string; editable?: boolean; createDate?: string };
-          productDetails?: {
-            nmId?: number;
-            imtId?: number;
-            productName?: string;
-            supplierArticle?: string;
-            supplierName?: string;
-            brandName?: string;
-            size?: string;
-          };
-          wasViewed?: boolean;
-          isWarned?: boolean;
-        }[];
-      };
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: string[];
-    }>('https://feedbacks-api.wildberries.ru/api/v1/questions', {
-      params: options,
-      rateLimitKey: 'communications.questions',
-    });
+  }): Promise<QuestionsListResponse> {
+    return this.client.get<QuestionsListResponse>(
+      'https://feedbacks-api.wildberries.ru/api/v1/questions',
+      {
+        params: options,
+        rateLimitKey: 'communications.questions',
+      }
+    );
   }
 
   /**
@@ -246,24 +202,14 @@ export class CommunicationsModule {
   const result = await sdk.communications.updateQuestion({});
   console.log(result);
    */
-  async updateQuestion(
-    data?:
-      | { id: string; wasViewed: boolean }
-      | { id: string; answer: { text: string }; state: string }
-  ): Promise<{
-    data?: Record<string, never>;
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: string[];
-  }> {
-    return this.client.patch<{
-      data?: Record<string, never>;
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: string[];
-    }>('https://feedbacks-api.wildberries.ru/api/v1/questions', data, {
-      rateLimitKey: 'communications.patchQuestions',
-    });
+  async updateQuestion(data?: QuestionUpdateRequest): Promise<QuestionUpdateResponse> {
+    return this.client.patch<QuestionUpdateResponse>(
+      'https://feedbacks-api.wildberries.ru/api/v1/questions',
+      data,
+      {
+        rateLimitKey: 'communications.patchQuestions',
+      }
+    );
   }
 
   /**
@@ -281,55 +227,14 @@ export class CommunicationsModule {
   const result = await sdk.communications.question({});
   console.log(result);
    */
-  async question(options?: { id: string }): Promise<{
-    data?: {
-      id?: string;
-      text?: string;
-      createdDate?: string;
-      state?: string;
-      answer?: { text?: string; editable?: boolean; createDate?: string };
-      productDetails?: {
-        nmId?: number;
-        imtId?: number;
-        productName?: string;
-        supplierArticle?: string;
-        supplierName?: string;
-        brandName?: string;
-        size?: string;
-      };
-      wasViewed?: boolean;
-      isWarned?: boolean;
-    };
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: string[];
-  }> {
-    return this.client.get<{
-      data?: {
-        id?: string;
-        text?: string;
-        createdDate?: string;
-        state?: string;
-        answer?: { text?: string; editable?: boolean; createDate?: string };
-        productDetails?: {
-          nmId?: number;
-          imtId?: number;
-          productName?: string;
-          supplierArticle?: string;
-          supplierName?: string;
-          brandName?: string;
-          size?: string;
-        };
-        wasViewed?: boolean;
-        isWarned?: boolean;
-      };
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: string[];
-    }>('https://feedbacks-api.wildberries.ru/api/v1/question', {
-      params: options,
-      rateLimitKey: 'communications.question',
-    });
+  async question(options?: { id: string }): Promise<QuestionResponse> {
+    return this.client.get<QuestionResponse>(
+      'https://feedbacks-api.wildberries.ru/api/v1/question',
+      {
+        params: options,
+        rateLimitKey: 'communications.question',
+      }
+    );
   }
 
   /**
@@ -416,21 +321,14 @@ export class CommunicationsModule {
     order?: 'dateAsc' | 'dateDesc';
     dateFrom?: number;
     dateTo?: number;
-  }): Promise<{
-    data?: { countUnanswered?: number; countArchive?: number; feedbacks?: ResponseFeedback };
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: string[];
-  }> {
-    return this.client.get<{
-      data?: { countUnanswered?: number; countArchive?: number; feedbacks?: ResponseFeedback };
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: string[];
-    }>('https://feedbacks-api.wildberries.ru/api/v1/feedbacks', {
-      params: options,
-      rateLimitKey: 'communications.feedbacks',
-    });
+  }): Promise<FeedbackListResponse> {
+    return this.client.get<FeedbackListResponse>(
+      'https://feedbacks-api.wildberries.ru/api/v1/feedbacks',
+      {
+        params: options,
+        rateLimitKey: 'communications.feedbacks',
+      }
+    );
   }
 
   /**
@@ -630,21 +528,14 @@ export class CommunicationsModule {
     take: number;
     skip: number;
     order?: 'dateAsc' | 'dateDesc';
-  }): Promise<{
-    data?: { feedbacks?: ResponseFeedback };
-    error?: boolean;
-    errorText?: string;
-    additionalErrors?: string[];
-  }> {
-    return this.client.get<{
-      data?: { feedbacks?: ResponseFeedback };
-      error?: boolean;
-      errorText?: string;
-      additionalErrors?: string[];
-    }>('https://feedbacks-api.wildberries.ru/api/v1/feedbacks/archive', {
-      params: options,
-      rateLimitKey: 'communications.feedbacksArchive',
-    });
+  }): Promise<FeedbackArchiveListResponse> {
+    return this.client.get<FeedbackArchiveListResponse>(
+      'https://feedbacks-api.wildberries.ru/api/v1/feedbacks/archive',
+      {
+        params: options,
+        rateLimitKey: 'communications.feedbacksArchive',
+      }
+    );
   }
 
   /**
@@ -1133,6 +1024,18 @@ export type {
   PinnedReviewsLimitsResponse,
   StandardizedFQError,
   ResponsefeedbackErr,
+  FeedbackItem,
+  FeedbackArchiveListResponse,
+  QuestionState,
+  QuestionAnswerState,
+  QuestionAnswer,
+  QuestionProductDetails,
+  QuestionItem,
+  FeedbackErrorResponse,
+  QuestionsListResponse,
+  QuestionResponse,
+  QuestionUpdateRequest,
+  QuestionUpdateResponse,
   ResponseFeedback,
   LastMessage,
   Chat,

@@ -54,22 +54,13 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-import type { CommunicationsModule } from '../src/modules/communications';
-import type { ResponseFeedback } from '../src/types/communications.types';
+import type { FeedbackItem, QuestionItem } from '../src/types/communications.types';
 
-/**
- * A single product review, as returned by `sdk.communications.feedbacks()`
- * (the `data.feedbacks` array of the {@link ResponseFeedback} response).
- */
-type Review = ResponseFeedback[number];
+/** A single product review from the `data.feedbacks` array of the `feedbacks()` response */
+type Review = FeedbackItem;
 
-/**
- * A single product question, as returned by `sdk.communications.questions()`.
- * Derived from the method's return type because the SDK does not export a
- * standalone question type.
- */
-type QuestionsResponse = Awaited<ReturnType<CommunicationsModule['questions']>>;
-type Question = NonNullable<NonNullable<QuestionsResponse['data']>['questions']>[number];
+/** A single product question from the `data.questions` array of the `questions()` response */
+type Question = QuestionItem;
 
 /**
  * Customer engagement report structure

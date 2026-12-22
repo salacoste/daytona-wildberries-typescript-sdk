@@ -304,9 +304,15 @@ export interface ResponsefeedbackErr {
 }
 
 /**
- * Массив отзывов
+ * One customer review, as returned by `communications.feedbacks()` /
+ * `communications.getFeedbacksArchive()`.
+ *
+ * Named row of the {@link ResponseFeedback} array (task-284). Every field is optional because
+ * WB omits empty values.
+ *
+ * @since task-284
  */
-export type ResponseFeedback = {
+export interface FeedbackItem {
   /** ID отзыва */
   id?: string;
   /** Текст отзыва */
@@ -397,7 +403,175 @@ export type ResponseFeedback = {
   parentFeedbackId?: string;
   /** ID дополненного отзыва (`null`, если этот отзыв дополненный) */
   childFeedbackId?: string;
-}[];
+}
+
+/**
+ * Массив отзывов
+ *
+ * Array of {@link FeedbackItem} rows — the `data.feedbacks` payload of the feedback list methods.
+ * Kept as an alias for backwards compatibility with existing `ResponseFeedback[number]` usage.
+ */
+export type ResponseFeedback = FeedbackItem[];
+
+// ============================================================================
+// Questions (feedbacks-api `/api/v1/questions`, `/api/v1/question`) — task-284
+// ============================================================================
+
+/**
+ * Question state, as returned by `communications.questions()` / `communications.question()`:
+ * - `none` — вопрос отклонён продавцом (такой вопрос не отображается на портале покупателей)
+ * - `wbRu` — ответ предоставлен, вопрос отображается на сайте покупателей
+ * - `suppliersPortalSynch` — новый вопрос
+ *
+ * Values are the ones enumerated by the WB spec for `questions[].state`.
+ *
+ * @since task-284
+ */
+export type QuestionState = 'none' | 'wbRu' | 'suppliersPortalSynch';
+
+/**
+ * Question state accepted by `communications.updateQuestion()` when answering:
+ * - `none` — отклонить вопрос
+ * - `wbRu` — ответить на вопрос или отредактировать ответ
+ *
+ * Narrower than {@link QuestionState}: the WB spec lists these two values for the PATCH body.
+ *
+ * @since task-284
+ */
+export type QuestionAnswerState = 'none' | 'wbRu';
+
+/**
+ * Seller's answer to a customer question.
+ *
+ * @since task-284
+ */
+export interface QuestionAnswer {
+  /** Текст ответа */
+  text?: string;
+  /** Можно ли отредактировать ответ (`false` - нельзя, `true` - можно) */
+  editable?: boolean;
+  /** Дата и время создания ответа */
+  createDate?: string;
+}
+
+/**
+ * Product the question is about.
+ *
+ * @since task-284
+ */
+export interface QuestionProductDetails {
+  /** Артикул WB */
+  nmId?: number;
+  /** ID карточки товара */
+  imtId?: number;
+  /** Название товара */
+  productName?: string;
+  /** Артикул продавца */
+  supplierArticle?: string;
+  /** Имя продавца */
+  supplierName?: string;
+  /** Бренд товара */
+  brandName?: string;
+  /** Размер товара */
+  size?: string;
+}
+
+/**
+ * One customer question, as returned by `communications.questions()` (list) and
+ * `communications.question()` (single).
+ *
+ * @since task-284
+ */
+export interface QuestionItem {
+  /** Id вопроса */
+  id?: string;
+  /** Текст вопроса */
+  text?: string;
+  /** Дата и время создания вопроса */
+  createdDate?: string;
+  /** Статус вопроса — see {@link QuestionState} */
+  state?: QuestionState;
+  /** Ответ продавца. `null`, когда вопроса ещё нет ответа */
+  answer?: QuestionAnswer | null;
+  /** Информация о товаре */
+  productDetails?: QuestionProductDetails;
+  /** Просмотрен ли вопрос */
+  wasViewed?: boolean;
+  /** Признак подозрительного вопроса (`true` — на портале продавца показывается баннер «Сообщение подозрительное») */
+  isWarned?: boolean;
+}
+
+/**
+ * Standard `feedbacks-api` error envelope shared by all questions & feedbacks methods.
+ *
+ * @since task-284
+ */
+export interface FeedbackErrorResponse {
+  /** Есть ли ошибка */
+  error?: boolean;
+  /** Описание ошибки */
+  errorText?: string;
+  /** Дополнительные ошибки */
+  additionalErrors?: string[];
+}
+
+/**
+ * Response from {@link CommunicationsModule.questions} — one page of the questions list.
+ *
+ * @since task-284
+ */
+export interface QuestionsListResponse extends FeedbackErrorResponse {
+  data?: {
+    /** Количество вопросов без ответа */
+    countUnanswered?: number;
+    /** Количество отвеченных вопросов */
+    countArchive?: number;
+    /** Страница списка вопросов */
+    questions?: QuestionItem[];
+  };
+}
+
+/**
+ * Response from {@link CommunicationsModule.question} — a single question.
+ *
+ * @since task-284
+ */
+export interface QuestionResponse extends FeedbackErrorResponse {
+  data?: QuestionItem;
+}
+
+/**
+ * Request body of {@link CommunicationsModule.updateQuestion} — one of:
+ * - mark the question as viewed (`wasViewed`)
+ * - reject it, answer it or edit the answer (`answer` + `state`)
+ *
+ * @since task-284
+ */
+export type QuestionUpdateRequest =
+  | { id: string; wasViewed: boolean }
+  | { id: string; answer: { text: string }; state: QuestionAnswerState };
+
+/**
+ * Response from {@link CommunicationsModule.updateQuestion}.
+ *
+ * @since task-284
+ */
+export interface QuestionUpdateResponse extends FeedbackErrorResponse {
+  data?: Record<string, never>;
+}
+
+/**
+ * Response from {@link CommunicationsModule.getFeedbacksArchive} — one page of archived reviews.
+ * Unlike {@link FeedbackListResponse} it carries no counters.
+ *
+ * @since task-284
+ */
+export interface FeedbackArchiveListResponse extends FeedbackErrorResponse {
+  data?: {
+    /** Array of feedback items */
+    feedbacks?: FeedbackItem[];
+  };
+}
 
 /**
  * Информация о последнем сообщении в чате
@@ -611,7 +785,7 @@ export interface FeedbackListResponse {
     /** Count of archived feedbacks */
     countArchive?: number;
     /** Array of feedback items */
-    feedbacks?: ResponseFeedback;
+    feedbacks?: FeedbackItem[];
   };
   /** Whether there was an error */
   error?: boolean;

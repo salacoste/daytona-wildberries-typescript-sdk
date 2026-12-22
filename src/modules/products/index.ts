@@ -45,8 +45,10 @@ import type {
   CardCharacteristicInput,
   CardCharacteristicOutput,
   CardDocumentsRequest,
-  CardDocumentsResponse,
-  CardUpdateDocumentsRequest,
+  CardListRequest,
+  CardListResponse,
+  CardsUpdateRequest,
+  CardsUploadRequest,
   StocksRequest,
   UpdateStockRequest,
   GetStocksResponse,
@@ -739,78 +741,9 @@ export class ProductsModule {
    * method — use a Content-category API token.
    */
   async getCardsList(
-    data: {
-      settings?: {
-        sort?: { ascending?: boolean };
-        filter?: {
-          /**
-           * Photo filter. Schema changes 2026-06-16:
-           * - `-1` — all cards (unchanged)
-           * - `0` or missing — all cards (was "no photo only" until 2026-06-16)
-           * - `1` — only with photo (unchanged)
-           * - `2` — only without photo (NEW; replaces legacy `0` semantic)
-           *
-           * Use {@link WITH_PHOTO_FILTER} for self-documenting code that survives the schema change.
-           */
-          withPhoto?: number;
-          textSearch?: string;
-          tagIDs?: number[];
-          allowedCategoriesOnly?: boolean;
-          objectIDs?: number[];
-          brands?: string[];
-          imtID?: number;
-        };
-        cursor?: { limit?: number; updatedAt?: string; nmID?: number };
-      };
-    },
+    data: CardListRequest,
     options?: { locale?: string }
-  ): Promise<{
-    cards?: {
-      nmID?: number;
-      imtID?: number;
-      nmUUID?: string;
-      subjectID?: number;
-      subjectName?: string;
-      vendorCode?: string;
-      brand?: string;
-      title?: string;
-      /** Additional GTIN for RF sellers, returned only when populated. */
-      gtin?: string;
-      description?: string;
-      needKiz?: boolean;
-      /** Confirmed mandatory marking code (Честный ЗНАК) applied to product @since v3.6.2 */
-      kizMarked?: boolean;
-      photos?: {
-        big?: string;
-        c246x328?: string;
-        c516x688?: string;
-        square?: string;
-        tm?: string;
-      }[];
-      video?: string;
-      wholesale?: { enabled?: boolean; quantum?: number };
-      dimensions?: {
-        length?: number;
-        width?: number;
-        height?: number;
-        weightBrutto?: number;
-        isValid?: boolean;
-      };
-      characteristics?: CardCharacteristicOutput[];
-      sizes?: { chrtID?: number; techSize?: string; wbSize?: string; skus?: string[] }[];
-      tags?: { id?: number; name?: string; color?: string }[];
-      /**
-       * Card documents with validation verdicts (WB news 2026-09).
-       * Documents passed earlier via `characteristics` are auto-duplicated here by WB.
-       *
-       * @since 4.3.0
-       */
-      documents?: CardDocumentsResponse;
-      createdAt?: string;
-      updatedAt?: string;
-    }[];
-    cursor?: { updatedAt?: string; nmID?: number; total?: number };
-  }> {
+  ): Promise<CardListResponse> {
     // Sprint 19: detect legacy withPhoto:0 usage (semantic shift 2026-06-16)
     // NOTE: If editing this message, also update:
     //   - docs/guides/withphoto-semantic-migration.md (FAQ Q2)
@@ -850,56 +783,14 @@ export class ProductsModule {
       }
     }
 
-    return this.client.post<{
-      cards?: {
-        nmID?: number;
-        imtID?: number;
-        nmUUID?: string;
-        subjectID?: number;
-        subjectName?: string;
-        vendorCode?: string;
-        brand?: string;
-        title?: string;
-        /** Additional GTIN for RF sellers, returned only when populated. */
-        gtin?: string;
-        description?: string;
-        needKiz?: boolean;
-        /** Confirmed mandatory marking code (Честный ЗНАК) applied to product @since v3.6.2 */
-        kizMarked?: boolean;
-        photos?: {
-          big?: string;
-          c246x328?: string;
-          c516x688?: string;
-          square?: string;
-          tm?: string;
-        }[];
-        video?: string;
-        wholesale?: { enabled?: boolean; quantum?: number };
-        dimensions?: {
-          length?: number;
-          width?: number;
-          height?: number;
-          weightBrutto?: number;
-          isValid?: boolean;
-        };
-        characteristics?: CardCharacteristicOutput[];
-        sizes?: { chrtID?: number; techSize?: string; wbSize?: string; skus?: string[] }[];
-        tags?: { id?: number; name?: string; color?: string }[];
-        /**
-         * Card documents with validation verdicts (WB news 2026-09).
-         * Documents passed earlier via `characteristics` are auto-duplicated here by WB.
-         *
-         * @since 4.3.0
-         */
-        documents?: CardDocumentsResponse;
-        createdAt?: string;
-        updatedAt?: string;
-      }[];
-      cursor?: { updatedAt?: string; nmID?: number; total?: number };
-    }>('https://content-api.wildberries.ru/content/v2/get/cards/list', data, {
-      params: options,
-      rateLimitKey: 'products.postContentGetCardsList',
-    });
+    return this.client.post<CardListResponse>(
+      'https://content-api.wildberries.ru/content/v2/get/cards/list',
+      data,
+      {
+        params: options,
+        rateLimitKey: 'products.postContentGetCardsList',
+      }
+    );
   }
 
   /**
@@ -976,34 +867,7 @@ export class ProductsModule {
    * console.log(result);
    * ```
    */
-  async createCardsUpdate(
-    data?: {
-      nmID: number;
-      vendorCode: string;
-      brand?: string;
-      title?: string;
-      /**
-       * Additional GTIN. WB accepts a value previously used in `skus` of one of the
-       * seller's listings. Values in `skus` must remain unique across listings and sizes.
-       * The pinned contract marks the field as RF-seller-only. These account-wide rules
-       * are enforced by WB, not by the SDK.
-       */
-      gtin?: string;
-      description?: string;
-      dimensions?: { length?: number; width?: number; height?: number; weightBrutto?: number };
-      characteristics?: CardCharacteristicInput[];
-      sizes: { chrtID?: number; techSize?: string; wbSize?: string; skus?: string[] }[];
-      /** Confirmed mandatory marking code (Честный ЗНАК) applied to product. Default: false. @since v3.6.2 */
-      kizMarked?: boolean;
-      /**
-       * Card documents (WB news 2026-09). Update overwrites the card — pass ALL
-       * documents, including unchanged ones (reuse their `id` from `getCardsList()`).
-       *
-       * @since 4.3.0
-       */
-      documents?: CardUpdateDocumentsRequest;
-    }[]
-  ): Promise<ResponseCardCreate> {
+  async createCardsUpdate(data?: CardsUpdateRequest): Promise<ResponseCardCreate> {
     return this.client.post<ResponseCardCreate>(
       'https://content-api.wildberries.ru/content/v2/cards/update',
       data,
@@ -1394,37 +1258,7 @@ export class ProductsModule {
    * console.log(result);
    * ```
    */
-  async createCardsUpload(
-    data?: {
-      subjectID: number;
-      variants: {
-        brand?: string;
-        title?: string;
-        /**
-         * Additional GTIN. WB accepts a value previously used in `skus` of one of the
-         * seller's listings. Values in `skus` must remain unique across listings and sizes.
-         * The pinned contract marks the field as RF-seller-only. These account-wide rules
-         * are enforced by WB, not by the SDK.
-         */
-        gtin?: string;
-        description?: string;
-        vendorCode: string;
-        wholesale?: { enabled?: boolean; quantum?: number };
-        dimensions?: { length?: number; width?: number; height?: number; weightBrutto?: number };
-        sizes?: { techSize?: string; wbSize?: string; price?: number; skus?: string[] }[];
-        characteristics?: CardCharacteristicInput[];
-        /** Confirmed mandatory marking code (Честный ЗНАК) applied to product. Default: false. @since v3.6.2 */
-        kizMarked?: boolean;
-        /**
-         * Card documents (WB news 2026-09). Prefer this over passing documents via
-         * `characteristics` — see {@link CardDocumentsRequest}.
-         *
-         * @since 4.3.0
-         */
-        documents?: CardDocumentsRequest;
-      }[];
-    }[]
-  ): Promise<ResponseCardCreate> {
+  async createCardsUpload(data?: CardsUploadRequest): Promise<ResponseCardCreate> {
     return this.client.post<ResponseCardCreate>(
       'https://content-api.wildberries.ru/content/v2/cards/upload',
       data,
@@ -2355,6 +2189,23 @@ export class ProductsModule {
 
 // Re-export characteristic types for subpath consumers (since v3.9.0)
 export type {
+  CardListFilter,
+  CardListRequest,
+  CardListRequestCursor,
+  CardListResponse,
+  CardListCursor,
+  CardListItem,
+  CardListDimensions,
+  CardListTag,
+  CardPhoto,
+  CardDimensions,
+  CardSize,
+  CardsUpdateRequest,
+  CardUpdateItem,
+  CardsUploadRequest,
+  CardUploadGroup,
+  CardUploadVariant,
+  CardUploadSize,
   SubjectCharacteristic,
   CardCharacteristicInput,
   CardCharacteristicOutput,

@@ -151,9 +151,12 @@ export class WildberriesSDK {
    *
    * Provides access to FBW warehouse supply and acceptance endpoints:
    * - Warehouse selection and availability
-   * - Acceptance coefficient checking
+   * - Acceptance options for goods
    * - Supply planning and management
    * - Transit tariff calculation
+   *
+   * Acceptance coefficients are served by the tariffs module
+   * ({@link TariffsModule.getAcceptanceCoefficients}), not by this one.
    *
    * @see {@link OrdersFbwModule} for available methods
    *
@@ -162,8 +165,8 @@ export class WildberriesSDK {
    * // Get available warehouses
    * const warehouses = await sdk.ordersFBW.warehouses();
    *
-   * // Check acceptance coefficients for next 14 days
-   * const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+   * // Check acceptance coefficients for next 14 days (tariffs module)
+   * const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
    *
    * // Get acceptance options for goods
    * const goods = [{ barcode: '1234567891234', quantity: 10 }];
@@ -288,28 +291,28 @@ export class WildberriesSDK {
    * Reports API module
    *
    * Provides access to reporting and analytics data endpoints:
-   * - Inbound shipments (incomes) with pagination
    * - Stock levels with quantity breakdown
    * - Customer orders tracking
    * - Sales and returns analysis
    * - Excise/compliance reports
-   * - Async warehouse remains reports
+   * - Async reports: warehouse remains, paid acceptance, paid storage
+   *
+   * Inbound shipments (`GET /api/v1/supplier/incomes`) have no method here: WB removed the
+   * endpoint on 11 March 2026. Use the async paid acceptance report
+   * ({@link ReportsModule.acceptanceReport}) instead.
    *
    * @see {@link ReportsModule} for available methods
    *
    * @example
    * ```typescript
-   * // Get inbound shipments
-   * const incomes = await sdk.reports.getIncomes('2024-01-01');
-   *
    * // Get current stock levels
-   * const stocks = await sdk.reports.getStocks('2024-01-01');
+   * const stocks = await sdk.reports.getSupplierStocks({ dateFrom: '2024-01-01' });
    *
-   * // Generate and download warehouse remains report
-   * const task = await sdk.reports.createWarehouseRemainsReport({ locale: 'ru' });
-   * const status = await sdk.reports.checkReportStatus(task.data.taskId, 'warehouse_remains');
-   * if (status.data.status === 'done') {
-   *   const blob = await sdk.reports.downloadReport(task.data.taskId, 'warehouse_remains');
+   * // Generate and download the warehouse remains report
+   * const task = await sdk.reports.warehouseRemains({ locale: 'ru' });
+   * const status = await sdk.reports.getWarehouseRemainsTaskStatus(task.data.taskId);
+   * if (status.data?.status === 'done') {
+   *   const rows = await sdk.reports.downloadWarehouseRemainsReport(task.data.taskId);
    * }
    * ```
    */
@@ -719,11 +722,12 @@ export { UserManagementModule } from './modules/user-management';
 //   import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
 //   import type { MainResponse } from 'daytona-wildberries-typescript-sdk/analytics';
 //   import type { PinReviewItem } from 'daytona-wildberries-typescript-sdk/communications';
-//   import type { IncomesItem } from 'daytona-wildberries-typescript-sdk/reports';
+//   import type { StocksItem } from 'daytona-wildberries-typescript-sdk/reports';
 //
-// Modules without subpath exports (products, orders-fbs, orders-fbw,
-// promotion, tariffs, in-store-pickup, general, user-management) currently have no public
-// type access path — track via WL-4.
+// The root entry re-exports a curated allowlist only (the `export type { ... }` blocks below),
+// not every type of every module. Modules without a subpath export (products, orders-fbs,
+// orders-fbw, promotion, tariffs, in-store-pickup, general, user-management) are reachable from
+// the root only through the types listed below.
 
 // Orders DBS types (no name conflicts with global types)
 export type {
@@ -771,6 +775,43 @@ export type {
 
 // Communications types (v3.13.0 — createSellerMessage multipart body)
 export type { SellerMessageRequest } from './types/communications.types';
+
+// Communications feedback & questions types (task-284 — named rows/responses, question state union)
+export type {
+  FeedbackItem,
+  ResponseFeedback,
+  FeedbackListResponse,
+  FeedbackArchiveListResponse,
+  FeedbackErrorResponse,
+  ChatsResponse,
+  Chat,
+  EventsResponse,
+  MessageResponse,
+  QuestionState,
+  QuestionAnswerState,
+  QuestionAnswer,
+  QuestionProductDetails,
+  QuestionItem,
+  QuestionsListResponse,
+  QuestionResponse,
+  QuestionUpdateRequest,
+  QuestionUpdateResponse,
+} from './types/communications.types';
+
+// Analytics types (task-284 — report status union; request/response of the report list)
+export type {
+  AnalyticsReportStatus,
+  NmReportGetReportsResponse,
+  SearchReportTextReq,
+  SalesFunnelProductsResponse,
+} from './types/analytics.types';
+
+// Reports types (task-284 — async report task status union)
+export type {
+  ReportTaskStatus,
+  GetTasksResponse,
+  GetTasksResponseData,
+} from './types/reports.types';
 
 // Products stock management types (v3.12.0 — sku → chrtId migration)
 export type {
@@ -824,6 +865,31 @@ export type {
   MediaUploadStatusData,
   MediaUploadStatusResponse,
 } from './types/products.types';
+
+// Products card list / create / update bodies (task-284 — named types for getCardsList,
+// createCardsUpload, createCardsUpdate)
+export type {
+  CardListFilter,
+  CardListRequest,
+  CardListRequestCursor,
+  CardListResponse,
+  CardListCursor,
+  CardListItem,
+  CardListDimensions,
+  CardListTag,
+  CardPhoto,
+  CardDimensions,
+  CardSize,
+  CardsUpdateRequest,
+  CardUpdateItem,
+  CardsUploadRequest,
+  CardUploadGroup,
+  CardUploadVariant,
+  CardUploadSize,
+} from './types/products.types';
+
+// Tariffs types (task-284 — acceptance coefficients of sdk.tariffs.getAcceptanceCoefficients())
+export type { ModelsAcceptanceCoefficient } from './types/tariffs.types';
 
 // User Management types (no name conflicts with global types)
 export type {

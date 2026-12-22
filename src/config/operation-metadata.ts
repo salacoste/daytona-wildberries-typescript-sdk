@@ -1472,16 +1472,6 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   // ============================================================================
 
   /**
-   * Get acceptance coefficients (deprecated - moved to tariffs module)
-   * x-readonly-method: true, x-category: supplies
-   */
-  'ordersFBW.getAcceptanceCoefficients': {
-    readonly: true,
-    category: 'supplies',
-    rateLimitKey: 'orders-fbw.acceptanceCoefficients',
-  },
-
-  /**
    * Get acceptance options
    * x-readonly-method: true, x-category: supplies
    */
@@ -2711,16 +2701,6 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   // Reports Module Operations
   // From: wildberries_api_doc/12-reports.yaml
   // ============================================================================
-
-  /**
-   * Get supplier incomes
-   * x-readonly-method: true, x-category: statistics
-   */
-  'reports.getSupplierIncomes': {
-    readonly: true,
-    category: 'statistics',
-    rateLimitKey: 'reports.supplierIncomes',
-  },
 
   /**
    * Get supplier stocks

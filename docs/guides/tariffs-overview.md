@@ -104,13 +104,15 @@ for (const wh of warehouses) {
 
 ### API эндпоинты
 
-**Домен:** `https://supplies-api.wildberries.ru`
+**Домены:** `https://common-api.wildberries.ru` (коэффициенты приёмки), `https://supplies-api.wildberries.ru` (опции приёмки, транзитные тарифы)
 
 | Эндпоинт | Метод SDK | Описание |
 |----------|-----------|----------|
-| `/api/v1/acceptance/coefficients` | `sdk.supplies.getAcceptanceCoefficients()` | Коэффициенты приёмки |
-| `/api/v1/acceptance/options` | `sdk.supplies.getAcceptanceOptions()` | Опции приёмки |
-| `/api/v1/transit-tariffs` | `sdk.supplies.getTransitTariffs()` | Транзитные тарифы |
+| `/api/tariffs/v1/acceptance/coefficients` | `sdk.tariffs.getAcceptanceCoefficients()` | Коэффициенты приёмки |
+| `/api/v1/acceptance/options` | `sdk.ordersFBW.createAcceptanceOption()` | Опции приёмки |
+| `/api/v1/transit-tariffs` | `sdk.ordersFBW.transitTariffs()` | Транзитные тарифы |
+
+Тип поставки в коэффициентах определяется только по `boxTypeID` (`2` — Короба, `5` — Монопаллеты, `6` — Суперсейф); поля `boxTypeName` эндпоинт не возвращает. У QR-поставки коробами `boxTypeID` отсутствует.
 
 ### Структура данных
 
@@ -137,9 +139,9 @@ interface AcceptanceCoefficient {
   warehouseID: number;
   warehouseName: string;
   coefficient: number;             // Коэффициент приёмки (1.0 = 100%)
-  date: string;                    // Дата действия
-  boxTypeName: string;             // Тип короба
-  isSortingCenter: boolean;        // Сортировочный центр
+  date?: string;                   // Дата действия
+  boxTypeID?: number;              // Тип поставки: 2=Короба, 5=Монопаллеты, 6=Суперсейф (нет у QR-поставки)
+  isSortingCenter?: boolean;       // Сортировочный центр
 }
 ```
 
@@ -163,10 +165,11 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить коэффициенты приёмки на 14 дней вперёд
-const coefficients = await sdk.supplies.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
-// Фильтруем по типу короба и сортируем по коэффициенту
-const monopallets = coefficients.filter(c => c.boxTypeName === 'Монопаллеты');
+// Фильтруем по типу поставки (5 = Монопаллеты) и сортируем по коэффициенту
+const BOX_TYPE_ID_MONOPALLETS = 5;
+const monopallets = coefficients.filter(c => c.boxTypeID === BOX_TYPE_ID_MONOPALLETS);
 const sortedByCoef = monopallets.sort((a, b) => a.coefficient - b.coefficient);
 
 console.log('=== Рекомендуемые склады для поставки (по коэффициенту) ===');
@@ -181,8 +184,8 @@ for (const wh of sortedByCoef.slice(0, 5)) {
 
 | Характеристика | Тарифы на остаток | Тарифы на поставку |
 |----------------|-------------------|-------------------|
-| **API домен** | `common-api.wildberries.ru` | `supplies-api.wildberries.ru` |
-| **Модуль SDK** | `sdk.tariffs` | `sdk.ordersFBW` |
+| **API домен** | `common-api.wildberries.ru` | `common-api.wildberries.ru` (коэффициенты), `supplies-api.wildberries.ru` |
+| **Модуль SDK** | `sdk.tariffs` | `sdk.tariffs` (коэффициенты), `sdk.ordersFBW` |
 | **Назначение** | Расчёт затрат текущих товаров | Планирование новых поставок |
 | **Временной горизонт** | Текущие/исторические данные | Прогноз до 14 дней |
 | **Ключевые методы** | `getTariffsBox`, `getTariffsPallet`, `getTariffsReturn` | `getAcceptanceCoefficients`, `createAcceptanceOption` |
@@ -259,7 +262,7 @@ interface SupplyStorageTariffs {
 
 **Пример:**
 ```typescript
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 const warehouse = coefficients.find(c =>
   c.warehouseID === 130744 &&
   c.boxTypeID === 2  // Короба
@@ -296,7 +299,7 @@ const totalStorage = dailyCost * days;
 - Wildberries хранит товары на своих складах
 - Используйте BOTH APIs:
   - `tariffs.getTariffsBox()` - для текущих затрат
-  - `ordersFBW.getAcceptanceCoefficients()` - для планирования поставок
+  - `tariffs.getAcceptanceCoefficients()` - для планирования поставок
 :::
 
 ---
@@ -372,13 +375,13 @@ interface WarehouseRecommendation {
 
 async function findBestWarehouseForSupply(
   sdk: WildberriesSDK,
-  boxType: string = 'Короба'
+  boxTypeID: number = 2 // 2 = Короба, 5 = Монопаллеты, 6 = Суперсейф
 ): Promise<WarehouseRecommendation[]> {
-  const coefficients = await sdk.supplies.getAcceptanceCoefficients();
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
-  // Фильтруем по типу короба
+  // Фильтруем по типу поставки (по ID - имени типа эндпоинт не возвращает)
   const filtered = coefficients.filter(c =>
-    c.boxTypeName === boxType && !c.isSortingCenter
+    c.boxTypeID === boxTypeID && !c.isSortingCenter
   );
 
   // Группируем по складу (берём ближайшую дату)
@@ -404,7 +407,7 @@ async function findBestWarehouseForSupply(
 }
 
 // Использование
-const recommendations = await findBestWarehouseForSupply(sdk, 'Короба');
+const recommendations = await findBestWarehouseForSupply(sdk, 2);
 
 console.log('=== Топ-10 складов для поставки ===');
 for (const rec of recommendations) {
@@ -432,7 +435,7 @@ async function compareTariffs(
   // Параллельно получаем оба типа тарифов
   const [inventoryTariffs, supplyCoefficients] = await Promise.all([
     sdk.tariffs.getTariffsBox({ date: new Date().toISOString().split('T')[0] }),
-    sdk.supplies.getAcceptanceCoefficients()
+    sdk.tariffs.getAcceptanceCoefficients()
   ]);
 
   const results: TariffComparison[] = [];

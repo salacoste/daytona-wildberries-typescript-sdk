@@ -102,16 +102,17 @@ const sdk = new WildberriesSDK({
 });
 ```
 
-**Per-request timeout** — the SDK's `BaseClient` supports per-request timeout via `RequestOptions`. Module methods use the global timeout by default. For operations that may take longer, increase the global timeout:
+**Per-operation timeout** — module methods (`sdk.reports.*`, `sdk.analytics.*`, …) take no per-request options: every call uses the `timeout` of its SDK instance. For operations that may take longer, create a dedicated SDK instance with a higher timeout:
 
 ```typescript
-// For long-running operations, use a higher global timeout
+// Long-running operations: dedicated SDK instance with a higher timeout
 const sdkWithLongTimeout = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY,
   timeout: 120000 // 2 minutes for slow report generation
 });
+const status = await sdkWithLongTimeout.reports.getPaidStorageTaskStatus(taskId);
 
-// Quick health check uses the default timeout
+// Quick health check: the default instance keeps the default timeout
 const ping = await sdk.general.ping();
 ```
 

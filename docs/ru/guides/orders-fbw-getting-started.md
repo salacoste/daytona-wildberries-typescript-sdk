@@ -100,10 +100,11 @@ WB_API_KEY=your_api_key_here
 
 | Метод | Описание | Лимит запросов |
 |-------|----------|----------------|
-| `getAcceptanceCoefficients(options?)` | Получить коэффициенты приёмки на ближайшие 14 дней | 6 в мин, интервал 10 с |
 | `createAcceptanceOption(data, options?)` | Проверить доступные склады и типы упаковки для ваших товаров | 6 в мин, интервал 10 с |
 | `warehouses()` | Список всех складов WB | 6 в мин, интервал 10 с |
 | `transitTariffs()` | Получить доступные транзитные маршруты и тарифы | 6 в мин, интервал 10 с |
+
+Коэффициенты приёмки — не метод FBW: используйте `sdk.tariffs.getAcceptanceCoefficients()` (см. [Обзор тарифов](/ru/guides/tariffs-overview)).
 
 ### Управление поставками
 
@@ -133,23 +134,26 @@ WB_API_KEY=your_api_key_here
 ```typescript
 import type { ModelsAcceptanceCoefficient } from 'daytona-wildberries-typescript-sdk';
 
-// Получить все коэффициенты на ближайшие 14 дней
+// Получить все коэффициенты на ближайшие 14 дней (модуль тарифов, а не ordersFBW)
 const coefficients: ModelsAcceptanceCoefficient[] =
-  await sdk.ordersFBW.getAcceptanceCoefficients();
+  await sdk.tariffs.getAcceptanceCoefficients();
 
 // Фильтр по конкретному складу
 const coefficientsForWarehouse: ModelsAcceptanceCoefficient[] =
-  await sdk.ordersFBW.getAcceptanceCoefficients({ warehouseIDs: '507' });
+  await sdk.tariffs.getAcceptanceCoefficients({ warehouseIDs: '507' });
 
-// Найти дни с бесплатной приёмкой (коэффициент = 0 И разгрузка разрешена)
+// Найти дни с бесплатной приёмкой коробов (коэффициент = 0 И разгрузка разрешена).
+// Тип поставки определяется только по `boxTypeID`: 2 — Короба, 5 — Монопаллеты, 6 — Суперсейф.
+// У QR-поставки коробами поля `boxTypeID` нет (добавьте `|| c.boxTypeID == null`, чтобы включить её).
+const BOX_TYPE_ID_BOXES = 2;
 const freeAcceptanceDays = coefficients.filter(c =>
   c.coefficient === 0 &&
   c.allowUnload === true &&
-  c.boxTypeName === 'Короба'
+  c.boxTypeID === BOX_TYPE_ID_BOXES
 );
 
 for (const day of freeAcceptanceDays) {
-  console.log(`${day.date}: ${day.warehouseName} (${day.boxTypeName})`);
+  console.log(`${day.date}: ${day.warehouseName} (boxTypeID: ${day.boxTypeID})`);
   console.log(`  Коэф. хранения: ${day.storageCoef}%`);
   console.log(`  Коэф. доставки: ${day.deliveryCoef}%`);
 }
@@ -377,14 +381,14 @@ for (const tariff of tariffs) {
 
 ### getAcceptanceCoefficients -- перенесён в модуль тарифов
 
-Метод `getAcceptanceCoefficients()` перенесён на `common-api.wildberries.ru` и теперь относится к модулю тарифов. Метод по-прежнему работает в этом модуле, но при первом вызове выводит предупреждение об устаревании.
+`getAcceptanceCoefficients()` обслуживается `common-api.wildberries.ru` и относится к модулю тарифов. Вариант `sdk.ordersFBW.getAcceptanceCoefficients()` удалён -- вызов завершается ошибкой `TypeError: ... is not a function`.
 
 ```typescript
-// Устарело -- выводит предупреждение
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+// Удалено из модуля FBW
+// sdk.ordersFBW.getAcceptanceCoefficients();
 
-// Рекомендуется -- используйте модуль тарифов (когда будет доступен)
-// const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
+// Текущий API
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 ```
 
 ### createSupply -- переименован в listSupplies
@@ -480,7 +484,7 @@ API FBW использует **2-уровневую систему лимито�
 
 | Уровень | Название | Запросов/мин | Интервал | Всплеск | Применяется к |
 |---------|----------|-------------|----------|---------|---------------|
-| **T1** | Планирование | 6 | 10 с | 6 | `getAcceptanceCoefficients`, `createAcceptanceOption`, `warehouses` |
+| **T1** | Планирование | 6 | 10 с | 6 | `createAcceptanceOption`, `warehouses` (коэффициенты: `sdk.tariffs.getAcceptanceCoefficients`, тот же уровень) |
 | **T1b** | Транзит | 6 | 10 с | 10 | `transitTariffs` |
 | **T2** | Операции с поставками | 30 | 2 с | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage` |
 
@@ -492,7 +496,7 @@ API FBW использует **2-уровневую систему лимито�
 
 ```typescript
 // Эффективно: кэшировать коэффициенты и использовать повторно
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 // Обработать все коэффициенты локально без дополнительных API-вызовов
 const freeSlots = coefficients.filter(c => c.coefficient === 0 && c.allowUnload);
@@ -500,7 +504,7 @@ const cheapSlots = coefficients.filter(c => c.coefficient === 1 && c.allowUnload
 
 // Избегайте: вызов getAcceptanceCoefficients() в цикле
 // for (const warehouseId of warehouseIds) {
-//   await sdk.ordersFBW.getAcceptanceCoefficients({ warehouseIDs: String(warehouseId) });
+//   await sdk.tariffs.getAcceptanceCoefficients({ warehouseIDs: String(warehouseId) });
 // }
 ```
 

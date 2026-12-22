@@ -100,10 +100,11 @@ WB_API_KEY=your_api_key_here
 
 | Method | Description | Rate Limit |
 |--------|-------------|------------|
-| `getAcceptanceCoefficients(options?)` | Get acceptance coefficients for the next 14 days | 6 rpm, 10s interval |
 | `createAcceptanceOption(data, options?)` | Check which warehouses and packaging types accept your goods | 6 rpm, 10s interval |
 | `warehouses()` | List all WB warehouses | 6 rpm, 10s interval |
 | `transitTariffs()` | Get available transit routes and tariffs | 6 rpm, 10s interval |
+
+Acceptance coefficients are not an FBW method: use `sdk.tariffs.getAcceptanceCoefficients()` (see [Tariffs Overview](/guides/tariffs-overview)).
 
 ### Supply Management
 
@@ -133,23 +134,26 @@ Acceptance coefficients determine the cost of having your supply accepted at a W
 ```typescript
 import type { ModelsAcceptanceCoefficient } from 'daytona-wildberries-typescript-sdk';
 
-// Get all coefficients for the next 14 days
+// Get all coefficients for the next 14 days (tariffs module, not ordersFBW)
 const coefficients: ModelsAcceptanceCoefficient[] =
-  await sdk.ordersFBW.getAcceptanceCoefficients();
+  await sdk.tariffs.getAcceptanceCoefficients();
 
 // Filter for a specific warehouse
 const coefficientsForWarehouse: ModelsAcceptanceCoefficient[] =
-  await sdk.ordersFBW.getAcceptanceCoefficients({ warehouseIDs: '507' });
+  await sdk.tariffs.getAcceptanceCoefficients({ warehouseIDs: '507' });
 
-// Find days with free acceptance (coefficient = 0 AND unloading allowed)
+// Find days with free box acceptance (coefficient = 0 AND unloading allowed).
+// The supply type is identified by `boxTypeID` only: 2 — Короба, 5 — Монопаллеты, 6 — Суперсейф.
+// QR-supply with boxes has no `boxTypeID` (add `|| c.boxTypeID == null` to include it).
+const BOX_TYPE_ID_BOXES = 2;
 const freeAcceptanceDays = coefficients.filter(c =>
   c.coefficient === 0 &&
   c.allowUnload === true &&
-  c.boxTypeName === 'Короба'
+  c.boxTypeID === BOX_TYPE_ID_BOXES
 );
 
 for (const day of freeAcceptanceDays) {
-  console.log(`${day.date}: ${day.warehouseName} (${day.boxTypeName})`);
+  console.log(`${day.date}: ${day.warehouseName} (boxTypeID: ${day.boxTypeID})`);
   console.log(`  Storage coef: ${day.storageCoef}%`);
   console.log(`  Delivery coef: ${day.deliveryCoef}%`);
 }
@@ -375,16 +379,16 @@ for (const tariff of tariffs) {
 
 ## Deprecated Methods
 
-### getAcceptanceCoefficients -- Moved to Tariffs Module
+### getAcceptanceCoefficients -- Moved to the Tariffs Module
 
-The `getAcceptanceCoefficients()` method has been moved to `common-api.wildberries.ru` and now belongs in the tariffs module. The method still works in this module but will log a deprecation warning on first use.
+`getAcceptanceCoefficients()` is served by `common-api.wildberries.ru` and lives in the tariffs module. The `sdk.ordersFBW.getAcceptanceCoefficients()` flavour has been removed -- calls fail with `TypeError: ... is not a function`.
 
 ```typescript
-// Deprecated -- logs a warning
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+// Removed from the FBW module
+// sdk.ordersFBW.getAcceptanceCoefficients();
 
-// Recommended -- use the tariffs module instead (when available)
-// const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
+// Current API
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 ```
 
 ### createSupply -- Renamed to listSupplies
@@ -480,7 +484,7 @@ The FBW API uses a **2-tier rate limit system**. The SDK enforces these limits a
 
 | Tier | Name | Requests/Min | Interval | Burst | Applies To |
 |------|------|-------------|----------|-------|------------|
-| **T1** | Planning | 6 | 10s | 6 | `getAcceptanceCoefficients`, `createAcceptanceOption`, `warehouses` |
+| **T1** | Planning | 6 | 10s | 6 | `createAcceptanceOption`, `warehouses` (coefficients: `sdk.tariffs.getAcceptanceCoefficients`, same tier) |
 | **T1b** | Transit | 6 | 10s | 10 | `transitTariffs` |
 | **T2** | Supply Operations | 30 | 2s | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage` |
 
@@ -492,7 +496,7 @@ The FBW API uses a **2-tier rate limit system**. The SDK enforces these limits a
 
 ```typescript
 // Efficient: cache coefficients and reuse
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 // Process all coefficients locally without additional API calls
 const freeSlots = coefficients.filter(c => c.coefficient === 0 && c.allowUnload);
@@ -500,7 +504,7 @@ const cheapSlots = coefficients.filter(c => c.coefficient === 1 && c.allowUnload
 
 // Avoid: calling getAcceptanceCoefficients() in a loop
 // for (const warehouseId of warehouseIds) {
-//   await sdk.ordersFBW.getAcceptanceCoefficients({ warehouseIDs: String(warehouseId) });
+//   await sdk.tariffs.getAcceptanceCoefficients({ warehouseIDs: String(warehouseId) });
 // }
 ```
 

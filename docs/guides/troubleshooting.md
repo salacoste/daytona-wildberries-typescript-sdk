@@ -135,16 +135,16 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 
 | Operation | Actual SDK Method | Notes |
 |-----------|-------------------|-------|
-| Get inbound shipments | `sdk.reports.getSupplierIncomes({ dateFrom })` | Goods received by WB |
+| Inbound shipments | removed 2026-03-11 — use `sdk.reports.acceptanceReport()` + `getAcceptanceReportTaskStatus()` + `downloadAcceptanceReport()` | Async paid acceptance report carries `incomeId` per row |
 | Get stock levels | `sdk.reports.getSupplierStocks({ dateFrom })` | Current inventory |
 | Get orders report | `sdk.reports.getSupplierOrders({ dateFrom, flag? })` | All orders |
 | Get sales report | `sdk.reports.getSupplierSales({ dateFrom, flag? })` | Completed sales |
 | Create warehouse report | `sdk.reports.warehouseRemains({ locale?, groupByBrand?, ... })` | Async generation |
-| Check report status | `sdk.reports.getTasksStatu(taskId)` | Poll for completion |
-| Download report | `sdk.reports.getTasksDownload(taskId)` | Get completed report |
+| Check report status | `sdk.reports.getWarehouseRemainsTaskStatus(taskId)` | Poll for completion |
+| Download report | `sdk.reports.downloadWarehouseRemainsReport(taskId)` | Get completed report |
 | Paid storage report | `sdk.reports.paidStorage({ dateFrom, dateTo })` | Create paid storage report |
-| Check paid storage status | `sdk.reports.getTasksStatu3(taskId)` | Check paid storage report |
-| Download paid storage | `sdk.reports.getTasksDownload3(taskId)` | Download paid storage report |
+| Check paid storage status | `sdk.reports.getPaidStorageTaskStatus(taskId)` | Check paid storage report |
+| Download paid storage | `sdk.reports.downloadPaidStorageReport(taskId)` | Download paid storage report |
 | Acceptance report | `sdk.reports.acceptanceReport({ dateFrom, dateTo })` | Acceptance report |
 | Region sale | `sdk.reports.getAnalyticsRegionSale({ dateFrom, dateTo })` | Regional sales |
 

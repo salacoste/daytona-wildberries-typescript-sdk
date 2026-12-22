@@ -70,13 +70,15 @@ for (const wh of warehouses) {
 
 ### API эндпоинты
 
-**Домен:** `https://supplies-api.wildberries.ru`
+**Домены:** `https://common-api.wildberries.ru` (коэффициенты приёмки), `https://supplies-api.wildberries.ru` (опции приёмки, транзитные тарифы)
 
 | Эндпоинт | Метод SDK | Описание |
 |----------|-----------|----------|
-| `/api/v1/acceptance/coefficients` | `sdk.supplies.getAcceptanceCoefficients()` | Коэффициенты приёмки |
-| `/api/v1/acceptance/options` | `sdk.supplies.getAcceptanceOptions()` | Опции приёмки |
-| `/api/v1/transit-tariffs` | `sdk.supplies.getTransitTariffs()` | Транзитные тарифы |
+| `/api/tariffs/v1/acceptance/coefficients` | `sdk.tariffs.getAcceptanceCoefficients()` | Коэффициенты приёмки |
+| `/api/v1/acceptance/options` | `sdk.ordersFBW.createAcceptanceOption()` | Опции приёмки |
+| `/api/v1/transit-tariffs` | `sdk.ordersFBW.transitTariffs()` | Транзитные тарифы |
+
+Тип поставки в коэффициентах определяется только по `boxTypeID` (`2` — Короба, `5` — Монопаллеты, `6` — Суперсейф); поля `boxTypeName` эндпоинт не возвращает. У QR-поставки коробами `boxTypeID` отсутствует.
 
 ### Пример использования
 
@@ -86,10 +88,11 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить коэффициенты приёмки на 14 дней вперёд
-const coefficients = await sdk.supplies.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
-// Фильтруем по типу короба и сортируем по коэффициенту
-const monopallets = coefficients.filter(c => c.boxTypeName === 'Монопаллеты');
+// Фильтруем по типу поставки (5 = Монопаллеты) и сортируем по коэффициенту
+const BOX_TYPE_ID_MONOPALLETS = 5;
+const monopallets = coefficients.filter(c => c.boxTypeID === BOX_TYPE_ID_MONOPALLETS);
 const sortedByCoef = monopallets.sort((a, b) => a.coefficient - b.coefficient);
 
 console.log('=== Рекомендуемые склады для поставки ===');

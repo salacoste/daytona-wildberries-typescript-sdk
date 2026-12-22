@@ -442,9 +442,10 @@ const sdk = new WildberriesSDK({
 
 The default timeout is **30 seconds** (30000ms). Increase it for environments with slow network or when working with large datasets.
 
-### Per-Request Timeout
+### Per-Operation Timeout
 
-Override the global timeout for individual requests that need more (or less) time:
+Module methods take no per-request options, so the timeout is always the one configured on the
+SDK instance. To give individual operations more (or less) time, use a dedicated instance for them:
 
 ```typescript
 // For long-running operations, increase the global timeout:
@@ -458,6 +459,8 @@ const reportFile = await sdkForReports.analytics.getDownloadsFile(downloadId);
 ```
 
 The `timeout` in `SDKConfig` applies to all requests made by that SDK instance. Each retry attempt uses the timeout individually (not cumulative).
+
+> **Note:** `RequestOptions.timeout` exists on the transport level (`BaseClient`) only. The `sdk.<module>.<method>()` calls do not accept or forward `RequestOptions`, so a per-request timeout is not available through them.
 
 ### Timeout and Retry Interaction
 
@@ -477,7 +480,7 @@ const sdk = new WildberriesSDK({
 // Worst case: 30s + 1s + 30s + 2s + 30s + 4s + 30s = ~127 seconds total
 ```
 
-> **Tip:** If you see `ETIMEDOUT` errors, increase the global timeout or use per-request timeout for specific slow operations. Set `logLevel: 'info'` to see retry attempts in the console.
+> **Tip:** If you see `ETIMEDOUT` errors, increase the global timeout or route slow operations through a dedicated SDK instance with a higher timeout. Set `logLevel: 'info'` to see retry attempts in the console.
 
 ## Rate Limiting Configuration
 
@@ -566,7 +569,7 @@ const sdk = new WildberriesSDK({
 
 By default, a write request (POST/PUT/PATCH/DELETE) that already reached the server and then failed is **not** repeated — repeating it could apply the change twice. Set `retryConfig.retryWrites: true` to opt writes into retries on transient network failures, timeouts and 5xx; 429 responses stay retryable regardless of this setting. Only enable it when your writes are safe to repeat.
 
-A single request can override the global setting via the BaseClient `RequestOptions.retryWrites` flag (`true` to retry this write even when the global setting is off, `false` to keep this write single-attempt even when the global setting is on).
+When calling `BaseClient` directly, a single request can override the global setting via the `RequestOptions.retryWrites` flag (`true` to retry this write even when the global setting is off, `false` to keep this write single-attempt even when the global setting is on). The `sdk.*` methods do not forward `RequestOptions`, so only the global setting applies to them.
 
 ### Conditional Retry
 

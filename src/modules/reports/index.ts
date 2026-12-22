@@ -776,7 +776,6 @@ export class ReportsModule {
 // did not propagate through the build chain in v3.6.1.
 // @since v3.6.1
 export type {
-  IncomesItem,
   StocksItem,
   OrdersItem,
   SalesItem,
@@ -793,6 +792,7 @@ export type {
   ResponsePaidStorage,
   GetTasksResponse,
   GetTasksResponseData,
+  ReportTaskStatus,
   CreateTaskResponse,
   CreateTaskResponseData,
   Response4xxResponse,

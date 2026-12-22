@@ -7,35 +7,6 @@
  * Generated: 2025-12-14T23:02:33.807Z
  */
 
-export interface IncomesItem {
-  /** Номер поставки */
-  incomeId?: number;
-  /** Номер УПД */
-  number?: string;
-  /** Дата поступления. Если часовой пояс не указан, то берётся Московское время UTC+3. */
-  date?: string;
-  /** Дата и время обновления информации в сервисе. Это поле соответствует параметру `dateFrom` в запросе. Если часовой пояс не указан, то берётся Московское время UTC+3. */
-  lastChangeDate?: string;
-  /** Артикул продавца */
-  supplierArticle?: string;
-  /** Размер товара */
-  techSize?: string;
-  /** Баркод */
-  barcode?: string;
-  /** Количество */
-  quantity?: number;
-  /** Цена из УПД */
-  totalPrice?: number;
-  /** Дата принятия (закрытия) в WB. Если часовой пояс не указан, то берётся Московское время UTC+3 */
-  dateClose?: string;
-  /** Название склада */
-  warehouseName?: string;
-  /** Артикул WB */
-  nmId?: number;
-  /** Текущий статус поставки */
-  status?: 'Принято';
-}
-
 export interface StocksItem {
   /** Дата и время обновления информации в сервисе. Это поле соответствует параметру `dateFrom` в запросе. Если часовой пояс не указан, то берётся Московское время (UTC+3) */
   lastChangeDate?: string;
@@ -453,11 +424,25 @@ export interface GetTasksResponse {
   data?: GetTasksResponseData;
 }
 
+/**
+ * Статус задания на генерацию отчёта (warehouse remains, paid acceptance, paid storage):
+ * - `new` — новое
+ * - `processing` — обрабатывается
+ * - `done` — отчёт готов
+ * - `purged` — отчёт удалён
+ * - `canceled` — отклонено
+ *
+ * Values are the ones enumerated by the WB spec for `GetTasksResponseData.status`.
+ *
+ * @since task-284
+ */
+export type ReportTaskStatus = 'new' | 'processing' | 'done' | 'purged' | 'canceled';
+
 export interface GetTasksResponseData {
   /** ID задания */
   id?: string;
-  /** Статус задания: * `new` — новое * `processing` — обрабатывается * `done` — отчёт готов * `purged` — отчёт удалён * `canceled` — отклонено */
-  status?: string;
+  /** Статус задания — see {@link ReportTaskStatus} */
+  status?: ReportTaskStatus;
 }
 
 export interface CreateTaskResponse {

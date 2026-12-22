@@ -18,13 +18,13 @@
 | Тип | Назначение | API домен | Методы SDK |
 |-----|------------|-----------|------------|
 | **Тарифы на остаток** | Для товаров, уже находящихся на складе WB | `common-api.wildberries.ru` | `sdk.tariffs.getTariffsBox()` |
-| **Тарифы на поставку** | Для планирования новых поставок | `supplies-api.wildberries.ru` | `sdk.ordersFBW.getAcceptanceCoefficients()` |
+| **Тарифы на поставку** | Для планирования новых поставок | `common-api.wildberries.ru` (коэффициенты), `supplies-api.wildberries.ru` (варианты приёмки) | `sdk.tariffs.getAcceptanceCoefficients()`, `sdk.ordersFBW.createAcceptanceOption()` |
 
 ### Обзор доступных методов
 
 ```typescript
 // Получить коэффициенты приёмки на 14 дней вперёд
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 // Проверить доступность приёмки для конкретных товаров
 const options = await sdk.ordersFBW.createAcceptanceOption(goods, { warehouseID: '507' });
@@ -69,6 +69,16 @@ const isAcceptanceAvailable =
 | `2` | Короба | Стандартная коробочная поставка |
 | `5` | Монопаллеты | Паллетная поставка одного SKU |
 | `6` | Суперсейф | Безопасная поставка для ценных товаров |
+| — | QR-поставка с коробами | Поставка с QR-маркировкой (без ID) |
+
+Эндпоинт коэффициентов возвращает только `boxTypeID`, без названия типа упаковки:
+
+```typescript
+const boxCoefficients = coefficients.filter(c => c.boxTypeID === 2);       // Короба
+const palletCoefficients = coefficients.filter(c => c.boxTypeID === 5);    // Монопаллеты
+const supersafeCoefficients = coefficients.filter(c => c.boxTypeID === 6); // Суперсейф
+const qrBoxCoefficients = coefficients.filter(c => c.boxTypeID == null);   // QR-поставка с коробами
+```
 
 ---
 
@@ -78,11 +88,12 @@ const isAcceptanceAvailable =
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import type { ModelsAcceptanceCoefficient } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить все коэффициенты на ближайшие 14 дней
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 console.log(`Получено ${coefficients.length} записей коэффициентов`);
 ```
@@ -94,30 +105,31 @@ interface FreeAcceptanceDay {
   date: string;
   warehouseID: number;
   warehouseName: string;
-  boxTypeName: string;
+  boxTypeID: number | undefined;       // 2 = Короба, 5 = Монопаллеты, 6 = Суперсейф; undefined = QR-поставка
 }
 
 function findFreeAcceptanceDays(
   coefficients: ModelsAcceptanceCoefficient[],
-  boxType?: string
+  boxTypeID?: number                  // Без аргумента — все типы упаковки
 ): FreeAcceptanceDay[] {
   return coefficients
     .filter(c =>
       c.coefficient === 0 &&           // Бесплатная приёмка
       c.allowUnload === true &&        // Разгрузка разрешена
-      (!boxType || c.boxTypeName === boxType)
+      (boxTypeID === undefined || c.boxTypeID === boxTypeID)  // Фильтр по типу упаковки
     )
     .map(c => ({
       date: c.date!,
       warehouseID: c.warehouseID!,
       warehouseName: c.warehouseName!,
-      boxTypeName: c.boxTypeName!
+      boxTypeID: c.boxTypeID
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // Использование
-const freeBoxDays = findFreeAcceptanceDays(coefficients, 'Короба');
+const boxTypeIDBoxes = 2; // Короба
+const freeBoxDays = findFreeAcceptanceDays(coefficients, boxTypeIDBoxes);
 
 console.log('=== Дни с бесплатной приёмкой коробов ===');
 for (const day of freeBoxDays) {

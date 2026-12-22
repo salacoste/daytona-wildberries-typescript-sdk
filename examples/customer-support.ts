@@ -90,22 +90,15 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-import type { CommunicationsModule } from '../src/modules/communications';
 import type {
   Chat,
   ChatsResponse,
   Event,
   EventsResponse,
   MessageResponse,
-  ResponseFeedback,
+  FeedbackItem,
+  QuestionItem,
 } from '../src/types/communications.types';
-
-/** A single review from the `feedbacks()` response */
-type FeedbackItem = ResponseFeedback[number];
-
-/** A single question from the `questions()` response (derived from the method's return type) */
-type QuestionsResponse = Awaited<ReturnType<CommunicationsModule['questions']>>;
-type QuestionItem = NonNullable<NonNullable<QuestionsResponse['data']>['questions']>[number];
 
 /** Empty events page used when `EventsResponse.result` is absent */
 const EMPTY_EVENTS_RESULT: NonNullable<EventsResponse['result']> = {

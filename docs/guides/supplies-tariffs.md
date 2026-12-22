@@ -20,7 +20,7 @@ Complete guide to managing Wildberries supply acceptance coefficients, calculati
 
 ## Overview
 
-The Supplies module (part of `OrdersFbwModule`) provides access to supply-related tariff data through the Wildberries Supplies API. This includes:
+Supply-related tariff data comes from two SDK modules: acceptance coefficients from `sdk.tariffs` (`common-api.wildberries.ru`) and acceptance options from `sdk.ordersFBW` (`supplies-api.wildberries.ru`). This includes:
 
 - **Acceptance Coefficients**: Daily coefficients affecting supply acceptance costs for the next 14 days
 - **Acceptance Options**: Available warehouses and packaging types for specific products
@@ -77,29 +77,26 @@ interface ModelsAcceptanceCoefficient {
   /** Whether unloading is allowed */
   allowUnload?: boolean;
 
-  /** Box type name: "Короба", "Монопаллеты", "Суперсейф", "QR-поставка с коробами" */
-  boxTypeName?: string;
-
-  /** Box type ID: 2=Boxes, 5=Monopallets, 6=Supersafe */
+  /** Supply type ID. The endpoint returns the ID only, no name; absent for QR-supply with boxes: 2=Boxes, 5=Monopallets, 6=Supersafe */
   boxTypeID?: number;
 
   /** Storage coefficient (percentage) */
-  storageCoef?: string;
+  storageCoef?: string | null;
 
   /** Delivery coefficient (percentage) */
-  deliveryCoef?: string;
+  deliveryCoef?: string | null;
 
   /** Base delivery cost per first liter */
-  deliveryBaseLiter?: string;
+  deliveryBaseLiter?: string | null;
 
   /** Delivery cost per additional liter */
-  deliveryAdditionalLiter?: string;
+  deliveryAdditionalLiter?: string | null;
 
   /** Base storage cost per first liter (or per pallet for pallets) */
-  storageBaseLiter?: string;
+  storageBaseLiter?: string | null;
 
   /** Storage cost per additional liter */
-  storageAdditionalLiter?: string;
+  storageAdditionalLiter?: string | null;
 
   /** Whether this is a sorting center */
   isSortingCenter?: boolean;
@@ -114,7 +111,7 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: 'your-api-key' });
 
 // Get coefficients for all warehouses
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 console.log(`Found ${coefficients.length} coefficient entries`);
 
@@ -141,13 +138,13 @@ console.log('Warehouses with free acceptance:',
 
 ```typescript
 // Get coefficients only for Kolomino (507) and Elektrostal (130744)
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients({
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients({
   warehouseIDs: '507,130744'
 });
 
 // Find best day to supply to Kolomino
 const kolominoCoefs = coefficients
-  .filter(c => c.warehouseID === 507 && c.boxTypeName === 'Короба')
+  .filter(c => c.warehouseID === 507 && c.boxTypeID === 2) // 2 = Короба
   .sort((a, b) => (a.coefficient ?? 999) - (b.coefficient ?? 999));
 
 if (kolominoCoefs.length > 0) {
@@ -313,7 +310,7 @@ const result = await calculateSupplyCost(
     days: 30,
     boxType: 'box'
   },
-  () => sdk.ordersFBW.getAcceptanceCoefficients({ warehouseIDs: '507' })
+  () => sdk.tariffs.getAcceptanceCoefficients({ warehouseIDs: '507' })
 );
 
 console.log('Cost breakdown:');
@@ -412,7 +409,7 @@ function calculateBoxStorage(
 const sdk = new WildberriesSDK({ apiKey: 'your-api-key' });
 
 // Get SUPPLY tariffs (for planning)
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 // Find warehouse and box type
 const warehouse = coefficients.find(c =>
@@ -489,7 +486,7 @@ const correct = parseFloat(tariff.storageBaseLiter.replace(',', '.'));  // "0,13
 
 ### Utility: `compareTariffs()`
 
-Compares tariffs between inventory storage (from Tariffs API) and supply acceptance (from Supplies API) to help decide the most cost-effective fulfillment option.
+Compares tariffs between inventory storage (from the Tariffs API) and supply acceptance (acceptance coefficients) to help decide the most cost-effective fulfillment option.
 
 #### Signature
 
@@ -567,7 +564,7 @@ const comparison = await compareTariffs(
     const response = await sdk.tariffs.getTariffsBox({ date: '2025-01-25' });
     return response.response?.data?.warehouseList ?? [];
   },
-  () => sdk.ordersFBW.getAcceptanceCoefficients()
+  () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
 console.log('Tariff Comparison for', comparison.warehouseName);
@@ -612,7 +609,7 @@ The SDK automatically enforces rate limits. If you exceed the limit, requests wi
 
 ```typescript
 // GOOD: Cache coefficients and reuse
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
 // Calculate costs for multiple warehouses using cached data
 const warehouseIDs = [507, 130744, 211622];
@@ -636,16 +633,16 @@ const costs = await Promise.all(
 ```typescript
 async function findOptimalSupplyDates(
   warehouseID: number,
-  boxType: string = 'Короба'
+  boxTypeID: number = 2 // 2 = Короба, 5 = Монопаллеты, 6 = Суперсейф
 ) {
-  const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients({
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients({
     warehouseIDs: String(warehouseID)
   });
 
   // Filter for specific box type and available dates
   const available = coefficients
     .filter(c =>
-      c.boxTypeName === boxType &&
+      c.boxTypeID === boxTypeID &&
       c.allowUnload === true &&
       (c.coefficient === 0 || c.coefficient === 1)
     )
@@ -666,7 +663,7 @@ console.log('Best supply dates:', optimalDates.slice(0, 5));
 
 ```typescript
 async function compareWarehouses(volume: number, days: number) {
-  const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 
   // Get unique warehouses
   const warehouseIDs = [...new Set(
@@ -703,13 +700,13 @@ comparison.slice(0, 5).forEach((c, i) => {
 
 ```typescript
 async function alertOnCoefficientChanges(warehouseID: number) {
-  const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients({
+  const coefficients = await sdk.tariffs.getAcceptanceCoefficients({
     warehouseIDs: String(warehouseID)
   });
 
   const today = new Date().toISOString().split('T')[0];
   const todayCoef = coefficients.find(c =>
-    c.date === today && c.boxTypeName === 'Короба'
+    c.date === today && c.boxTypeID === 2 // Короба
   );
 
   if (todayCoef?.coefficient === 0) {
@@ -724,6 +721,7 @@ async function alertOnCoefficientChanges(warehouseID: number) {
 
 ## Related Documentation
 
+- [API Reference: TariffsModule](/api/classes/TariffsModule)
 - [API Reference: OrdersFbwModule](/api/classes/OrdersFbwModule)
 - [Tariffs Overview](/guides/tariffs-overview)
 - [Stock Management](/guides/stock-management)

@@ -132,16 +132,16 @@ layout: doc
 
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
-| Получить входящие отгрузки | `sdk.reports.getSupplierIncomes({ dateFrom })` | Товары, полученные WB |
+| Входящие отгрузки | удалено 11.03.2026 — используйте `sdk.reports.acceptanceReport()` + `getAcceptanceReportTaskStatus()` + `downloadAcceptanceReport()` | В строках асинхронного отчёта о платной приёмке есть `incomeId` |
 | Получить уровни остатков | `sdk.reports.getSupplierStocks({ dateFrom })` | Текущая инвентаризация |
 | Получить отчет по заказам | `sdk.reports.getSupplierOrders({ dateFrom, flag? })` | Все заказы |
 | Получить отчет по продажам | `sdk.reports.getSupplierSales({ dateFrom, flag? })` | Завершенные продажи |
 | Создать отчет по остаткам | `sdk.reports.warehouseRemains({ locale?, groupByBrand?, ... })` | Асинхронная генерация |
-| Проверить статус отчета | `sdk.reports.getTasksStatu(taskId)` | Опрос завершения |
-| Скачать отчет | `sdk.reports.getTasksDownload(taskId)` | Получить готовый отчет |
+| Проверить статус отчета | `sdk.reports.getWarehouseRemainsTaskStatus(taskId)` | Опрос завершения |
+| Скачать отчет | `sdk.reports.downloadWarehouseRemainsReport(taskId)` | Получить готовый отчет |
 | Отчет платного хранения | `sdk.reports.paidStorage({ dateFrom, dateTo })` | Создать отчет платного хранения |
-| Проверить статус платного хранения | `sdk.reports.getTasksStatu3(taskId)` | Проверить отчет платного хранения |
-| Скачать платное хранение | `sdk.reports.getTasksDownload3(taskId)` | Скачать отчет платного хранения |
+| Проверить статус платного хранения | `sdk.reports.getPaidStorageTaskStatus(taskId)` | Проверить отчет платного хранения |
+| Скачать платное хранение | `sdk.reports.downloadPaidStorageReport(taskId)` | Скачать отчет платного хранения |
 | Отчет приемки | `sdk.reports.acceptanceReport({ dateFrom, dateTo })` | Отчет приемки |
 | Региональные продажи | `sdk.reports.getAnalyticsRegionSale({ dateFrom, dateTo })` | Региональные продажи |
 

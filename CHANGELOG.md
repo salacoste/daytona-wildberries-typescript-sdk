@@ -203,6 +203,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (6 s interval, burst 10). New rate-limit keys `promotion.mediaCampaignsStats`,
   `promotion.mediaGroupsStats`, `promotion.mediaCreativesStats` and matching
   operation-metadata entries (task-262).
+- **types**: named public types for response and body shapes that used to be anonymous inline
+  literals, exported from the root (`daytona-wildberries-typescript-sdk`) and the module
+  re-export lists. **communications**: `FeedbackItem` (one review; `ResponseFeedback` is now its array
+  alias), `FeedbackListResponse` (`feedbacks()`), `FeedbackArchiveListResponse`
+  (`getFeedbacksArchive()`), `QuestionItem`, `QuestionAnswer`, `QuestionProductDetails`,
+  `QuestionsListResponse` (`questions()`), `QuestionResponse` (`question()`), `QuestionUpdateRequest`
+  (`updateQuestion()`), `QuestionUpdateResponse`, `QuestionState`, `QuestionAnswerState`,
+  `FeedbackErrorResponse`. **products**: `CardListRequest`, `CardListFilter`,
+  `CardListRequestCursor`, `CardListResponse`, `CardListItem`, `CardListCursor`,
+  `CardListDimensions`, `CardListTag`, `CardPhoto`, `CardDimensions`, `CardSize`,
+  `CardsUpdateRequest` / `CardUpdateItem` (`createCardsUpdate()`), `CardsUploadRequest` /
+  `CardUploadGroup` / `CardUploadVariant` / `CardUploadSize` (`createCardsUpload()`).
+  **analytics**: `AnalyticsReportStatus`. **reports**: `ReportTaskStatus`. The root also re-exports already-public types that were reachable only through the deep `src/types` path:
+  `ChatsResponse`, `Chat`, `EventsResponse`, `MessageResponse` (communications),
+  `NmReportGetReportsResponse`, `SearchReportTextReq`, `SalesFunnelProductsResponse`
+  (analytics), `GetTasksResponse`, `GetTasksResponseData` (reports) and
+  `ModelsAcceptanceCoefficient` (tariffs). The root export list stays a curated allowlist —
+  the rest of the module types are still available from `src/types/*.types` (task-284).
+
 
 ### Changed
 
@@ -346,6 +365,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `src/types/orders-fbw.types.ts` (it was never exported from the package root; the identical name
   in `src/types/tariffs.types.ts` is the one to import), and the three examples that carried a
   null-to-undefined adapter for the helpers call them directly (task-283).
+- **types**: stringly-typed status fields now follow the WB spec unions. `GetTasksResponseData.status`
+  (reports: `getWarehouseRemainsTaskStatus()`, `getPaidStorageTaskStatus()`) is
+  `ReportTaskStatus` = `'new' | 'processing' | 'done' | 'purged' | 'canceled'` instead of `string`;
+  `NmReportGetReportsResponse.data[].status` (analytics) is `AnalyticsReportStatus` =
+  `'WAITING' | 'PROCESSING' | 'SUCCESS' | 'RETRY' | 'FAILED'`; `QuestionItem.state` is
+  `'none' | 'wbRu' | 'suppliersPortalSynch'` and the `state` of an `updateQuestion()` answer is
+  `'none' | 'wbRu'`. `SearchReportTextReq.params.nmIds` (analytics) is `number[]` instead of
+  `unknown[]`. Removed the dead `IncomesItem` type (the incomes endpoint was switched off by WB on
+  2026-03-11) and the stale `reports.getSupplierIncomes` / `ordersFBW.getAcceptanceCoefficients`
+  operation-metadata entries. `MediaUploadStatus` is left as `'success'` — the spec says the
+  status can only be `success` (task-284).
+- **client** (docs): `RequestOptions.timeout` and the other per-request fields are honoured by
+  `BaseClient` only. The `sdk.<module>.<method>()` calls take no `RequestOptions` argument and
+  always use the global `SDKConfig.timeout`, so the README, FAQ and configuration guide no longer
+  advertise "per-request timeout" through the SDK; to give a group of calls another timeout,
+  create a second `WildberriesSDK` instance with its own `timeout`. JSDoc only, no runtime
+  change (task-284).
+
 
 ### Documentation
 
@@ -368,6 +405,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warehouses differently again — noted on `analytics.createProductsProduct()`,
   `createProductsSize()`, `createStocksReportOffice()` and `getWbWarehousesStock()`. Do not
   match warehouse names against a hard-coded list (task-250).
+- **guides** (EN + RU): acceptance coefficients are served by `sdk.tariffs.getAcceptanceCoefficients()`
+  (`GET common-api.wildberries.ru/api/tariffs/v1/acceptance/coefficients`), not by the removed
+  `sdk.ordersFBW.getAcceptanceCoefficients()` — fixed in `tariffs-overview`, `supplies-planning`,
+  `supplies-tariffs`, `orders-fbw-getting-started`, `storage-fees-integration`. The same guides
+  filtered coefficient rows by `boxTypeName`, a field the live endpoint does not return; they now
+  filter by `boxTypeID` (`2` boxes, `5` Monopallets, `6` Supersafe; a QR supply with boxes has no
+  `boxTypeID`), matching task-283. `troubleshooting`: the Reports error table pointed to the
+  switched-off incomes endpoint and to pre-rename report method names. `configuration` + FAQ: the
+  "Per-Request Timeout" section is now "Per-Operation Timeout" and describes the second-SDK-instance approach.
+  Examples `customer-support` and `customer-engagement` use the exported
+  `FeedbackItem` / `QuestionItem` instead of deriving them from the method return type (task-284).
 
 ## [7.0.0] - 2026-12-21
 

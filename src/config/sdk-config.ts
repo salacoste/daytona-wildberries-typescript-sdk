@@ -223,13 +223,13 @@ export interface SDKConfig {
  * await client.get<ProductResponse>(url, options);
  * ```
  *
- * @example Per-request timeout for long-running operations
- * ```typescript
- * // Override global timeout for a single slow request
- * await client.get<ReportResponse>(url, {
- *   timeout: 120000 // 2 minutes for report generation
- * });
- * ```
+ * @remarks
+ * `RequestOptions` is the transport-level contract of `BaseClient`. The `sdk.<module>.<method>()`
+ * calls of `WildberriesSDK` **do not accept or forward it**: every module method uses the
+ * global `SDKConfig` values (timeout, `retryConfig.retryWrites`, headers) and sets
+ * `rateLimitKey` / `operationKey` itself. Per-request overrides are therefore only available to
+ * code that calls a {@link BaseClient} instance directly. To give one group of calls another
+ * timeout, create a second `WildberriesSDK` with its own `SDKConfig.timeout`.
  */
 export interface RequestOptions {
   /**
@@ -290,18 +290,26 @@ export interface RequestOptions {
   /**
    * Per-request timeout in milliseconds
    *
-   * Overrides the global `SDKConfig.timeout` for this single request.
+   * Overrides the global `SDKConfig.timeout` for this single `BaseClient` call.
    * Useful for long-running operations (e.g., report generation, large data sync)
    * that need more time than the default 30-second timeout.
    *
    * Each retry attempt uses this timeout individually (not cumulative).
    *
+   * @remarks
+   * Honoured by `BaseClient` only. `sdk.<module>.<method>()` calls take no
+   * `RequestOptions` argument, so this override cannot be reached through them — module
+   * methods always use the global `SDKConfig.timeout`. For a slower group of calls use a
+   * dedicated `WildberriesSDK` instance with a higher `timeout`.
    * @example
    * ```typescript
-   * // 2-minute timeout for large order sync
-   * await sdk.ordersFBS.getOrders(params, {
-   *   timeout: 120000
-   * });
+   * // 2-minute timeout for one direct BaseClient call
+   * const client = new BaseClient({ apiKey });
+   * await client.get<GetTasksResponse>(url, { timeout: 120000 });
+   *
+   * // Module methods: configure the timeout on the SDK instance instead
+   * const slowSdk = new WildberriesSDK({ apiKey, timeout: 120000 });
+   * await slowSdk.reports.getPaidStorageTaskStatus(taskId);
    * ```
    */
   timeout?: number;

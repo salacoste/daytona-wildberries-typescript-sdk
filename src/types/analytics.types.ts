@@ -795,8 +795,8 @@ export interface SearchReportTextReq {
   params: {
     currentPeriod: Period;
     pastPeriod?: PastPeriod;
-    /** Артикулы WB, по которым составить отчёт. Оставьте пустым, чтобы получить отчёт по всем товарам */
-    nmIds?: unknown[];
+    /** Артикулы WB, по которым составить отчёт (max 1000). Оставьте пустым, чтобы получить отчёт по всем товарам */
+    nmIds?: number[];
     /** Список ID предметов для фильтрации */
     subjectIds?: number[];
     /** Список брендов для фильтрации */
@@ -870,14 +870,26 @@ export interface NmReportCreateReportResponse {
   data: string;
 }
 
+/**
+ * Статус отчёта в списке отчётов (`GET /api/v2/nm-report/downloads`, {@link AnalyticsModule.getNmReportDownloads}):
+ * - `WAITING` — в очереди на обработку
+ * - `PROCESSING` — генерируется
+ * - `SUCCESS` — готов
+ * - `RETRY` — ожидает повторной обработки
+ * - `FAILED` — не получилось сгенерировать, сгенерируйте повторно
+ *
+ * @since task-284
+ */
+export type AnalyticsReportStatus = 'WAITING' | 'PROCESSING' | 'SUCCESS' | 'RETRY' | 'FAILED';
+
 export interface NmReportGetReportsResponse {
   data: {
     /** ID отчёта */
     id: string;
     /** Дата и время завершения генерации */
     createdAt: string;
-    /** Статус отчёта: * `WAITING` — в очереди на обработку * `PROCESSING` — генерируется * `SUCCESS —` готов * `RETRY` — ожидает повторной обработки * `FAILED` — не получилось сгенерировать, сгенерируйте повторно */
-    status: string;
+    /** Статус отчёта — see {@link AnalyticsReportStatus} */
+    status: AnalyticsReportStatus;
     /** Название отчёта */
     name: string;
     /** Размер отчёта, Б */

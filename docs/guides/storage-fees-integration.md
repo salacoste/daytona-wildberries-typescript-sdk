@@ -460,10 +460,10 @@ const tariffs = response.response?.data?.warehouseList ?? [];
 // Используйте для расчёта: стоимость = объём × boxStorageLiter × коэффициент
 ```
 
-### API тарифов на поставку (marketplace-api)
+### API тарифов на поставку (common-api)
 
 ```
-GET https://marketplace-api.wildberries.ru/api/v1/acceptance/coefficients
+GET https://common-api.wildberries.ru/api/tariffs/v1/acceptance/coefficients
 ```
 
 **Возвращает:** `storageCoef`, `storageBaseLiter`, `storageAdditionalLiter`
@@ -474,7 +474,7 @@ GET https://marketplace-api.wildberries.ru/api/v1/acceptance/coefficients
 
 **Пример использования:**
 ```typescript
-const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients({
+const coefficients = await sdk.tariffs.getAcceptanceCoefficients({
   warehouseIDs: '130744'
 });
 // Используйте storageCoef для расчёта будущих затрат на хранение новой поставки
