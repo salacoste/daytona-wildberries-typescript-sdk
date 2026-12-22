@@ -65,7 +65,7 @@
 |---|----------|--------|------------|--------|-------|
 | 1 | GET `/ping` | GET | `general.ping()` | ✅ OK | `{"TS":"2025-12-03T04:01:42Z","Status":"OK"}` |
 | 2 | GET `/api/communications/v2/news` | GET | `general.news()` | ✅ OK | 100 news items returned |
-| 3 | GET `/api/v1/seller-info` | GET | `general.sellerInfo()` | ✅ OK | `{"name":"ИП Дергачев И.М.","sid":"87935c94-cb5b-4f17-a1fc-809ac83aaa7e","tradeMark":"Space Chemical"}` |
+| 3 | GET `/api/v1/seller-info` | GET | `general.sellerInfo()` | ✅ OK | `{"name":"ИП [seller legal name redacted]","sid":"[seller-id-redacted]","tradeMark":"Space Chemical"}` |
 
 ---
 
@@ -258,8 +258,8 @@
 ## Test Data Used
 
 - **API Key:** `eyJhbGciOi...` (valid test key)
-- **Seller:** ИП Дергачев И.М.
-- **Seller ID:** 87935c94-cb5b-4f17-a1fc-809ac83aaa7e
+- **Seller:** ИП [seller legal name redacted]
+- **Seller ID:** [seller-id-redacted]
 - **Trade Mark:** Space Chemical
 - **Warehouse ID:** 1413259
 - **Balance:** 118468.36 RUB
