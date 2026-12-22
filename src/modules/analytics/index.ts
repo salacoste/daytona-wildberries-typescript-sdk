@@ -426,6 +426,9 @@ export class AnalyticsModule {
    * 2026-12-21): состав и значения полей складов в ответе изменились — не сравнивайте
    * названия (`officeName`) с жёстко заданным списком.
    *
+   * С 2026-12-21 в данных по складам (`offices`) появляются поля `countryName` (страна
+   * отгрузки) и `cargoType` (тип груза) (task-279).
+   *
    * Rate limit: 3 requests/minute, 20-second interval, burst 3
    *
    * @param data - Request body data
@@ -464,6 +467,9 @@ export class AnalyticsModule {
    * ⚠️ С 2026-12-21 склады WB отображаются в Истории остатков по-новому (новость WB от
    * 2026-12-21): состав и значения полей складов в ответе изменились — не сравнивайте
    * названия (`officeName`) с жёстко заданным списком.
+   *
+   * С 2026-12-21 в данных по складам (`offices`) появляются поля `countryName` (страна
+   * отгрузки) и `cargoType` (тип груза) (task-279).
    *
    * Rate limit: 3 requests/minute, 20-second interval, burst 3
    *
@@ -614,6 +620,9 @@ export class AnalyticsModule {
    * ⚠️ С 2026-12-21 склады WB отображаются в Истории остатков по-новому (новость WB от
    * 2026-12-21): состав и значения полей складов в ответе изменились.
    *
+   * С 2026-12-21 в ответе появляются поля `countryName` (страна отгрузки) и `cargoType`
+   * (тип груза) (task-279).
+   *
    * Доступен только для токенов типа Personal и Service.
    *
    * **WB expanded access:** now also available to registered/authorized services
@@ -670,6 +679,9 @@ export class AnalyticsModule {
    *
    * Данные обновляются раз в 30 минут. Одна строка ответа = один размер
    * товара на одном складе продавца.
+   *
+   * С 2026-12-21 в ответе появляются поля `countryName` (страна отгрузки) и `cargoType`
+   * (тип груза) — новость WB от 2026-12-21 (task-279).
    *
    * Доступен только для токенов типа Personal и Service.
    *

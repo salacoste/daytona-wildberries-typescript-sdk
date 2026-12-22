@@ -13,7 +13,7 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { AnalyticsModule, type ItemRatingV2Request } from '../../../src/modules/analytics';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
@@ -24,6 +24,11 @@ import type {
   TableProductItem,
   OrderByMainAndDetails,
   ErrorObject,
+  WbWarehouseStockItem,
+  SellerWarehouseStockItem,
+  TableOfficeItem,
+  TableSizeResponse,
+  TableShippingOfficeResponse,
 } from '../../../src/types/analytics.types';
 
 const BASE_URL = 'https://seller-analytics-api.wildberries.ru';
@@ -624,6 +629,160 @@ describe('AnalyticsModule', () => {
       const result = await module.getSellerWarehousesStock({ nmIds: [999999] });
 
       expect(result.data.items).toEqual([]);
+    });
+  });
+
+  // ============================================================================
+  // countryName + cargoType in stocks-report responses (WB news 2026-12-21) — task-279
+  // ============================================================================
+
+  describe('countryName + cargoType fields (task-279)', () => {
+    const SIZE_REQUEST = { nmID: 395996251 } as any;
+    const OFFICE_REQUEST = { nmIDs: [395996251] } as any;
+    const metrics = { stockCount: 1, stockSum: 1, saleRate: { days: 1, hours: 1 } };
+
+    it('WbWarehouseStockItem: both fields are optional string / number', () => {
+      expectTypeOf<WbWarehouseStockItem['countryName']>().toEqualTypeOf<string | undefined>();
+      expectTypeOf<WbWarehouseStockItem['cargoType']>().toEqualTypeOf<number | undefined>();
+    });
+
+    it('SellerWarehouseStockItem: both fields are optional string / number', () => {
+      expectTypeOf<SellerWarehouseStockItem['countryName']>().toEqualTypeOf<string | undefined>();
+      expectTypeOf<SellerWarehouseStockItem['cargoType']>().toEqualTypeOf<number | undefined>();
+    });
+
+    it('TableOfficeItem: both fields are optional string / number', () => {
+      expectTypeOf<TableOfficeItem['countryName']>().toEqualTypeOf<string | undefined>();
+      expectTypeOf<TableOfficeItem['cargoType']>().toEqualTypeOf<number | undefined>();
+    });
+
+    it('TableShippingOfficeResponse offices: both fields are optional string / number', () => {
+      type Office = NonNullable<TableShippingOfficeResponse['regions']>[number]['offices'][number];
+      expectTypeOf<Office['countryName']>().toEqualTypeOf<string | undefined>();
+      expectTypeOf<Office['cargoType']>().toEqualTypeOf<number | undefined>();
+    });
+
+    it('getWbWarehousesStock returns countryName and cargoType', async () => {
+      mockClient.post.mockResolvedValue({
+        data: {
+          items: [
+            {
+              nmId: 395996251,
+              chrtId: 572682891,
+              warehouseId: -999998,
+              warehouseName: 'Склад WB СГТ РФ',
+              regionName: 'Россия',
+              countryName: 'Россия',
+              cargoType: 2,
+              quantity: 10,
+              inWayToClient: 3,
+              inWayFromClient: 0,
+            } satisfies WbWarehouseStockItem,
+          ],
+        },
+      });
+
+      const result = await module.getWbWarehousesStock();
+
+      expect(result.data.items[0].countryName).toBe('Россия');
+      expect(result.data.items[0].cargoType).toBe(2);
+    });
+
+    it('getSellerWarehousesStock returns countryName and cargoType', async () => {
+      mockClient.post.mockResolvedValue({
+        data: {
+          items: [
+            {
+              nmId: 47254354,
+              chrtId: 91663228,
+              warehouseId: 123456,
+              warehouseName: 'склад продавца Иркутск',
+              regionName: 'Дальневосточный и Сибирский',
+              countryName: 'Россия',
+              cargoType: 1,
+              quantity: 43,
+            } satisfies SellerWarehouseStockItem,
+          ],
+        },
+      });
+
+      const result = await module.getSellerWarehousesStock();
+
+      expect(result.data.items[0].countryName).toBe('Россия');
+      expect(result.data.items[0].cargoType).toBe(1);
+    });
+
+    it('createProductsSize returns countryName and cargoType in offices', async () => {
+      const office: TableOfficeItem = {
+        regionName: 'Россия',
+        officeID: -999998,
+        officeName: 'Склад WB СГТ РФ',
+        countryName: 'Россия',
+        cargoType: 2,
+        metrics: {} as TableOfficeItem['metrics'],
+      };
+      const mockResponse: TableSizeResponse = {
+        offices: [office],
+        sizes: [{ name: '0', chrtID: 572682891, offices: [office], metrics: {} as any }],
+      };
+      mockClient.post.mockResolvedValue({ data: mockResponse });
+
+      const result = await module.createProductsSize(SIZE_REQUEST);
+
+      expect(result.data.offices?.[0].countryName).toBe('Россия');
+      expect(result.data.offices?.[0].cargoType).toBe(2);
+      expect(result.data.sizes?.[0].offices?.[0].countryName).toBe('Россия');
+      expect(result.data.sizes?.[0].offices?.[0].cargoType).toBe(2);
+    });
+
+    it('createStocksReportOffice returns countryName and cargoType in offices', async () => {
+      const mockResponse: TableShippingOfficeResponse = {
+        regions: [
+          {
+            regionName: 'Россия',
+            metrics: { ...metrics, toClientCount: 0, fromClientCount: 0 },
+            offices: [
+              {
+                officeID: -999998,
+                officeName: 'Склад WB СГТ РФ',
+                countryName: 'Россия',
+                cargoType: 2,
+                metrics: { ...metrics, toClientCount: 0, fromClientCount: 0 },
+              },
+            ],
+          },
+        ],
+      };
+      mockClient.post.mockResolvedValue({ data: mockResponse });
+
+      const result = await module.createStocksReportOffice(OFFICE_REQUEST);
+
+      expect(result.data.regions?.[0].offices[0].countryName).toBe('Россия');
+      expect(result.data.regions?.[0].offices[0].cargoType).toBe(2);
+    });
+
+    it('responses without the new fields stay valid (fields are optional)', async () => {
+      mockClient.post.mockResolvedValue({
+        data: {
+          items: [
+            {
+              nmId: 395996251,
+              chrtId: 572682891,
+              warehouseId: 130744,
+              warehouseName: 'Краснодар',
+              regionName: 'Южный + Северо-Кавказский',
+              quantity: 10,
+              inWayToClient: 3,
+              inWayFromClient: 0,
+            } satisfies WbWarehouseStockItem,
+          ],
+        },
+      });
+
+      const result = await module.getWbWarehousesStock();
+
+      expect(result.data.items[0].countryName).toBeUndefined();
+      expect(result.data.items[0].cargoType).toBeUndefined();
     });
   });
 

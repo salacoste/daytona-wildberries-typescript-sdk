@@ -21,6 +21,7 @@ The **Analytics** module provides access to sales funnel analytics, search query
 - **6 new types**: `OrderFeedSelectedPeriod`, `OrderFeedPagination`, `OrderFeedRequest`, `OrderFeedOrder`, `OrderFeedResponse`, `OrderFeedResponseWrapper`
 - **NEW `getSellerWarehousesStock()`** (WB news 2026-09): current inventory across ALL seller warehouses — no warehouse/size IDs required in the request. Replaces per-warehouse `POST /api/v3/stocks/{warehouseId}` usage. Data refreshes once every 30 minutes.
 - **3 new types**: `SellerWarehousesStockRequest`, `SellerWarehouseStockItem`, `SellerWarehousesStockResponse`
+- **`countryName` + `cargoType` fields** (WB news 2026-12-21): optional `countryName` (dispatch country, `string`) and `cargoType` (cargo type, `number`) added to the response items of `getWbWarehousesStock()`, `getSellerWarehousesStock()`, `createProductsSize()` and `createStocksReportOffice()`. The same release changed how WB warehouses are displayed in the Stocks Report (see the *Warehouse display change* note in Stock History). No new types: existing item types were extended.
 
 ### What's New (v3.4.0 - March 2026)
 
@@ -145,11 +146,22 @@ All three Sales Funnel v3 responses now include an optional `currency` field (e.
 
 > ⚠️ **Data freshness (WB news 2026-09-17)**: all four stocks-history report groups above refresh **once per 2 hours**; the `STOCK_HISTORY_REPORT_CSV` / `STOCK_HISTORY_DAILY_CSV` report types via `createNmReportDownload()` share the same cadence. For current stocks without the update delay use `getWbWarehousesStock()` or `getSellerWarehousesStock()` (refreshes every 30 minutes).
 
+::: warning Warehouse display change (WB news 2026-12-21)
+Since 2026-12-21 WB warehouses are displayed differently in the Stocks Report: the composition and values of the warehouse fields in responses changed — do not match warehouse names (`officeName` / `warehouseName`) against a hard-coded list, match on the ID instead. For ODC shipments across RF a dedicated warehouse is returned (WB news 2026-11-03, effective 2026-11-09): `officeID` / `warehouseId` `-999998`, name «Склад WB СГТ РФ».
+
+The same release adds two optional fields to the warehouse rows of `createProductsSize()` and `createStocksReportOffice()`:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `countryName` | string | Optional. Dispatch country |
+| `cargoType` | number | Optional. Cargo type: `1` — small, `2` — medium (SGT), `3` — large+ |
+:::
+
 ### WB Warehouse Inventory (1 method) - NEW in v3.4.0
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `getWbWarehousesStock()` | POST | `/api/analytics/v1/stocks-report/wb-warehouses` | Get current inventory on WB warehouses |
+| `getWbWarehousesStock()` | POST | `/api/analytics/v1/stocks-report/wb-warehouses` | Get current inventory on WB warehouses. Since 2026-12-21 rows carry `countryName` + `cargoType` and WB warehouses are displayed differently — see the note above |
 
 ### Seller Warehouse Inventory (1 method) - NEW (WB news 2026-09)
 
@@ -224,9 +236,18 @@ Returns current inventory quantities on Wildberries warehouses. Data is updated 
 | `warehouseId` | number | WB warehouse ID |
 | `warehouseName` | string | WB warehouse name |
 | `regionName` | string | Region name |
+| `countryName` | string | Optional. Dispatch country (added by WB 2026-12-21) |
+| `cargoType` | number | Optional. Cargo type: `1` — small, `2` — medium (SGT), `3` — large+ (added by WB 2026-12-21) |
 | `quantity` | number | Current quantity in warehouse |
 | `inWayToClient` | number | Quantity in transit to client |
 | `inWayFromClient` | number | Quantity in transit from client (returns) |
+
+::: warning Warehouse display change (WB news 2026-12-21)
+Since 2026-12-21 WB warehouses are displayed differently in the Stocks Report — the composition
+and values of the warehouse fields changed. Match warehouses on `warehouseId`, not on
+`warehouseName`. For ODC shipments across RF a dedicated warehouse is returned:
+`warehouseId` `-999998`, `warehouseName` «Склад WB СГТ РФ», `regionName` «Россия».
+:::
 
 **Rate Limit:** 3 requests/minute, 20-second interval, burst 1
 
@@ -290,6 +311,8 @@ no warehouse or size IDs are required (filters are optional). Data is updated on
 | `warehouseId` | number | Seller warehouse ID |
 | `warehouseName` | string | Seller warehouse name |
 | `regionName` | string | Region name |
+| `countryName` | string | Optional. Dispatch country (added by WB 2026-12-21) |
+| `cargoType` | number | Optional. Cargo type: `1` — small, `2` — medium (SGT), `3` — large+ (added by WB 2026-12-21) |
 | `quantity` | number | Current quantity in warehouse |
 
 Unlike the WB-warehouses report, no `inWayToClient`/`inWayFromClient` in-transit counts are returned.

@@ -1307,6 +1307,10 @@ export interface TableOfficeItem {
   officeID: number;
   /** Название склада */
   officeName: string;
+  /** Страна отгрузки (добавлено WB 2026-12-21, задача-279) */
+  countryName?: string;
+  /** Тип груза (добавлено WB 2026-12-21, задача-279): `1` — малогабаритный, `2` — среднегабаритный (СГТ), `3` — крупногабаритный+ */
+  cargoType?: number;
   /** Метрики склада */
   metrics: TableCommonMetrics;
 }
@@ -1353,6 +1357,10 @@ export interface TableShippingOfficeItem {
     officeID: number;
     /** Название склада */
     officeName: string;
+    /** Страна отгрузки (добавлено WB 2026-12-21, задача-279) */
+    countryName?: string;
+    /** Тип груза (добавлено WB 2026-12-21, задача-279): `1` — малогабаритный, `2` — среднегабаритный (СГТ), `3` — крупногабаритный+ */
+    cargoType?: number;
     /** Метрики по складу */
     metrics: TableShippingOfficeMetrics;
   }[];
@@ -1777,6 +1785,10 @@ export interface WbWarehouseStockItem {
   warehouseName: string;
   /** Region name */
   regionName: string;
+  /** Dispatch country (added by WB 2026-12-21) */
+  countryName?: string;
+  /** Cargo type (added by WB 2026-12-21): `1` — small, `2` — medium (SGT), `3` — large+ */
+  cargoType?: number;
   /** Current quantity in warehouse */
   quantity: number;
   /** Quantity in transit to client */
@@ -1825,6 +1837,10 @@ export interface SellerWarehouseStockItem {
   warehouseName: string;
   /** Region name */
   regionName: string;
+  /** Dispatch country (added by WB 2026-12-21) */
+  countryName?: string;
+  /** Cargo type (added by WB 2026-12-21): `1` — small, `2` — medium (SGT), `3` — large+ */
+  cargoType?: number;
   /** Current quantity in warehouse */
   quantity: number;
 }

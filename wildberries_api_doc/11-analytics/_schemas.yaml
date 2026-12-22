@@ -2755,6 +2755,15 @@ components:
           type: string
           description: Название склада
           example: Коледино
+        countryName:
+          type: string
+          description: Страна отгрузки (добавлено WB 2026-12-21)
+          example: Россия
+        cargoType:
+          type: integer
+          format: int64
+          description: 'Тип груза (добавлено WB 2026-12-21): 1 - малогабаритный, 2 - среднегабаритный (СГТ), 3 - крупногабаритный+'
+          example: 2
         metrics:
           description: Метрики склада
           allOf:
@@ -2856,6 +2865,15 @@ components:
                 type: string
                 description: Название склада
                 example: Коледино
+              countryName:
+                type: string
+                description: Страна отгрузки (добавлено WB 2026-12-21)
+                example: Россия
+              cargoType:
+                type: integer
+                format: int64
+                description: 'Тип груза (добавлено WB 2026-12-21): 1 - малогабаритный, 2 - среднегабаритный (СГТ), 3 - крупногабаритный+'
+                example: 2
               metrics:
                 description: Метрики по складу
                 allOf:
@@ -3879,6 +3897,15 @@ components:
                 type: string
                 description: Shipping region
                 example: Дальневосточный и Сибирский
+              countryName:
+                type: string
+                description: Dispatch country (added by WB 2026-12-21)
+                example: Россия
+              cargoType:
+                type: integer
+                format: int64
+                description: Cargo type (added by WB 2026-12-21). 1 - small, 2 - medium (SGT), 3 - large+
+                example: 2
               quantity:
                 type: integer
                 description: Warehouse inventory available to clients to add to cart

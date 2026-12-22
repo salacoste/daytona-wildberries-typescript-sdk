@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **analytics**: `countryName` + `cargoType` in Stocks Report responses (WB news 2026-12-21). Two optional
+  fields added to the response items of `getWbWarehousesStock()` (`WbWarehouseStockItem`),
+  `getSellerWarehousesStock()` (`SellerWarehouseStockItem`), `createProductsSize()` —
+  `TableOfficeItem`, used by both `offices` and `sizes[].offices` of `TableSizeResponse` — and
+  `createStocksReportOffice()` (`offices[]` items of `TableShippingOfficeResponse` regions).
+  `countryName?: string` is the dispatch country; `cargoType?: number` is the cargo type
+  (`1` small / `2` medium, SGT / `3` large+) — typed as `number` because the release note does not
+  publish an enum. Existing types extended, no new exports. Shard mirror: properties added to
+  `TableOfficeItem`, the `TableShippingOfficeResponse` office items and `InventorySellerResponse`
+  in `wildberries_api_doc/11-analytics.yaml` and `11-analytics/_schemas.yaml` (the v1
+  `wb-warehouses` endpoint has no shard schema of its own). JSDoc on the 4 methods and
+  `docs/modules/analytics.md` updated; 8 unit tests (task-279).
 - **promotion**: `getV0Positions()` — positions in search results (WB news 2026-12-21, `#promotion`).
   `GET /api/advert/v0/positions` returns `V0PositionsResponse { rows: V0PositionsRow[] }` — one row
   per campaign × item × date with `advertId`, `nmId`, `date`, the median position **with boost**
