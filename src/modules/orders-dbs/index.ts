@@ -349,6 +349,8 @@ export class OrdersDbsModule {
   /**
    * Get paid delivery group information
    *
+   * Rate limit: 300 requests/min, 200ms interval, 20 burst (409×10 penalty)
+   *
    * @param request - Request with order IDs
    * @returns Promise resolving to order group information
    *
@@ -365,6 +367,8 @@ export class OrdersDbsModule {
 
   /**
    * Get delivery dates for DBS orders
+   *
+   * Rate limit: 300 requests/min, 200ms interval, 20 burst (409×10 penalty)
    *
    * @param request - Request with order IDs
    * @returns Promise resolving to delivery date information

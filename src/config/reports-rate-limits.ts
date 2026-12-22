@@ -137,6 +137,9 @@ export const reportsRateLimits: Record<string, RateLimitConfig> = {
   // New goods-return report v1 (analytics) — task-212.
   // WB does not publish a dedicated limit for this endpoint; mirrors the
   // legacy goods-return report (same report family) until WB documents one.
+  // Origin: 1 request/min with a 60s interval came from that legacy row
+  // (burst 10); burstLimit is 1 since the 2026-10-12 regen. The legacy
+  // `reports.analyticsGoodsReturn` entry was removed in task-214.
   'reports.analyticsGoodsReturnV1': {
     requestsPerMinute: 1,
     intervalSeconds: 60,

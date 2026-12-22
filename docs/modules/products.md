@@ -129,7 +129,7 @@ Core methods for managing product listings.
 | `getTrashedCards(data, options?)` | List cards in trash | 100 req/min |
 | `getCardsLimits()` | Get card creation limits | 100 req/min |
 | `createContentBarcode(data)` | Generate barcodes for products | 100 req/min |
-| `createErrorList(data, options?)` | Get cards with creation errors | 10 req/min |
+| `createErrorList(data, options?)` | Get cards with creation errors | **8 req/min temporary** (WB content maintenance, 2026-12; steady state 10) |
 
 ### Media Management
 
@@ -181,7 +181,7 @@ Methods for managing inventory levels.
 |--------|-------------|------------|
 | `getStocks(warehouseId, data)` | Get stock levels for SKUs | 300 req/min |
 | `updateStock(warehouseId, data)` | Update stock quantities | 300 req/min |
-| `deleteStock(warehouseId, data)` | Delete stock records (irreversible) | 300 req/min |
+| `deleteStock(warehouseId, data)` | Delete stock records (irreversible) | 10 req/min (6s interval, burst 2; a 409 response counts as 10 requests) |
 
 ## Usage Examples
 
