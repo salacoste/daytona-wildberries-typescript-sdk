@@ -328,7 +328,8 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 items: [
                   { text: 'Tariffs Overview', link: '/guides/tariffs-overview' },
                   { text: 'Supplies Planning', link: '/guides/supplies-planning' },
-                  { text: 'Supplies Tariffs', link: '/guides/supplies-tariffs' }
+                  { text: 'Supplies Tariffs', link: '/guides/supplies-tariffs' },
+                  { text: 'FBO Supply Lifecycle', link: '/guides/fbo-supply-lifecycle' }
                 ]
               },
               {
@@ -598,7 +599,8 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 items: [
                   { text: 'Обзор тарифов', link: '/ru/guides/tariffs-overview' },
                   { text: 'Планирование поставок', link: '/ru/guides/supplies-planning' },
-                  { text: 'Тарифы на поставки', link: '/ru/guides/supplies-tariffs' }
+                  { text: 'Тарифы на поставки', link: '/ru/guides/supplies-tariffs' },
+                  { text: 'Жизненный цикл поставки FBO', link: '/ru/guides/fbo-supply-lifecycle' }
                 ]
               },
               {

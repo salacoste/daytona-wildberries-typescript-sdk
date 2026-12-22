@@ -71,6 +71,7 @@ In-depth guides for production deployment and advanced SDK usage.
 - **[Stock Management](/guides/stock-management)** - Inventory control and tracking
 - **[Returns Handling](/guides/returns-handling)** - Returns processing
 - **[Supplies Planning](/guides/supplies-planning)** - Planning supplies to WB warehouses, acceptance coefficients, and FBW vs FBS strategy
+- **[FBO Supply Lifecycle](/guides/fbo-supply-lifecycle)** - End-to-end FBO supply lifecycle via `sdk.ordersFBS`: supplies, marking-code validation, acceptance reconciliation
 
 ### Advertising & Marketing
 
