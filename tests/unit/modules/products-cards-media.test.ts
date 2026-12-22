@@ -866,7 +866,7 @@ describe('ProductsModule - Cards & Media', () => {
       await productsModule.createMediaFile(213864079, 2, mockFormData);
 
       expect(mockClient.post).toHaveBeenCalledWith(
-        'https://content-api.wildberries.ru/content/v3/media/file',
+        'https://content-api.wildberries.ru/api/content/v3/media/file',
         mockFormData,
         {
           rateLimitKey: 'products.postContentMediaFile',
@@ -947,7 +947,7 @@ describe('ProductsModule - Cards & Media', () => {
       await productsModule.createMediaSave(data);
 
       expect(mockClient.post).toHaveBeenCalledWith(
-        'https://content-api.wildberries.ru/content/v3/media/save',
+        'https://content-api.wildberries.ru/api/content/v3/media/save',
         data,
         expect.objectContaining({ rateLimitKey: 'products.postContentMediaSave' })
       );
@@ -965,7 +965,10 @@ describe('ProductsModule - Cards & Media', () => {
     it('should expose the upload task id (data.taskId) in the response', async () => {
       mockClient.post.mockResolvedValue(mockMediaSaveResponse);
 
-      const result: MediaFilesUploadResponse = await productsModule.createMediaSave({ nmId: 1, data: [] });
+      const result: MediaFilesUploadResponse = await productsModule.createMediaSave({
+        nmId: 1,
+        data: [],
+      });
 
       // WB news 2026-12-21: `data` is no longer an empty object — it carries the task id
       expect(result.data).toEqual({ taskId: TASK_ID });

@@ -1378,7 +1378,7 @@ export class ProductsModule {
     formData: FormData
   ): Promise<MediaFilesUploadResponse> {
     return this.client.post<MediaFilesUploadResponse>(
-      'https://content-api.wildberries.ru/content/v3/media/file',
+      'https://content-api.wildberries.ru/api/content/v3/media/file',
       formData,
       {
         rateLimitKey: 'products.postContentMediaFile',
@@ -1425,7 +1425,7 @@ export class ProductsModule {
     data?: string[];
   }): Promise<MediaFilesUploadResponse> {
     return this.client.post<MediaFilesUploadResponse>(
-      'https://content-api.wildberries.ru/content/v3/media/save',
+      'https://content-api.wildberries.ru/api/content/v3/media/save',
       data,
       {
         rateLimitKey: 'products.postContentMediaSave',

@@ -140,6 +140,10 @@ describe('Products OpenAPI October 2026 contracts', () => {
 });
 
 // WB news 2026-12-21 (#items) — media upload status + task id in upload responses (task-267)
+// task-274 (2026-12-22): WB's gateway routes ONLY the /api-prefixed form (/api/content/v3/media/...)
+// — the /api-less form answers a router-level "path not found" — while WB's own published spec
+// still shows the /api-less paths (the mirror below is verbatim). The SDK's upload methods were
+// therefore re-pointed to the /api form.
 describe('Products OpenAPI media upload status contract (December 2026)', () => {
   const mediaShard = readSpec('wildberries_api_doc/02-products/mediafayly.yaml');
   const statusRoute = '/api/content/v3/media/{taskId}/status';

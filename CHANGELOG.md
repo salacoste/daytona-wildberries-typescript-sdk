@@ -319,6 +319,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
+  URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
+  (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a
+  router-level `path not found` (`origin: ag-content`), while the `/api` form reaches the media
+  service (business-level `requested entity not found` for an unknown `taskId`). WB's own spec
+  still displays the `/api`-less paths, so the spec mirror keeps them verbatim; the SDK now routes
+  what the gateway actually serves (task-274).
 - **client**: the rate limiter books `penaltyMultiplier` on every 4XX response for the endpoints
   WB documents with that wording. WB publishes the x10 penalty in two wordings — «one request
   with response code 409 counts as 10 requests» and «one request with response code 4XX counts as
