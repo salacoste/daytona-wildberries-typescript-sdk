@@ -598,7 +598,7 @@ export class ReportsModule {
    * Доступен по токену любого типа, категория «Аналитика».
    *
    * Rate limit: WB не публикует отдельный лимит; в SDK зеркалирует старую
-   * версию отчёта — 1 req/min, 1 min interval, burst 10
+   * версию отчёта — 1 req/min, 1 min interval, burst 1
    *
    * @param params - Query parameters (all required except `locale`)
    * @param params.dateFrom - Начало периода (YYYY-MM-DD)

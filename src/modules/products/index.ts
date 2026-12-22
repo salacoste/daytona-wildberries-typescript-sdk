@@ -697,7 +697,7 @@ export class ProductsModule {
    * Returns a paginated list of product cards. Trashed cards are excluded; use getTrashedCards() instead.
    * Use cursor-based pagination with updatedAt and nmID from the response cursor to fetch more than 100 cards.
    *
-   * Rate limit: 100 req/min, 600ms interval, burst 5
+   * Rate limit (steady state): 100 req/min, 600ms interval, burst 5
    *
    * ⚠️ **Deadline 2026-06-16**: WB changes the `withPhoto` filter schema.
    * `withPhoto: 0` (or missing) currently means "only no-photo cards" but will mean
@@ -708,7 +708,8 @@ export class ProductsModule {
    * `docs/guides/withphoto-semantic-migration.md` for the full migration matrix.
    *
    * ⚠️ **Temporary (WB news 2026-12-21, content maintenance)**: rate limit is
-   * lowered to 80 req/min (steady state: 100) and WB may return incomplete card
+   * lowered to 80 req/min (steady state: 100 req/min, 600ms interval, burst 5) and
+   * WB may return incomplete card
    * batches or fail on first attempt. WB recommends NOT using
    * `settings.filter.textSearch` during the works, or only for sku-barcode lookups.
    * Reverts when WB announces the maintenance is over (task-249).
@@ -2125,7 +2126,7 @@ export class ProductsModule {
    * Irreversibly deletes stock records. Must re-upload stocks to resume sales.
    * A 409 response counts as 10 requests.
    *
-   * Rate limit: 300 req/min, 200ms interval, burst 20
+   * Rate limit: 10 req/min, 6s interval, burst 2
    *
    * @param warehouseId - ID склада продавца
    * @param data - Request body — see {@link StocksRequest}. Pass `chrtIds` (size IDs).

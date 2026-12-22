@@ -297,7 +297,7 @@ export class OrdersDbsModule {
    * Note: Individual Entrepreneurs (IP) may have empty KPP field
    * and a 12-digit INN instead of 10-digit INN for legal entities.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 300 requests/min, 200ms interval, 20 burst
    *
    * @param orderIds - Array of order IDs to get B2B info for (1-1000 items)
    * @returns Promise resolving to B2B buyer information for each order
@@ -546,7 +546,7 @@ export class OrdersDbsModule {
    * in a single request. This is more efficient than individual status queries
    * for batch processing scenarios.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 300 requests/min, 200ms interval, 20 burst
    *
    * @param orderIds - Array of order IDs to get status for (1-1000 items)
    * @returns Promise resolving to status information for each order
@@ -590,7 +590,7 @@ export class OrdersDbsModule {
    * This indicates the seller has acknowledged the orders and will begin
    * preparing them for delivery.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 60 requests/min, 1s interval, 10 burst
    *
    * @param orderIds - Array of order IDs to confirm (1-1000 items)
    * @returns Promise resolving to confirmation results for each order
@@ -640,7 +640,7 @@ export class OrdersDbsModule {
    * Check `requiredMeta` array in `getNewOrders()` response — if it contains `"imei"`,
    * call `setImei()` first. Otherwise this method returns 409 with `"detail":"ImeiIsNotFilled"`.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 60 requests/min, 1s interval, 10 burst
    *
    * @param orderIds - Array of order IDs to mark as delivered (1-1000 items)
    * @returns Promise resolving to delivery status results for each order. When WB returns
@@ -690,7 +690,7 @@ export class OrdersDbsModule {
    * Use this when the customer has received and accepted the delivery.
    * Requires the customer confirmation code for each order.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 60 requests/min, 1s interval, 10 burst
    *
    * @param orders - Array of orders with IDs and customer confirmation codes (1-1000 items)
    * @returns Promise resolving to receive confirmation results for each order
@@ -749,7 +749,7 @@ export class OrdersDbsModule {
    * (e.g., wrong product, damaged package, changed mind).
    * Requires the rejection code for each order.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 60 requests/min, 1s interval, 10 burst
    *
    * @param orders - Array of orders with IDs and rejection codes (1-1000 items)
    * @returns Promise resolving to rejection results for each order
@@ -807,7 +807,7 @@ export class OrdersDbsModule {
    * cannot fulfill the orders (e.g., out of stock, unable to deliver).
    * Orders can only be cancelled before they are delivered.
    *
-   * Rate limit: Standard DBS rate limits apply
+   * Rate limit: 60 requests/min, 1s interval, 10 burst
    *
    * @param orderIds - Array of order IDs to cancel (1-1000 items)
    * @returns Promise resolving to cancellation results for each order
