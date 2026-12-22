@@ -47,10 +47,10 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 const commissions = await sdk.tariffs.getTariffsCommission();
 
 // Получить тарифы на логистику
-const boxTariffs = await sdk.tariffs.getTariffsBox({ date: '2024-12-01' });
+const boxTariffs = await sdk.tariffs.getTariffsBox('2024-12-01');
 
 // Получить тарифы на возврат
-const returnTariffs = await sdk.tariffs.getTariffsReturn({ date: '2024-12-01' });
+const returnTariffs = await sdk.tariffs.getTariffsReturn('2024-12-01');
 ```
 
 ---
@@ -146,7 +146,7 @@ if (electronics) {
 
 ## Тарифы на логистику (Коробы)
 
-### `getTariffsBox(options)`
+### `getTariffsBox(date)`
 
 Возвращает тарифы на логистику и хранение для товаров в коробах.
 
@@ -196,7 +196,7 @@ async function compareWarehouseTariffs(
   sdk: WildberriesSDK,
   date: string
 ): Promise<WarehouseTariffSummary[]> {
-  const result = await sdk.tariffs.getTariffsBox({ date });
+  const result = await sdk.tariffs.getTariffsBox(date);
 
   const warehouses = result.response?.data?.warehouseList || [];
 
@@ -272,7 +272,7 @@ console.log(`Итого: ${cost.total}₽`);
 
 ## Тарифы на монопаллеты
 
-### `getTariffsPallet(options)`
+### `getTariffsPallet(date)`
 
 Тарифы для крупногабаритных товаров на монопаллетах.
 
@@ -286,7 +286,7 @@ console.log(`Итого: ${cost.total}₽`);
 
 ```typescript
 async function getPalletTariffs(sdk: WildberriesSDK) {
-  const result = await sdk.tariffs.getTariffsPallet({ date: '2024-12-01' });
+  const result = await sdk.tariffs.getTariffsPallet('2024-12-01');
 
   const warehouses = result.response?.data?.warehouseList || [];
 
@@ -303,7 +303,7 @@ async function getPalletTariffs(sdk: WildberriesSDK) {
 
 ## Тарифы на возврат
 
-### `getTariffsReturn(options)`
+### `getTariffsReturn(date)`
 
 Тарифы на возврат товаров продавцу.
 
@@ -339,7 +339,7 @@ async function getReturnCosts(
   sdk: WildberriesSDK,
   date: string
 ): Promise<ReturnCosts[]> {
-  const result = await sdk.tariffs.getTariffsReturn({ date });
+  const result = await sdk.tariffs.getTariffsReturn(date);
 
   const warehouses = result.response?.data?.warehouseList || [];
 
@@ -398,8 +398,8 @@ async function calculateUnitEconomics(
   // Получаем все данные параллельно
   const [commissions, boxTariffs, returnTariffs] = await Promise.all([
     sdk.tariffs.getTariffsCommission(),
-    sdk.tariffs.getTariffsBox({ date: params.date }),
-    sdk.tariffs.getTariffsReturn({ date: params.date })
+    sdk.tariffs.getTariffsBox(params.date),
+    sdk.tariffs.getTariffsReturn(params.date)
   ]);
 
   // Находим комиссию по категории
@@ -492,8 +492,8 @@ async function detectTariffChanges(
   dateNew: string
 ): Promise<TariffChange[]> {
   const [oldTariffs, newTariffs] = await Promise.all([
-    sdk.tariffs.getTariffsBox({ date: dateOld }),
-    sdk.tariffs.getTariffsBox({ date: dateNew })
+    sdk.tariffs.getTariffsBox(dateOld),
+    sdk.tariffs.getTariffsBox(dateNew)
   ]);
 
   const changes: TariffChange[] = [];

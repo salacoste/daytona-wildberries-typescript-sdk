@@ -44,7 +44,7 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить текущие тарифы на коробы
-const boxTariffs = await sdk.tariffs.getTariffsBox({ date: '2024-12-01' });
+const boxTariffs = await sdk.tariffs.getTariffsBox('2024-12-01');
 
 const warehouses = boxTariffs.response?.data?.warehouseList || [];
 

@@ -767,6 +767,29 @@ export type {
   DBWStatusSetResult,
   DBWStatusSetResponses,
 } from './types/orders-fbw.types';
+
+// Orders FBW supply / warehouse types (task-286 — return types of sdk.ordersFBW.* methods)
+// @since task-286
+export type {
+  /** Item of the sdk.ordersFBW.listSupplies() response */
+  ModelsSupply,
+  /** sdk.ordersFBW.getSupply() response */
+  ModelsSupplyDetails,
+  /** Item of the sdk.ordersFBW.getSuppliesGood() response */
+  ModelsGoodInSupply,
+  /** Item of the sdk.ordersFBW.getSuppliesPackage() response */
+  ModelsBox,
+  /** Request body of sdk.ordersFBW.listSupplies() */
+  ModelsSuppliesFiltersRequest,
+  /** Item of the sdk.ordersFBW.createAcceptanceOption() request body */
+  ModelsGood,
+  /** sdk.ordersFBW.createAcceptanceOption() response */
+  ModelsOptionsResultModel,
+  /** Item of the sdk.ordersFBW.warehouses() response */
+  ModelsWarehousesResultItems,
+  /** Item of the sdk.ordersFBW.transitTariffs() response */
+  ModelsTransitTariff,
+} from './types/orders-fbw.types';
 // BulkStatusChangeResponse and StatusSetResponse are re-exported from orders-dbs.types via orders-fbw.types
 // Export them here under the DBS canonical path to avoid duplicate export conflicts.
 // (They are already available via orders-dbs.types if consumers need them directly.)

@@ -31,7 +31,10 @@ const sales = await sdk.reports.getSupplierSales({ dateFrom: '2026-01-01' });
 const stocks = await sdk.reports.getSupplierStocks({ dateFrom: '2026-01-01' });
 
 // Get regional sales report
-const regions = await sdk.reports.getAnalyticsRegionSale();
+const regions = await sdk.reports.getAnalyticsRegionSale({
+  dateFrom: '2026-01-01',
+  dateTo: '2026-01-31',
+});
 
 // Get brand share in sales
 const brandShare = await sdk.reports.getAnalyticsBrandShare();

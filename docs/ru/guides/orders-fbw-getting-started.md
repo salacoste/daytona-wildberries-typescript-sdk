@@ -624,6 +624,7 @@ const cheapSlots = coefficients.filter(c => c.coefficient === 1 && c.allowUnload
 
 - [Справочник по модулю Orders FBW](/modules/orders-fbw) -- Описание всех методов, включая заказы DBW и черновики (на английском)
 - [Руководство по планированию поставок](/ru/guides/supplies-planning) -- Подробное руководство по расчёту стоимости поставок и сравнению FBW и FBS
+- [Жизненный цикл поставки FBO](/ru/guides/fbo-supply-lifecycle) -- От создания поставки до принятой WB: статусы, проверка маркировки и сверка приёмки
 - [Обзор тарифов](/ru/guides/tariffs-overview) -- Описание типов тарифов WB
 - [Модуль заказов FBS](/modules/orders-fbs)
 - [Начало работы с заказами DBS](/ru/guides/orders-dbs-getting-started)

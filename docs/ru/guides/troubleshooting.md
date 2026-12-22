@@ -187,9 +187,9 @@ layout: doc
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
 | Получить ставки комиссии | `sdk.tariffs.getTariffsCommission({ locale? })` | Комиссии по категориям |
-| Получить тарифы на коробки | `sdk.tariffs.getTariffsBox({ date })` | Плата за хранение коробок |
-| Получить тарифы на паллеты | `sdk.tariffs.getTariffsPallet({ date })` | Плата за хранение паллет |
-| Получить тарифы на возвраты | `sdk.tariffs.getTariffsReturn({ date })` | Плата за обработку возвратов |
+| Получить тарифы на коробки | `sdk.tariffs.getTariffsBox(date)` | Плата за хранение коробок |
+| Получить тарифы на паллеты | `sdk.tariffs.getTariffsPallet(date)` | Плата за хранение паллет |
+| Получить тарифы на возвраты | `sdk.tariffs.getTariffsReturn(date)` | Плата за обработку возвратов |
 
 ### Общее
 

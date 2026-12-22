@@ -561,7 +561,7 @@ const comparison = await compareTariffs(
     date: '2025-01-25'
   },
   async () => {
-    const response = await sdk.tariffs.getTariffsBox({ date: '2025-01-25' });
+    const response = await sdk.tariffs.getTariffsBox('2025-01-25');
     return response.response?.data?.warehouseList ?? [];
   },
   () => sdk.tariffs.getAcceptanceCoefficients()

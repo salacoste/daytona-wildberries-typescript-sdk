@@ -43,10 +43,10 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 const commissions = await sdk.tariffs.getTariffsCommission();
 
 // Получить тарифы на логистику
-const boxTariffs = await sdk.tariffs.getTariffsBox({ date: '2024-12-01' });
+const boxTariffs = await sdk.tariffs.getTariffsBox('2024-12-01');
 
 // Получить тарифы на возврат
-const returnTariffs = await sdk.tariffs.getTariffsReturn({ date: '2024-12-01' });
+const returnTariffs = await sdk.tariffs.getTariffsReturn('2024-12-01');
 ```
 
 ---

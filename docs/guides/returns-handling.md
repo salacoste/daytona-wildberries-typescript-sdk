@@ -27,7 +27,7 @@ await sdk.ordersFBS.updateOrdersCancel(orderId);
 const reshipments = await sdk.ordersFBS.getOrdersReshipment();
 
 // Получить тарифы на возврат
-const returnTariffs = await sdk.tariffs.getTariffsReturn({ date: '2024-12-01' });
+const returnTariffs = await sdk.tariffs.getTariffsReturn('2024-12-01');
 ```
 
 ---
@@ -413,7 +413,7 @@ async function getReturnTariffs(
   sdk: WildberriesSDK,
   date: string
 ): Promise<ReturnTariff[]> {
-  const result = await sdk.tariffs.getTariffsReturn({ date });
+  const result = await sdk.tariffs.getTariffsReturn(date);
 
   const warehouses = result.response?.data?.warehouseList || [];
 

@@ -13,15 +13,15 @@ read directly from the shipped source (`src/modules/orders-fbs/index.ts`, `src/m
 
 ## Contents
 
-1. [Overview](#1-overview)
-2. [Supply status model (important correction)](#2-supply-status-model-important-correction)
-3. [List supplies: `supplies()` (and the `getSupplies()` alias)](#3-list-supplies-supplies-and-the-getsupplies-alias)
-4. [Method reference table](#4-method-reference-table)
-5. [Marking-validation gates (critical for `updateSuppliesDeliver`)](#5-marking-validation-gates-critical-for-updatesuppliesdeliver)
+1. [Overview](#_1-overview)
+2. [Supply status model (important correction)](#_2-supply-status-model-important-correction)
+3. [List supplies: `supplies()` (and the `getSupplies()` alias)](#_3-list-supplies-supplies-and-the-getsupplies-alias)
+4. [Method reference table](#_4-method-reference-table)
+5. [Marking-validation gates (critical for `updateSuppliesDeliver`)](#_5-marking-validation-gates-critical-for-updatesuppliesdeliver)
 6. [Acceptance & «акт приёмки» (reconciliation recipe)](#_6-acceptance-«акт-приемки»-reconciliation-recipe)
-7. [Rate limits summary](#7-rate-limits-summary)
-8. [End-to-end example](#8-end-to-end-example)
-9. [Related resources](#9-related-resources)
+7. [Rate limits summary](#_7-rate-limits-summary)
+8. [End-to-end example](#_8-end-to-end-example)
+9. [Related resources](#_9-related-resources)
 
 ---
 
@@ -111,7 +111,6 @@ For cross-border assembly orders, `'delivering_by_carrier'` (order handed to the
 way to the WB warehouse) replaced `'accepted_by_carrier'` / `'sent_to_carrier'` — WB news
 2026-12-21. The two old values are still returned for orders created before 2026-11-12, so handle
 all three; do not branch on the old values alone.
-```
 
 Build any "status machine" preconditions from **order statuses + `Supply.done`**, not from a
 supply-level enum. For example, "this supply is fully assembled and ready to deliver" =
@@ -174,7 +173,7 @@ do {
 
 ### Note on the `getSupplies()` alias
 
-For naming consistency with the singular [`getSupply(supplyId)`](#4-method-reference-table), a thin
+For naming consistency with the singular [`getSupply(supplyId)`](#_4-method-reference-table), a thin
 `getSupplies()` alias for `supplies()` is shipped (`src/modules/orders-fbs/index.ts`, alongside
 `supplies()`). It delegates directly to `supplies()` — same endpoint, same `rateLimitKey`
 (`orders-fbs.supplies`), identical results:
@@ -199,7 +198,7 @@ All methods below are on `sdk.ordersFBS` unless noted. Signatures are reproduced
 | `createSupply` | `(data: SupplyCreateRequest) => Promise<SupplyCreateResponse>` | `POST /api/v3/supplies` | Body is **only `{ name?: string }`** — no warehouse/date/type. Cargo type is inherited from the first order added |
 | `getSupply` | `(supplyId: string) => Promise<Supply>` | `GET /api/v3/supplies/{id}` | `supplyId` is a string (e.g. `'WB-GI-1234'`) |
 | `deleteSupply` | `(supplyId: string) => Promise<void>` | `DELETE /api/v3/supplies/{id}` | Only if **active (`done:false`) and has no assembly tasks** |
-| `updateSuppliesDeliver` | `(supplyId: string) => Promise<void>` | `PATCH /api/v3/supplies/{id}/deliver` | **`supplyId` only — no request body.** Closes the supply, sets all tasks → `complete`. Throws `MetaValidationFailError` (409) on invalid marking; **a 409 costs 10× rate budget.** See [§5](#5-marking-validation-gates-critical-for-updatesuppliesdeliver) |
+| `updateSuppliesDeliver` | `(supplyId: string) => Promise<void>` | `PATCH /api/v3/supplies/{id}/deliver` | **`supplyId` only — no request body.** Closes the supply, sets all tasks → `complete`. Throws `MetaValidationFailError` (409) on invalid marking; **a 409 costs 10× rate budget.** See [§5](#_5-marking-validation-gates-critical-for-updatesuppliesdeliver) |
 | `getSuppliesBarcode` | `(supplyId: string, options?: BarcodeParams) => Promise<BarcodeResponse>` | `GET /api/v3/supplies/{id}/barcode` | Only **after** transfer-to-deliver |
 | `getSuppliesTrbx` | `(supplyId: string) => Promise<TrbxListResponse>` | `GET /api/v3/supplies/{id}/trbx` | Returns `{ trbxes: [{ id }] }` |
 | `createSuppliesTrbx` | `(supplyId: string, data?: TrbxCreateRequest) => Promise<TrbxCreateResponse>` | `POST /api/v3/supplies/{id}/trbx` | **PVZ supplies only** (`isPickupPointShipmentAllowed`), and the supply must be open |

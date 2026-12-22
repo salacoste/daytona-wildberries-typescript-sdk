@@ -187,9 +187,9 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Operation | Actual SDK Method | Notes |
 |-----------|-------------------|-------|
 | Get commission rates | `sdk.tariffs.getTariffsCommission({ locale? })` | Category commissions |
-| Get box tariffs | `sdk.tariffs.getTariffsBox({ date })` | Box storage fees |
-| Get pallet tariffs | `sdk.tariffs.getTariffsPallet({ date })` | Pallet storage fees |
-| Get return tariffs | `sdk.tariffs.getTariffsReturn({ date })` | Return handling fees |
+| Get box tariffs | `sdk.tariffs.getTariffsBox(date)` | Box storage fees |
+| Get pallet tariffs | `sdk.tariffs.getTariffsPallet(date)` | Pallet storage fees |
+| Get return tariffs | `sdk.tariffs.getTariffsReturn(date)` | Return handling fees |
 
 ### General
 

@@ -76,7 +76,7 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить текущие тарифы на коробы
-const boxTariffs = await sdk.tariffs.getTariffsBox({ date: '2024-12-01' });
+const boxTariffs = await sdk.tariffs.getTariffsBox('2024-12-01');
 
 const warehouses = boxTariffs.response?.data?.warehouseList || [];
 
@@ -231,7 +231,7 @@ interface InventoryStorageTariffs {
 
 **Пример:**
 ```typescript
-const tariffs = await sdk.tariffs.getTariffsBox({ date: '2026-01-27' });
+const tariffs = await sdk.tariffs.getTariffsBox('2026-01-27');
 const warehouse = tariffs.response?.data?.warehouseList?.[0];
 
 // Формат: "0.1" (с точкой)
@@ -323,9 +323,9 @@ async function calculateCurrentCosts(
   volumeLiters: number,
   storageDays: number
 ): Promise<CurrentCosts> {
-  const tariffs = await sdk.tariffs.getTariffsBox({
-    date: new Date().toISOString().split('T')[0]
-  });
+  const tariffs = await sdk.tariffs.getTariffsBox(
+    new Date().toISOString().split('T')[0]
+  );
 
   const warehouse = tariffs.response?.data?.warehouseList?.find(
     w => w.warehouseName === warehouseName
@@ -434,7 +434,7 @@ async function compareTariffs(
 ): Promise<TariffComparison[]> {
   // Параллельно получаем оба типа тарифов
   const [inventoryTariffs, supplyCoefficients] = await Promise.all([
-    sdk.tariffs.getTariffsBox({ date: new Date().toISOString().split('T')[0] }),
+    sdk.tariffs.getTariffsBox(new Date().toISOString().split('T')[0]),
     sdk.tariffs.getAcceptanceCoefficients()
   ]);
 
