@@ -3918,6 +3918,84 @@ components:
               - warehouseName
               - regionName
               - quantity
+    # POST /api/analytics/v1/stocks-report/wb-warehouses (task-282). The live EN page (rendered capture of
+    # 2026-12-22) shows the response only as `{"data":{"items":[]}}` and does not expand the `data.items`
+    # schema, so it could not be captured verbatim. The schema below is RECONSTRUCTED, not captured:
+    #   - the item shape (incl. the in-transit counters, absent from the seller-warehouses rows) is taken from
+    #     WB's own published `InventoryWbResponse` for this same operation in the frozen July-2026 etalon
+    #     docs/api-reference/raw-yaml/11-analytics.yaml;
+    #   - `countryName` / `cargoType` follow the task-279 wording already used in `InventorySellerResponse`
+    #     (WB news 2026-12-21) and are optional for the same reason;
+    #   - `chrtId` uses `uint64` to match the live request schema of this endpoint (`chrtIds` <uint64>) and
+    #     the sibling seller-warehouses item, where the etalon had `int64`.
+    InventoryWbResponse:
+      description: Current WB warehouses inventory
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          description: WB warehouses inventory by size
+          type: array
+          items:
+            type: object
+            properties:
+              nmId:
+                type: integer
+                description: WB item number
+                example: 47254354
+                format: int64
+              chrtId:
+                type: integer
+                description: Size ID
+                example: 91663228
+                format: uint64
+              warehouseId:
+                type: integer
+                description: Warehouse ID
+                example: 507
+                format: int64
+              warehouseName:
+                type: string
+                description: Warehouse name
+                example: Коледино
+              regionName:
+                type: string
+                description: Shipping region
+                example: Центральный
+              countryName:
+                type: string
+                description: Dispatch country (added by WB 2026-12-21)
+                example: Россия
+              cargoType:
+                type: integer
+                format: int64
+                description: Cargo type (added by WB 2026-12-21). 1 - small, 2 - medium (SGT), 3 - large+
+                example: 2
+              quantity:
+                type: integer
+                description: Warehouse inventory available to clients to add to cart
+                example: 43
+                format: uint64
+              inWayToClient:
+                type: integer
+                description: On way to client
+                example: 14
+                format: uint64
+              inWayFromClient:
+                type: integer
+                description: On way from client
+                example: 11
+                format: uint64
+            required:
+              - nmId
+              - chrtId
+              - warehouseId
+              - warehouseName
+              - regionName
+              - quantity
+              - inWayToClient
+              - inWayFromClient
     Response4XX:
       type: object
       properties:
@@ -4202,6 +4280,8 @@ components:
             status: 401
             statusText: Unauthorized
             timestamp: '2024-09-30T06:52:38Z'
+    '402':
+      description: Необходима оплата
     '429':
       description: Слишком много запросов
       content:

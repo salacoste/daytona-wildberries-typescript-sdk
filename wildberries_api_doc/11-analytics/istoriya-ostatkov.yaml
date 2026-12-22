@@ -314,6 +314,94 @@ paths:
                   $ref: _schemas.yaml#/components/examples/Response403TokenType
         '429':
           $ref: _schemas.yaml#/components/responses/429
+  # POST /api/analytics/v1/stocks-report/wb-warehouses (task-282). Mirrored from the live EN page
+  # (https://dev.wildberries.ru/en/docs/openapi/analytics#tag/stocksReport/operation/postV1StocksReportWbWarehouses,
+  # rendered capture of 2026-12-22): tokens, description, rate limit, request body and the list of response
+  # status codes are verbatim. Response BODIES are not rendered by the page as expandable schemas, so
+  # 401 / 402 / 429 use the shared `_schemas.yaml` responses, 400 / 403 follow the sibling
+  # seller-warehouses operation (incl. its `application/problem+json` token errors), and the 200 `data`
+  # schema is the reconstructed `InventoryWbResponse` — see the note on that schema.
+  /api/analytics/v1/stocks-report/wb-warehouses:
+    servers:
+    - url: https://seller-analytics-api.wildberries.ru
+    post:
+      x-readonly-method: true
+      x-category: contentanalytics
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      operationId: postV1StocksReportWbWarehouses
+      summary: WB Warehouses Inventory
+      description: |
+        <div class="description_token">
+            Method is <a href="./api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
+                <strong>Personal</strong> token,
+                <strong>Service</strong> token,
+                <strong>Base</strong> token <strong>with secret</strong>
+        </div>
+
+        The method returns current WB warehouses inventory.
+        <br><br>
+        The data is updated once every 30 minutes.
+        <br><br>
+        1 response row means data on 1 item size in 1 WB warehouse.
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account:
+
+        | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- |
+        | 1 min | 3 requests | 20 s | 1 request |
+        </div>
+      tags:
+        - История остатков
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: _schemas.yaml#/components/schemas/InventoryRequest
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: _schemas.yaml#/components/schemas/InventoryWbResponse
+                required:
+                  - data
+        '204':
+          description: Нет данных
+        '400':
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: _schemas.yaml#/components/schemas/ErrorObject400
+        '401':
+          $ref: _schemas.yaml#/components/responses/401
+        '402':
+          $ref: _schemas.yaml#/components/responses/402
+        '403':
+          description: Доступ запрещён
+          content:
+            application/json:
+              schema:
+                $ref: _schemas.yaml#/components/schemas/ErrorObject403
+            application/problem+json:
+              schema:
+                $ref: _schemas.yaml#/components/schemas/Response4XX
+              examples:
+                Response403TokenCategory:
+                  $ref: _schemas.yaml#/components/examples/Response403TokenCategory
+                Response403TokenType:
+                  $ref: _schemas.yaml#/components/examples/Response403TokenType
+        '429':
+          $ref: _schemas.yaml#/components/responses/429
 components:
   securitySchemes:
     HeaderApiKey:

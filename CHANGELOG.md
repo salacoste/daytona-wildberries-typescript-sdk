@@ -318,6 +318,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **analytics** shard mirror: added the missing `POST /api/analytics/v1/stocks-report/wb-warehouses` path
+  operation (`getWbWarehousesStock()`, _WB Warehouses Inventory_) to `wildberries_api_doc/11-analytics.yaml` and
+  `11-analytics/istoriya-ostatkov.yaml` — tokens, description, rate limit, request body and response status
+  codes verbatim from the live EN spec (2026-12-22). The page does not render the `data.items` schema, so the
+  new `InventoryWbResponse` schema (incl. `countryName` / `cargoType` of task-279) is reconstructed from WB's
+  earlier published schema for the same operation and is flagged as such in the YAML; `_index.yaml` counts
+  5 → 6 / 20 → 21. Docs-only, no SDK changes (task-282).
 - **analytics**, **reports**: JSDoc notes on the new display of WB warehouses — a JSDoc-only
   change in this entry, SDK types are not touched here (`warehouseName` / `officeName` are
   free-form `string`s). WB news 2026-11-03, effective **2026-11-09**: ODC shipments across RF

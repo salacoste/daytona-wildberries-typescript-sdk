@@ -1412,6 +1412,91 @@ paths:
                   $ref: '#/components/examples/Response403TokenType'
         '429':
           $ref: '#/components/responses/429'
+  # POST /api/analytics/v1/stocks-report/wb-warehouses (task-282). Mirrored from the live EN page (rendered
+  # capture of 2026-12-22): tokens, description, rate limit, request body and the list of response status
+  # codes are verbatim. Response BODIES are not rendered by the page, so 400 / 403 follow the sibling
+  # seller-warehouses operation and the 200 `data` schema is the reconstructed `InventoryWbResponse`.
+  /api/analytics/v1/stocks-report/wb-warehouses:
+    servers:
+      - url: https://seller-analytics-api.wildberries.ru
+    post:
+      x-readonly-method: true
+      x-category: contentanalytics
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      operationId: postV1StocksReportWbWarehouses
+      summary: WB Warehouses Inventory
+      description: |
+        <div class="description_token">
+            Method is <a href="./api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
+                <strong>Personal</strong> token,
+                <strong>Service</strong> token,
+                <strong>Base</strong> token <strong>with secret</strong>
+        </div>
+
+        The method returns current WB warehouses inventory.
+        <br><br>
+        The data is updated once every 30 minutes.
+        <br><br>
+        1 response row means data on 1 item size in 1 WB warehouse.
+
+        <div class="description_limit">
+        <a href='./api-information#tag/introduction/Rate-Limits'>Request limit</a> per one seller account:
+
+        | Period | Limit | Interval | Burst |
+        | --- | --- | --- | --- |
+        | 1 min | 3 requests | 20 s | 1 request |
+        </div>
+      tags:
+        - История остатков
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InventoryRequest'
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/InventoryWbResponse'
+                required:
+                  - data
+        '204':
+          description: Нет данных
+        '400':
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject400'
+        '401':
+          $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorObject403'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '429':
+          $ref: '#/components/responses/429'
   /api/analytics/v2/item-rating:
     servers:
       - url: https://seller-analytics-api.wildberries.ru
@@ -5546,6 +5631,84 @@ components:
               - warehouseName
               - regionName
               - quantity
+    # POST /api/analytics/v1/stocks-report/wb-warehouses (task-282). The live EN page (rendered capture of
+    # 2026-12-22) shows the response only as `{"data":{"items":[]}}` and does not expand the `data.items`
+    # schema, so it could not be captured verbatim. The schema below is RECONSTRUCTED, not captured:
+    #   - the item shape (incl. the in-transit counters, absent from the seller-warehouses rows) is taken from
+    #     WB's own published `InventoryWbResponse` for this same operation in the frozen July-2026 etalon
+    #     docs/api-reference/raw-yaml/11-analytics.yaml;
+    #   - `countryName` / `cargoType` follow the task-279 wording already used in `InventorySellerResponse`
+    #     (WB news 2026-12-21) and are optional for the same reason;
+    #   - `chrtId` uses `uint64` to match the live request schema of this endpoint (`chrtIds` <uint64>) and
+    #     the sibling seller-warehouses item, where the etalon had `int64`.
+    InventoryWbResponse:
+      description: Current WB warehouses inventory
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          description: WB warehouses inventory by size
+          type: array
+          items:
+            type: object
+            properties:
+              nmId:
+                type: integer
+                description: WB item number
+                example: 47254354
+                format: int64
+              chrtId:
+                type: integer
+                description: Size ID
+                example: 91663228
+                format: uint64
+              warehouseId:
+                type: integer
+                description: Warehouse ID
+                example: 507
+                format: int64
+              warehouseName:
+                type: string
+                description: Warehouse name
+                example: Коледино
+              regionName:
+                type: string
+                description: Shipping region
+                example: Центральный
+              countryName:
+                type: string
+                description: Dispatch country (added by WB 2026-12-21)
+                example: Россия
+              cargoType:
+                type: integer
+                format: int64
+                description: Cargo type (added by WB 2026-12-21). 1 - small, 2 - medium (SGT), 3 - large+
+                example: 2
+              quantity:
+                type: integer
+                description: Warehouse inventory available to clients to add to cart
+                example: 43
+                format: uint64
+              inWayToClient:
+                type: integer
+                description: On way to client
+                example: 14
+                format: uint64
+              inWayFromClient:
+                type: integer
+                description: On way from client
+                example: 11
+                format: uint64
+            required:
+              - nmId
+              - chrtId
+              - warehouseId
+              - warehouseName
+              - regionName
+              - quantity
+              - inWayToClient
+              - inWayFromClient
     Response4XX:
       type: object
       properties:
