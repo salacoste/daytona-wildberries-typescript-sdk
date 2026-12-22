@@ -7,7 +7,8 @@
  */
 
 import type { ModelsWarehouseBoxRates } from '../types/tariffs.types';
-import type { ModelsAcceptanceCoefficient } from '../types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../types/tariffs.types';
+import { pickCoefficientBySupplyType } from './supplyType';
 
 /**
  * Input parameters for tariff comparison
@@ -124,6 +125,10 @@ function findBoxTariff(
 /**
  * Find warehouse in acceptance coefficients data
  *
+ * A warehouse reports one coefficient per supply type (Boxes, Monopallets, Supersafe, QR-supply
+ * with boxes). The inventory side is compared against box tariffs, so the Boxes coefficient
+ * (`boxTypeID` 2, falling back to QR-supply with boxes) is preferred over the other types.
+ *
  * @param coefficients - Array of acceptance coefficients from API
  * @param warehouseName - Warehouse name to search for
  * @returns Found coefficient or undefined
@@ -132,7 +137,15 @@ function findAcceptanceCoefficient(
   coefficients: ModelsAcceptanceCoefficient[],
   warehouseName: string
 ): ModelsAcceptanceCoefficient | undefined {
-  return coefficients.find((coef) => matchesWarehouseName(coef.warehouseName, warehouseName));
+  const warehouseCoefficients = coefficients.filter((coef) =>
+    matchesWarehouseName(coef.warehouseName, warehouseName)
+  );
+
+  if (warehouseCoefficients.length === 0) {
+    return undefined;
+  }
+
+  return pickCoefficientBySupplyType(warehouseCoefficients, 'box') ?? warehouseCoefficients[0];
 }
 
 /**
@@ -263,7 +276,8 @@ function determineRecommendation(inventory: TariffData, supply: TariffData): Tar
  *
  * @param input - Comparison parameters (warehouseName, date)
  * @param getBoxTariffs - Function to fetch box tariffs from API
- * @param getAcceptanceCoefficients - Function to fetch acceptance coefficients from API
+ * @param getAcceptanceCoefficients - Function to fetch acceptance coefficients from API — pass
+ *   `() => sdk.tariffs.getAcceptanceCoefficients()` as is (nullable money fields are handled)
  * @returns Comprehensive tariff comparison result
  * @throws Error if warehouse not found in both APIs
  *
@@ -272,7 +286,7 @@ function determineRecommendation(inventory: TariffData, supply: TariffData): Tar
  * const result = await compareTariffs(
  *   { warehouseName: 'Коледино', date: '2025-01-25' },
  *   () => sdk.tariffs.getBoxTariffs(),
- *   () => sdk.ordersFBW.getAcceptanceCoefficients()
+ *   () => sdk.tariffs.getAcceptanceCoefficients()
  * );
  *
  * if (result.recommendation === 'SUPPLY_CHEAPER') {

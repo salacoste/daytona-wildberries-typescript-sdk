@@ -330,6 +330,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `examples/tariffs/` now import the SDK from `src/` like the rest, because importing it by
   package name resolves to the built `dist/`, which does not exist when the gate runs in CI
   (task-278).
+- **utils**: `calculateSupplyCost()` and `compareTariffs()` now take the coefficients exactly as
+  `sdk.tariffs.getAcceptanceCoefficients()` returns them, and pick the supply type by `boxTypeID`
+  instead of a Russian type name. Both helpers used to be typed against a duplicate
+  `ModelsAcceptanceCoefficient` that only existed in `orders-fbw.types.ts` — money fields
+  `string` (no `null`), plus a `boxTypeName` the live endpoint does not return. With real data the
+  name match never hit, so `boxType: 'box' | 'pallet' | 'supersafe'` silently fell back to
+  whichever coefficient came first for the warehouse, and a Monopallets row was priced per liter
+  instead of per pallet. Now the supply type is derived from `boxTypeID` (`2` Boxes, `5`
+  Monopallets, `6` Supersafe; a missing ID is QR-supply with boxes and counts as a box supply), a
+  pallet row is recognised from its ID even when `boxType` is omitted, `null` money fields are
+  handled without an adapter, and `compareTariffs()` compares the inventory box tariffs against the
+  Boxes coefficient of the warehouse rather than its first row. The helpers accept
+  `() => sdk.tariffs.getAcceptanceCoefficients()` as is. The unused duplicate type is removed from
+  `src/types/orders-fbw.types.ts` (it was never exported from the package root; the identical name
+  in `src/types/tariffs.types.ts` is the one to import), and the three examples that carried a
+  null-to-undefined adapter for the helpers call them directly (task-283).
 
 ### Documentation
 

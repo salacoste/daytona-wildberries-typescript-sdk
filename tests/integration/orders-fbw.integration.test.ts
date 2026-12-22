@@ -26,7 +26,6 @@ import { RateLimitError } from '../../src/errors/rate-limit-error';
 import { ValidationError } from '../../src/errors/validation-error';
 import { WBAPIError } from '../../src/errors/base-error';
 import type {
-  ModelsAcceptanceCoefficient,
   ModelsBox,
   ModelsGoodInSupply,
   ModelsHandySupplyStatus,
@@ -36,6 +35,7 @@ import type {
   ModelsTransitTariff,
   ModelsWarehousesResultItems,
 } from '../../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../../src/types/tariffs.types';
 
 // =============================================================================
 // MSW Handlers for supplies-api.wildberries.ru
@@ -50,7 +50,6 @@ const coefficientsData: ModelsAcceptanceCoefficient[] = [
     warehouseID: 507,
     warehouseName: 'Коледино',
     allowUnload: true,
-    boxTypeName: 'Короба',
     boxTypeID: 2,
     storageCoef: '1.5',
     deliveryCoef: '1.2',
@@ -66,7 +65,6 @@ const coefficientsData: ModelsAcceptanceCoefficient[] = [
     warehouseID: 211622,
     warehouseName: 'Электросталь',
     allowUnload: false,
-    boxTypeName: 'Монопаллеты',
     boxTypeID: 5,
     isSortingCenter: false,
   },
@@ -76,7 +74,6 @@ const coefficientsData: ModelsAcceptanceCoefficient[] = [
     warehouseID: 507,
     warehouseName: 'Коледино',
     allowUnload: true,
-    boxTypeName: 'Суперсейф',
     boxTypeID: 6,
     storageCoef: '2.0',
     deliveryCoef: '1.5',
@@ -88,7 +85,6 @@ const coefficientsData: ModelsAcceptanceCoefficient[] = [
     warehouseID: 300461,
     warehouseName: 'Гомель 2',
     allowUnload: true,
-    boxTypeName: 'QR-поставка с коробами',
     isSortingCenter: false,
   },
 ];

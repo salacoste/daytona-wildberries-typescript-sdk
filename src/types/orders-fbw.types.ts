@@ -397,37 +397,6 @@ export interface ModelsSupply {
   isBoxOnPallet?: boolean;
 }
 
-export interface ModelsAcceptanceCoefficient {
-  /** Дата начала действия коэффициента */
-  date?: string;
-  /** Коэффициент приёмки: - `-1` — приёмка недоступна, вне зависимости от значения поля `allowUnload` - `0` — бесплатная приёмка - от `1` — множитель стоимости приёмки */
-  coefficient?: number;
-  /** ID склада. По нему можно получить [информацию о складе](https://dev.wildberries.ru/openapi/orders-fbw#tag/Informaciya-dlya-formirovaniya-postavok/paths/~1api~1v1~1warehouses/get) */
-  warehouseID?: number;
-  /** Название склада */
-  warehouseName?: string;
-  /** Доступность приёмки для поставок данного типа, смотри значение поля `boxTypeName`: - `true` — приёмка доступна - `false` — приёмка не доступна */
-  allowUnload?: boolean;
-  /** Тип поставки: - `Короба` - `Монопаллеты` - `Суперсейф` - `QR-поставка с коробами` */
-  boxTypeName?: string;
-  /** ID типа поставки: - `2` — Короба - `5` — Монопаллеты - `6` — Суперсейф <br>Для типа поставки **QR-поставка с коробами** поле не возвращается */
-  boxTypeID?: number;
-  /** Коэффициент хранения */
-  storageCoef?: string;
-  /** Коэффициент логистики */
-  deliveryCoef?: string;
-  /** Стоимость логистики первого литра */
-  deliveryBaseLiter?: string;
-  /** Стоимость логистики каждого следующего литра */
-  deliveryAdditionalLiter?: string;
-  /** Стоимость хранения: - для паллет — стоимость за одну паллету - для коробов — стоимость хранения за первый литр */
-  storageBaseLiter?: string;
-  /** Стоимость хранения каждого последующего литра: - для паллет — всегда будет `null`, т.к. стоимость хранения за единицу паллеты определяется в `StorageBaseLiter` - для коробов — стоимость хранения за каждый последующий литр */
-  storageAdditionalLiter?: string;
-  /** Тип склада: - `true` — сортировочный центр (СЦ) - `false` — обычный */
-  isSortingCenter?: boolean;
-}
-
 /**
  * @example
 ```json

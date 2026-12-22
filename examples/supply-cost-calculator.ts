@@ -64,7 +64,6 @@ import {
   type SupplyCostInput,
   type SupplyCostResult,
 } from '../src';
-import type { ModelsAcceptanceCoefficient as HelperCoefficient } from '../src/types/orders-fbw.types';
 import type { ModelsAcceptanceCoefficient } from '../src/types/tariffs.types';
 
 // Configuration
@@ -108,7 +107,7 @@ async function calculateCostForWarehouse(
   };
 
   try {
-    const result = await calculateSupplyCost(input, async () => toHelperCoefficients(coefficients));
+    const result = await calculateSupplyCost(input, async () => coefficients);
     return result;
   } catch (error) {
     // Warehouse may not have available acceptance
@@ -119,40 +118,6 @@ async function calculateCostForWarehouse(
 /**
  * Display cost breakdown in formatted output
  */
-/** Supply type name for the `boxTypeID` returned by `getAcceptanceCoefficients()` */
-function getBoxTypeName(boxTypeID: number | undefined): string {
-  switch (boxTypeID) {
-    case 2:
-      return 'Короба';
-    case 5:
-      return 'Монопаллеты';
-    case 6:
-      return 'Суперсейф';
-    default:
-      return `Unknown (boxTypeID: ${boxTypeID ?? 'n/a'})`;
-  }
-}
-
-/**
- * Adapt coefficients from `sdk.tariffs.getAcceptanceCoefficients()` to the flavour expected by the
- * SDK helpers `calculateSupplyCost()` / `compareTariffs()`:
- * - the helpers declare the money fields as `string | undefined`, the API returns `string | null`;
- * - the helpers pick the supply type by `boxTypeName`, which the API no longer returns — it is
- *   derived from `boxTypeID` (`2` — boxes, `5` — monopallets, `6` — Supersafe).
- */
-function toHelperCoefficients(coefficients: ModelsAcceptanceCoefficient[]): HelperCoefficient[] {
-  return coefficients.map((c) => ({
-    ...c,
-    boxTypeName: getBoxTypeName(c.boxTypeID),
-    storageCoef: c.storageCoef ?? undefined,
-    deliveryCoef: c.deliveryCoef ?? undefined,
-    deliveryBaseLiter: c.deliveryBaseLiter ?? undefined,
-    deliveryAdditionalLiter: c.deliveryAdditionalLiter ?? undefined,
-    storageBaseLiter: c.storageBaseLiter ?? undefined,
-    storageAdditionalLiter: c.storageAdditionalLiter ?? undefined,
-  }));
-}
-
 function displayCostBreakdown(result: SupplyCostResult, params: typeof SUPPLY_PARAMS): void {
   console.log(`\nCost Breakdown for Warehouse: ${result.warehouseName}`);
   console.log('-------------------------------------------');
@@ -286,7 +251,7 @@ async function main() {
               days: SUPPLY_PARAMS.days,
               boxType: SUPPLY_PARAMS.boxType,
             },
-            async () => toHelperCoefficients(coefficients)
+            async () => coefficients
           );
 
           const costPerLiter = (result.totalCost / volume).toFixed(2);
@@ -317,7 +282,7 @@ async function main() {
               days,
               boxType: SUPPLY_PARAMS.boxType,
             },
-            async () => toHelperCoefficients(coefficients)
+            async () => coefficients
           );
 
           const dailyStorage = (result.storageCost / days).toFixed(2);

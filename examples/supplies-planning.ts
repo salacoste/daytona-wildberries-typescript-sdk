@@ -76,7 +76,6 @@ import {
   type SupplyCostResult,
   type TariffComparison,
 } from '../src';
-import type { ModelsAcceptanceCoefficient as HelperCoefficient } from '../src/types/orders-fbw.types';
 import type { ModelsAcceptanceCoefficient } from '../src/types/tariffs.types';
 
 // Configuration
@@ -113,26 +112,6 @@ function getBoxTypeName(boxTypeID: number | undefined): string {
     default:
       return `Unknown (boxTypeID: ${boxTypeID ?? 'n/a'})`;
   }
-}
-
-/**
- * Adapt coefficients from `sdk.tariffs.getAcceptanceCoefficients()` to the flavour expected by the
- * SDK helpers `calculateSupplyCost()` / `compareTariffs()`:
- * - the helpers declare the money fields as `string | undefined`, the API returns `string | null`;
- * - the helpers pick the supply type by `boxTypeName`, which the API no longer returns — it is
- *   derived from `boxTypeID` (`2` — boxes, `5` — monopallets, `6` — Supersafe).
- */
-function toHelperCoefficients(coefficients: ModelsAcceptanceCoefficient[]): HelperCoefficient[] {
-  return coefficients.map((c) => ({
-    ...c,
-    boxTypeName: getBoxTypeName(c.boxTypeID),
-    storageCoef: c.storageCoef ?? undefined,
-    deliveryCoef: c.deliveryCoef ?? undefined,
-    deliveryBaseLiter: c.deliveryBaseLiter ?? undefined,
-    deliveryAdditionalLiter: c.deliveryAdditionalLiter ?? undefined,
-    storageBaseLiter: c.storageBaseLiter ?? undefined,
-    storageAdditionalLiter: c.storageAdditionalLiter ?? undefined,
-  }));
 }
 
 function formatCoefficient(coefficient: number): string {
@@ -304,8 +283,8 @@ async function supplyPlanningWorkflow() {
       console.log(`  Box type: ${supplyInput.boxType}\n`);
 
       try {
-        const costResult: SupplyCostResult = await calculateSupplyCost(supplyInput, async () =>
-          toHelperCoefficients(await sdk.tariffs.getAcceptanceCoefficients())
+        const costResult: SupplyCostResult = await calculateSupplyCost(supplyInput, () =>
+          sdk.tariffs.getAcceptanceCoefficients()
         );
 
         console.log('Supply Cost Breakdown:');
@@ -333,8 +312,8 @@ async function supplyPlanningWorkflow() {
       console.log('--------------------------');
       for (const volume of [5, 10, 25, 50]) {
         try {
-          const result = await calculateSupplyCost({ ...supplyInput, volume }, async () =>
-            toHelperCoefficients(await sdk.tariffs.getAcceptanceCoefficients())
+          const result = await calculateSupplyCost({ ...supplyInput, volume }, () =>
+            sdk.tariffs.getAcceptanceCoefficients()
           );
           console.log(
             `  ${volume}L: ${result.totalCost.toFixed(2)} RUB (${(result.totalCost / volume).toFixed(2)} RUB/L)`
@@ -367,7 +346,7 @@ async function supplyPlanningWorkflow() {
           const tariffs = await sdk.tariffs.getTariffsBox(comparisonDate);
           return tariffs.response?.data?.warehouseList ?? [];
         },
-        async () => toHelperCoefficients(await sdk.tariffs.getAcceptanceCoefficients())
+        () => sdk.tariffs.getAcceptanceCoefficients()
       );
 
       console.log(`Tariff Comparison for: ${comparison.warehouseName}`);

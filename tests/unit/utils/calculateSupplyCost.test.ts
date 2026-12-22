@@ -5,7 +5,9 @@
  *
  * Tests the calculateSupplyCost() utility which:
  * - Takes: volume (liters), warehouseID, storage days
- * - Uses data from /api/v1/acceptance/coefficients
+ * - Uses data from sdk.tariffs.getAcceptanceCoefficients()
+ *   (/api/tariffs/v1/acceptance/coefficients): supply type is carried by `boxTypeID` only and the
+ *   money fields are `string | null`
  * - Returns: calculated cost (acceptance + storage + logistics)
  *
  * Formulas:
@@ -18,7 +20,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Mock } from 'vitest';
-import type { ModelsAcceptanceCoefficient } from '../../../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../../../src/types/tariffs.types';
+import type { TariffsModule } from '../../../src/modules/tariffs';
 import { calculateSupplyCost } from '../../../src/utils/calculateSupplyCost';
 
 describe('calculateSupplyCost', () => {
@@ -31,7 +34,6 @@ describe('calculateSupplyCost', () => {
     warehouseID: 507,
     warehouseName: 'Коледино',
     allowUnload: true,
-    boxTypeName: 'Короба',
     boxTypeID: 2,
     storageCoef: '100',
     deliveryCoef: '100',
@@ -50,7 +52,6 @@ describe('calculateSupplyCost', () => {
     warehouseID: 218623,
     warehouseName: 'Краснодар (Тихорецкая)',
     allowUnload: true,
-    boxTypeName: 'Короба',
     boxTypeID: 2,
     storageCoef: '165',
     deliveryCoef: '165',
@@ -60,6 +61,29 @@ describe('calculateSupplyCost', () => {
     storageAdditionalLiter: '0.013',
     isSortingCenter: false,
   };
+
+  // Money fields of real-world supply types (defaults of createMockCoefficient are the box ones)
+  const palletMoneyFields: Partial<ModelsAcceptanceCoefficient> = {
+    storageBaseLiter: '100.0', // per pallet per day
+    storageAdditionalLiter: null, // always null for pallets
+    deliveryBaseLiter: '500.0',
+    deliveryAdditionalLiter: null,
+  };
+
+  const supersafeMoneyFields: Partial<ModelsAcceptanceCoefficient> = {
+    storageBaseLiter: '1.0',
+    storageAdditionalLiter: '0.2',
+    deliveryBaseLiter: '20.0',
+    deliveryAdditionalLiter: '2.0',
+  };
+
+  // Costs for 5 liters / 30 days
+  // box:      storage (0.10 + 4 * 0.02) * 30 = 5.40, logistics 50 + 4 * 5 = 70
+  // pallet:   storage 100 * 30 = 3000 (flat),     logistics 500 (flat)
+  // supersafe storage (1.0 + 4 * 0.2) * 30 = 54,  logistics 20 + 4 * 2 = 28
+  const BOX_COSTS = { storageCost: 5.4, logisticsCost: 70 };
+  const PALLET_COSTS = { storageCost: 3000, logisticsCost: 500 };
+  const SUPERSAFE_COSTS = { storageCost: 54, logisticsCost: 28 };
 
   let mockGetCoefficients: Mock<() => Promise<ModelsAcceptanceCoefficient[]>>;
 
@@ -420,7 +444,7 @@ describe('calculateSupplyCost', () => {
       it('should handle null storageBaseLiter as 0', async () => {
         // Arrange
         const coefficient = createMockCoefficient({
-          storageBaseLiter: undefined,
+          storageBaseLiter: null,
           storageAdditionalLiter: '0.02',
         });
         mockGetCoefficients.mockResolvedValue([coefficient]);
@@ -438,7 +462,7 @@ describe('calculateSupplyCost', () => {
       it('should handle null deliveryBaseLiter as 0', async () => {
         // Arrange
         const coefficient = createMockCoefficient({
-          deliveryBaseLiter: undefined,
+          deliveryBaseLiter: null,
           deliveryAdditionalLiter: '5.0',
         });
         mockGetCoefficients.mockResolvedValue([coefficient]);
@@ -449,14 +473,52 @@ describe('calculateSupplyCost', () => {
           mockGetCoefficients
         );
 
-        // Assert
+        // Assert - should use 0 as default for null values
         expect(result.logisticsCost).toBeGreaterThanOrEqual(0);
+      });
+
+      it('should handle null deliveryCoef as 100 (default)', async () => {
+        // Arrange
+        const coefficient = createMockCoefficient({
+          deliveryCoef: null,
+        });
+        mockGetCoefficients.mockResolvedValue([coefficient]);
+
+        // Act
+        const result = await calculateSupplyCost(
+          { volume: 5, warehouseID: 507, days: 30 },
+          mockGetCoefficients
+        );
+
+        // Assert - should use 100% as default
+        expect(result.appliedCoefficients.delivery).toBe(100);
+      });
+
+      it('should treat a pallet row (storageAdditionalLiter is always null) as 0', async () => {
+        // Arrange - for pallets the API always returns null in storageAdditionalLiter
+        const coefficient = createMockCoefficient({
+          boxTypeID: 5,
+          storageBaseLiter: '100.0',
+          storageAdditionalLiter: null,
+          deliveryAdditionalLiter: null,
+        });
+        mockGetCoefficients.mockResolvedValue([coefficient]);
+
+        // Act
+        const result = await calculateSupplyCost(
+          { volume: 5, warehouseID: 507, days: 30 },
+          mockGetCoefficients
+        );
+
+        // Assert - flat pallet rate, nulls do not leak into the result
+        expect(result.storageCost).toBe(3000);
+        expect(result.logisticsCost).toBe(50);
       });
 
       it('should handle null storageCoef as 100 (default)', async () => {
         // Arrange
         const coefficient = createMockCoefficient({
-          storageCoef: undefined,
+          storageCoef: null,
         });
         mockGetCoefficients.mockResolvedValue([coefficient]);
 
@@ -556,13 +618,12 @@ describe('calculateSupplyCost', () => {
       const coefficients = [
         createMockCoefficient({
           warehouseID: 507,
-          boxTypeName: 'Короба',
           boxTypeID: 2,
         }),
         createMockCoefficient({
           warehouseID: 507,
-          boxTypeName: 'Монопаллеты',
           boxTypeID: 5,
+          ...palletMoneyFields,
         }),
       ];
       mockGetCoefficients.mockResolvedValue(coefficients);
@@ -573,8 +634,208 @@ describe('calculateSupplyCost', () => {
         mockGetCoefficients
       );
 
-      // Assert - should use pallet coefficient
-      expect(result).toBeDefined();
+      // Assert - should use pallet coefficient (flat per-pallet storage rate)
+      expect(result.storageCost).toBe(3000);
+    });
+  });
+
+  describe('Supply type selection by boxTypeID (task-283)', () => {
+    // The live endpoint returns no boxTypeName: the supply type is carried by boxTypeID only
+    // (2 — Boxes, 5 — Monopallets, 6 — Supersafe; QR-supply with boxes has no ID).
+
+    it('should accept sdk.tariffs.getAcceptanceCoefficients() as the coefficient source without an adapter', async () => {
+      // Arrange - the real module method signature, no null -> undefined mapping in between.
+      // This only compiles when the helper accepts the tariffs flavour (string | null) as is.
+      const getAcceptanceCoefficients: TariffsModule['getAcceptanceCoefficients'] = () =>
+        Promise.resolve([{ ...createMockCoefficient({ boxTypeID: 2 }), date: '2026-12-23' }]);
+
+      // Act
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        getAcceptanceCoefficients
+      );
+
+      // Assert
+      expect(result).toMatchObject(BOX_COSTS);
+    });
+
+    it('should select the Boxes coefficient by boxTypeID 2', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 5, ...palletMoneyFields }),
+        createMockCoefficient({ boxTypeID: 2 }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject(BOX_COSTS);
+    });
+
+    it('should select the Monopallets coefficient by boxTypeID 5', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 2 }),
+        createMockCoefficient({ boxTypeID: 5, ...palletMoneyFields }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'pallet' },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject(PALLET_COSTS);
+    });
+
+    it('should select the Supersafe coefficient by boxTypeID 6', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 2 }),
+        createMockCoefficient({ boxTypeID: 6, ...supersafeMoneyFields }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'supersafe' },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject(SUPERSAFE_COSTS);
+    });
+
+    it('should detect a pallet row from its boxTypeID even when boxType is not requested', async () => {
+      // Before the fix isPallet was derived from boxTypeName, so a real pallet row was priced per liter
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 5, ...palletMoneyFields }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30 },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject(PALLET_COSTS);
+    });
+
+    it('should skip a non-box row and pick the Boxes coefficient when boxType is requested', async () => {
+      // Regression for the silent fallback: the box row must be reachable behind other supply types
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 5, ...palletMoneyFields }),
+        createMockCoefficient({ boxTypeID: 2 }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject(BOX_COSTS);
+    });
+
+    it('should treat a coefficient without boxTypeID as QR-supply with boxes', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 5, ...palletMoneyFields }),
+        createMockCoefficient({ boxTypeID: undefined }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject(BOX_COSTS);
+    });
+
+    it('should prefer the explicit Boxes row (boxTypeID 2) over a QR-supply row', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: undefined, warehouseName: 'Коледино (QR)' }),
+        createMockCoefficient({ boxTypeID: 2, warehouseName: 'Коледино (Короба)' }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        mockGetCoefficients
+      );
+
+      expect(result.warehouseName).toBe('Коледино (Короба)');
+    });
+
+    it('should not treat an unknown boxTypeID as a box supply', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({ boxTypeID: 99, warehouseName: 'Неизвестный тип' }),
+        createMockCoefficient({ boxTypeID: 2, warehouseName: 'Коледино' }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        mockGetCoefficients
+      );
+
+      expect(result.warehouseName).toBe('Коледино');
+    });
+
+    it('should ignore an unavailable row of another supply type ahead of the requested one', async () => {
+      // Real payload shape: rows with coefficient -1 carry no money fields at all
+      const unavailablePalletRow: ModelsAcceptanceCoefficient = {
+        date: '2026-12-23',
+        coefficient: -1,
+        warehouseID: 507,
+        warehouseName: 'Коледино',
+        allowUnload: false,
+        boxTypeID: 5,
+        storageCoef: null,
+        deliveryCoef: null,
+        deliveryBaseLiter: null,
+        deliveryAdditionalLiter: null,
+        storageBaseLiter: null,
+        storageAdditionalLiter: null,
+        isSortingCenter: false,
+      };
+      mockGetCoefficients.mockResolvedValue([
+        unavailablePalletRow,
+        createMockCoefficient({ boxTypeID: 2 }),
+      ]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'box' },
+        mockGetCoefficients
+      );
+
+      expect(result).toMatchObject({ ...BOX_COSTS, acceptanceCost: 50 });
+    });
+
+    it('should throw when the only coefficient of the requested type is unavailable', async () => {
+      // Real payload shape: rows with coefficient -1 carry no money fields at all
+      const unavailablePalletRow: ModelsAcceptanceCoefficient = {
+        date: '2026-12-23',
+        coefficient: -1,
+        warehouseID: 507,
+        warehouseName: 'Коледино',
+        allowUnload: false,
+        boxTypeID: 5,
+      };
+      mockGetCoefficients.mockResolvedValue([
+        unavailablePalletRow,
+        createMockCoefficient({ boxTypeID: 2 }),
+      ]);
+
+      // Before the fix the pallet row was unreachable, so pallet supplies were priced as boxes
+      await expect(
+        calculateSupplyCost(
+          { volume: 5, warehouseID: 507, days: 30, boxType: 'pallet' },
+          mockGetCoefficients
+        )
+      ).rejects.toThrow('Acceptance unavailable for warehouse: Коледино');
+    });
+
+    it('should fall back to the first warehouse coefficient when it has none of the requested type', async () => {
+      mockGetCoefficients.mockResolvedValue([createMockCoefficient({ boxTypeID: 2 })]);
+
+      const result = await calculateSupplyCost(
+        { volume: 5, warehouseID: 507, days: 30, boxType: 'pallet' },
+        mockGetCoefficients
+      );
+
+      // Documented fallback: the warehouse is priced with its only (box) coefficient
+      expect(result).toMatchObject(BOX_COSTS);
     });
   });
 
@@ -683,7 +944,6 @@ describe('calculateSupplyCost', () => {
     it('should use pallet storage rate (per pallet, not per liter)', async () => {
       // Arrange - for pallets, storageBaseLiter is cost per pallet
       const palletCoefficient = createMockCoefficient({
-        boxTypeName: 'Монопаллеты',
         boxTypeID: 5,
         storageBaseLiter: '100.0', // Cost per pallet per day
         storageAdditionalLiter: undefined, // null for pallets

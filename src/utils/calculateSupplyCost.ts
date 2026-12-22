@@ -13,7 +13,8 @@
  * @module utils/calculateSupplyCost
  */
 
-import type { ModelsAcceptanceCoefficient } from '../types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../types/tariffs.types';
+import { getSupplyType, pickCoefficientBySupplyType, type SupplyType } from './supplyType';
 
 /**
  * Input parameters for supply cost calculation
@@ -25,8 +26,15 @@ export interface SupplyCostInput {
   warehouseID: number;
   /** Number of storage days */
   days: number;
-  /** Box type: 'box' | 'pallet' | 'supersafe' */
-  boxType?: 'box' | 'pallet' | 'supersafe';
+  /**
+   * Supply type to price. Selected by the `boxTypeID` of the coefficients:
+   * - `'box'` — `boxTypeID` 2 (Boxes), falls back to QR-supply with boxes (no `boxTypeID`)
+   * - `'pallet'` — `boxTypeID` 5 (Monopallets)
+   * - `'supersafe'` — `boxTypeID` 6 (Supersafe)
+   *
+   * When omitted, the first coefficient of the warehouse is used.
+   */
+  boxType?: SupplyType;
 }
 
 /**
@@ -59,15 +67,6 @@ const DEFAULT_STORAGE_COEF = 100;
 
 /** Default delivery coefficient (100%) */
 const DEFAULT_DELIVERY_COEF = 100;
-
-/**
- * Box type name mappings for filtering coefficients
- */
-const BOX_TYPE_MAPPINGS: Record<string, string[]> = {
-  box: ['Короба', 'QR-поставка с коробами'],
-  pallet: ['Монопаллеты'],
-  supersafe: ['Суперсейф'],
-};
 
 /**
  * Safely parses a string to number, returns default if undefined/null/invalid
@@ -165,12 +164,16 @@ function calculateAcceptanceCost(acceptanceCoefficient: number): number {
 }
 
 /**
- * Finds the matching coefficient for given warehouse and box type
+ * Finds the matching coefficient for given warehouse and supply type
+ *
+ * The supply type is derived from the coefficient's `boxTypeID` (the API returns no type name).
+ * When the warehouse has no coefficient of the requested type, the first coefficient of the
+ * warehouse is used.
  */
 function findMatchingCoefficient(
   coefficients: ModelsAcceptanceCoefficient[],
   warehouseID: number,
-  boxType?: 'box' | 'pallet' | 'supersafe'
+  boxType?: SupplyType
 ): ModelsAcceptanceCoefficient | undefined {
   // Filter by warehouse ID first
   const warehouseCoefficients = coefficients.filter((c) => c.warehouseID === warehouseID);
@@ -179,15 +182,12 @@ function findMatchingCoefficient(
     return undefined;
   }
 
-  // If boxType specified, filter by box type name
+  // If boxType specified, pick the coefficient of that supply type
   if (boxType) {
-    const boxTypeNames = BOX_TYPE_MAPPINGS[boxType];
-    const matchingByBoxType = warehouseCoefficients.find((c) =>
-      boxTypeNames.some((name) => c.boxTypeName === name)
-    );
+    const matchingBySupplyType = pickCoefficientBySupplyType(warehouseCoefficients, boxType);
 
-    if (matchingByBoxType) {
-      return matchingByBoxType;
+    if (matchingBySupplyType) {
+      return matchingBySupplyType;
     }
   }
 
@@ -199,7 +199,8 @@ function findMatchingCoefficient(
  * Calculates the total supply cost including acceptance, storage, and logistics
  *
  * @param input - Supply cost input parameters
- * @param getCoefficients - Function to retrieve acceptance coefficients from API
+ * @param getCoefficients - Function to retrieve acceptance coefficients from API — pass
+ *   `() => sdk.tariffs.getAcceptanceCoefficients()` as is (nullable money fields are handled)
  * @returns Promise resolving to detailed cost breakdown
  *
  * @throws Error when volume is <= 0
@@ -211,7 +212,7 @@ function findMatchingCoefficient(
  * ```typescript
  * const result = await calculateSupplyCost(
  *   { volume: 5, warehouseID: 507, days: 30 },
- *   () => sdk.ordersFBW.getAcceptanceCoefficients()
+ *   () => sdk.tariffs.getAcceptanceCoefficients()
  * );
  *
  * console.log(result.totalCost); // Total cost in rubles
@@ -250,8 +251,8 @@ export async function calculateSupplyCost(
     throw new Error(`Acceptance unavailable for warehouse: ${matchingCoefficient.warehouseName}`);
   }
 
-  // Determine if this is a pallet shipment
-  const isPallet = boxType === 'pallet' || matchingCoefficient.boxTypeName === 'Монопаллеты';
+  // Determine if this is a pallet shipment (from boxTypeID of the applied coefficient)
+  const isPallet = getSupplyType(matchingCoefficient) === 'pallet';
 
   // Calculate individual costs
   const acceptanceCost = calculateAcceptanceCost(acceptanceCoefficient);

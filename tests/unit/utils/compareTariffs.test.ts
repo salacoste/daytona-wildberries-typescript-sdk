@@ -14,7 +14,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Mock } from 'vitest';
 import type { ModelsWarehouseBoxRates } from '../../../src/types/tariffs.types';
-import type { ModelsAcceptanceCoefficient } from '../../../src/types/orders-fbw.types';
+import type { ModelsAcceptanceCoefficient } from '../../../src/types/tariffs.types';
+import type { TariffsModule } from '../../../src/modules/tariffs';
 import { compareTariffs } from '../../../src/utils/compareTariffs';
 
 describe('compareTariffs', () => {
@@ -40,7 +41,6 @@ describe('compareTariffs', () => {
     warehouseID: 507,
     warehouseName: 'Коледино',
     allowUnload: true,
-    boxTypeName: 'Короба',
     boxTypeID: 2,
     storageCoef: '100',
     deliveryCoef: '100',
@@ -68,7 +68,6 @@ describe('compareTariffs', () => {
     warehouseID: 218623,
     warehouseName: 'Краснодар (Тихорецкая)',
     allowUnload: true,
-    boxTypeName: 'Короба',
     boxTypeID: 2,
     storageCoef: '165',
     deliveryCoef: '165',
@@ -292,8 +291,8 @@ describe('compareTariffs', () => {
       ]);
       mockGetAcceptanceCoefficients.mockResolvedValue([
         createMockAcceptanceCoefficient({
-          deliveryBaseLiter: '50.0',
-          storageBaseLiter: '0.10',
+          deliveryBaseLiter: null,
+          storageBaseLiter: null,
         }),
       ]);
 
@@ -305,6 +304,10 @@ describe('compareTariffs', () => {
 
       expect(result.inventory.deliveryBase).toBe(0);
       expect(result.inventory.storageBase).toBe(0);
+      expect(result.supply.found).toBe(true);
+      expect(result.supply.deliveryBase).toBe(0);
+      expect(result.supply.storageBase).toBe(0);
+      expect(result.supply.deliveryCoef).toBe(100);
     });
 
     it('should handle warehouse found only in one API', async () => {
@@ -324,6 +327,96 @@ describe('compareTariffs', () => {
       expect(result.inventory.found).toBe(true);
       expect(result.supply.found).toBe(false);
       expect(result.recommendation).toBe('INVENTORY_CHEAPER');
+    });
+  });
+  describe('Supply type selection by boxTypeID (task-283)', () => {
+    // One warehouse reports one coefficient per supply type. The inventory side is compared
+    // against box tariffs, so the supply side must be the Boxes row (boxTypeID 2), not whichever
+    // row happens to come first.
+    const palletCoefficient = createMockAcceptanceCoefficient({
+      boxTypeID: 5,
+      deliveryBaseLiter: '500.0', // per pallet
+      storageBaseLiter: '100.0',
+    });
+    const supersafeCoefficient = createMockAcceptanceCoefficient({
+      boxTypeID: 6,
+      deliveryBaseLiter: '20.0',
+      storageBaseLiter: '1.0',
+    });
+
+    beforeEach(() => {
+      mockGetBoxTariffs.mockResolvedValue([createMockBoxTariff()]);
+    });
+
+    it('should accept sdk.tariffs.getAcceptanceCoefficients() as the coefficient source without an adapter', async () => {
+      // Arrange - the real module method signature, no null -> undefined mapping in between
+      const getAcceptanceCoefficients: TariffsModule['getAcceptanceCoefficients'] = () =>
+        Promise.resolve([
+          { ...createMockAcceptanceCoefficient({ boxTypeID: 2 }), date: '2026-12-23' },
+        ]);
+
+      // Act
+      const result = await compareTariffs(
+        { warehouseName: 'Коледино', date: '2026-12-23' },
+        mockGetBoxTariffs,
+        getAcceptanceCoefficients
+      );
+
+      // Assert
+      expect(result.supply).toEqual({
+        deliveryBase: 50,
+        deliveryCoef: 100,
+        storageBase: 0.1,
+        storageCoef: 100,
+        found: true,
+      });
+    });
+
+    it('should compare against the Boxes coefficient even when other supply types come first', async () => {
+      mockGetAcceptanceCoefficients.mockResolvedValue([
+        palletCoefficient,
+        supersafeCoefficient,
+        createMockAcceptanceCoefficient({ boxTypeID: 2 }),
+      ]);
+
+      const result = await compareTariffs(
+        { warehouseName: 'Коледино', date: '2025-01-25' },
+        mockGetBoxTariffs,
+        mockGetAcceptanceCoefficients
+      );
+
+      expect(result.supply.deliveryBase).toBe(50);
+      expect(result.supply.storageBase).toBe(0.1);
+      expect(result.recommendation).toBe('EQUAL');
+    });
+
+    it('should fall back to QR-supply with boxes (no boxTypeID) when there is no Boxes coefficient', async () => {
+      mockGetAcceptanceCoefficients.mockResolvedValue([
+        palletCoefficient,
+        createMockAcceptanceCoefficient({ boxTypeID: undefined, deliveryBaseLiter: '60.0' }),
+      ]);
+
+      const result = await compareTariffs(
+        { warehouseName: 'Коледино', date: '2025-01-25' },
+        mockGetBoxTariffs,
+        mockGetAcceptanceCoefficients
+      );
+
+      expect(result.supply.found).toBe(true);
+      expect(result.supply.deliveryBase).toBe(60);
+    });
+
+    it('should use the first coefficient when the warehouse has neither Boxes nor QR-supply rows', async () => {
+      mockGetAcceptanceCoefficients.mockResolvedValue([palletCoefficient, supersafeCoefficient]);
+
+      const result = await compareTariffs(
+        { warehouseName: 'Коледино', date: '2025-01-25' },
+        mockGetBoxTariffs,
+        mockGetAcceptanceCoefficients
+      );
+
+      expect(result.supply.found).toBe(true);
+      expect(result.supply.deliveryBase).toBe(500);
     });
   });
 });
