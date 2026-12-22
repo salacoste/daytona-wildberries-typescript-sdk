@@ -157,14 +157,43 @@ Promise<{
 **Purpose**: Validates markdown links in documentation files.
 
 **What it checks:**
-- ✅ Internal links resolve to actual files/sections
-- ✅ External links return 200 status
-- ✅ No broken anchors or missing references
+- ✅ External links return a 200 status (markdown-link-check)
+- ✅ `#anchor` links resolve to a heading or `<a id="..."></a>` of the target page (`validate-anchors.mjs`)
+
+`markdown-link-check` drops the `#fragment` of a link before checking it, so a link whose file exists but whose anchor does not used to pass. `validate-anchors.mjs` resolves those fragments separately and fails the script when one is dangling.
+
+**Anchor rules** (the same ones the docs site applies at build time, see `docs/.vitepress/config.ts`):
+- A heading id is the VitePress slug of its text, e.g. `## Setup & Configuration` → `#setup-configuration`.
+- A fragment that is not already an id is slugified first, so `#Setup & Configuration` and `#setup--configuration` reach the same heading.
+- Only pages the docs site renders are checked: markdown under `docs/` that is not in `srcExclude`. Files rendered by GitHub (README, CONTRIBUTING, planning docs) use different heading ids and are counted as "not checked".
 
 **Usage:**
 ```bash
 npm run validate:links
 ```
+
+**Output (anchor part of the summary):**
+```
+🔍 Dangling anchors: 1
+  ✖ docs/guides/example.md:42  #missing-section  (target: guides/example.md)
+
+Anchor links checked: 1025 (across 1016 docs site pages)
+Dangling anchors: 1
+Anchor links outside the docs site (not checked): 71
+```
+
+---
+
+#### `validate-anchors.mjs`
+
+**Purpose**: Resolves `#fragment` links of the docs site pages. Called by `validate-links.js`; no separate npm script.
+
+**How it works:**
+1. Parses each site page with markdown-it (the parser VitePress uses) and collects its ids: heading slugs, with `-1`, `-2` suffixes for repeated headings, plus explicit `<a id="..."></a>` anchors.
+2. For every link with a fragment it resolves the target page the way VitePress does (`/guides/foo`, `../bar.html`, `../../api/modules`) and accepts the fragment when it is an id of that page, directly or after slugification.
+3. Links to or from files outside the docs site, external links and links without a fragment are not checked.
+
+Unit tests: `tests/unit/scripts/validate-anchors.test.ts`.
 
 ---
 

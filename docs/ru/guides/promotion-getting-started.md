@@ -180,7 +180,7 @@ do {
 } while (next !== ''); // '' — все данные получены
 ```
 
-Лимит: 10 req/min (интервал 6 с, всплеск 10) для каждого метода. Подробнее: [Модуль Promotion — статистика WB Медиа](/modules/promotion#wb-media-statistics-getmediastats).
+Лимит: 10 req/min (интервал 6 с, всплеск 10) для каждого метода. Подробнее: [Модуль Promotion — статистика WB Медиа](/modules/promotion#wb-media-statistics-getmedia-stats).
 :::
 ### Количество кампаний
 

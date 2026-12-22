@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с поставками FBW (Fulfillment by Wildberries) в TypeScript SDK Wildberries.
 
-> **Уведомление об устаревании**: Метод `getAcceptanceCoefficients()` перенесён в модуль тарифов на `common-api.wildberries.ru`. Новые поставки создаются через черновики (`createDraft()` -> `addDraftItems()`), а не через `listSupplies()`. Подробности в разделе [Устаревшие методы](#устаревшие-методы).
+> **Уведомление об устаревании**: Метод `getAcceptanceCoefficients()` перенесён в модуль тарифов на `common-api.wildberries.ru`. Новые поставки создаются через черновики (`createDraft()` -> `addDraftItems()`), а не через `listSupplies()`. Подробности в разделе [getAcceptanceCoefficients -- перенесён в модуль тарифов](#getacceptancecoefficients-перенесен-в-модуль-тарифов).
 
 ## Содержание
 
@@ -17,7 +17,7 @@ layout: doc
 - [Быстрый старт](#быстрый-старт)
 - [Доступные методы](#доступные-методы)
 - [Типовые сценарии работы](#типовые-сценарии-работы)
-- [Устаревшие методы](#устаревшие-методы)
+- [Удалённые методы](#удаленные)
 - [Обработка ошибок](#обработка-ошибок)
 - [Лимиты запросов](#лимиты-запросов)
 - [Дальнейшие шаги](#дальнейшие-шаги)
@@ -150,7 +150,7 @@ WB_API_KEY=your_api_key_here
 
 | Метод | Замена |
 |--------|-------------|
-| `getAcceptanceCoefficients()` | `sdk.tariffs.getAcceptanceCoefficients()` -- см. [Устаревшие методы](#устаревшие-методы) |
+| `getAcceptanceCoefficients()` | `sdk.tariffs.getAcceptanceCoefficients()` -- см. [подробности миграции](#getacceptancecoefficients-перенесен-в-модуль-тарифов) |
 
 ## Типовые сценарии работы
 

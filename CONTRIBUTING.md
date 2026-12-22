@@ -6,7 +6,7 @@ First off, thank you for considering contributing to the Wildberries API TypeScr
 
 - [Code of Conduct](#code-of-conduct)
 - [How Can I Contribute?](#how-can-i-contribute)
-  - [Updating Project Status](#updating-project-status)
+  - [Updating Project Status](#-updating-project-status)
 - [Development Setup](#development-setup)
   - [SDK Generation](#sdk-generation)
 - [Coding Standards](#coding-standards)

@@ -233,7 +233,7 @@ for (const order of result.orders ?? []) {
 }
 ```
 
-**Смотрите также:** [Пример выполнения заказов](../examples/README.md#order-fulfillment-fbs)
+**Смотрите также:** [Пример выполнения заказов](../examples/README.md#orders-fbs-fulfillmentts---complete-fbs-fulfillment-workflow)
 
 ---
 
@@ -740,7 +740,7 @@ await sdk.products.getCardsList(); // Проверьте консоль для �
 - **Быстрый старт:** [getting-started/quickstart.md](/ru/getting-started/quickstart.md)
 - **Примеры интеграции:**
   - [CRUD товаров](../examples/products-crud.ts)
-  - [Выполнение заказов](../examples/README.md#order-fulfillment-fbs)
+  - [Выполнение заказов](../examples/README.md#orders-fbs-fulfillmentts---complete-fbs-fulfillment-workflow)
   - [Финансовые операции](../examples/finances-balance-transactions.ts)
   - [Коммуникации с клиентами](../examples/communications-customer-engagement.ts)
 

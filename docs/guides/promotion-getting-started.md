@@ -180,7 +180,7 @@ do {
 } while (next !== ''); // '' — all rows received
 ```
 
-Rate limit: 10 req/min (6s interval, burst 10) for each method. Details: [Promotion module — WB Media Statistics](/modules/promotion#wb-media-statistics-getmediastats).
+Rate limit: 10 req/min (6s interval, burst 10) for each method. Details: [Promotion module — WB Media Statistics](/modules/promotion#wb-media-statistics-getmedia-stats).
 :::
 ### Campaign Count
 

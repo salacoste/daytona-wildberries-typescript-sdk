@@ -228,6 +228,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   has none), so the `import type { … } from 'daytona-wildberries-typescript-sdk'` examples of the FBW guide
   did not compile for consumers. Type-only and additive; none of the names collided with an existing root
   export, and the allowlist stays curated (task-286).
+- **tooling**: `npm run validate:links` now validates in-page `#anchor` fragments, not just link
+  targets. New `scripts/validate-anchors.mjs` parses the docs site pages with markdown-it, computes
+  heading ids the way VitePress does (same slugify as `docs/.vitepress/fragment-utils.ts`, duplicate
+  suffixes, explicit `<a id>` targets, `srcExclude` respected) and resolves each fragment same-file
+  or cross-file; a fragment passes if its raw or slugified form exists, mirroring the build-time
+  `link_open` re-slugification. The summary gains three lines (anchor links checked / dangling
+  anchors / anchor links outside the docs site) and the script exits 1 on any dangling anchor.
+  `markdown-it` is now an explicit devDependency (it was only a hoisted transitive dep of typedoc);
+  16 new unit tests (`tests/unit/scripts/validate-anchors.test.ts`) keep the duplicated plain-JS
+  slugify in parity with the TS helper (task-288).
 
 
 ### Changed
@@ -326,6 +336,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **docs**: 14 dangling in-page anchor references on 6 pages fixed (16 fragment references at build
+  time): `advertising-statistics-guide` (`getmediastats` → `getmedia-stats`, 4), `modules/promotion`
+  (4), `orders-fbw-getting-started` EN + RU (`#deprecated-methods` → the real `#removed` /
+  `getacceptancecoefficients` sections, 6), `promotion-getting-started` EN + RU (2), and the
+  `examples/README.md#order-fulfillment-fbs` cross-links from FAQ/GLOSSARY EN + RU (6 files).
+  README's 10 "CHANGELOG vX" links now point at `./CHANGELOG.md#…` instead of the README itself,
+  and CONTRIBUTING's status anchor gained the emoji-heading `-` prefix (task-288).
 - **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
   URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
   (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a

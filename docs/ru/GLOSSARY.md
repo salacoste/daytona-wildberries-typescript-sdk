@@ -90,7 +90,7 @@ layout: doc
 - Отправка покупателю или в пункт выдачи
 - Обработка возвратов и обслуживание клиентов
 
-**Связанные:** [Модуль OrdersFBS](/api/classes/OrdersFbsModule.html), [Пример выполнения заказов FBS](../examples/README.md#order-fulfillment-fbs)
+**Связанные:** [Модуль OrdersFBS](/api/classes/OrdersFbsModule.html), [Пример выполнения заказов FBS](../examples/README.md#orders-fbs-fulfillmentts---complete-fbs-fulfillment-workflow)
 
 ---
 

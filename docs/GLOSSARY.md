@@ -90,7 +90,7 @@ Order fulfillment model where **seller** handles storage, packaging, and shippin
 - Shipping to customer or pickup point
 - Handling returns and customer service
 
-**Related:** [OrdersFBS Module](api/classes/OrdersFbsModule.html), [FBS Order Fulfillment Example](../examples/README.md#order-fulfillment-fbs)
+**Related:** [OrdersFBS Module](api/classes/OrdersFbsModule.html), [FBS Order Fulfillment Example](../examples/README.md#orders-fbs-fulfillmentts---complete-fbs-fulfillment-workflow)
 
 ---
 

@@ -22,9 +22,9 @@ This page lives in the English docs tree (`docs/guides/`) but its text is **Russ
 ::: warning getAdvFullstats() депрекирован — дедлайн 2027-02-08
 Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат): `ids: string` → `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` → плоские строки с измерениями `date`, `nmId`, `placement`, `conversionType`. Полная таблица соответствия — [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
-| [`getMediaCampaignsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по кампаниям (замена `createAdvStat()`) | **10 req/min, интервал 6с** | POST |
-| [`getMediaGroupsStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по группам | **10 req/min, интервал 6с** | POST |
-| [`getMediaCreativesStats()`](#getmediastats-новая-статистика-wb-медиа) | Статистика медиакампаний по креативам | **10 req/min, интервал 6с** | POST |
+| [`getMediaCampaignsStats()`](#getmedia-stats-новая-статистика-wb-медиа) | Статистика медиакампаний по кампаниям (замена `createAdvStat()`) | **10 req/min, интервал 6с** | POST |
+| [`getMediaGroupsStats()`](#getmedia-stats-новая-статистика-wb-медиа) | Статистика медиакампаний по группам | **10 req/min, интервал 6с** | POST |
+| [`getMediaCreativesStats()`](#getmedia-stats-новая-статистика-wb-медиа) | Статистика медиакампаний по креативам | **10 req/min, интервал 6с** | POST |
 | [`createAdvStat()`](#createadvstat) | Статистика медиа-кампаний (баннеры). **Deprecated** — WB отключает метод 2027-02-15 | 600 req/min | POST |
 | [`getAdvBalance()`](#getadvbalance) | Баланс рекламного кабинета | 60 req/min | GET |
 | [`postV2Budget()`](#postv2budget) | Бюджеты кампаний (до 50 ID за запрос) | 20 req/min | POST |
@@ -579,7 +579,7 @@ for (const row of creatives.data) {
 ## createAdvStat
 
 ::: warning Deprecated — WB отключает метод 2027-02-15
-Используйте [`getMedia*Stats()`](#getmediastats-новая-статистика-wb-медиа). Метод работает до отключения и выводит одно предупреждение о депрекации на процесс.
+Используйте [`getMedia*Stats()`](#getmedia-stats-новая-статистика-wb-медиа). Метод работает до отключения и выводит одно предупреждение о депрекации на процесс.
 :::
 
 Статистика для **медиа-кампаний** (баннерная реклама WB Media). Отдельный API домен: `advert-media-api.wildberries.ru`.

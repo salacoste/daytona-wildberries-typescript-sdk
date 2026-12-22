@@ -232,7 +232,7 @@ for (const order of result.orders ?? []) {
 }
 ```
 
-**See also:** [Order Fulfillment Example](../examples/README.md#order-fulfillment-fbs)
+**See also:** [Order Fulfillment Example](../examples/README.md#orders-fbs-fulfillmentts---complete-fbs-fulfillment-workflow)
 
 ---
 
@@ -729,7 +729,7 @@ await sdk.products.getCardsList(); // Check console for timing logs
 - **Quickstart:** [getting-started/quickstart.md](getting-started/quickstart.md)
 - **Integration Examples:**
   - [Product CRUD](../examples/products-crud.ts)
-  - [Order Fulfillment](../examples/README.md#order-fulfillment-fbs)
+  - [Order Fulfillment](../examples/README.md#orders-fbs-fulfillmentts---complete-fbs-fulfillment-workflow)
   - [Financial Operations](../examples/finances-balance-transactions.ts)
   - [Customer Communications](../examples/communications-customer-engagement.ts)
 

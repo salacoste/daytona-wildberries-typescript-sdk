@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with FBW (Fulfillment by Wildberries) supplies in the Wildberries TypeScript SDK.
 
-> **Deprecation Notice**: The `getAcceptanceCoefficients()` method has been moved to the tariffs module at `common-api.wildberries.ru`. New supplies are created as drafts (`createDraft()` -> `addDraftItems()`), not through `listSupplies()`. See the [Deprecated Methods](#deprecated-methods) section for migration details.
+> **Deprecation Notice**: The `getAcceptanceCoefficients()` method has been moved to the tariffs module at `common-api.wildberries.ru`. New supplies are created as drafts (`createDraft()` -> `addDraftItems()`), not through `listSupplies()`. See the [getAcceptanceCoefficients -- Moved to the Tariffs Module](#getacceptancecoefficients-moved-to-the-tariffs-module) section for migration details.
 
 ## Table of Contents
 
@@ -17,7 +17,7 @@ This guide covers everything you need to know to work with FBW (Fulfillment by W
 - [Quick Start](#quick-start)
 - [Available Methods](#available-methods)
 - [Common Workflows](#common-workflows)
-- [Deprecated Methods](#deprecated-methods)
+- [Removed Methods](#removed)
 - [Error Handling](#error-handling)
 - [Rate Limits](#rate-limits)
 - [Next Steps](#next-steps)
@@ -150,7 +150,7 @@ A DBW request answered with 409 counts as 10 requests; for `confirmBulk()` and `
 
 | Method | Replacement |
 |--------|-------------|
-| `getAcceptanceCoefficients()` | `sdk.tariffs.getAcceptanceCoefficients()` -- see [Deprecated Methods](#deprecated-methods) |
+| `getAcceptanceCoefficients()` | `sdk.tariffs.getAcceptanceCoefficients()` -- see [migration details](#getacceptancecoefficients-moved-to-the-tariffs-module) |
 
 ## Common Workflows
 

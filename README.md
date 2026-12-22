@@ -73,7 +73,7 @@ v4.2.0: `getSupplies()` alias + `reconcileAcceptanceDelta()` helper.
 
 ⚡ **10× rate-limit penalty warning**: every 409 response on `updateSuppliesDeliver` counts as 10 requests. The migration guide recommends pre-flight validation via `sdk.ordersFBS.getOrdersMetaBulk()` to avoid burning quota.
 
-See [CHANGELOG v3.15.0](#3150---2026-05-21) and the [migration guide](./docs/guides/fbs-marking-code-validation.md) for the full pattern catalog, decision matrix, and FAQ.
+See [CHANGELOG v3.15.0](./CHANGELOG.md#3150---2026-05-21) and the [migration guide](./docs/guides/fbs-marking-code-validation.md) for the full pattern catalog, decision matrix, and FAQ.
 
 ## What's New (v3.14.0) — May 2026
 
@@ -83,7 +83,7 @@ See [CHANGELOG v3.15.0](#3150---2026-05-21) and the [migration guide](./docs/gui
 
 🔔 **Runtime warn-once**: first call with `withPhoto: 0` emits a `console.warn` pointing to the migration guide and deadline. Use `resetDeprecationWarnings()` in tests.
 
-See [CHANGELOG v3.14.0](#3140---2026-05-15) and the [migration guide](./docs/guides/withphoto-semantic-migration.md) for the full migration matrix and code examples.
+See [CHANGELOG v3.14.0](./CHANGELOG.md#3140---2026-05-15) and the [migration guide](./docs/guides/withphoto-semantic-migration.md) for the full migration matrix and code examples.
 
 ## What's New (v3.13.0) — May 2026
 
@@ -95,7 +95,7 @@ See [CHANGELOG v3.14.0](#3140---2026-05-15) and the [migration guide](./docs/gui
 
 🔔 **Heuristic warn-once**: SDK emits a one-time `console.warn` when a probable old-format `replySign` is detected at runtime. Use `resetDeprecationWarnings()` in tests.
 
-See [CHANGELOG v3.13.0](#3130---2026-05-14) and the [migration guide](./docs/guides/chat-replysign-format-migration.md) for full details.
+See [CHANGELOG v3.13.0](./CHANGELOG.md#3130---2026-05-14) and the [migration guide](./docs/guides/chat-replysign-format-migration.md) for full details.
 
 ## What's New (v3.12.0) — May 2026
 
@@ -110,7 +110,7 @@ See [CHANGELOG v3.13.0](#3130---2026-05-14) and the [migration guide](./docs/gui
 
 🆕 **4 new types exported**: `StockItem`, `StocksRequest`, `UpdateStockRequest`, `GetStocksResponse`.
 
-See [CHANGELOG v3.12.0](#3120---2026-05-14) and the [migration guide](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/stocks-sku-to-chrtid-migration) for full details.
+See [CHANGELOG v3.12.0](./CHANGELOG.md#3120---2026-05-14) and the [migration guide](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/stocks-sku-to-chrtid-migration) for full details.
 
 ## What's New (v3.11.0) — May 2026
 
@@ -120,7 +120,7 @@ See [CHANGELOG v3.12.0](#3120---2026-05-14) and the [migration guide](https://sa
 - `sdk.ordersFBW.deliverBulk(orderIds)` — bulk status → delivered (1–1000 orders, with 409 MetaValidationFail support)
 - `sdk.ordersFBW.checkMetaValidation({ orders })` — pre-flight metadata validator: find invalid SGTIN/IMEI/UIN before calling `deliverBulk()`, avoiding the 409 guess-and-retry loop
 
-See [CHANGELOG v3.11.0](#3110---unreleased) for full details and migration notes.
+See [CHANGELOG v3.11.0](./CHANGELOG.md#3110---2026-05-08) for full details and migration notes.
 
 ## What's New (v3.10.2 hotfix)
 
@@ -396,7 +396,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 
 ⚡ **Штраф rate-limit ×10**: каждый ответ 409 на `updateSuppliesDeliver` учитывается как 10 запросов. Гайд миграции рекомендует предварительную проверку через `sdk.ordersFBS.getOrdersMetaBulk()`, чтобы не выжигать квоту.
 
-Подробности — в [CHANGELOG v3.15.0](#3150---2026-05-21) и [руководстве по миграции](./docs/ru/guides/fbs-marking-code-validation.md) с полным каталогом паттернов, матрицей решений и FAQ.
+Подробности — в [CHANGELOG v3.15.0](./CHANGELOG.md#3150---2026-05-21) и [руководстве по миграции](./docs/ru/guides/fbs-marking-code-validation.md) с полным каталогом паттернов, матрицей решений и FAQ.
 
 ## Что нового (v3.14.0) — Май 2026
 
@@ -406,7 +406,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 
 🔔 **Предупреждение при первом вызове**: первый вызов с `withPhoto: 0` выводит `console.warn` со ссылкой на руководство по миграции и дедлайном. Используйте `resetDeprecationWarnings()` в тестах.
 
-Подробности — в [CHANGELOG v3.14.0](#3140---2026-05-15) и [руководстве по миграции](./docs/ru/guides/withphoto-semantic-migration.md) с полной матрицей миграции и примерами кода.
+Подробности — в [CHANGELOG v3.14.0](./CHANGELOG.md#3140---2026-05-15) и [руководстве по миграции](./docs/ru/guides/withphoto-semantic-migration.md) с полной матрицей миграции и примерами кода.
 
 ## Что нового (v3.13.0) — Май 2026
 
@@ -418,7 +418,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 
 🔔 **Эвристика warn-once**: SDK выводит одноразовое `console.warn`, если обнаруживает вероятный `replySign` старого формата. В тестах используйте `resetDeprecationWarnings()`.
 
-Подробности — в [CHANGELOG v3.13.0](#3130---2026-05-14) и [руководстве по миграции](./docs/ru/guides/chat-replysign-format-migration.md).
+Подробности — в [CHANGELOG v3.13.0](./CHANGELOG.md#3130---2026-05-14) и [руководстве по миграции](./docs/ru/guides/chat-replysign-format-migration.md).
 
 ## Что нового (v3.12.0) — Май 2026
 
@@ -433,7 +433,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 
 🆕 **4 новых экспортируемых типа**: `StockItem`, `StocksRequest`, `UpdateStockRequest`, `GetStocksResponse`.
 
-Подробности — в [CHANGELOG v3.12.0](#3120---2026-05-14) и в [руководстве по миграции](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/stocks-sku-to-chrtid-migration).
+Подробности — в [CHANGELOG v3.12.0](./CHANGELOG.md#3120---2026-05-14) и в [руководстве по миграции](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/stocks-sku-to-chrtid-migration).
 
 ## Что нового (v3.11.0) — Май 2026
 
@@ -443,7 +443,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 - `sdk.ordersFBW.deliverBulk(orderIds)` — массовая передача в доставку (1–1000 заказов, поддержка 409 MetaValidationFail)
 - `sdk.ordersFBW.checkMetaValidation({ orders })` — проверка метаданных маркировки перед передачей в доставку (предварительная валидация): находит невалидные SGTIN/IMEI/UIN до вызова `deliverBulk()`, исключая петлю guess-and-retry при 409
 
-Подробности и инструкции по миграции — в [CHANGELOG v3.11.0](#3110---unreleased).
+Подробности и инструкции по миграции — в [CHANGELOG v3.11.0](./CHANGELOG.md#3110---2026-05-08).
 
 ## Что нового (v3.10.2 hotfix)
 
