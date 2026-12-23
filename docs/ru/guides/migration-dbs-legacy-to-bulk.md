@@ -30,12 +30,12 @@
 ### Методы метаданных
 
 ::: warning Обновлено для v4.0.0
-`getMetaBulk()` в v4.0.0 сам был удалён. В этом руководстве он сохранён для истории (в v3.x это была массовая замена `getMeta()`); в текущем SDK везде, где здесь показан `getMetaBulk()`, используйте `checkMetaValidation({ orders: [orderId] })`. `checkMetaValidation()` сообщает, проходят ли метаданные заказа валидацию (`metaDetails[].status`), а не сами сохранённые значения — метода DBS, который их возвращает, в текущем SDK нет. Его лимит — 300 запросов в минуту (интервал 200мс), как у уровня T1 ниже. Остальные массовые методы в этом руководстве не изменились.
+В v4.0.0 метод DBS `getMetaBulk()` удалён. `checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 :::
 
 | Устаревший метод | Массовая замена | Примечание |
 |------------------|-----------------|------------|
-| `getMeta(orderId)` | `getMetaBulk({ orders: [orderId] })` | Формат объекта запроса |
+| `getMeta(orderId)` | `checkMetaValidation({ orders: [orderId] })` | Формат объекта запроса |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk({ orders: [orderId], key })` | Формат объекта запроса |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk({ orders: [{ orderId, sgtins }] })` | Формат вложенного объекта |
 | `setUin(orderId, uin)` | `setUinBulk({ orders: [{ orderId, uin }] })` | Формат вложенного объекта |
@@ -45,18 +45,18 @@
 
 ### Различия в лимитах запросов
 
-Массовые методы используют те же уровни лимитов, что и их устаревшие аналоги, но поскольку вы можете обрабатывать несколько заказов за один вызов, общее количество API-запросов значительно сокращается.
+Для всех методов получения и удаления идентификаторов маркировки DBS действует общий лимит на профиль продавца (300 запросов в минуту, интервал 200 мс, всплеск 20). Каждый ответ 4XX расходует 10 запросов. Учитывайте общий расход по всем методам и клиентам. SDK ведёт отдельные счётчики и по-прежнему ограничивает `deleteMetaBulk` до 150 запросов в минуту.
 
 | Уровень | Устаревшие методы | Массовые методы | Запр/мин | Интервал |
 |---------|-------------------|-----------------|----------|----------|
 | **T1** | `getStatuses` | `getStatusesBulk` | 300 | 200мс |
 | **T2** | `confirm`, `deliver`, `receive`, `reject`, `cancel` | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 60 | 1с |
-| **T3** | `getMeta`, `deleteMeta` | `getMetaBulk`, `deleteMetaBulk` | 150 | 400мс |
+| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 300 | 200 мс |
 | **T4** | `setSgtin`, `setUin`, `setImei`, `setGtin`, `setCustomsDeclaration` | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` | 500 | 120мс |
 
 **Пример**: Обработка 100 заказов с метаданными IMEI требует 100 вызовов T4 с устаревшим `setImei()`, но только 1 вызов T4 с `setImeiBulk()`.
 
-> **Штрафной множитель**: Все DBS-эндпоинты используют штрафной множитель **10**. Если API возвращает ответ `409 Conflict` (например, при недопустимом переходе статуса), один такой запрос засчитывается как **10 запросов** в счет вашего лимита. Массовые методы снижают вероятность получения этого штрафа, поскольку вы можете проверить состояния заказов перед выполнением пакетных переходов.
+> При смене статуса ответ `409 Conflict` расходует 10 запросов.
 
 ## Примеры миграции
 
@@ -160,24 +160,16 @@ const result = await sdk.ordersDBS.cancelBulk([orderId]);
 **До (устаревший):**
 ```typescript
 const meta = await sdk.ordersDBS.getMeta(orderId);
-if (meta.meta?.imei?.value) {
-  console.log(`IMEI: ${meta.meta.imei.value}`);
-}
+const hasImei = Boolean(meta.meta?.imei?.value);
 ```
 
 **После (массовый):**
 ```typescript
-const meta = await sdk.ordersDBS.getMetaBulk({ orders: [orderId] });
-for (const orderMeta of meta.orders ?? []) {
-  if (orderMeta.imei) {
-    console.log(`Заказ ${orderMeta.orderId} IMEI: ${orderMeta.imei}`);
-  }
-}
-
-// Текущий SDK (v4.0.0+) - getMetaBulk() удалён; вместо него проверяйте статус валидации
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
-for (const detail of validation.metaDetails) {
-  console.log(`Заказ ${detail.orderId}, метаданные: ${detail.status}`); // 'valid' | 'invalid'
+const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+const order = orders.find(item => item.orderId === orderId);
+if (order && !order.isError) {
+  const imeiChecks = order.metaDetails.filter(detail => detail.key === 'imei');
+  const pending = imeiChecks.some(detail => detail.decision === 'pending');
 }
 ```
 
@@ -282,26 +274,14 @@ for (const order of orders) {
   }
 }
 
-// ПОСЛЕ: 2 API-вызова независимо от количества заказов (массовый)
+// Текущий SDK, один запрос на чтение для группы из 1–1000 ID
 const orderIds = orders.map(o => o.id);
-const metaResult = await sdk.ordersDBS.getMetaBulk({ orders: orderIds });
-
-const needsImei = (metaResult.orders ?? [])
-  .filter(m => !m.imei)
-  .map(m => m.orderId!);
-
-if (needsImei.length > 0) {
-  await sdk.ordersDBS.setImeiBulk({
-    orders: needsImei.map(id => ({ orderId: id, imei: lookupImei(id) }))
-  });
-}
-
-// Текущий SDK (v4.0.0+) - getMetaBulk() удалён. checkMetaValidation() сообщает, у каких
-// заказов метаданные не проходят валидацию (один вызов — до 1000 заказов), а не сами значения.
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-const invalidIds = validation.metaDetails
-  .filter(d => d.status === 'invalid')
-  .map(d => d.orderId);
+const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const needsImei = checked
+  .filter(order => !order.isError && order.metaDetails.some(
+    detail => detail.key === 'imei' && detail.decision === 'required'
+  ))
+  .map(order => order.orderId);
 ```
 
 ## Изменения в обработке ошибок
@@ -370,7 +350,7 @@ interface GetStatusInfoResponse {
 - [ ] Найти все использования `cancel()` -> Заменить на `cancelBulk()`
 
 ### Методы метаданных
-- [ ] Найти все использования `getMeta()` -> Заменить на `getMetaBulk()` (текущий SDK, v4.0.0+: `checkMetaValidation()`)
+- [ ] Заменить `getMeta()` и `getMetaBulk()` на `checkMetaValidation()` и проверять решение по каждому идентификатору.
 - [ ] Найти все использования `deleteMeta()` -> Заменить на `deleteMetaBulk()`
 - [ ] Найти все использования `setSgtin()` -> Заменить на `setSgtinBulk()`
 - [ ] Найти все использования `setUin()` -> Заменить на `setUinBulk()`

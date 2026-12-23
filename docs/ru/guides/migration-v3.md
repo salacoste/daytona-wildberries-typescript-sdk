@@ -100,7 +100,7 @@ await sdk.promotion.startCampaign(12345);
 |------------------------|--------------------|
 | `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
 
-`checkMetaValidation()` сообщает, проходят ли метаданные заказа валидацию (`metaDetails[].status`), а не сами сохранённые значения — метода DBS, который их возвращает, в текущем SDK нет. Остальные массовые методы ниже не изменились. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
+`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
 :::
 
 #### Операции с метаданными (срок отключения WB — 13 апреля 2026)

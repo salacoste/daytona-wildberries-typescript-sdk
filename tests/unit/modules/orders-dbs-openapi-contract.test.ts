@@ -132,3 +132,50 @@ describe('Orders DBS OpenAPI October 2026 contracts', () => {
     expect(index._total_endpoints).toBe(33);
   });
 });
+
+it('keeps the DBS marking details operation and required fields aligned with the shared shard', () => {
+  const root = readSpec('wildberries_api_doc/04-orders-dbs.yaml');
+  const shard = readSpec('wildberries_api_doc/04-orders-dbs/metadannye-dbs.yaml');
+  const shared = readSpec('wildberries_api_doc/04-orders-dbs/_schemas.yaml');
+  const route = '/api/marketplace/v3/dbs/orders/meta/details';
+  const operation = root.paths![route].post!;
+  expect(shard.paths![route]).toEqual(root.paths![route]);
+  for (const spec of [root, shard]) {
+    expect(spec.paths!['/api/marketplace/v3/dbs/orders/meta/info']).toBeUndefined();
+  }
+  expect(operation).toMatchObject({
+    operationId: 'postV3DbsOrdersMetaDetails',
+    'x-readonly-method': true,
+    requestBody: {
+      required: true,
+      content: {
+        'application/json': { schema: { $ref: '#/components/schemas/api.OrdersRequestV2' } },
+      },
+    },
+    responses: {
+      200: {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/api.OrdersMetaDetailsResponse' },
+          },
+        },
+      },
+    },
+  });
+  const schemas = root.components!.schemas;
+  for (const name of ['api.OrdersRequestV2', 'api.OrdersMetaDetailsResponse', 'RequestId']) {
+    expect(shared.components!.schemas[name]).toEqual(schemas[name]);
+  }
+  expect(schemas['api.OrdersRequestV2']).toMatchObject({
+    required: ['ordersIds'],
+    properties: { ordersIds: { type: 'array', maxItems: 1000, items: { type: 'integer' } } },
+  });
+  const response = schemas['api.OrdersMetaDetailsResponse'];
+  expect(response.required).toEqual(['requestId', 'orders']);
+  const order = response.properties!.orders.items!;
+  expect(order.required).toEqual(['isError', 'metaDetails', 'orderId']);
+  const detail = order.properties!.metaDetails.items!;
+  expect(detail.required).toEqual(['key', 'value', 'decision']);
+  expect(detail.properties!.value).toMatchObject({ type: 'string', nullable: true });
+  expect(detail.properties!.decision.enum).toBeUndefined();
+});

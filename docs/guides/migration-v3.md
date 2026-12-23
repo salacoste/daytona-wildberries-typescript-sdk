@@ -136,7 +136,7 @@ DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk
 |--------------------|--------------------|
 | `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
 
-`checkMetaValidation()` reports whether each order's metadata passes validation (`metaDetails[].status`), not the stored values — the current SDK has no DBS method that returns them. The other bulk methods below are unchanged. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
+`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
 :::
 
 ### Metadata Operations (WB cutoff April 13, 2026)
@@ -180,11 +180,14 @@ const meta = await sdk.ordersDBS.getMeta(123456);
 
 // After (v3.0.0) - Use bulk method
 const result = await sdk.ordersDBS.getMetaBulk({ orders: [123456] });
-const meta = result.orders?.[0];
+const bulkMeta = result.orders?.[0];
 
-// Current SDK (v4.0.0+) - getMetaBulk() was removed; check the validation status instead
+// Current SDK
 const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [123456] });
-const metaStatus = validation.metaDetails[0]?.status; // 'valid' | 'invalid'
+const order = validation.orders.find(item => item.orderId === 123456);
+const decisions = order && !order.isError
+  ? order.metaDetails.map(({ key, decision }) => ({ key, decision }))
+  : undefined;
 ```
 
 ```typescript
@@ -323,7 +326,7 @@ const oldMeta = await sdk.ordersFBS.getOrdersMeta(123456);
 
 // After (v3.0.0) - Use bulk method
 const result = await sdk.ordersFBS.getOrdersMetaBulk({ orders: [123456] });
-const meta = result.orders?.[0];
+const bulkMeta = result.orders?.[0];
 ```
 
 ```typescript

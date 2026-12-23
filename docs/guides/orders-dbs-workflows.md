@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers common workflows for processing DBS (Delivery by Seller) orders with the Wildberries TypeScript SDK.
 
-> **v4.0.0**: Legacy single-order methods were **removed**. All workflows in this guide use the recommended bulk methods. The metadata-read method `getMetaBulk()` was replaced by `checkMetaValidation()` (POST `…/meta/details`), which returns per-order marking-metadata validation status. See the [Migration Guide](/guides/migration-dbs-legacy-to-bulk) and [v4.0.0 migration guide](/guides/migration-v4) for details.
+> Single-order status and metadata methods were removed in v3.0.0. In [v4.0.0](/guides/migration-v4), `checkMetaValidation()` replaced `getMetaBulk()`. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk) for marking values and decisions by order.
 
 ## Table of Contents
 
@@ -286,34 +286,21 @@ The bulk metadata methods replace the deprecated single-order methods and allow 
 
 ### Set-Verify-Confirm Pattern
 
+`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
+
+Review missing orders, errors, empty results, pending checks and unfamiliar decisions before changing order status. A successful request alone does not authorize delivery.
+
 ```typescript
-async function setVerifyConfirm(orders: any[]) {
-  const orderIds = orders.map(o => o.id!).filter(Boolean);
-
-  // 1. Set metadata in bulk (grouped by type)
+async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   await processMetadataBulk(orders);
-
-  // 2. Validate marking metadata (replaces the old getMetaBulk read-back)
-  const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-  const incomplete: number[] = [];
-
-  for (const detail of validation.metaDetails ?? []) {
-    if (detail.status === 'invalid') {
-      incomplete.push(detail.orderId!);
-      console.warn(`Order ${detail.orderId}: marking metadata invalid — ${detail.message ?? ''}`);
-    }
-  }
-
-  // 3. Confirm only orders with valid metadata
-  const readyIds = orderIds.filter(id => !incomplete.includes(id));
-  if (readyIds.length > 0) {
-    const result = await sdk.ordersDBS.confirmBulk(readyIds);
-    console.log(`Confirmed ${readyIds.length} orders`);
-  }
-
-  if (incomplete.length > 0) {
-    console.warn(`${incomplete.length} orders skipped (invalid metadata)`);
-  }
+  const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({
+    orders: orders.map(order => order.id)
+  });
+  return orders.map(({ id }) => {
+    const order = checked.find(item => item.orderId === id);
+    if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
+    return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
+  });
 }
 ```
 
@@ -353,11 +340,12 @@ async function correctMetadata(
     // ... handle other types similarly
   }
 
-  // 3. Validate corrections
-  const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-  for (const d of validation.metaDetails ?? []) {
-    console.log(`Order ${d.orderId}: ${metaType} validation=${d.status}`);
-  }
+  const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+  return orders.map(({ orderId, isError, metaDetails }) => ({
+    orderId,
+    isError,
+    decisions: metaDetails.filter(d => d.key === metaType).map(d => d.decision)
+  }));
 }
 ```
 
@@ -366,68 +354,23 @@ async function correctMetadata(
 ### Automated Metadata Workflow
 
 ```typescript
-interface MetadataResult {
-  orderId: number;
-  success: boolean;
-  errors: string[];
-}
-
-async function ensureMetadataCompliance(
-  orderIds: number[]
-): Promise<MetadataResult[]> {
-  const results: MetadataResult[] = [];
-
-  // Get current orders to check required metadata
+async function reviewRequiredMarkings(orderIds: number[]) {
   const { orders } = await sdk.ordersDBS.getNewOrders();
+  const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+  const byId = new Map(checked.map(order => [order.orderId, order]));
 
-  // Validate marking metadata for all orders in one bulk call
-  // (replaces the removed getMetaBulk value read-back)
-  const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-  const statusByOrder = new Map(
-    (validation.metaDetails ?? []).map(d => [d.orderId, d.status])
-  );
-
-  for (const orderId of orderIds) {
-    const order = orders?.find(o => o.id === orderId);
-
-    if (!order) {
-      results.push({
-        orderId,
-        success: false,
-        errors: ['Order not found']
-      });
-      continue;
+  return orderIds.map(orderId => {
+    const order = orders?.find(item => item.id === orderId);
+    const check = byId.get(orderId);
+    if (!order || !check || check.isError) {
+      return { orderId, unavailable: true, errors: check?.errors };
     }
-
-    const errors: string[] = [];
-    const required = order.requiredMeta ?? [];
-
-    if (required.length === 0) {
-      results.push({ orderId, success: true, errors: [] });
-      continue;
-    }
-
-    // If validation reports invalid (or the order has not yet been set),
-    // attempt to set the required marking metadata from inventory.
-    const status = statusByOrder.get(orderId);
-    if (status !== 'valid') {
-      for (const metaType of required) {
-        try {
-          await setMetadataFromInventory(orderId, metaType);
-        } catch (err) {
-          errors.push(`Failed to set ${metaType}: ${err}`);
-        }
-      }
-    }
-
-    results.push({
-      orderId,
-      success: errors.length === 0,
-      errors
-    });
-  }
-
-  return results;
+    const checks = (order.requiredMeta ?? []).map(key => ({
+      key,
+      decisions: check.metaDetails.filter(d => d.key === key).map(d => d.decision)
+    }));
+    return { orderId, checks };
+  });
 }
 ```
 
@@ -459,12 +402,12 @@ async function setSgtinWithValidation(
   // Validate all SGTINs for all orders first
   for (const order of orders) {
     const invalid = order.sgtins
-      .map(s => ({ sgtin: s, ...validateSgtin(s) }))
+      .map(validateSgtin)
       .filter(r => !r.valid);
 
     if (invalid.length > 0) {
       throw new Error(
-        `Order ${order.orderId} invalid SGTINs: ${invalid.map(i => `${i.sgtin}: ${i.error}`).join(', ')}`
+        `Order ${order.orderId} invalid SGTINs: ${invalid.length}`
       );
     }
 
@@ -724,7 +667,9 @@ async function fetchAllCompletedOrders(
 
 ### Penalty Multiplier (409 Responses)
 
-All DBS endpoints enforce a **penalty multiplier of 10**. If the API returns a `409 Conflict` response (e.g., confirming an already-confirmed order or an invalid state transition), that single request counts as **10 requests** toward your rate limit budget.
+A `409 Conflict` on a status change costs 10 requests.
+
+WB shares one budget per seller profile across all DBS marking reads and deletions (300 requests/min, 200 ms interval, burst 20). Each 4XX counts as 10 requests. Coordinate calls across methods and clients. The SDK tracks the methods separately and still limits `deleteMetaBulk` to 150/min.
 
 This is especially important for T2 (Status Write) operations, which only allow 60 requests/minute. A few 409 errors could consume your entire rate budget:
 
@@ -834,13 +779,13 @@ function isTransientError(code?: number): boolean {
 
 ## Migrating from Removed Methods
 
-If your workflows still use the removed single-order methods (`getMeta`, `deleteMeta`, `setSgtin`, `setImei`, `setUin`, `setGtin`, `setCustomsDeclaration`), migrate to the bulk methods. These were **removed in v4.0.0**.
+If your workflows still use the removed single-order methods (`getMeta`, `deleteMeta`, `setSgtin`, `setImei`, `setUin`, `setGtin`, `setCustomsDeclaration`), migrate to the bulk methods. These were **removed in v3.0.0**.
 
 ### Quick Migration Summary
 
 | Old Pattern | New Pattern |
 |-------------|-------------|
-| `getMeta(orderId)` one at a time | `checkMetaValidation({ orders: [id1, id2, ...] })` (validation status) |
+| `getMeta(orderId)` one at a time | `checkMetaValidation({ orders: [id1, id2, ...] })` |
 | `deleteMeta(orderId, key)` one at a time | `deleteMetaBulk({ orders: [id1, id2], key })` |
 | `setImei(orderId, imei)` per order | `setImeiBulk({ orders: [{orderId, imei}, ...] })` |
 | `setSgtin(orderId, sgtins)` per order | `setSgtinBulk({ orders: [{orderId, sgtins}, ...] })` |
@@ -851,7 +796,7 @@ If your workflows still use the removed single-order methods (`getMeta`, `delete
 ### Before and After Example
 
 ```typescript
-// BEFORE (removed in v4.0.0 — no longer compiles)
+// BEFORE (removed in v3.0.0 — no longer compiles)
 for (const orderId of orderIds) {
   const meta = await sdk.ordersDBS.getMeta(orderId);      // N API calls
   if (!meta.meta?.imei?.value) {
@@ -859,15 +804,13 @@ for (const orderId of orderIds) {
   }
 }
 
-// AFTER (recommended -- fewer API calls, better performance)
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds }); // 1 call
-const needsImei = (validation.metaDetails ?? [])
-  .filter(d => d.status !== 'valid')
-  .map(d => ({ orderId: d.orderId!, imei: getImei(d.orderId!) }));
-
-if (needsImei.length > 0) {
-  await sdk.ordersDBS.setImeiBulk({ orders: needsImei });           // 1 call
-}
+// Review orders with an explicit IMEI requirement.
+const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const needsImei = checked
+  .filter(order => !order.isError && order.metaDetails.some(
+    detail => detail.key === 'imei' && detail.decision === 'required'
+  ))
+  .map(order => order.orderId);
 ```
 
 For the complete migration guide with all method mappings, error handling changes, and a step-by-step checklist, see the [Migration Guide: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).

@@ -787,6 +787,7 @@ components:
           example: "1234568909091232"
     api.OrdersRequestV2:
       type: object
+      required: [ordersIds]
       properties:
         ordersIds:
           description: Список ID сборочных заданий
@@ -834,53 +835,99 @@ components:
           type: integer
           description: ID сборочного задания с успешно обновлёнными метаданными
           example: 123456
-    api.OrdersMetaResponse:
+    api.OrdersMetaDetailsResponse:
       type: object
+      required: [requestId, orders]
       properties:
-        meta:
+        requestId:
+          $ref: '#/components/schemas/RequestId'
+        orders:
           type: array
-          description: Метаданные сборочных заданий
+          description: Идентификаторы маркировки сборочных заданий и статусы их валидации
           items:
-            $ref: "#/components/schemas/api.OrderMetaV2"
-    api.OrderMetaV2:
-      type: object
-      properties:
-        error:
-          type: string
-          description: |
-            Сообщение об ошибке. <br>
-            Если `error: not found`, сборочное задание не найдено
-          example: ""
-        gtin:
-          type: string
-          description: GTIN
-          example: "123456789012345"
-        imei:
-          type: string
-          description: IMEI
-          example: "123456789012345"
-        orderId:
-          type: integer
-          description: ID сборочного задания
-          example: 654321
-        sgtin:
-          type: array
-          description: Код маркировки Честного знака
-          items:
-            type: string
-            example: "123456789012345"
-        uin:
-          type: string
-          description: УИН
-          example: "123456789012345"
-        customsDeclaration:
-          type: object
-          properties:
-            value:
-              type: string
-              example: 10704010/010624/0000302
-              nullable: true
-          description: Номер грузовой таможенной декларации
+            type: object
+            required: [isError, metaDetails, orderId]
+            properties:
+              orderId:
+                type: integer
+                description: ID сборочного задания
+              isError:
+                type: boolean
+                description: Есть ли ошибки
+              errors:
+                type: array
+                description: Информация об ошибке
+                items:
+                  type: object
+                  properties:
+                    code:
+                      type: integer
+                      description: Код ошибки
+                    detail:
+                      type: string
+                      description: Дополнительная информация об ошибке
+              metaDetails:
+                type: array
+                description: Идентификаторы маркировки и статусы их валидации
+                items:
+                  type: object
+                  required: [key, value, decision]
+                  properties:
+                    key:
+                      type: string
+                      description: |
+                        Идентификатор маркировки:
+                          - `imei` — [IMEI](./dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaImei)
+                          - `uin` — [УИН](./dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaUin)
+                          - `gtin` — [GTIN](./dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaGtin)
+                          - `sgtin` — [код маркировки](./dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaSgtin)
+                          - `customsDeclaration` — [номер ДТ](./dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaCustomsDeclaration)
+                          - `originCountryCode` — [числовой код страны происхождения](./dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaCustomsDeclaration) из [Общероссийского классификатора стран мира](https://esnsi.gosuslugi.ru/classifiers/16269) post)
+                    value:
+                      type: string
+                      nullable: true
+                      description: Значение идентификатора маркировки
+                    decision:
+                      type: string
+                      description: |
+                        Статус проверки:
+                        - `imei`
+                          - `pending` — Маркировка на проверке
+                          - `optional` — Маркировка не обязательна
+                          - `filled` — Валидация пройдена
+                          - `deadlineExceeded` — Валидация пройдена
+                          - `imeiMaySell` — Товар допущен к продаже. Валидация пройдена
+                          - `imeiSoldB2B` — Товар продан покупателю B2B, допущен к продаже повторно. Валидация пройдена
+                          - `required` — Обязательная маркировка не заполнена. Валидация не пройдена
+                          - `imeiInvalidFormat` — Неверный формат маркировки. Валидация не пройдена
+                          - `imeiAlreadySold` — Товар с этим IMEI уже продан. Валидация не пройдена
+                        - `uin`
+                          - `optional` — Маркировка не обязательна
+                          - `filled` — Валидация пройдена
+                        - `sgtin`
+                          - `pending` — Маркировка на проверке
+                          - `optional` — Маркировка не обязательна
+                          - `filled` — Валидация пройдена
+                          - `deadlineExceeded` — Валидация пройдена
+                          - `sgtinIntroduced` — Товар допущен к продаже. Валидация пройдена
+                          - `sgtinSoldB2B` — Товар продан покупателю B2B, допущен к продаже повторно. Валидация пройдена
+                          - `required` — Обязательная маркировка не заполнена. Валидация не пройдена
+                          - `sgtinInvalidFormat` — Неверный формат маркировки. Валидация не пройдена
+                          - `sgtinNotFound` — Маркировка не найдена в [Честном Знаке](https://chestnyznak.ru). Валидация не пройдена
+                          - `sgtinEmitted` —  Маркировка эмитирована. Валидация не пройдена
+                          - `sgtinApplied` — Не пройдена процедура Ввод в оборот. Валидация не пройдена
+                          - `sgtinWrittenOff` — Списан. Валидация не пройдена
+                          - `sgtinRetired` — Выбыл. Валидация не пройдена
+                          - `sgtinWithdrawn` — Выбыл. Валидация не пройдена
+                          - `sgtinDisaggregation` — Расформирован. Валидация не пройдена
+                          - `sgtinDisaggregated` — Расформирован. Валидация не пройдена
+                          - `sgtinAppliedNotPaid` — Не оплачен. Валидация не пройдена
+                        - `gtin`
+                          - `optional` — Маркировка не обязательна
+                          - `filled` — Валидация пройдена
+                        - `customsDeclaration`
+                          - `optional` — Маркировка не обязательна
+                          - `filled` — Валидация пройдена
     api.OrderStatusesV2:
       type: object
       example:
@@ -947,20 +994,51 @@ components:
         detail:
           type: object
           description: Детали ошибки
-          example: {}
         origin:
-          type: string
-          description: ID внутреннего сервиса WB
-          example: dbs-public-api
+          $ref: '#/components/schemas/Origin'
         requestId:
-          type: string
-          description: Уникальный ID запроса
-          example: f1787bd2d1fdс35d6f537316514у4a05
+          $ref: '#/components/schemas/RequestId'
+        title:
+          $ref: '#/components/schemas/Title'
+      type: object
+    Origin:
+      type: string
+      description: ID внутреннего сервиса WB
+    RequestId:
+      type: string
+      description: ID запроса
+    Title:
+      type: string
+      description: Заголовок ошибки
+    Response4XX:
+      type: object
+      required: [title, detail, requestId, origin, status, statusText, timestamp]
+      properties:
         title:
           type: string
           description: Заголовок ошибки
-          example: IncorrectRequest
-      type: object
+        detail:
+          type: string
+          description: Детали ошибки
+        code:
+          type: string
+          description: Внутренний код ошибки
+        requestId:
+          type: string
+          description: ID запроса
+        origin:
+          type: string
+          description: ID внутреннего сервиса WB
+        status:
+          type: number
+          description: HTTP статус-код
+        statusText:
+          type: string
+          description: Расшифровка HTTP статус-кода
+        timestamp:
+          type: string
+          format: date-time
+          description: Дата и время запроса
     api.BatchErrorResponse:
       properties:
         code:
@@ -1187,7 +1265,7 @@ components:
                 description: Внутренний код ошибки
               requestId:
                 type: string
-                description: Уникальный ID запроса
+                description: ID запроса
               origin:
                 type: string
                 description: ID внутреннего сервиса WB
@@ -1210,6 +1288,19 @@ components:
             status: 401
             statusText: Unauthorized
             timestamp: "2024-09-30T06:52:38Z"
+    '402':
+      description: Требуется платёж
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](/business-solutions)
     "429":
       description: Слишком много запросов
       content:
@@ -1228,7 +1319,7 @@ components:
                 description: Внутренний код ошибки
               requestId:
                 type: string
-                description: Уникальный ID запроса
+                description: ID запроса
               origin:
                 type: string
                 description: ID внутреннего сервиса WB

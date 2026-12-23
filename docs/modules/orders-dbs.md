@@ -107,7 +107,7 @@ The official rendered schema allows the top-level `orders` value returned by `ge
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `getMetaBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/info` | Get metadata (bulk) |
+| `checkMetaValidation({ orders: ids })` | POST | `/api/marketplace/v3/dbs/orders/meta/details` | Read marking values and decisions by order |
 | `deleteMetaBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/delete` | Delete metadata (bulk) |
 | `setSgtinBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/sgtin` | Set SGTIN codes (bulk) |
 | `setUinBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/uin` | Set UIN codes (bulk) |
@@ -117,11 +117,11 @@ The official rendered schema allows the top-level `orders` value returned by `ge
 
 ### Previously Deprecated Methods (13 methods, removed from source)
 
-> These methods were deprecated and have been removed from the module source. The Wildberries API endpoints will stop working on **April 13, 2026**.
+> The SDK removed the single-order methods in v3.0.0 and `getMetaBulk()` in v4.0.0. The table shows current replacements.
 
 | Method | Replacement |
 |--------|-------------|
-| `getMeta(orderId)` | `getMetaBulk()` |
+| `getMeta(orderId)` | `checkMetaValidation({ orders: [orderId] })` |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk()` |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk()` |
 | `setUin(orderId, uin)` | `setUinBulk()` |
@@ -156,15 +156,16 @@ All amounts are multiplied by 100.
 
 ## Rate Limits
 
-All methods have a **10x penalty multiplier** on 409 Conflict responses, except
-`getOrdersFinalPrice()`: WB documents its penalty for **any 4XX** response
-(`penaltyStatuses: 'all4xx'`), and the limiter books ten requests for each one.
+WB shares a seller profile’s T3 budget across all DBS marking reads and deletions
+(burst 20). Every 4XX costs 10 requests. Coordinate these calls across clients.
+The SDK counts the two methods separately and still limits `deleteMetaBulk` to
+150/min. `checkMetaValidation` and `getOrdersFinalPrice` charge 10 for any 4XX.
 
 | Tier | Operations | Limit | Interval |
 |------|-----------|-------|----------|
 | T1 Assembly Read | Core reads, info endpoints | 300 req/min | 200ms |
 | T2 Status Write | Bulk status mutations | 60 req/min | 1s |
-| T3 Meta Read/Delete | Bulk meta info/delete | 150 req/min | 400ms |
+| T3 Meta Read/Delete | `checkMetaValidation`, `deleteMetaBulk` | 300 req/min | 200ms |
 | T4 Meta Set | Bulk meta set (all types) | 500 req/min | 120ms |
 | Sandbox | `createTestOrders` | 60 req/min | 1s, burst 1 |
 

@@ -30,12 +30,12 @@ SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set A
 ### Metadata Methods
 
 ::: warning Updated for v4.0.0
-`getMetaBulk()` was itself removed in v4.0.0. It is kept in this guide for history (it was the bulk replacement for `getMeta()` in v3.x); in the current SDK use `checkMetaValidation({ orders: [orderId] })` wherever this guide shows `getMetaBulk()`. `checkMetaValidation()` reports whether each order's metadata passes validation (`metaDetails[].status`), not the stored values — the current SDK has no DBS method that returns them. Its rate limit is 300 requests per minute (200ms interval), the same as tier T1 below. The other bulk methods in this guide are unchanged.
+DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 :::
 
 | Legacy Method | Bulk Replacement | Notes |
 |--------------|-----------------|-------|
-| `getMeta(orderId)` | `getMetaBulk({ orders: [orderId] })` | Request object format |
+| `getMeta(orderId)` | `checkMetaValidation({ orders: [orderId] })` | Request object format |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk({ orders: [orderId], key })` | Request object format |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk({ orders: [{ orderId, sgtins }] })` | Nested object format |
 | `setUin(orderId, uin)` | `setUinBulk({ orders: [{ orderId, uin }] })` | Nested object format |
@@ -45,18 +45,18 @@ SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set A
 
 ### Rate Limit Differences
 
-The bulk methods use the same rate limit tiers as their legacy counterparts, but because you can process multiple orders per call, you use far fewer API requests overall.
+WB shares one budget per seller profile across all DBS marking reads and deletions (300 requests/min, 200 ms interval, burst 20). Each 4XX counts as 10 requests. Coordinate calls across methods and clients. The SDK tracks the methods separately and still limits `deleteMetaBulk` to 150/min.
 
 | Tier | Legacy Methods | Bulk Methods | RPM | Interval |
 |------|---------------|-------------|-----|----------|
 | **T1** | `getStatuses` | `getStatusesBulk` | 300 | 200ms |
 | **T2** | `confirm`, `deliver`, `receive`, `reject`, `cancel` | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 60 | 1s |
-| **T3** | `getMeta`, `deleteMeta` | `getMetaBulk`, `deleteMetaBulk` | 150 | 400ms |
+| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 300 | 200ms |
 | **T4** | `setSgtin`, `setUin`, `setImei`, `setGtin`, `setCustomsDeclaration` | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` | 500 | 120ms |
 
 **Example**: Processing 100 orders with IMEI metadata requires 100 T4 calls with legacy `setImei()`, but only 1 T4 call with `setImeiBulk()`.
 
-> **Penalty Multiplier**: All DBS endpoints use a penalty multiplier of **10**. If the API returns a `409 Conflict` response (e.g., invalid state transition), that single request counts as **10 requests** toward your rate limit. Bulk methods reduce the chance of hitting this penalty because you can validate order states before making batch transitions.
+> For status changes, a `409 Conflict` counts as 10 requests.
 
 ## Migration Examples
 
@@ -160,24 +160,16 @@ const result = await sdk.ordersDBS.cancelBulk([orderId]);
 **Before (Legacy):**
 ```typescript
 const meta = await sdk.ordersDBS.getMeta(orderId);
-if (meta.meta?.imei?.value) {
-  console.log(`IMEI: ${meta.meta.imei.value}`);
-}
+const hasImei = Boolean(meta.meta?.imei?.value);
 ```
 
 **After (Bulk):**
 ```typescript
-const meta = await sdk.ordersDBS.getMetaBulk({ orders: [orderId] });
-for (const orderMeta of meta.orders ?? []) {
-  if (orderMeta.imei) {
-    console.log(`Order ${orderMeta.orderId} IMEI: ${orderMeta.imei}`);
-  }
-}
-
-// Current SDK (v4.0.0+) - getMetaBulk() was removed; check the validation status instead
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
-for (const detail of validation.metaDetails) {
-  console.log(`Order ${detail.orderId} metadata: ${detail.status}`); // 'valid' | 'invalid'
+const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+const order = orders.find(item => item.orderId === orderId);
+if (order && !order.isError) {
+  const imeiChecks = order.metaDetails.filter(detail => detail.key === 'imei');
+  const pending = imeiChecks.some(detail => detail.decision === 'pending');
 }
 ```
 
@@ -282,26 +274,14 @@ for (const order of orders) {
   }
 }
 
-// AFTER: 2 API calls regardless of order count (bulk)
+// Current SDK, one read per batch of 1–1000 IDs
 const orderIds = orders.map(o => o.id);
-const metaResult = await sdk.ordersDBS.getMetaBulk({ orders: orderIds });
-
-const needsImei = (metaResult.orders ?? [])
-  .filter(m => !m.imei)
-  .map(m => m.orderId!);
-
-if (needsImei.length > 0) {
-  await sdk.ordersDBS.setImeiBulk({
-    orders: needsImei.map(id => ({ orderId: id, imei: lookupImei(id) }))
-  });
-}
-
-// Current SDK (v4.0.0+) - getMetaBulk() was removed. checkMetaValidation() reports which
-// orders fail metadata validation (one call for up to 1000 orders), not the stored values.
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-const invalidIds = validation.metaDetails
-  .filter(d => d.status === 'invalid')
-  .map(d => d.orderId);
+const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const needsImei = checked
+  .filter(order => !order.isError && order.metaDetails.some(
+    detail => detail.key === 'imei' && detail.decision === 'required'
+  ))
+  .map(order => order.orderId);
 ```
 
 ## Error Handling Changes
@@ -370,7 +350,7 @@ interface GetStatusInfoResponse {
 - [ ] Identify all uses of `cancel()` → Replace with `cancelBulk()`
 
 ### Metadata Methods
-- [ ] Identify all uses of `getMeta()` → Replace with `getMetaBulk()` (current SDK, v4.0.0+: `checkMetaValidation()`)
+- [ ] Replace `getMeta()` and `getMetaBulk()` with `checkMetaValidation()` and review decisions per identifier.
 - [ ] Identify all uses of `deleteMeta()` → Replace with `deleteMetaBulk()`
 - [ ] Identify all uses of `setSgtin()` → Replace with `setSgtinBulk()`
 - [ ] Identify all uses of `setUin()` → Replace with `setUinBulk()`

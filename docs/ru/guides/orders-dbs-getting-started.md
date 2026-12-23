@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает все, что вам нужно знать для работы с заказами DBS (доставка продавцом) в TypeScript SDK Wildberries.
 
-> **Уведомление о миграции**: Устаревшие методы для работы со статусами и метаданными отдельных заказов объявлены deprecated и будут **отключены 13 апреля 2026 года**. Используйте массовые (bulk) методы, описанные в этом руководстве. Подробности см. в [Руководстве по миграции](/guides/migration-dbs-legacy-to-bulk).
+> В v3.0.0 удалены методы статусов и метаданных для отдельных заказов. В v4.0.0 вместо `getMetaBulk()` остался `checkMetaValidation()`. Чтение значений маркировки и решений WB описано в [руководстве по миграции](/ru/guides/migration-dbs-legacy-to-bulk).
 
 ## Содержание
 
@@ -166,21 +166,21 @@ live-вызов песочницы не выполнялся. Типы отра�
 
 | Метод | Описание | Уровень лимита |
 |-------|----------|----------------|
-| `checkMetaValidation(request)` | Проверить статус валидации маркировочных метаданных нескольких заказов | T1 (300 запр/мин) |
-| `deleteMetaBulk(request)` | Удалить метаданные нескольких заказов | T3 (150 запр/мин) |
+| `checkMetaValidation(request)` | Получить значения маркировки и решения WB | T3 (300 запр/мин, общий) |
+| `deleteMetaBulk(request)` | Удалить метаданные нескольких заказов | T3 (300 запр/мин, общий) |
 | `setSgtinBulk(request)` | Установить коды SGTIN для нескольких заказов | T4 (500 запр/мин) |
 | `setUinBulk(request)` | Установить коды UIN для нескольких заказов | T4 (500 запр/мин) |
 | `setImeiBulk(request)` | Установить коды IMEI для нескольких заказов | T4 (500 запр/мин) |
 | `setGtinBulk(request)` | Установить коды GTIN для нескольких заказов | T4 (500 запр/мин) |
 | `setCustomsDeclarationBulk(request)` | Установить таможенные декларации для нескольких заказов | T4 (500 запр/мин) |
 
-### Удалённые методы (v4.0.0)
+### Удалённые методы (v3.0.0)
 
-Следующие устаревшие методы для работы с отдельными заказами удалены в v4.0.0. Используйте их массовые аналоги.
+Следующие устаревшие методы для работы с отдельными заказами удалены в v3.0.0. Используйте их массовые аналоги.
 
 | Удалённый метод | Замена |
 |-----------------|--------|
-| `getMeta(orderId)` | `checkMetaValidation(request)` (статус валидации) |
+| `getMeta(orderId)` | `checkMetaValidation(request)` |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk(request)` |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk(request)` |
 | `setUin(orderId, uin)` | `setUinBulk(request)` |
@@ -277,7 +277,7 @@ if (imeiOrders.length > 0) {
 
   for (const r of result.orders ?? []) {
     if (r.error) {
-      console.error(`Ошибка IMEI для заказа ${r.orderId}: ${r.error}`);
+      console.error(`Ошибка IMEI для заказа ${r.orderId}`);
     }
   }
 }
@@ -300,41 +300,31 @@ if (sgtinOrders.length > 0) {
 ### Шаг 5: Проверка метаданных (массово)
 
 ```typescript
-// Проверка маркировочных метаданных для всех заказов
 const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-
-for (const detail of validation.metaDetails ?? []) {
-  console.log(`Заказ ${detail.orderId}: ${detail.status}`);
-  if (detail.status === 'invalid') {
-    console.warn(`  Исправьте метаданные: ${detail.message ?? 'маркировка не прошла проверку'}`);
-  }
-}
+const checks = orderIds.map(id => {
+  const order = validation.orders.find(item => item.orderId === id);
+  if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
+  return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
+});
 ```
+
+До изменения статуса разберите пропущенные заказы, ошибки, пустые результаты, незавершённые проверки и незнакомые решения. Успешный запрос сам по себе не разрешает доставку.
 
 ### Шаг 6: Подтверждение заказа
 
 ```typescript
-const confirmResult = await sdk.ordersDBS.confirmBulk(orderIds);
-
-for (const r of confirmResult.results ?? []) {
-  if (r.isError) {
-    console.error(`Ошибка подтверждения для ${r.orderId}:`, r.errors);
-  } else {
-    console.log(`Заказ ${r.orderId} подтвержден`);
-  }
+// Используйте только ID, одобренные после проверки.
+async function confirmReviewed(approvedOrderIds: number[]) {
+  return sdk.ordersDBS.confirmBulk(approvedOrderIds);
 }
 ```
 
 ### Шаг 7: Доставка заказа
 
 ```typescript
-// После физической доставки
-const deliverResult = await sdk.ordersDBS.deliverBulk(orderIds);
-
-for (const r of deliverResult.results ?? []) {
-  if (!r.isError) {
-    console.log(`Заказ ${r.orderId} отмечен как доставленный`);
-  }
+// Отдельное действие после проверки факта доставки продавцом.
+async function recordDelivery(verifiedOrderIds: number[]) {
+  return sdk.ordersDBS.deliverBulk(verifiedOrderIds);
 }
 ```
 
@@ -459,17 +449,16 @@ const cdResult = await sdk.ordersDBS.setCustomsDeclarationBulk({
 
 ### Проверка метаданных (массово)
 
+`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
+
 ```typescript
 const validation = await sdk.ordersDBS.checkMetaValidation({
   orders: [111, 222, 333, 444, 555]
 });
 
-for (const detail of validation.metaDetails ?? []) {
-  console.log(`Заказ ${detail.orderId}: ${detail.status}`);
-  if (detail.status === 'invalid') {
-    console.warn(`  Исправьте маркировочные метаданные: ${detail.message ?? ''}`);
-  }
-}
+const pendingIds = validation.orders
+  .filter(order => !order.isError && order.metaDetails.some(d => d.decision === 'pending'))
+  .map(order => order.orderId);
 ```
 
 ### Удаление метаданных (массово)
@@ -543,9 +532,9 @@ DBS API использует **4-уровневую систему лимито�
 
 | Уровень | Название | Запросов/мин | Интервал | Всплеск | Применяется к |
 |---------|----------|-------------|----------|---------|---------------|
-| **T1** | Чтение сборки | 300 | 200мс | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates`, `checkMetaValidation` |
+| **T1** | Чтение сборки | 300 | 200мс | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates` |
 | **T2** | Запись статуса | 60 | 1с | 10 | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
-| **T3** | Удаление метаданных | 150 | 400мс | 20 | `deleteMetaBulk` |
+| **T3** | Чтение и удаление маркировки | 300 | 200 мс | 20 | `checkMetaValidation`, `deleteMetaBulk` |
 | **T4** | Установка метаданных | 500 | 120мс | 20 | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` |
 | **Песочница** | Создание тестовых заказов | 60 | 1с | 1 | `createTestOrders` |
 
@@ -555,7 +544,9 @@ DBS API использует **4-уровневую систему лимито�
 
 ### Штрафной множитель (ответы 409)
 
-Все DBS-эндпоинты используют **штрафной множитель 10**. Если API возвращает ответ `409 Conflict` (например, при недопустимом переходе статуса), один такой запрос засчитывается как **10 запросов** в счет вашего лимита. Это означает, что несколько ошибок 409 могут быстро исчерпать ваш лимит запросов.
+При смене статуса ответ `409 Conflict` расходует 10 запросов.
+
+Для всех методов получения и удаления идентификаторов маркировки DBS действует общий лимит на профиль продавца (300 запросов в минуту, интервал 200 мс, всплеск 20). Каждый ответ 4XX расходует 10 запросов. Учитывайте общий расход по всем методам и клиентам. SDK ведёт отдельные счётчики и по-прежнему ограничивает `deleteMetaBulk` до 150 запросов в минуту.
 
 **Избегайте ошибок 409:**
 - Проверяйте статус заказа через `getStatusesBulk()` перед попыткой изменения статуса

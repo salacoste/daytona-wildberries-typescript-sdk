@@ -242,6 +242,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking type correction for orders-dbs** — Keep calling
+  `checkMetaValidation({ orders: ids })` with 1–1000 IDs. The SDK now sends
+  `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`.
+  Migrate from the old top-level `metaDetails[].status` type to
+  `response.orders[].metaDetails[]`. Check each order’s `isError` and optional
+  `errors`, then inspect each `key`, nullable `value` and WB `decision` string.
+  The response also includes `requestId`. Each 4XX now costs ten requests for
+  this method. Coordinate reads and deletions against WB’s shared seller limit
+  (300/min, 200 ms, burst 20) because the SDK tracks them separately.
+
 - **utils**: `computeROAS()` accepts the v4 fullstats shape. In addition to the v3 `FullStatsItem` /
   `DaysV3Item[]` (output of the deprecated `getAdvFullstats()`, disabled by WB on 2027-02-08) it
   now takes the flat `V4FullStatsRow[]` of `getAdvV4Fullstats()`. v4 rows are folded into one day
@@ -478,8 +488,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removed after the guide's target version. `migration-v4.md` named two methods that never
   existed (`createOrdersStatusBulk`, `setMeta…Bulk`) — it now lists the real in-store-pickup
   batch methods (`getStatusesBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` /
-  `setGtinBulk`) and says that DBS `checkMetaValidation()` returns validation status, not the
-  stored values. The older guides keep their original "After" names as history and gain a marked
+  `setGtinBulk`) and documents DBS `checkMetaValidation()` with per-identifier decisions and
+  nullable values. The older guides retain historical context and gain a marked
   "Updated for …" box with the current method: `migration-v3` (EN + RU) for DBS `getMetaBulk()` →
   `checkMetaValidation()`, in-store-pickup `createOrdersStatus()` → `getStatusesBulk()` and
   finances `getSupplierReportDetailByPeriod()` → `getSalesReportsDetailed()`, with "Current SDK

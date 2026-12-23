@@ -6,78 +6,78 @@ info:
 servers:
   - url: https://marketplace-api.wildberries.ru
 tags:
+  - name: Идентификаторы маркировки DBS
   - name: Метаданные DBS
     description: Метаданные DBS endpoints
 paths:
-  /api/marketplace/v3/dbs/orders/meta/info:
+  /api/marketplace/v3/dbs/orders/meta/details:
     servers:
       - url: https://marketplace-api.wildberries.ru
     post:
+      operationId: postV3DbsOrdersMetaDetails
       x-readonly-method: true
       x-category: marketplace
       security:
         - HeaderApiKey: []
       tags:
-        - Метаданные DBS
-      summary: Получить метаданные сборочных заданий
+        - Идентификаторы маркировки DBS
+      summary: Получить идентификаторы маркировки сборочных заданий
       description: |
-        Метод возвращает метаданные [сборочных заданий](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS). <br>
-        Перечень метаданных, доступных для сборочного задания, можно получить в [списке новых сборочных заданий](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1v3~1dbs~1orders~1new/get), поле `requiredMeta`.<br>
-        Возможные метаданные:
-          - `imei` — [IMEI](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1imei/post)
-          - `uin` — [УИН](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1uin/post)
-          - `gtin` — [GTIN](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1gtin/post)
-          - `sgtin` — [код маркировки](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1sgtin/post)
-          - `customsDeclaration` — [номер ГТД](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1meta~1customs-declaration/post)
+        Метод возвращает идентификаторы маркировки [сборочных заданий](/openapi/dbs#tag/dbsAssemblyOrders) и статусы их проверки. <br><br>
+        Перечень идентификаторов маркировки, доступных для сборочного задания, можно получить в [списке новых сборочных заданий](/openapi/dbs#tag/dbsAssemblyOrders/operation/getV3DbsOrdersNew), поле `requiredMeta`. Если поле `requiredMeta` не содержит какой-либо идентификатор маркировки, значит, у сборочного задания не может быть этого идентификатора — и добавить его нельзя.<br>
+        Возможные идентификаторы маркировки:
+          - `imei` — [IMEI](/openapi/dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaImei)
+          - `uin` — [УИН](/openapi/dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaUin)
+          - `gtin` — [GTIN](/openapi/dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaGtin)
+          - `sgtin` — [код маркировки Честного знака](/openapi/dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaSgtin)
+          - `customsDeclaration` — [номер ДТ](/openapi/dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaCustomsDeclaration)
+          - `originCountryCode` — [числовой код страны происхождения товара](/openapi/dbs#tag/dbsLabelIdentifiers/operation/postV3DbsOrdersMetaCustomsDeclaration) из [Общероссийского классификатора стран мира](https://esnsi.gosuslugi.ru/classifiers/16269)
 
-        Если ответ вернулся с пустой структурой `meta`, значит у сборочного задания нет метаданных и добавить их нельзя.<br>
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>получения и удаления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца для всех методов <strong>получения и удаления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
-        | 1 мин | 150 запросов | 400 мс | 20 запросов |
+        | 1 мин | 300 запросов | 200 мс | 20 запросов |
 
-        Один запрос с кодом ответа <code>409</code> учитывается как 10 запросов
+        Один запрос с кодами ответов <code>4XX</code> учитывается как 10 запросов
+
         </div>
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/api.OrdersRequestV2"
+              $ref: '#/components/schemas/api.OrdersRequestV2'
       responses:
-        "200":
+        '200':
           description: Успешно
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/api.OrdersMetaResponse"
-        "400":
+                $ref: '#/components/schemas/api.OrdersMetaDetailsResponse'
+        '400':
           description: Неправильный запрос
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/api.BatchError"
-              example:
-                detail: {}
-                origin: dbs-public-api
-                requestId: f1787bd2d1fdс35d6f537316514у4a05
-                title: IncorrectRequest
-        "401":
-          $ref: "#/components/responses/401"
-        "403":
+                $ref: '#/components/schemas/api.BatchError'
+        '401':
+          $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
           description: Доступ запрещён
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/api.BatchError"
-              example:
-                detail: {}
-                origin: dbs-public-api
-                requestId: f1787bd2d1fdс35d6f537316514у4a05
-                title: AccessDenied
-        "429":
-          $ref: "#/components/responses/429"
+                $ref: '#/components/schemas/api.BatchError'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+        '429':
+          $ref: '#/components/responses/429'
+      x-tagKey: dbsLabelIdentifiers
   /api/marketplace/v3/dbs/orders/meta/delete:
     servers:
       - url: https://marketplace-api.wildberries.ru

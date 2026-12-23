@@ -14,7 +14,7 @@ pointing at the replacement. Fix each call site (usually a one-line rename or fi
 | Module | Removed method | Replacement |
 |---|---|---|
 | finances | `getSupplierReportDetailByPeriod` | `getSalesReportsList` / `getSalesReportsDetailed` / `getSalesReportsDetailedByReportId` (v1 sales-reports; see `migration-finance-reports-v5-to-v1`) |
-| orders-dbs | `getMetaBulk` | `checkMetaValidation` (POST `…/meta/details` — returns per-order marking-metadata validation status, not the stored values) |
+| orders-dbs | `getMetaBulk` | `checkMetaValidation` (POST `…/meta/details` — returns marking values and decisions by order) |
 | general | `getJamSubscriptionStatus` | `getJamSubscription` (direct `GET /api/common/v1/subscriptions`) |
 | promotion | `updateBidsV2` | `updateBids` (kopeck-based) |
 | promotion | `createAutoSetExcluded`, `createAutoUpdatenm`, `getAuctionAdverts`, `getPromotionAdverts`, `getStatsKeywords`, `updateAuctionBid` | v0/v1 advert API (WB-disabled 2026-02-02). Use the v2 methods, e.g. `getAdvertsV2` |
@@ -22,6 +22,13 @@ pointing at the replacement. Fix each call site (usually a one-line rename or fi
 
 > Note: `in-store-pickup.getMetaBulk` is **kept** — it is the live batch-API method (the
 > replacement), not the deprecated orders-dbs one of the same name.
+
+**DBS response type correction (Unreleased).** Keep `checkMetaValidation({ orders: ids })`
+for 1–1000 IDs. The SDK sends `ordersIds`. Replace reads of the old top-level
+`metaDetails[].status` with a loop over `response.orders`. Check each `orderId`,
+`isError` and optional `errors`, then inspect `order.metaDetails[]` for `key`,
+nullable `value` and the original WB `decision` string. Decisions such as
+`pending` and `required` need separate handling. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk).
 
 ## Removed types & fields
 

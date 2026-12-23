@@ -259,12 +259,22 @@ export interface MetaValidationDetail {
 
 /**
  * Response from {@link OrdersDbsModule.checkMetaValidation} (POST .../meta/details).
- * Per-order marking-metadata validation results. Use before status/deliver to
- * avoid the 409 MetaValidationFail guess-and-retry loop.
+ * WB reports a decision for each marking identifier, including pending checks.
  * @since 3.16.0
  */
 export interface DBSCheckMetaValidationResponse {
-  metaDetails: MetaValidationDetail[];
+  requestId: string;
+  orders: {
+    orderId: number;
+    isError: boolean;
+    errors?: { code?: number; detail?: string }[];
+    metaDetails: {
+      key: string;
+      value: string | null;
+      /** WB decision for this key, e.g. pending, required or imeiMaySell. */
+      decision: string;
+    }[];
+  }[];
 }
 
 /**
@@ -499,7 +509,7 @@ export interface DeliveryDatesInfoResponse {
 // ============================================================================
 
 /**
- * Request body for getMetaBulk
+ * Public input for {@link OrdersDbsModule.checkMetaValidation}.
  */
 export interface GetMetaBulkRequest {
   /** Array of order IDs to get metadata for */

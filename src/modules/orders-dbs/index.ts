@@ -394,7 +394,7 @@ export class OrdersDbsModule {
    * Delete metadata for multiple orders (bulk)
    *
    * Replaces the deprecated single-order deleteMeta() method.
-   * Rate limit: 150 requests/min, 400ms interval, 20 burst
+   * SDK deletion limit: 150/min. Also observe the shared WB quota in {@link checkMetaValidation}.
    *
    * @param request - Request with order IDs and metadata key to delete
    * @returns Promise resolving to bulk delete response
@@ -851,26 +851,26 @@ export class OrdersDbsModule {
   }
 
   /**
-   * Check marking-metadata validation (B2B Chestny ZNAK pre-flight)
+   * Read DBS marking identifiers and WB decisions for each order.
    *
-   * Returns per-order marking-metadata validation status. Call BEFORE
-   * status/deliver to identify orders that would get 409 MetaValidationFail.
-   * Replaces the deprecated getMetaBulk() (meta/info, shutdown July 27).
+   * Check isError and optional errors before reviewing each key and decision.
+   * Values may be null. Keep marking data out of logs. Review pending or unknown
+   * decisions before any status change. Delivery is a separate action.
    *
-   * Rate limit: 300 req/min, 200ms interval, burst 20 (409×10 penalty)
+   * WB shares 300 requests/min per seller across DBS marking reads and deletions
+   * (200 ms interval, burst 20, each 4XX costs 10). The SDK tracks keys separately.
    *
-   * @param request - Request with DBS order IDs (max 1000)
-   * @returns Per-order validation details
-   * @throws {ValidationError} When orders array is empty or exceeds 1000
+   * @param request - 1–1000 DBS order IDs, sent as ordersIds
+   * @returns Request ID and per-order marking details
+   * @throws {ValidationError} When orders is empty or exceeds 1000 items
    * @since 3.16.0
    * @example
    * ```typescript
-   * const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [123456, 234567] });
-   * const invalid = validation.metaDetails.filter(d => d.status === 'invalid');
-   * if (invalid.length > 0) {
-   *   // fix marking metadata (sgtin/imei/uin/gtin), then deliver
-   * }
-   * await sdk.ordersDBS.deliverStatus({ orders: [123456, 234567] });
+   * const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [123456, 234567] });
+   * const failed = orders.filter(order => order.isError);
+   * const pending = orders.filter(order =>
+   *   order.metaDetails.some(detail => detail.decision === 'pending')
+   * );
    * ```
    */
   async checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSCheckMetaValidationResponse> {
@@ -882,7 +882,7 @@ export class OrdersDbsModule {
     }
     return this.client.post<DBSCheckMetaValidationResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/details`,
-      request,
+      { ordersIds: request.orders },
       { rateLimitKey: 'orders-dbs.checkMetaValidation' }
     );
   }

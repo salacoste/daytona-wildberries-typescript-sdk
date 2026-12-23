@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_RATE_LIMITS } from '../../../src/config/rate-limits';
 
-// Endpoints WB documents with the 4XX wording (2026-12-21 spec snapshot).
+// Endpoints WB documents with the 4XX wording.
 const ALL4XX_KEYS = [
   // 03-orders-fbs.yaml — archive, SPOT, orders/transfer, shipping parameters and ETrN waybill
   'orders-fbs.ordersArchive',
@@ -25,6 +25,8 @@ const ALL4XX_KEYS = [
   'orders-fbs.patchSuppliesShippingMethod',
   'orders-fbs.patchSuppliesWaybill',
   'orders-fbs.postSuppliesWaybillStatus',
+  // 04-orders-dbs.yaml — marking identifier details
+  'orders-dbs.checkMetaValidation',
   // 04-orders-dbs.yaml and 06-in-store-pickup.yaml — order final price
   'orders-dbs.getOrdersFinalPrice',
   'in-store-pickup.getOrdersFinalPrice',

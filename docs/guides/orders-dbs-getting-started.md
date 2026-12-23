@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with DBS (Delivery by Seller) orders in the Wildberries TypeScript SDK.
 
-> **v4.0.0**: Legacy single-order status and metadata methods were **removed**. All workflows below use the bulk methods. The metadata-read method `getMetaBulk()` was replaced by `checkMetaValidation()` (POST `…/meta/details`), which returns per-order marking-metadata validation status. See the [Migration Guide](/guides/migration-dbs-legacy-to-bulk) and [v4.0.0 migration guide](/guides/migration-v4) for details.
+> Single-order status and metadata methods were removed in v3.0.0. In [v4.0.0](/guides/migration-v4), `checkMetaValidation()` replaced `getMetaBulk()`. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk) for marking values and decisions by order.
 
 ## Table of Contents
 
@@ -165,21 +165,21 @@ guessed lower bound for `amount`.
 
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
-| `checkMetaValidation(request)` | Check marking-metadata validation status for multiple orders | T1 (300 rpm) |
-| `deleteMetaBulk(request)` | Delete metadata for multiple orders | T3 (150 rpm) |
+| `checkMetaValidation(request)` | Read marking values and WB decisions | T3 (300 rpm, shared) |
+| `deleteMetaBulk(request)` | Delete metadata for multiple orders | T3 (300 rpm, shared) |
 | `setSgtinBulk(request)` | Set SGTIN codes for multiple orders | T4 (500 rpm) |
 | `setUinBulk(request)` | Set UIN codes for multiple orders | T4 (500 rpm) |
 | `setImeiBulk(request)` | Set IMEI codes for multiple orders | T4 (500 rpm) |
 | `setGtinBulk(request)` | Set GTIN codes for multiple orders | T4 (500 rpm) |
 | `setCustomsDeclarationBulk(request)` | Set customs declarations for multiple orders | T4 (500 rpm) |
 
-### Removed Methods (v4.0.0)
+### Removed Methods (v3.0.0)
 
-The following legacy single-order methods were **removed in v4.0.0**. Use their bulk replacements instead.
+The following legacy single-order methods were **removed in v3.0.0**. Use their bulk replacements instead.
 
 | Removed Method | Replacement |
 |-------------------|-------------|
-| `getMeta(orderId)` | `checkMetaValidation(request)` (validation status) |
+| `getMeta(orderId)` | `checkMetaValidation(request)` |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk(request)` |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk(request)` |
 | `setUin(orderId, uin)` | `setUinBulk(request)` |
@@ -263,7 +263,7 @@ if (imeiOrders.length > 0) {
 
   for (const r of result.orders ?? []) {
     if (r.error) {
-      console.error(`IMEI failed for order ${r.orderId}: ${r.error}`);
+      console.error(`IMEI failed for order ${r.orderId}`);
     }
   }
 }
@@ -286,41 +286,31 @@ if (sgtinOrders.length > 0) {
 ### Step 5: Validate Metadata (Bulk)
 
 ```typescript
-// Check marking-metadata validation status for all orders before confirming
 const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-
-for (const detail of validation.metaDetails ?? []) {
-  console.log(`Order ${detail.orderId}: ${detail.status}`);
-  if (detail.status === 'invalid') {
-    console.warn(`  Needs metadata fix: ${detail.message ?? 'marking metadata invalid'}`);
-  }
-}
+const checks = orderIds.map(id => {
+  const order = validation.orders.find(item => item.orderId === id);
+  if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
+  return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
+});
 ```
+
+Review missing orders, errors, empty results, pending checks and unfamiliar decisions before changing order status. A successful request alone does not authorize delivery.
 
 ### Step 6: Confirm Order
 
 ```typescript
-const confirmResult = await sdk.ordersDBS.confirmBulk(orderIds);
-
-for (const r of confirmResult.results ?? []) {
-  if (r.isError) {
-    console.error(`Confirmation failed for ${r.orderId}:`, r.errors);
-  } else {
-    console.log(`Order ${r.orderId} confirmed`);
-  }
+// Use only IDs explicitly approved after review.
+async function confirmReviewed(approvedOrderIds: number[]) {
+  return sdk.ordersDBS.confirmBulk(approvedOrderIds);
 }
 ```
 
 ### Step 7: Deliver Order
 
 ```typescript
-// After physical delivery
-const deliverResult = await sdk.ordersDBS.deliverBulk(orderIds);
-
-for (const r of deliverResult.results ?? []) {
-  if (!r.isError) {
-    console.log(`Order ${r.orderId} marked as delivered`);
-  }
+// A separate action after the seller verifies the delivery event.
+async function recordDelivery(verifiedOrderIds: number[]) {
+  return sdk.ordersDBS.deliverBulk(verifiedOrderIds);
 }
 ```
 
@@ -445,19 +435,16 @@ const cdResult = await sdk.ordersDBS.setCustomsDeclarationBulk({
 
 ### Validating Metadata (Bulk)
 
-`checkMetaValidation()` returns per-order marking-metadata validation status. Call it after setting metadata and before confirming/delivering to surface orders that would 409:
+`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 
 ```typescript
 const validation = await sdk.ordersDBS.checkMetaValidation({
   orders: [111, 222, 333, 444, 555]
 });
 
-for (const detail of validation.metaDetails ?? []) {
-  console.log(`Order ${detail.orderId}: ${detail.status}`);
-  if (detail.status === 'invalid') {
-    console.warn(`  Fix marking metadata before delivering: ${detail.message ?? ''}`);
-  }
-}
+const pendingIds = validation.orders
+  .filter(order => !order.isError && order.metaDetails.some(d => d.decision === 'pending'))
+  .map(order => order.orderId);
 ```
 
 ### Deleting Metadata (Bulk)
@@ -531,9 +518,9 @@ The DBS API uses a **4-tier rate limit system**. The SDK enforces these limits a
 
 | Tier | Name | Requests/Min | Interval | Burst | Applies To |
 |------|------|-------------|----------|-------|------------|
-| **T1** | Assembly Read | 300 | 200ms | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates`, `checkMetaValidation` |
+| **T1** | Assembly Read | 300 | 200ms | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates` |
 | **T2** | Status Write | 60 | 1s | 10 | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
-| **T3** | Meta Delete | 150 | 400ms | 20 | `deleteMetaBulk` |
+| **T3** | Marking reads and deletions | 300 | 200ms | 20 | `checkMetaValidation`, `deleteMetaBulk` |
 | **T4** | Meta Set | 500 | 120ms | 20 | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` |
 | **Sandbox** | Test order creation | 60 | 1s | 1 | `createTestOrders` |
 
@@ -543,7 +530,9 @@ Basic/Test downscale a second time.
 
 ### Penalty Multiplier (409 Responses)
 
-All DBS endpoints use a **penalty multiplier of 10**. If the API returns a `409 Conflict` response (e.g., due to an invalid state transition), that single request counts as **10 requests** toward your rate limit budget. This means a few 409 errors can quickly exhaust your rate limit allowance.
+A `409 Conflict` on a status change costs 10 requests.
+
+WB shares one budget per seller profile across all DBS marking reads and deletions (300 requests/min, 200 ms interval, burst 20). Each 4XX counts as 10 requests. Coordinate calls across methods and clients. The SDK tracks the methods separately and still limits `deleteMetaBulk` to 150/min.
 
 **Avoid 409 errors by:**
 - Checking order status with `getStatusesBulk()` before attempting state transitions

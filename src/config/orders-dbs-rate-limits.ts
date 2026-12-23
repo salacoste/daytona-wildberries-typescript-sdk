@@ -6,7 +6,7 @@
  * endpoints. Rate limits are enforced by the RateLimiter (Story 1.4) using
  * the token bucket algorithm.
  *
- * DBS API uses a 4-tier rate limit system:
+ * Legacy SDK tiers (see individual entries for current methods):
  *
  * | Tier | Name             | RPM     | Interval | Burst | Entries |
  * |------|------------------|---------|----------|-------|---------|
@@ -218,7 +218,7 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
   },
 
   // ============================================================================
-  // T6: Bulk Metadata Read/Delete (150 req/min, 400ms interval, burst 20) - Story 26.2
+  // T6: SDK bulk metadata deletion (150 req/min, 400ms interval, burst 20) - Story 26.2
   // ============================================================================
 
   /** Delete metadata bulk */
@@ -272,12 +272,17 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 20,
     penaltyMultiplier: 10,
   },
-  /** Check marking-metadata validation (meta/details) — mirrors deliver/status bucket */
+
+  /**
+   * WB shares the DBS marking read/delete quota per seller. SDK buckets are
+   * per key, so callers must coordinate reads and deletions. Each 4XX costs 10.
+   */
   'orders-dbs.checkMetaValidation': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+    penaltyStatuses: 'all4xx',
   },
 
   /** POST /api/marketplace/v3/dbs/orders/stickers - DBS assembly-order stickers (mirrors FBS stickers) */
