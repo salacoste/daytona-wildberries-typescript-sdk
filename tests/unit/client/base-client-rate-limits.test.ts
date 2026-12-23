@@ -46,41 +46,88 @@ afterEach(() => {
 });
 
 describe('SDK-06 Promotion quota aliases', () => {
-  it.each([
+  describe.each([
     {
+      verb: 'post',
       path: '/adv/v0/normquery/get-minus',
       canonical: 'normqueryGetMinus',
       alias: 'getMinusPhrases',
       first: (promotion: PromotionModule) => promotion.getNormqueryMinus({ items }),
       second: (promotion: PromotionModule) => promotion.getMinusPhrases({ items }),
-      remaining: 8,
+      burst: 10,
+      refillMs: 200,
+      basicRefillMs: 720_000,
     },
     {
+      verb: 'post',
       path: '/adv/v0/normquery/set-minus',
       canonical: 'normquerySetMinus',
       alias: 'setMinusPhrases',
       first: (promotion: PromotionModule) => promotion.setNormqueryMinus(minus),
       second: (promotion: PromotionModule) => promotion.setMinusPhrases(minus),
-      remaining: 8,
+      burst: 10,
+      refillMs: 200,
+      basicRefillMs: 720_000,
     },
     {
+      verb: 'post',
       path: '/adv/v0/normquery/stats',
       canonical: 'normqueryStats',
       alias: 'getSearchClusterStats',
       first: (promotion: PromotionModule) => promotion.getNormqueryStats(stats),
       second: (promotion: PromotionModule) => promotion.getSearchClusterStats(stats),
-      remaining: 18,
+      burst: 20,
+      refillMs: 6000,
+      basicRefillMs: 720_000,
     },
-  ])('shares a single bucket for $path', async (testCase) => {
-    const { mock, limiter, promotion } = setup();
-    mock.onPost(advert + testCase.path).reply(200, {});
+    {
+      verb: 'patch',
+      path: '/adv/v0/auction/nms',
+      canonical: 'patchAdvAuctionNms',
+      alias: 'updateCampaignProducts',
+      first: (promotion: PromotionModule) =>
+        promotion.updateAuctionNm({ nms: [{ advert_id: 1, nms: { add: [2] } }] }),
+      second: (promotion: PromotionModule) =>
+        promotion.updateCampaignProducts({ campaigns: [{ advert_id: 1, add_nms: [2] }] }),
+      burst: 1,
+      refillMs: 1000,
+      basicRefillMs: 1_800_000,
+    },
+  ] as const)('$verb $path', (pair) => {
+    describe.each([
+      { config: {}, reduced: false },
+      { config: { tokenType: 'personal' }, reduced: false },
+      { config: { tokenType: 'service' }, reduced: false },
+      { config: { tokenType: 'basic', basicTokenHasSecret: true }, reduced: false },
+      { config: { tokenType: 'basic' }, reduced: true },
+      { config: { tokenType: 'test' }, reduced: true },
+    ] as const)('quota for %j', ({ config, reduced }) => {
+      it.each([
+        { direction: 'canonical to alias', consume: pair.first, next: pair.second },
+        { direction: 'alias to canonical', consume: pair.second, next: pair.first },
+      ])('throttles $direction until the first refill', async ({ consume, next }) => {
+        const { mock, limiter, promotion } = setup(config);
+        const url = advert + pair.path;
+        if (pair.verb === 'post') mock.onPost(url).reply(200, {});
+        else mock.onPatch(url).reply(200, {});
+        const burst = reduced ? 1 : pair.burst;
+        const refillMs = reduced ? pair.basicRefillMs : pair.refillMs;
+        const requests = Array.from({ length: burst }, () => consume(promotion));
+        const history = mock.history[pair.verb];
 
-    await testCase.first(promotion);
-    await testCase.second(promotion);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(history).toHaveLength(burst);
+        expect(limiter.getRemainingTokens('promotion.' + pair.canonical)).toBe(0);
+        expect(limiter.getRemainingTokens('promotion.' + pair.alias)).toBe(0);
 
-    expect(mock.history.post.map(({ url }) => url)).toEqual(Array(2).fill(advert + testCase.path));
-    expect(limiter.getRemainingTokens('promotion.' + testCase.canonical)).toBe(testCase.remaining);
-    expect(limiter.getRemainingTokens('promotion.' + testCase.alias)).toBe(testCase.remaining);
+        const queued = next(promotion);
+        await vi.advanceTimersByTimeAsync(refillMs - 1);
+        expect(history).toHaveLength(burst);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(history.map(({ url }) => url)).toEqual(Array(burst + 1).fill(url));
+        await Promise.all([...requests, queued]);
+      });
+    });
   });
 
   it('applies a cooldown from the alias to the canonical method', async () => {
