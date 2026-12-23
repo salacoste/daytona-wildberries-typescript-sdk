@@ -1582,6 +1582,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get campaign count by status
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible; the same endpoint is `promotion.getCampaignCount` now.
    */
   'promotion.getPromotionCount': {
     readonly: true,
@@ -1592,6 +1595,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get campaign information (POST for filtering)
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.createPromotionAdvert': {
     readonly: true,
@@ -1624,6 +1630,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get configuration values
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.getAdvConfig': {
     readonly: true,
@@ -1634,6 +1643,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get minimum bids for product cards (V0)
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.createBidsMin': {
     readonly: true,
@@ -1654,6 +1666,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Create unified bid campaign (V1)
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.createAdvSaveAd': {
     readonly: false,
@@ -1664,6 +1679,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Create campaign (V2)
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible; the same endpoint is `promotion.createCampaign` now.
    */
   'promotion.createSeacatSaveAd': {
     readonly: false,
@@ -1678,12 +1696,15 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'promotion.getSupplierSubjects': {
     readonly: true,
     category: 'advert',
-    rateLimitKey: 'promotion.advSupplierSubjects',
+    rateLimitKey: 'promotion.getSupplierSubjects',
   },
 
   /**
    * Get product cards for campaigns
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible; the same endpoint is `promotion.getSupplierNms` now.
    */
   'promotion.createSupplierNm': {
     readonly: true,
@@ -1716,6 +1737,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Start campaign
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible; the same endpoint is `promotion.startCampaign` now.
    */
   'promotion.getAdvStart': {
     readonly: false,
@@ -1726,6 +1750,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Pause campaign
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible; the same endpoint is `promotion.pauseCampaign` now.
    */
   'promotion.getAdvPause': {
     readonly: false,
@@ -1746,6 +1773,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Update bids (V0)
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.updateAdvBid': {
     readonly: false,
@@ -1820,6 +1850,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set fixed phrase activity
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.getSearchSetPlus': {
     readonly: false,
@@ -1830,6 +1863,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set/remove fixed phrases
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.createSearchSetPlu': {
     readonly: false,
@@ -1840,6 +1876,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set/remove minus-phrases for search campaigns
    * x-readonly-method: false, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.createSearchSetExcluded': {
     readonly: false,
@@ -1850,6 +1889,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get product list for auto campaign
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.getAutoGetnmtoadd': {
     readonly: true,
@@ -1894,6 +1936,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get campaign full stats (V2)
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.createAdvFullstat': {
     readonly: true,
@@ -1958,6 +2003,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get auto campaign stat words
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.getAutoStatWords': {
     readonly: true,
@@ -1968,6 +2016,9 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get stat words for manual bid campaigns
    * x-readonly-method: true, x-category: advert
+   *
+   * Historical key: the SDK method was removed in 3.0.0. Kept so the public registry
+   * stays compatible.
    */
   'promotion.getStatWords': {
     readonly: true,
@@ -2120,6 +2171,219 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     readonly: false,
     category: 'advert',
     rateLimitKey: 'promotion.normquerySetMinus',
+  },
+
+  // --- Current methods registered by task-297 ---
+  // Key = method name, rateLimitKey = the key the method passes to the client.
+
+  // Campaigns and campaign creation (kampanii.yaml, sozdanie-kampaniy.yaml)
+
+  /**
+   * Get campaign lists grouped by type and status (GET /adv/v1/promotion/count)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getCampaignCount': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getCampaignCount',
+  },
+
+  /**
+   * Create campaign (POST /adv/v2/seacat/save-ad)
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.createCampaign': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.createCampaign',
+  },
+
+  /**
+   * Get product cards for campaigns (POST /adv/v2/supplier/nms, read-only POST)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getSupplierNms': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getSupplierNms',
+  },
+
+  // Campaign management (upravlenie-kampaniyami.yaml, parametry-kampaniy.yaml)
+
+  /**
+   * Start campaign (GET /adv/v0/start) — state-changing GET, never retry-safe
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.startCampaign': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.startCampaign',
+  },
+
+  /**
+   * Pause campaign (GET /adv/v0/pause) — state-changing GET, never retry-safe
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.pauseCampaign': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.pauseCampaign',
+  },
+
+  /**
+   * Change bids in campaigns (PATCH /api/advert/v1/bids) — bidding WRITE (moves real money)
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.updateBids': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.updateBids',
+  },
+
+  /**
+   * Add or remove campaign product cards (PATCH /adv/v0/auction/nms)
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.updateCampaignProducts': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.updateCampaignProducts',
+  },
+
+  /**
+   * Get promotion cabinet configuration: currency and bid steps (GET /api/advert/v1/config)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getV1Config': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.v1Config',
+  },
+
+  /**
+   * Get CPC campaign daily limit settings (GET /api/advert/v0/daily-limits)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getV0DailyLimits': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getV0DailyLimits',
+  },
+
+  /**
+   * Set CPC campaign daily limits (PUT /api/advert/v0/daily-limits) — spending WRITE
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.putV0DailyLimits': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.putV0DailyLimits',
+  },
+
+  /**
+   * Get recommended bids for product cards and search clusters (GET /api/advert/v0/bids/recommendations)
+   * Endpoint is not in the local 08-promotion spec snapshot: classified from the SDK method contract
+   */
+  'promotion.getBidsRecommendations': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getBidsRecommendations',
+  },
+
+  // Finances (finansy.yaml)
+
+  /**
+   * Get campaign budgets (POST /api/advert/v2/budget, read-only POST)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.postV2Budget': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.v2Budget',
+  },
+
+  // Search clusters (poiskovye-klastery.yaml, statistika.yaml)
+
+  /**
+   * Get campaign minus-phrases (POST /adv/v0/normquery/get-minus, read-only POST)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getMinusPhrases': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getMinusPhrases',
+  },
+
+  /**
+   * Set and delete campaign minus-phrases (POST /adv/v0/normquery/set-minus)
+   * x-readonly-method: false, x-category: advert
+   */
+  'promotion.setMinusPhrases': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.setMinusPhrases',
+  },
+
+  /**
+   * Get search cluster statistics (POST /adv/v0/normquery/stats, read-only POST)
+   * x-readonly-method: true, x-category: advert
+   */
+  'promotion.getSearchClusterStats': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getSearchClusterStats',
+  },
+
+  /**
+   * Get lists of active and inactive search clusters (POST /adv/v0/normquery/list, read-only POST)
+   * Endpoint is not in the local 08-promotion spec snapshot: classified from the SDK method contract
+   */
+  'promotion.getNormqueryList': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getNormqueryList',
+  },
+
+  /**
+   * Get search cluster statistics by day (POST /adv/v1/normquery/stats, read-only POST)
+   * Endpoint is not in the local 08-promotion spec snapshot: classified from the SDK method contract
+   */
+  'promotion.getNormqueryStatsV1': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: 'promotion.getNormqueryStatsV1',
+  },
+
+  /**
+   * Set search cluster bids in the cabinet currency (POST /api/advert/v1/normquery/bids) — bidding WRITE
+   * Endpoint is not in the local 08-promotion spec snapshot: classified from the SDK method contract
+   */
+  'promotion.postV1NormqueryBids': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: 'promotion.v1NormqueryBids',
+  },
+
+  // Product card recommendations (content-api; 08-promotion.yaml only, no shard)
+
+  /**
+   * Get recommendations in product cards (POST /api/content/v1/recommendations/list, read-only POST)
+   * x-readonly-method: true, x-category: content
+   */
+  'promotion.getRecommendationsList': {
+    readonly: true,
+    category: 'content',
+    rateLimitKey: 'promotion.getRecommendationsList',
+  },
+
+  /**
+   * Set recommendations for product cards (POST /api/content/v1/recommendations/set)
+   * x-readonly-method: false, x-category: content
+   */
+  'promotion.setRecommendations': {
+    readonly: false,
+    category: 'content',
+    rateLimitKey: 'promotion.setRecommendations',
   },
 
   // ============================================================================

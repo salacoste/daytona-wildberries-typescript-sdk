@@ -333,6 +333,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `error?: string` (it is unused and not exported from the package root; the five-field shape is
   `StandardizedBatchError`). No runtime change (task-295).
 
+- **promotion (`operationMetadata`)**: every current `sdk.promotion` method is now backed by an
+  entry in the public operation registry. 20 keys are added (9 state-changing, 11 read-only),
+  named after the method: `promotion.createCampaign`, `promotion.startCampaign`,
+  `promotion.pauseCampaign`, `promotion.updateBids`, `promotion.updateCampaignProducts`,
+  `promotion.putV0DailyLimits`, `promotion.setMinusPhrases`, `promotion.postV1NormqueryBids`,
+  `promotion.setRecommendations`, `promotion.getCampaignCount`, `promotion.getSupplierNms`,
+  `promotion.getV1Config`, `promotion.getV0DailyLimits`, `promotion.getBidsRecommendations`,
+  `promotion.postV2Budget`, `promotion.getMinusPhrases`, `promotion.getSearchClusterStats`,
+  `promotion.getNormqueryList`, `promotion.getNormqueryStatsV1`,
+  `promotion.getRecommendationsList`. The retry behaviour of the client does **not** change for
+  any of the 55 promotion methods: state-changing calls were already never re-sent after a 5xx
+  or a timeout and read-only POSTs were already retried, but 21 methods got that answer from
+  the URL / rate-limit-key fallbacks instead of the registry. Visible differences:
+  `isOperationReadonly()` returns `true` for the 11 new read-only keys (unknown keys return
+  `false`); `getReadonlyOperations()`, `getWriteOperations()` and `getOperationsByCategory()`
+  list the new keys (the two recommendations keys are in category `content`, as in the WB
+  spec); and `getOperationRateLimitKey('promotion.getSupplierSubjects')` returns
+  `'promotion.getSupplierSubjects'` — the key the method really passes — instead of
+  `'promotion.advSupplierSubjects'`. The 17 `promotion.*` keys of methods removed in 3.0.0
+  (`promotion.getPromotionCount`, `promotion.createSeacatSaveAd`, `promotion.getAdvStart` and
+  the like) stay in the registry with unchanged values and are marked as historical in the
+  source. `getAutobidSettings()` / `manageAutobidder()` keep their entries under
+  `promotion.getV0Autobid` / `promotion.putV0Autobid` (task-297).
+
 ### Deprecated
 
 - **promotion**: `getAdvertsV2()` (`GET /api/advert/v2/adverts`). WB disables the endpoint on
