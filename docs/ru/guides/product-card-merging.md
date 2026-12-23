@@ -508,19 +508,31 @@ console.log(`Общая Конверсия: ${(totals.orders / totals.views * 10
 
 ```typescript
 // Получить статистику кампании для рекламируемого варианта
-const campaignStats = await sdk.promotion.getAutoStatWords({
-  id: 123456 // ID кампании
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: String(123456), // ID кампании
+  beginDate: '2026-01-01',
+  endDate: '2026-01-07'
 });
+const campaign = stats[0];
 
-console.log('Производительность Кампании:');
-campaignStats.forEach(stat => {
-  console.log(`Ключевое слово: ${stat.keyword}`);
-  console.log(`  Клики: ${stat.clicks}`);
-  console.log(`  Показы: ${stat.views}`);
-  console.log(`  CTR: ${(stat.clicks / stat.views * 100).toFixed(2)}%`);
-  console.log(`  Заказы: ${stat.orders}`);
-  console.log(`  Расход: ${stat.sum}₽`);
-});
+if (campaign) {
+  console.log(`Производительность кампании ${campaign.advertId}:`);
+  console.log(`  Клики: ${campaign.clicks}`);
+  console.log(`  Показы: ${campaign.views}`);
+  console.log(`  CTR: ${campaign.ctr}%`);
+  console.log(`  Заказы: ${campaign.orders}`);
+  console.log(`  Расход: ${campaign.sum}₽`);
+
+  // Разбивка по SKU (день -> платформа -> nmID): какой вариант получил трафик
+  for (const day of campaign.days ?? []) {
+    for (const app of day.apps ?? []) {
+      for (const nm of app.nms ?? []) {
+        console.log(`${day.date} nmID ${nm.nmId} (платформа ${app.appType}): ` +
+          `${nm.views} показов, ${nm.clicks} кликов, ${nm.orders} заказов`);
+      }
+    }
+  }
+}
 ```
 
 #### Атрибуция Продаж по Вариантам
@@ -561,12 +573,20 @@ async function getComprehensiveAdAnalytics(
 ): Promise<AdvertisingAnalytics> {
 
   // 1. Получить производительность кампании
-  const campaignStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
-  const campaignMetrics = campaignStats.reduce((acc, stat) => ({
-    clicks: acc.clicks + stat.clicks,
-    impressions: acc.impressions + stat.views,
-    spend: acc.spend + stat.sum,
-    attributedOrders: acc.attributedOrders + stat.orders
+  const stats = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: dateRange.begin,
+    endDate: dateRange.end
+  });
+  const campaign = stats[0];
+  if (!campaign) throw new Error(`Нет статистики по кампании ${campaignId}`);
+
+  const campaignMetrics = {
+    clicks: campaign.clicks,
+    impressions: campaign.views,
+    spend: campaign.sum,
+    attributedOrders: campaign.orders
+  };
   }), { clicks: 0, impressions: 0, spend: 0, attributedOrders: 0 });
 
   // 2. Получить все варианты в склеенной карточке
@@ -703,11 +723,10 @@ console.log(`Лучше конвертирующий вариант: ${bestVaria
 console.log(`Коэффициент конверсии: ${(bestVariant.conversionRate * 100).toFixed(2)}%`);
 
 // 2. Создать кампанию, нацеленную на лучший вариант
-const campaign = await sdk.promotion.createSeacatSaveAd({
+const campaign = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Лучший Исполнитель',
   nms: [bestVariant.nmID],
-  bid_type: 'manual',
-  placement_types: ['search', 'recommendations']
+  \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
 });
 
 console.log('Кампания создана, нацеленная на лучше конвертирующий вариант');
@@ -719,27 +738,24 @@ console.log('Кампания создана, нацеленная на лучш
 
 ```typescript
 // Кампания 1: Таргет на поиски "черный смартфон"
-const campaign1 = await sdk.promotion.createSeacatSaveAd({
+const campaign1 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Черный Вариант',
   nms: [12345678], // Черный 128ГБ
-  bid_type: 'manual',
-  placement_types: ['search']
+  \1payment_type: 'cpm',\n\2placement_types: ['search']
 });
 
 // Кампания 2: Таргет на поиски "белый смартфон"
-const campaign2 = await sdk.promotion.createSeacatSaveAd({
+const campaign2 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Белый Вариант',
   nms: [23456789], // Белый 128ГБ
-  bid_type: 'manual',
-  placement_types: ['search']
+  \1payment_type: 'cpm',\n\2placement_types: ['search']
 });
 
 // Кампания 3: Таргет на поиски "смартфон большая память"
-const campaign3 = await sdk.promotion.createSeacatSaveAd({
+const campaign3 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Вариант 256ГБ',
   nms: [34567890], // Черный 256ГБ
-  bid_type: 'manual',
-  placement_types: ['search']
+  \1payment_type: 'cpm',\n\2placement_types: ['search']
 });
 
 console.log('Мульти-вариантная рекламная стратегия развернута');
@@ -799,14 +815,18 @@ const tests: VariantTest[] = [
 async function analyzeABTest() {
   for (const test of tests) {
     // Получить статистику кампании
-    const campaignStats = await sdk.promotion.getAutoStatWords({
-      id: test.campaignId
+    const stats = await sdk.promotion.getAdvFullstats({
+      ids: String(test.campaignId),
+      beginDate: '2026-01-01',
+      endDate: '2026-01-07'
     });
+    const campaign = stats[0];
 
-    const metrics = campaignStats.reduce((acc, stat) => ({
-      impressions: acc.impressions + stat.views,
-      clicks: acc.clicks + stat.clicks,
-      spend: acc.spend + stat.sum
+    const metrics = {
+      impressions: campaign?.views ?? 0,
+      clicks: campaign?.clicks ?? 0,
+      spend: campaign?.sum ?? 0
+    };
     }), { impressions: 0, clicks: 0, spend: 0 });
 
     // Получить продажи склеенной карточки (v3 API)
@@ -1318,7 +1338,11 @@ async function generateFinancialReport(
 ): Promise<ComprehensiveFinancialReport> {
 
   // Получить данные кампании
-  const campaignStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
+  const campaignStats = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: dateRange.begin,
+    endDate: dateRange.end
+  });
   const totalAdSpend = campaignStats.reduce((sum, s) => sum + s.sum, 0);
 
   // Получить варианты склеенной карточки
@@ -1583,28 +1607,29 @@ async function launchProductLine() {
   // Шаг 4: Создать рекламную кампанию
   console.log('\nСоздание рекламной кампании...');
 
-  const campaign = await sdk.promotion.createSeacatSaveAd({
+  const campaign = await sdk.promotion.createCampaign({
     name: 'Кампания Запуска SuperPhone X',
     nms: [nmIDs![0]], // Рекламировать Черный 128ГБ вариант
-    bid_type: 'manual',
-    placement_types: ['search', 'recommendations']
+    \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
   });
 
   console.log(`✅ Кампания создана: ID ${campaign}`);
 
   // Шаг 5: Установить ставки
-  await sdk.promotion.setCpmParams({
-    id: campaign,
-    cpm: 150 // 1.5₽ за 1000 показов
+  await sdk.promotion.updateBids({
+    bids: [{
+      advert_id: campaign,
+      nm_bids: [
+        { nm_id: nmIDs![0], bid_kopecks: 150, placement: 'search' },        // 1.5₽
+        { nm_id: nmIDs![0], bid_kopecks: 150, placement: 'recommendation' }  // 1.5₽
+      ]
+    }]
   });
 
-  console.log('✅ Ставка установлена на 150 CPM');
+  console.log('✅ Ставка установлена: 150 копеек');
 
-  // Шаг 6: Активировать кампанию
-  await sdk.promotion.changePromotionAdvert({
-    id: campaign,
-    status: 9 // Активна
-  });
+// Шаг 6: Активировать кампанию
+await sdk.promotion.startCampaign(campaign);
 
   console.log('✅ Кампания активирована');
 
@@ -1650,7 +1675,11 @@ async function optimizeMergedCardAds(imtID: number, campaignId: number) {
   });
 
   // Получить производительность кампании
-  const campaignStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
+  const campaignStats = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: dateRange.begin,
+    endDate: dateRange.end
+  });
 
   const totalSpend = campaignStats.reduce((sum, s) => sum + s.sum, 0);
   const totalClicks = campaignStats.reduce((sum, s) => sum + s.clicks, 0);

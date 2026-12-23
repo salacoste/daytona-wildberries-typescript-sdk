@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с рекламными кампаниями и продвижением в TypeScript SDK для Wildberries.
 
-> **Уведомление о миграции**: Несколько устаревших методов (кампании типа 8) помечены как deprecated и будут **отключены 2 февраля 2026 года**. Используйте методы V2 и кампании типа 9, описанные в этом руководстве. Подробности см. в [Руководстве по миграции](/guides/migration-v2.4-promotion-deprecation).
+> **Уведомление о миграции**: Методы кампаний типа 8 (v0/v1 advert API) отключены Wildberries 2 февраля 2026 года и **удалены в v4.0.0**. Используйте методы V2/V3 и кампании типа 9, описанные в этом руководстве. Подробности см. в [Руководстве по миграции](/guides/migration-v2.4-promotion-deprecation).
 
 ## Содержание
 
@@ -21,7 +21,7 @@ layout: doc
 - [Операции со ставками](#операции-со-ставками)
 - [Финансы кампаний](#финансы-кампаний)
 - [Статистика и аналитика](#статистика-и-аналитика)
-- [Устаревшие методы](#устаревшие-методы)
+- [Удалённые методы (v4.0.0)](#удалённые-методы-v4-0-0)
 - [Обработка ошибок](#обработка-ошибок)
 - [Лимиты запросов](#лимиты-запросов)
 - [Лучшие практики](#лучшие-практики)
@@ -204,11 +204,11 @@ if (type8?.length) {
 const campaignId = 12345;
 
 // Запуск кампании (должна быть в статусе 4 или 11)
-await sdk.promotion.getAdvStart({ id: campaignId });
+await sdk.promotion.startCampaign(campaignId);
 console.log('Кампания запущена');
 
 // Приостановка активной кампании (статус 9)
-await sdk.promotion.getAdvPause({ id: campaignId });
+await sdk.promotion.pauseCampaign(campaignId);
 console.log('Кампания приостановлена');
 
 // Полная остановка кампании
@@ -383,12 +383,12 @@ for (const product of minBids.bids) {
 }
 ```
 
-### Обновление ставок (V2 — копейки)
+### Обновление ставок (в копейках)
 
 ```typescript
 // Обновляем ставки для товаров в кампаниях
 // Работает для кампаний в статусах 4, 9 и 11
-const result = await sdk.promotion.updateBidsV2({
+const result = await sdk.promotion.updateBids({
   bids: [{
     advert_id: 12345,
     nm_bids: [
@@ -414,22 +414,7 @@ const result = await sdk.promotion.updateBidsV2({
 console.log('Ставки обновлены:', result.bids);
 ```
 
-### Устаревшее обновление ставок (V0)
-
-> **Примечание**: `updateAuctionBid()` использует рубли, а не копейки. Рекомендуется перейти на V2.
-
-```typescript
-// Обновление ставок устаревшим методом (рубли)
-await sdk.promotion.updateAuctionBid({
-  bids: [{
-    advert_id: 12345,
-    nm_bids: [
-      { nm_id: 983512347, bid: 5, placement: 'search' },  // 5 рублей
-      { nm_id: 983512347, bid: 3, placement: 'recommendations' }
-    ]
-  }]
-});
-```
+> Метод `updateAuctionBid()`, работавший в рублях, удалён в v4.0.0. Для всех обновлений ставок используйте `updateBids()` (копейки).
 
 ## Финансы кампаний
 
@@ -483,7 +468,7 @@ const deposit = await sdk.promotion.createBudgetDeposit(
 console.log('Пополнение прошло успешно');
 
 // Запускаем кампанию после пополнения
-await sdk.promotion.getAdvStart({ id: 12345 });
+await sdk.promotion.startCampaign(12345);
 ```
 
 ### Просмотр истории расходов
@@ -558,60 +543,65 @@ for (const row of rows) {
 
 ### Статистика по ключевым словам
 
+> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0** (Wildberries отключил базовый v0/v1 advert API). Для оценки эффективности кампаний используйте `getAdvFullstats()` — он возвращает разбивку по дням, площадкам и артикулам, включая показы, клики, CTR и расход.
+
 ```typescript
-// Получаем статистику эффективности ключевых слов
-const keywordStats = await sdk.promotion.getStatsKeywords({
-  advert_id: 12345,
-  from: '2025-01-01',
-  to: '2025-01-07'
+// Статистика по кампании (используется для оценки эффективности на уровне ключевых слов/артикулов)
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: '12345',
+  beginDate: '2025-01-01',
+  endDate: '2025-01-07'  // максимум 7 дней
 });
 
-for (const kw of keywordStats ?? []) {
-  console.log(`Ключевое слово: ${kw.keyword}`);
-  console.log(`  Показы: ${kw.views}, Клики: ${kw.clicks}`);
-  console.log(`  CTR: ${kw.ctr}%`);
+for (const campaign of stats) {
+  console.log(`Кампания ${campaign.advertId}: показов ${campaign.views}, кликов ${campaign.clicks}, CTR ${campaign.ctr}%`);
 }
 ```
 
-## Устаревшие методы
+## Удалённые методы (v4.0.0)
 
-Следующие методы являются устаревшими и будут отключены **2 февраля 2026 года**:
+Следующие методы были **удалены в v4.0.0** (Wildberries отключил базовый v0/v1 advert API 2 февраля 2026 года). Используйте указанные замены.
 
-| Устаревший метод | Замена | Примечания |
-|------------------|--------|------------|
-| `getPromotionCount()` | `getAdvertsV2()` | V2 предоставляет больше возможностей фильтрации |
-| `createPromotionAdvert()` | `getAdvertsV2()` | Используйте V2 для получения информации о кампаниях |
+| Удалённый метод | Замена | Примечания |
+|-------------------|-------------|-------|
+| `getPromotionCount()` | `getCampaignCount()` | Тот же эндпоинт, переименован |
 | `getAuctionAdverts()` | `getAdvertsV2()` | Единый метод V2 |
-| `createBidsMin()` | `getBidsMinV2()` | V2 использует копейки |
-| `updateAdvBid()` | `updateBidsV2()` | V2 использует копейки |
-| `getAdvStart()` | API управления кампаниями | Используйте обновлённые эндпоинты |
-| `getAdvPause()` | API управления кампаниями | Используйте обновлённые эндпоинты |
-| `getAdvConfig()` | API конфигурации | Используйте обновлённые эндпоинты |
-| `getAutoGetnmtoadd()` | `getAuctionAdverts()` + `updateAuctionNm()` | Кампании типа 9 |
-| `createAutoUpdatenm()` | `updateAuctionNm()` | Кампании типа 9 |
+| `createBidsMin()` | `getBidsMinV2()` | V2 работает в копейках |
+| `updateAdvBid()` | `updateBids()` | Копейки |
+| `updateBidsV2()` | `updateBids()` | Переименован |
+| `updateAuctionBid()` | `updateBids()` | Рубли → копейки |
+| `getAdvStart()` | `startCampaign(id)` | Переименован |
+| `getAdvPause()` | `pauseCampaign(id)` | Переименован |
+| `createSeacatSaveAd()` | `createCampaign(data)` | Переименован |
+| `getAutoGetnmtoadd()` | `getSupplierNms(subjectIds)` | Кампании типа 9 |
+| `createAutoUpdatenm()` | `updateCampaignProducts()` | Кампании типа 9 |
 | `getAutoStatWords()` | `getAdvFullstats()` | Универсальная статистика |
-| `createAutoSetExcluded()` | Создание кампании типа 9 | Новый API |
+| `createAutoSetExcluded()` | `setMinusPhrases()` | Управление минус-фразами |
+| `getStatsKeywords()` | `getAdvFullstats()` | Статистика через полную статистику |
+| `getStatWords()` | `getAdvFullstats()` | Статистика через полную статистику |
+| `createAdvFullstat()` | `getAdvFullstats()` | v2 POST → v3 GET |
 
 ### Пример миграции
 
 ```typescript
-// ❌ СТАРЫЙ (устаревший)
-const oldCampaigns = await sdk.promotion.getPromotionCount();
+// ❌ СТАРЫЙ (удалён в v4.0.0)
+// const oldCampaigns = await sdk.promotion.getPromotionCount();
 
-// ✅ НОВЫЙ (рекомендуемый)
-const newCampaigns = await sdk.promotion.getAdvertsV2();
+// ✅ НОВЫЙ
+const counts = await sdk.promotion.getCampaignCount();
+const campaigns = await sdk.promotion.getAdvertsV2();
 ```
 
 ```typescript
-// ❌ СТАРЫЙ (устаревший, использует рубли)
-const oldMinBids = await sdk.promotion.createBidsMin({
-  advert_id: 12345,
-  nm_ids: [983512347],
-  payment_type: 'cpm',
-  placement_types: ['search', 'recommendation']
-});
+// ❌ СТАРЫЙ (удалён, использовал рубли)
+// const oldMinBids = await sdk.promotion.createBidsMin({
+//   advert_id: 12345,
+//   nm_ids: [983512347],
+//   payment_type: 'cpm',
+//   placement_types: ['search', 'recommendation']
+// });
 
-// ✅ НОВЫЙ (рекомендуемый, использует копейки)
+// ✅ НОВЫЙ (использует копейки)
 const newMinBids = await sdk.promotion.getBidsMinV2({
   advert_id: 12345,
   nm_ids: [983512347],
@@ -665,7 +655,7 @@ async function manageCampaign(campaignId: number) {
 ```typescript
 // Кампания не найдена
 try {
-  await sdk.promotion.getAdvStart({ id: 999999999 });
+  await sdk.promotion.startCampaign(999999999);
 } catch (error) {
   if (error instanceof WBAPIError && error.statusCode === 404) {
     console.error('Кампания не найдена');
@@ -675,7 +665,7 @@ try {
 // Недопустимое состояние кампании
 try {
   // Попытка приостановить уже приостановленную кампанию
-  await sdk.promotion.getAdvPause({ id: pausedCampaignId });
+  await sdk.promotion.pauseCampaign(pausedCampaignId);
 } catch (error) {
   if (error instanceof WBAPIError && error.statusCode === 400) {
     console.error('Кампания не находится в допустимом состоянии для этой операции');
@@ -691,11 +681,11 @@ API рекламы использует различные лимиты запр
 
 | Категория | Запросов/мин | Интервал | Всплеск | Методы |
 |-----------|-------------|----------|---------|--------|
-| **Управление кампаниями** | 300 | 200 мс | 5 | `getAdvStart`, `getAdvPause`, `getAdvStop`, `getAdvDelete` |
+| **Управление кампаниями** | 300 | 200 мс | 5 | `startCampaign`, `pauseCampaign`, `getAdvStop`, `getAdvDelete` |
 | **Информация о кампаниях (V3)** | 300 | 200 мс | 5 | `getAdvertsV3`, `getCampaignCount` (класс токена Base — 1 req/час) |
 | **Информация о кампаниях (V2, устарел)** | 300 | 200 мс | 5 | `getAdvertsV2` |
-| **Обновление ставок** | 300 | 200 мс | 5 | `updateBidsV2`, `updateAuctionBid` |
-| **Минимальные ставки** | 20 | 3 с | 5 | `getBidsMinV2`, `createBidsMin` |
+| **Обновление ставок** | 300 | 200 мс | 5 | `updateBids` |
+| **Минимальные ставки** | 20 | 3 с | 5 | `getBidsMinV2` |
 | **Баланс** | 60 | 1 с | 5 | `getAdvBalance` |
 | **Бюджет кампаний** | 20 | 3 с | 4 | `postV2Budget` |
 | **Статистика NormQuery** | 10 | 6 с | 20 | `getNormqueryStats` |
@@ -703,7 +693,6 @@ API рекламы использует различные лимиты запр
 | **Установка ставок NormQuery** | 120 | 500 мс | 4 | `setNormqueryBids` |
 | **Полная статистика** | 3 | 20 с | 1 | `getAdvFullstats`, `getAdvV4Fullstats` (класс токена Base — 1 req/час) |
 | **Статистика WB Медиа** | 10 | 6 с | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (замена устаревшего `createAdvStat`) |
-| **Конфигурация** | 1 | 60 с | 1 | `getAdvConfig` |
 
 ### Советы по лимитам
 
@@ -727,19 +716,20 @@ const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
 
 ## Лучшие практики
 
-### 1. Используйте методы V2
+### 1. Используйте актуальные методы
 
-Всегда предпочитайте методы V2 устаревшим аналогам:
+Всегда предпочитайте актуальные методы удалённым аналогам:
 
 ```typescript
 // ✅ Рекомендуется
 const campaigns = await sdk.promotion.getAdvertsV2();
 const minBids = await sdk.promotion.getBidsMinV2({ ... });
-await sdk.promotion.updateBidsV2({ ... });
+await sdk.promotion.updateBids({ ... });
 
-// ❌ Избегайте (устаревшие)
-const oldCampaigns = await sdk.promotion.getPromotionCount();
-const oldMinBids = await sdk.promotion.createBidsMin({ ... });
+// ❌ Удалены в v4.0.0
+// const oldCampaigns = await sdk.promotion.getPromotionCount();
+// const oldMinBids = await sdk.promotion.createBidsMin({ ... });
+// await sdk.promotion.updateBidsV2({ ... });
 ```
 
 ### 2. Соблюдайте лимиты запросов
@@ -760,11 +750,12 @@ const campaigns = await sdk.promotion.getAdvertsV2({
 
 ```typescript
 // Создание кампании типа 9 с ручными ставками
-const campaignId = await sdk.promotion.createSeacatSaveAd({
+const campaignId = await sdk.promotion.createCampaign({
   name: 'Моя кампания',
   nms: [983512347, 123456789],
   bid_type: 'manual',
-  placement_types: ['search', 'recommendations']
+  payment_type: 'cpm',
+  placement_types: ['search', 'recommendation']
 });
 ```
 
@@ -774,7 +765,7 @@ const campaignId = await sdk.promotion.createSeacatSaveAd({
 async function monitorCampaigns() {
   const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
 
-  const advertIds = (campaigns.adverts ?? []).map(campaign => campaign.advert_id);
+  const advertIds = (campaigns.adverts ?? []).map(campaign => campaign.id);
   if (advertIds.length === 0) return;
 
   // Проверяем бюджеты одним запросом (до 50 ID за вызов)

@@ -75,30 +75,30 @@ Wildberries will disable Item Rating v1 and the dedicated hidden-from-catalog re
 ## ⚠️ Critical API Update - February 2, 2026
 
 :::danger WILDBERRIES API DEPRECATION NOTICE
-**Four Promotion API methods will be disabled on February 2, 2026**
+**Four Promotion API methods were disabled on February 2, 2026**
 
-Wildberries is transitioning from type 8 (standard bid) campaigns to type 9 (custom/standard bid) campaigns. The following methods will stop working:
+Wildberries is transitioning from type 8 (standard bid) campaigns to type 9 (custom/standard bid) campaigns. The v0/v1 advert API methods stopped working:
 
-- `getAutoGetnmtoadd()` - List of Product Cards
-- `createAutoUpdatenm()` - Update Product Cards
-- `getAutoStatWords()` - Statistics by Phrase Clusters
-- `createAutoSetExcluded()` - Set/Remove Minus-Phrases
+- Product card listing and updates for type 8 campaigns
+- Phrase-cluster statistics
+- Minus-phrase management
 
-**⏱️ Migration Time: 30-60 minutes** | **⏰ Deadline: February 2, 2026** (6 weeks from today)
+The removed method names and their replacements are listed in the [v4.0.0 migration guide](/guides/migration-v4).
+
+**⏱️ Migration Time: 30-60 minutes** | **⏰ Deadline: February 2, 2026**
 
 ### Quick Migration Steps:
 
 **1. Check Your Campaigns** (2 min):
 ```typescript
-const campaigns = await sdk.promotion.getPromotionCount();
+const campaigns = await sdk.promotion.getCampaignCount();
 const type8 = campaigns.adverts?.filter(c => c.type === 8) || [];
 console.log(`⚠️  Type 8 campaigns to migrate: ${type8.length}`);
 ```
 
 **2. Update Your Code** (10-30 min):
 ```typescript
-// ❌ OLD (Type 8) — removed in v4.0.0
-const products = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
+// ❌ OLD (Type 8) — the v0/v1 advert methods were removed in v4.0.0
 
 // ✅ Type 9 campaigns — fetch via the v2 advert API (the v0/v1 methods
 //    shown in earlier migration guides were removed in v4.0.0)
@@ -106,7 +106,7 @@ const campaigns = await sdk.promotion.getAdvertsV2({ ids: String(campaignId) });
 const products = campaigns.adverts?.[0]?.nm_settings || [];
 ```
 
-> **v4.0.0 note**: the v0/v1 advert methods (`getAuctionAdverts`, `getAutoGetnmtoadd`, etc.) have been removed. See [docs/guides/migration-v4.md](/guides/migration-v4) for the full replacement table.
+> **v4.0.0 note**: the v0/v1 advert methods have been removed. See [docs/guides/migration-v4.md](/guides/migration-v4) for the full replacement table.
 
 **3. Test & Deploy** (15 min)
 

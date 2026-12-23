@@ -563,7 +563,6 @@ The following methods were **removed in v4.0.0** (WB disabled the underlying v0/
 | Removed Method | Replacement | Notes |
 |-------------------|-------------|-------|
 | `getPromotionCount()` | `getCampaignCount()` | Same endpoint, renamed |
-| `createPromotionAdvert()` | `getAdvertsV2()` | Use V2 for campaign info |
 | `getAuctionAdverts()` | `getAdvertsV2()` | V2 unified method |
 | `createBidsMin()` | `getBidsMinV2()` | V2 uses kopecks |
 | `updateAdvBid()` | `updateBids()` | Uses kopecks |
@@ -584,7 +583,7 @@ The following methods were **removed in v4.0.0** (WB disabled the underlying v0/
 
 ```typescript
 // ❌ OLD (removed in v4.0.0)
-const oldCampaigns = await sdk.promotion.getPromotionCount();
+// const oldCampaigns = await sdk.promotion.getPromotionCount();
 
 // ✅ NEW
 const counts = await sdk.promotion.getCampaignCount();
@@ -593,12 +592,12 @@ const campaigns = await sdk.promotion.getAdvertsV2();
 
 ```typescript
 // ❌ OLD (removed, used rubles)
-const oldMinBids = await sdk.promotion.createBidsMin({
-  advert_id: 12345,
-  nm_ids: [983512347],
-  payment_type: 'cpm',
-  placement_types: ['search', 'recommendation']
-});
+// const oldMinBids = await sdk.promotion.createBidsMin({
+//   advert_id: 12345,
+//   nm_ids: [983512347],
+//   payment_type: 'cpm',
+//   placement_types: ['search', 'recommendation']
+// });
 
 // ✅ NEW (uses kopecks)
 const newMinBids = await sdk.promotion.getBidsMinV2({
@@ -754,7 +753,7 @@ const campaignId = await sdk.promotion.createCampaign({
   nms: [983512347, 123456789],
   bid_type: 'manual',
   payment_type: 'cpm',
-  placement_types: ['search', 'recommendations']
+  placement_types: ['search', 'recommendation']
 });
 ```
 
@@ -766,11 +765,11 @@ async function monitorCampaigns() {
 
   for (const campaign of campaigns.adverts ?? []) {
     // Check budget
-    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaign.advert_id] });
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaign.id] });
     const budget = budgets.adverts[0];
 
     if ((budget?.total ?? 0) < 1000) {
-      console.warn(`Campaign ${campaign.advert_id} has low budget: ${budget?.total} rubles`);
+      console.warn(`Campaign ${campaign.id} has low budget: ${budget?.total} rubles`);
     }
   }
 }

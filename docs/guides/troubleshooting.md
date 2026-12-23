@@ -173,8 +173,8 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Operation | Actual SDK Method | Notes |
 |-----------|-------------------|-------|
 | Get promotion count | `sdk.promotion.getCampaignCount()` | Active campaigns summary |
-| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | V2 campaign list (replaces `getAuctionAdverts`) |
-| Create ad campaign | `sdk.promotion.createCampaign(data)` | New ad campaign (replaces `createPromotionAdvert`) |
+| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | V2 campaign list |
+| Create ad campaign | `sdk.promotion.createCampaign(data)` | New ad campaign |
 | Get adv balance | `sdk.promotion.getAdvBalance()` | Advertising balance |
 | Get adv budget | `sdk.promotion.postV2Budget({ advertIds })` | Campaign budgets (1–50 IDs per request) |
 | Deposit budget | `sdk.promotion.createBudgetDeposit(data, { id })` | Add funds to campaign |

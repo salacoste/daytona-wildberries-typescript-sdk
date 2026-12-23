@@ -142,12 +142,11 @@ Both methods use the same endpoint. `updateCampaignProducts()` provides a cleane
 - Only works with Type 9 campaigns
 :::
 
-### Bidding (3 methods)
+### Bidding (2 methods)
 
 | Method | HTTP | Endpoint | Description | Status |
 |--------|------|----------|-------------|--------|
 | `updateBids()` | PATCH | `/api/advert/v1/bids` | Change bids in kopecks (recommended) | Active |
-| `updateBidsV2()` | PATCH | `/api/advert/v1/bids` | Alias for updateBids() | Active |
 | `getBidsRecommendations()` | GET | `/api/advert/v0/bids/recommendations` | **NEW**: Get recommended bids per search cluster. CPM (`base`+`normQueries`) and since 2026-09 CPC (`levels` per position range) — discriminated by `paymentType` | Active |
 
 > **Removed in v4.0.0** — `updateAuctionBid()` (`PATCH /adv/v0/auction/bids`) was deleted (WB disabled the v0 auction API 2026-02-02). Use `updateBids()` (kopeck-based) for type 9 campaign bids. See `docs/guides/migration-v4.md`.
@@ -189,7 +188,7 @@ These methods replace deprecated endpoints with improved functionality.
 | `getAdvertsV3()` | GET | `/api/advert/v3/adverts` | Get campaigns info (V3). Returns `V3GetAdvertsResponse` — camelCase fields and `limit`/`next` pagination. Replaces `getAdvertsV2()`. |
 | `getAdvertsV2()` | GET | `/api/advert/v2/adverts` | **Deprecated** — WB disables the endpoint on **2027-01-10**. Returns `GetAdvertsV2Response` with `bid_type` and `bids_kopecks`. |
 | `getBidsMinV2()` | POST | `/api/advert/v1/bids/min` | Get minimum bids in kopecks (replaces v0) |
-| `updateBidsV2()` | PATCH | `/api/advert/v1/bids` | Update bids in kopecks (replaces v0) |
+| `updateBids()` | PATCH | `/api/advert/v1/bids` | Update bids in kopecks (replaces v0) |
 
 ::: info Campaign Data Sync (getAdvertsV3 / getAdvertsV2)
 Data is synchronized with the database every 3 minutes. Campaign statuses update every minute. Campaign bids update every 30 seconds.
@@ -388,7 +387,7 @@ These endpoints are deprecated in the Swagger spec and intentionally not impleme
 - `/adv/v0/auction/adverts` (GET) - Use `getAdvertsV2()` instead
 - `/adv/v0/config` (GET) - Configuration endpoint deprecated
 - `/adv/v0/bids/min` (POST) - Use `getBidsMinV2()` instead
-- `/adv/v0/bids` (PATCH) - Use `updateBidsV2()` instead
+- `/adv/v0/bids` (PATCH) - Use `updateBids()` instead
 - `/adv/v1/search/set-plus` (GET/POST) - Removed January 15, 2025
 - `/adv/v1/search/set-excluded` (POST) - Use `setNormqueryMinus()` instead
 - `/adv/v2/fullstats` (POST) - Use `getAdvFullstats()` instead (deprecated — WB disables it on 2027-02-08; use `getAdvV4Fullstats()`)
@@ -1247,7 +1246,7 @@ const minBids = await sdk.promotion.getBidsMinV2({
 });
 
 // Update bids in kopecks
-await sdk.promotion.updateBidsV2({
+await sdk.promotion.updateBids({
   bids: [{
     advert_id: 12345,
     nm_bids: [{

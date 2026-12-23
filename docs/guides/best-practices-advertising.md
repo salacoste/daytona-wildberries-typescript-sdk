@@ -43,7 +43,7 @@ Complete guide to managing Wildberries advertising campaigns using the SDK — f
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Types 4–8 Are Legacy
-All new campaigns should use type `9`. Types 4–8 are deprecated. Use `getAdvertsV2()` to list campaigns of any type — the legacy `getAuctionAdverts()` (type 9) and `createPromotionAdvert()` (types 4-8) were removed in v4.0.0.
+All new campaigns should use type `9`. Types 4–8 are deprecated. Use `getAdvertsV2()` to list campaigns of any type — the legacy listing methods (type 9 and types 4-8) were removed in v4.0.0 — see the [v4.0.0 migration guide](/guides/migration-v4).
 :::
 
 ### Campaign Statuses
@@ -122,7 +122,7 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 const balance = await sdk.promotion.getAdvBalance();
 console.log(`Available balance: ${balance.net}₽`);
 
-if (balance.net < 500) {
+if ((balance.net ?? 0) < 500) {
   throw new Error('Insufficient balance for advertising');
 }
 
@@ -151,19 +151,19 @@ const campaignId = await sdk.promotion.createCampaign({
   nms: [168120815],
   bid_type: 'unified',
   payment_type: 'cpm',
-  placement_types: ['search', 'recommendations']
+  placement_types: ['search', 'recommendation']  // singular 'recommendation' for campaign placement types
 });
 await delay(5000);
 
 // 2. Deposit budget (campaign must be in status 4 or 11)
 await sdk.promotion.createBudgetDeposit(
   { sum: 1000, type: 1 }, // type: 0=account, 1=cabinet balance, 3=bonus
-  { id: campaignId as number }
+  { id: campaignId }
 );
 await delay(5000);
 
 // 3. Start campaign (moves from status 4 → 9)
-await sdk.promotion.startCampaign(campaignId as number);
+await sdk.promotion.startCampaign(campaignId);
 console.log('Campaign launched!');
 ```
 
@@ -212,7 +212,7 @@ overview.adverts?.forEach(group => {
 
 ### Getting Campaign Details
 
-Use `getAdvertsV2()` to retrieve filtered campaign details. This replaces the removed `getAuctionAdverts()` (type 9) and `createPromotionAdvert()` (types 4-8).
+Use `getAdvertsV2()` to retrieve filtered campaign details. This replaces the removed type 9 and types 4-8 listing methods.
 
 ```typescript
 // Active CPM campaigns
@@ -310,7 +310,7 @@ async function monitorBudget(sdk: WildberriesSDK, campaignId: number, threshold:
 
     // Auto-deposit from cabinet balance
     const balance = await sdk.promotion.getAdvBalance();
-    if (balance.net >= 500) {
+    if ((balance.net ?? 0) >= 500) {
       await sdk.promotion.pauseCampaign(campaignId);
       await delay(2000);
       await sdk.promotion.createBudgetDeposit(
@@ -342,8 +342,11 @@ const minBids = await sdk.promotion.getBidsMinV2({
   placement_types: ['search']
 });
 
-minBids.bids.forEach(bid => {
-  console.log(`Product ${bid.nm_id}: min bid = ${bid.bid}₽`);
+// Response: { bids: [{ nm_id, bids: [{ type, value, currency? }] }] }
+minBids.bids.forEach(item => {
+  item.bids.forEach(({ type, value, currency }) => {
+    console.log(`Product ${item.nm_id} (${type}): min bid = ${value} ${currency ?? ''}`);
+  });
 });
 ```
 
@@ -611,13 +614,19 @@ WB **Marketplace Promotions** are sales events organized by Wildberries (e.g., "
 
 ```typescript
 // Get available promotions for a date range
-const promotions = await sdk.promotion.getCalendarPromotions({
+// Local shape — the SDK method returns `unknown` (see "Calendar API Response Types"
+// in the Promotion Module Guide)
+interface CalendarPromotionsResponse {
+  data?: { promotions?: Array<{ name?: string; type?: string; startDateTime?: string; endDateTime?: string }> };
+}
+
+const promotions = (await sdk.promotion.getCalendarPromotions({
   startDateTime: '2026-01-01T00:00:00Z',
   endDateTime: '2026-12-31T23:59:59Z',
   allPromo: true,
   limit: 100,
   offset: 0
-});
+})) as CalendarPromotionsResponse;
 
 promotions.data?.promotions?.forEach(promo => {
   console.log(`${promo.name} (${promo.type}): ${promo.startDateTime} — ${promo.endDateTime}`);
@@ -627,9 +636,14 @@ promotions.data?.promotions?.forEach(promo => {
 ### Get Promotion Details
 
 ```typescript
-const details = await sdk.promotion.getPromotionsDetails({
+// Local shape — not an SDK type
+interface PromotionsDetailsResponse {
+  data?: { promotions?: Array<{ name?: string; inPromoActionTotal?: number; notInPromoActionTotal?: number }> };
+}
+
+const details = (await sdk.promotion.getPromotionsDetails({
   promotionIDs: '1854,1852,1851'
-});
+})) as PromotionsDetailsResponse;
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -641,26 +655,29 @@ details.data?.promotions?.forEach(promo => {
 ### Add Products to Promotions
 
 ```typescript
+// Local shape — not an SDK type
+interface PromotionsNomenclaturesResponse {
+  data?: { nomenclatures?: Array<{ nmID?: number; vendorCode?: string }> };
+}
+
 // Check eligible products first
-const eligible = await sdk.promotion.getPromotionsNomenclatures({
+const eligible = (await sdk.promotion.getPromotionsNomenclatures({
   promotionID: 1854,
   inAction: false,  // false = not yet added, can be added
   limit: 100,
   offset: 0
-});
+})) as PromotionsNomenclaturesResponse;
 
 console.log(`Eligible products: ${eligible.data?.nomenclatures?.length}`);
 
-// Add products
-const result = await sdk.promotion.createPromotionsUpload({
-  data: {
-    promotionID: 1854,
-    uploadNow: true,        // true = apply now, false = on promo start
-    nomenclatures: [123456, 789012]
-  }
-});
-console.log(`Upload task: ${result.data?.uploadID}`);
+// createPromotionsUpload() takes no arguments — see the note below
+const result = await sdk.promotion.createPromotionsUpload();
+console.log(result);
 ```
+
+::: warning SDK limitation: createPromotionsUpload() sends no request body
+`createPromotionsUpload()` takes **no arguments** and returns `Promise<unknown>`. The WB endpoint expects a JSON body (`{ data: { promotionID, uploadNow, nomenclatures } }`), but the SDK method currently posts an empty body — as shipped it cannot add products to a promotion. All four Calendar API methods return `unknown`; narrow the result with a local shape as shown above.
+:::
 
 ::: tip Combine Promotions with Advertising
 Participating in WB marketplace promotions while running advertising campaigns can amplify visibility. Products in promotions get organic boosts — adding paid advertising on top increases conversions.
@@ -799,7 +816,7 @@ async function runCampaignWorkflow() {
     const balance = await sdk.promotion.getAdvBalance();
     console.log(`\n=== Account Balance ===`);
     console.log(`Cabinet: ${balance.net}₽, Bonus: ${balance.bonus}₽`);
-    if (balance.net < 1000) {
+    if ((balance.net ?? 0) < 1000) {
       throw new Error(`Insufficient balance: ${balance.net}₽ (need 1000₽)`);
     }
     await delay(1000);
@@ -835,8 +852,8 @@ async function runCampaignWorkflow() {
       payment_type: 'cpm',
       placement_types: ['search']
     });
-    const minBid = minBids.bids[0]?.bid || 100;
-    console.log(`Minimum bid: ${minBid}₽`);
+    const minBid = minBids.bids[0]?.bids[0]?.value ?? 100;  // minor units (kopecks)
+    console.log(`Minimum bid: ${minBid} (kopecks)`);
     await delay(5000);
 
     // ── Step 5: Set Bids ──
@@ -846,12 +863,12 @@ async function runCampaignWorkflow() {
         advert_id: campaignId,
         nm_bids: [{
           nm_id: 168120815,
-          bid_kopecks: (minBid + 50) * 100,  // Bid slightly above minimum (kopecks)
+          bid_kopecks: minBid + 5000,  // minimum + 50₽, in kopecks
           placement: 'search'
         }]
       }]
     });
-    console.log(`Bid set: ${minBid + 50}₽`);
+    console.log(`Bid set: ${minBid + 5000} kopecks`);
     await delay(5000);
 
     // ── Step 6: Start Campaign ──

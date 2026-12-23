@@ -508,19 +508,31 @@ Get advertising campaign performance:
 
 ```typescript
 // Get campaign statistics for advertised variant
-const campaignStats = await sdk.promotion.getAutoStatWords({
-  id: 123456 // Campaign ID
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: String(123456), // Campaign ID
+  beginDate: '2026-01-01',
+  endDate: '2026-01-07'
 });
+const campaign = stats[0];
 
-console.log('Campaign Performance:');
-campaignStats.forEach(stat => {
-  console.log(`Keyword: ${stat.keyword}`);
-  console.log(`  Clicks: ${stat.clicks}`);
-  console.log(`  Views: ${stat.views}`);
-  console.log(`  CTR: ${(stat.clicks / stat.views * 100).toFixed(2)}%`);
-  console.log(`  Orders: ${stat.orders}`);
-  console.log(`  Spend: ${stat.sum}₽`);
-});
+if (campaign) {
+  console.log(`Campaign ${campaign.advertId} performance:`);
+  console.log(`  Clicks: ${campaign.clicks}`);
+  console.log(`  Views: ${campaign.views}`);
+  console.log(`  CTR: ${campaign.ctr}%`);
+  console.log(`  Orders: ${campaign.orders}`);
+  console.log(`  Spend: ${campaign.sum}₽`);
+
+  // Per-SKU breakdown (day -> platform -> nmID): which variant got the traffic
+  for (const day of campaign.days ?? []) {
+    for (const app of day.apps ?? []) {
+      for (const nm of app.nms ?? []) {
+        console.log(`${day.date} nmID ${nm.nmId} (platform ${app.appType}): ` +
+          `${nm.views} views, ${nm.clicks} clicks, ${nm.orders} orders`);
+      }
+    }
+  }
+}
 ```
 
 #### Cross-Variant Sales Attribution
@@ -561,12 +573,20 @@ async function getComprehensiveAdAnalytics(
 ): Promise<AdvertisingAnalytics> {
 
   // 1. Get campaign performance
-  const campaignStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
-  const campaignMetrics = campaignStats.reduce((acc, stat) => ({
-    clicks: acc.clicks + stat.clicks,
-    impressions: acc.impressions + stat.views,
-    spend: acc.spend + stat.sum,
-    attributedOrders: acc.attributedOrders + stat.orders
+  const stats = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: dateRange.begin,
+    endDate: dateRange.end
+  });
+  const campaign = stats[0];
+  if (!campaign) throw new Error(`No stats for campaign ${campaignId}`);
+
+  const campaignMetrics = {
+    clicks: campaign.clicks,
+    impressions: campaign.views,
+    spend: campaign.sum,
+    attributedOrders: campaign.orders
+  };
   }), { clicks: 0, impressions: 0, spend: 0, attributedOrders: 0 });
 
   // 2. Get all variants in merged card
@@ -703,11 +723,10 @@ console.log(`Best converting variant: ${bestVariant.nmID}`);
 console.log(`Conversion rate: ${(bestVariant.conversionRate * 100).toFixed(2)}%`);
 
 // 2. Create campaign targeting best variant
-const campaign = await sdk.promotion.createSeacatSaveAd({
+const campaign = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Best Performer',
   nms: [bestVariant.nmID],
-  bid_type: 'manual',
-  placement_types: ['search', 'recommendations']
+  \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
 });
 
 console.log('Campaign created targeting best-converting variant');
@@ -719,27 +738,24 @@ Run separate campaigns for different variants to capture different search intent
 
 ```typescript
 // Campaign 1: Target "black smartphone" searches
-const campaign1 = await sdk.promotion.createSeacatSaveAd({
+const campaign1 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Black Variant',
   nms: [12345678], // Black 128GB
-  bid_type: 'manual',
-  placement_types: ['search']
+  \1payment_type: 'cpm',\n\2placement_types: ['search']
 });
 
 // Campaign 2: Target "white smartphone" searches
-const campaign2 = await sdk.promotion.createSeacatSaveAd({
+const campaign2 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - White Variant',
   nms: [23456789], // White 128GB
-  bid_type: 'manual',
-  placement_types: ['search']
+  \1payment_type: 'cpm',\n\2placement_types: ['search']
 });
 
 // Campaign 3: Target "large storage smartphone" searches
-const campaign3 = await sdk.promotion.createSeacatSaveAd({
+const campaign3 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - 256GB Variant',
   nms: [34567890], // Black 256GB
-  bid_type: 'manual',
-  placement_types: ['search']
+  \1payment_type: 'cpm',\n\2placement_types: ['search']
 });
 
 console.log('Multi-variant advertising strategy deployed');
@@ -799,14 +815,18 @@ const tests: VariantTest[] = [
 async function analyzeABTest() {
   for (const test of tests) {
     // Get campaign stats
-    const campaignStats = await sdk.promotion.getAutoStatWords({
-      id: test.campaignId
+    const stats = await sdk.promotion.getAdvFullstats({
+      ids: String(test.campaignId),
+      beginDate: '2026-01-01',
+      endDate: '2026-01-07'
     });
+    const campaign = stats[0];
 
-    const metrics = campaignStats.reduce((acc, stat) => ({
-      impressions: acc.impressions + stat.views,
-      clicks: acc.clicks + stat.clicks,
-      spend: acc.spend + stat.sum
+    const metrics = {
+      impressions: campaign?.views ?? 0,
+      clicks: campaign?.clicks ?? 0,
+      spend: campaign?.sum ?? 0
+    };
     }), { impressions: 0, clicks: 0, spend: 0 });
 
     // Get merged card sales (v3 API)
@@ -1318,7 +1338,11 @@ async function generateFinancialReport(
 ): Promise<ComprehensiveFinancialReport> {
 
   // Get campaign data
-  const campaignStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
+  const campaignStats = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: dateRange.begin,
+    endDate: dateRange.end
+  });
   const totalAdSpend = campaignStats.reduce((sum, s) => sum + s.sum, 0);
 
   // Get merged card variants
@@ -1584,28 +1608,29 @@ async function launchProductLine() {
   // Step 4: Create advertising campaign
   console.log('\nCreating advertising campaign...');
 
-  const campaign = await sdk.promotion.createSeacatSaveAd({
+  const campaign = await sdk.promotion.createCampaign({
     name: 'SuperPhone X Launch Campaign',
     nms: [nmIDs![0]], // Advertise Black 128GB variant
-    bid_type: 'manual',
-    placement_types: ['search', 'recommendations']
+    \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
   });
 
   console.log(`✅ Campaign created: ID ${campaign}`);
 
   // Step 5: Set bids
-  await sdk.promotion.setCpmParams({
-    id: campaign,
-    cpm: 150 // 1.5₽ per 1000 impressions
+  await sdk.promotion.updateBids({
+    bids: [{
+      advert_id: campaign,
+      nm_bids: [
+        { nm_id: nmIDs![0], bid_kopecks: 150, placement: 'search' },        // 1.5₽
+        { nm_id: nmIDs![0], bid_kopecks: 150, placement: 'recommendation' }  // 1.5₽
+      ]
+    }]
   });
 
-  console.log('✅ Bid set to 150 CPM');
+  console.log('✅ Bid set to 150 kopecks');
 
-  // Step 6: Activate campaign
-  await sdk.promotion.changePromotionAdvert({
-    id: campaign,
-    status: 9 // Active
-  });
+// Step 6: Activate campaign
+await sdk.promotion.startCampaign(campaign);
 
   console.log('✅ Campaign activated');
 
@@ -1651,7 +1676,11 @@ async function optimizeMergedCardAds(imtID: number, campaignId: number) {
   });
 
   // Get campaign performance
-  const campaignStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
+  const campaignStats = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: dateRange.begin,
+    endDate: dateRange.end
+  });
 
   const totalSpend = campaignStats.reduce((sum, s) => sum + s.sum, 0);
   const totalClicks = campaignStats.reduce((sum, s) => sum + s.clicks, 0);

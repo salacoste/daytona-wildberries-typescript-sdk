@@ -30,6 +30,20 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 
 Модуль promotion имеет наибольшее количество изменений из-за перехода Wildberries с кампаний "единой ставки" (тип 8) на кампании "ручной/единой ставки" (тип 9).
 
+::: warning Обновлено для v4.0.0
+Некоторые «альтернативы» ниже в v4.0.0 были переименованы или удалены повторно (Wildberries отключил v0/v1 advert API 2 февраля 2026 года). Имена времён v3.0.0 сохранены для истории; в текущем SDK используйте:
+
+| Альтернатива из v3.0.0 | Метод текущего SDK |
+|------------------------|--------------------|
+| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (депрекирован — WB отключает его 2027-01-10) или `getAdvertsV3()` |
+| `getPromotionCount()` (список кампаний) | `getCampaignCount()` |
+| запуск / пауза кампании | `startCampaign(id)` / `pauseCampaign(id)` |
+| `createSeacatSaveAd()` | `createCampaign(data)` |
+| `getStatsKeywords()`, `createBidsMin()`, `updateAdvBid()` | `getAdvFullstats()`, `getBidsMinV2()`, `updateBids()` |
+
+Полная таблица: [руководство по миграции на v4.0.0](/guides/migration-v4).
+:::
+
 #### Управление кампаниями
 
 | Удалённый метод | Альтернатива | Примечание |
@@ -49,7 +63,10 @@ const count = await sdk.promotion.getPromotionCount();
 
 // После (v3.0.0) - Использовать список рекламных кампаний
 const adverts = await sdk.promotion.getAdvAdverts();
-const count = adverts.length;
+
+// Текущий SDK (v4.0.0+)
+const counts = await sdk.promotion.getCampaignCount();
+const adverts = await sdk.promotion.getAdvertsV2();
 ```
 
 ```typescript

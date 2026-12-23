@@ -120,7 +120,10 @@ await sdk.promotion.updateAdvBid({
 ### After (Kopecks)
 
 ```typescript
-import { UpdateBidsRequest } from 'daytona-wildberries-typescript-sdk';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+// The SDK does not re-export promotion request types — derive them from the method signature
+type UpdateBidsRequest = Parameters<WildberriesSDK['promotion']['updateBids']>[0];
 
 // NEW approach using PATCH /api/advert/v1/bids
 const request: UpdateBidsRequest = {
@@ -405,11 +408,11 @@ Use this checklist when migrating your integration:
 ### Complete Migration Example
 
 ```typescript
-import {
-  WildberriesSDK,
-  UpdateBidsRequest,
-  SetMinusPhrasesRequest
-} from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+// The SDK does not re-export promotion request types — derive them from the method signatures
+type UpdateBidsRequest = Parameters<WildberriesSDK['promotion']['updateBids']>[0];
+type SetMinusPhrasesRequest = Parameters<WildberriesSDK['promotion']['setMinusPhrases']>[0];
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 

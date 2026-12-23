@@ -169,18 +169,15 @@ layout: doc
 
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
-| Получить количество акций | `sdk.promotion.getPromotionCount()` | Сводка активных кампаний |
-| Создать рекламную кампанию | `sdk.promotion.createPromotionAdvert(data)` | Новая рекламная кампания |
-| Получить аукционные объявления | `sdk.promotion.getAuctionAdverts({ type? })` | Аукционные кампании |
+| Получить количество кампаний | `sdk.promotion.getCampaignCount()` | Сводка по кампаниям |
+| Список кампаний | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | Список кампаний V2 |
+| Создать рекламную кампанию | `sdk.promotion.createCampaign(data)` | Новая рекламная кампания |
 | Получить баланс рекламы | `sdk.promotion.getAdvBalance()` | Рекламный баланс |
-| Получить бюджет рекламы | `sdk.promotion.postV2Budget({ advertIds: [advertId] })` | Бюджеты кампаний (до 50 ID за запрос) |
-| Пополнить бюджет | `sdk.promotion.createAdvBudgetDeposit(advertId, data)` | Добавить средства в кампанию |
-| Приостановить рекламу | `sdk.promotion.getAdvAdvertStoppar(advertId)` | Приостановить кампанию |
-| Запустить рекламу | `sdk.promotion.getAdvAdvertStart(advertId)` | Возобновить кампанию |
-| Получить полную статистику | `sdk.promotion.createFullstat(data)` | Полная статистика |
-| Получить статистику по предметам | `sdk.promotion.createFullstatBySubjects(data)` | Статистика по предметам |
-| Получить слова кампании | `sdk.promotion.getAdvWords(advertId)` | Ключевые слова кампании |
-| Обновить слова кампании | `sdk.promotion.createAdvWords(advertId, data)` | Установить ключевые слова |
+| Получить бюджет рекламы | `sdk.promotion.postV2Budget({ advertIds })` | Бюджеты кампаний (1–50 ID за запрос) |
+| Пополнить бюджет | `sdk.promotion.createBudgetDeposit(data, { id })` | Добавить средства в кампанию |
+| Запустить кампанию | `sdk.promotion.startCampaign(id)` | Запуск / возобновление кампании |
+| Приостановить кампанию | `sdk.promotion.pauseCampaign(id)` | Пауза кампании |
+| Получить полную статистику | `sdk.promotion.getAdvV4Fullstats({ advertIds, beginDate, endDate })` | Плоская статистика по кампаниям. `getAdvFullstats()` (v3) депрекирован — WB отключает его 2027-02-08 |
 
 ### Тарифы
 

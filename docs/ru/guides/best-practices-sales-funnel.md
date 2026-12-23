@@ -300,34 +300,29 @@ for (const campaign of stats) {
 
 Это позволяет детализировать данные от общих показателей кампании до эффективности отдельного товара на конкретной платформе в конкретный день.
 
-### Статистика по ключевым словам: getStatsKeywords()
+### Эффективность ключевых слов и SKU: getAdvFullstats()
 
-Возвращает статистику по ключевым словам рекламных кампаний.
+> Отдельные методы статистики по ключевым словам для кампаний с ручной и единой ставкой **удалены в v4.0.0** (см. [руководство по миграции на v4.0.0](/guides/migration-v4)). Для всех рекламных данных используйте `getAdvFullstats()` — он возвращает разбивку по дням, платформам и SKU.
 
-**Rate-лимит**: 240 запросов/мин
+**Rate-лимит**: 3 запроса/мин, интервал 20с
 
 ```typescript
-const kwStats = await sdk.promotion.getStatsKeywords({
-  advert_id: 24483511,
-  from: '2026-01-01',
-  to: '2026-01-07'
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: '24483511',
+  beginDate: '2026-01-01',
+  endDate: '2026-01-07'
 });
-```
 
-### Статистика ручных и единых ставок
-
-- **`getStatWords()`** -- статистика ключевых фраз для кампаний с ручной ставкой (240 зап./мин)
-- **`getAutoStatWords()`** -- статистика кластеров фраз для кампаний с единой ставкой (240 зап./мин)
-
-```typescript
-// Ключевые слова кампании с ручной ставкой
-const manualStats = await sdk.promotion.getStatWords({ id: 24483511 });
-console.log('Ключевые слова:', manualStats.words?.keywords);
-console.log('Статистика:', manualStats.stat);
-
-// Кластеры кампании с единой ставкой
-const autoStats = await sdk.promotion.getAutoStatWords({ id: 24483511 });
-console.log('Кластеры:', autoStats.clusters);
+// Агрегация на уровне SKU по дням и платформам
+for (const campaign of stats) {
+  for (const day of campaign.days ?? []) {
+    for (const app of day.apps ?? []) {
+      for (const nm of app.nms ?? []) {
+        console.log(`SKU ${nm.nmId}: показов ${nm.views}, кликов ${nm.clicks}, заказов ${nm.orders}`);
+      }
+    }
+  }
+}
 ```
 
 ---
@@ -344,9 +339,9 @@ console.log('Кластеры:', autoStats.clusters);
 │   (Органика)         │     │  (Реклама)           │
 │                      │     │                      │
 │  getSalesFunnel      │     │  getAdvFullstats()   │
-│  Products()          │     │  getStatsKeywords()  │
-│  ProductsHistory()   │     │  getStatWords()      │
-│  GroupedHistory()    │     │  getAutoStatWords()  │
+│  Products()          │     │  (universal stats)   │
+│  ProductsHistory()   │     │                      │
+│  GroupedHistory()    │     │                      │
 └──────────┬───────────┘     └──────────┬───────────┘
            │                            │
            │    nmId (общий ключ)       │
@@ -387,7 +382,7 @@ async function crossChannelAnalysis(
   });
 
   // Шаг 2: Получаем список рекламных кампаний
-  const campaigns = await sdk.promotion.getPromotionCount();
+  const campaigns = await sdk.promotion.getCampaignCount();
   const campaignIds = campaigns.adverts
     ?.flatMap(g => g.advert_list?.map(a => a.advertId) ?? [])
     .filter((id): id is number => id !== undefined);
@@ -831,9 +826,10 @@ function checkStockHealth(products: Array<{ product: any; statistic: any }>) {
 | `getSalesFunnelProductsHistory()` | Аналитика | 3 зап./мин | 20с между запросами |
 | `getSalesFunnelGroupedHistory()` | Аналитика | 3 зап./мин | 20с между запросами |
 | `getAdvFullstats()` | Продвижение | 3 зап./мин | 20с между запросами |
-| `getStatsKeywords()` | Продвижение | 240 зап./мин | Без обязательного интервала |
-| `getStatWords()` | Продвижение | 240 зап./мин | Без обязательного интервала |
-| `getAutoStatWords()` | Продвижение | 240 зап./мин | Без обязательного интервала |
+
+::: warning Удалено в v4.0.0
+Отдельные методы статистики по ключевым словам для кампаний с ручной и единой ставкой **удалены в v4.0.0** (Wildberries отключил базовый v0/v1 advert API). Они больше недоступны — для всех рекламных данных используйте `getAdvFullstats()`. Полная таблица замен: [руководство по миграции на v4.0.0](/guides/migration-v4).
+:::
 
 ### Последовательный опрос с защитой от rate-лимитов
 
@@ -983,7 +979,7 @@ async function analyticsDashboard() {
 
     // 2. Загружаем список кампаний
     console.log('Загрузка списка кампаний...');
-    const campaigns = await sdk.promotion.getPromotionCount();
+    const campaigns = await sdk.promotion.getCampaignCount();
     const activeIds = campaigns.adverts
       ?.filter(g => g.status === 9)
       .flatMap(g => g.advert_list?.map(a => a.advertId) ?? [])

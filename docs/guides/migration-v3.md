@@ -32,6 +32,20 @@ v3.0.0 is a major release that removes all deprecated methods. This guide helps 
 
 The promotion module has the most deprecations, primarily due to Wildberries transitioning from "unified bid" campaigns (type 8) to "manual/unified bid" campaigns (type 9).
 
+::: warning Updated for v4.0.0
+Several "alternatives" below were themselves renamed or removed again in v4.0.0 (WB disabled the v0/v1 advert API on 2026-02-02). The v3.0.0 names are kept for history; in the current SDK use:
+
+| v3.0.0 alternative | Current SDK method |
+|--------------------|--------------------|
+| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (deprecated — WB disables it on 2027-01-10) or `getAdvertsV3()` |
+| `getPromotionCount()` (listing) | `getCampaignCount()` |
+| campaign start / pause | `startCampaign(id)` / `pauseCampaign(id)` |
+| `createSeacatSaveAd()` | `createCampaign(data)` |
+| `getStatsKeywords()`, `createBidsMin()`, `updateAdvBid()` | `getAdvFullstats()`, `getBidsMinV2()`, `updateBids()` |
+
+Full table: [v4.0.0 Migration Guide](/guides/migration-v4).
+:::
+
 ### Campaign Management
 
 | Removed Method | Alternative | Notes |
@@ -89,7 +103,10 @@ const count = await sdk.promotion.getPromotionCount();
 
 // After (v3.0.0) - Use adverts list
 const adverts = await sdk.promotion.getAdvAdverts();
-const count = adverts.length;
+
+// Current SDK (v4.0.0+)
+const counts = await sdk.promotion.getCampaignCount();
+const adverts = await sdk.promotion.getAdvertsV2();
 ```
 
 ```typescript
@@ -113,6 +130,9 @@ await sdk.promotion.getAdvStart({ id: 12345 });
 
 // After (v3.0.0) - Use updated campaign management
 // Contact Wildberries for updated API endpoint
+
+// Current SDK (v4.0.0+)
+await sdk.promotion.startCampaign(12345);
 ```
 
 ---

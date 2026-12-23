@@ -122,10 +122,10 @@ const campaigns = await sdk.promotion.getAdvertsV2({
 });
 
 for (const campaign of campaigns.adverts ?? []) {
-  console.log(`ID: ${campaign.advert_id}`);
-  console.log(`Название: ${campaign.name}`);
+  console.log(`ID: ${campaign.id}`);
+  console.log(`Название: ${campaign.settings.name}`);
   console.log(`Статус: ${campaign.status}`);
-  console.log(`Тип оплаты: ${campaign.payment_type}`);
+  console.log(`Тип оплаты: ${campaign.settings.payment_type}`);
 }
 ```
 
@@ -138,7 +138,7 @@ const campaignId = await sdk.promotion.createCampaign({
   nms: [168120815, 173574852],      // Артикулы WB (до 50 шт)
   bid_type: 'manual',                // manual или unified
   payment_type: 'cpm',
-  placement_types: ['search', 'recommendations']
+  placement_types: ['search', 'recommendation']
 });
 
 console.log(`Создана кампания: ${campaignId}`);
@@ -550,9 +550,11 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
 
 ```typescript
 await sdk.promotion.createPromotionsUpload();
-
-// Проверить состояние загрузки через методы истории задач
 ```
+
+::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
+`createPromotionsUpload()` не принимает аргументов и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело (`{ data: { promotionID, uploadNow, nomenclatures } }`), но метод SDK отправляет пустое тело — в текущем виде он не может добавить товары в акцию. Все четыре метода Calendar API возвращают `unknown`: сужайте тип через локальную декларацию.
+:::
 
 ---
 
@@ -673,9 +675,7 @@ const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
 const minBids = await sdk.promotion.getBidsMinV2({ ... });
 await sdk.promotion.updateBids({ ... });
 
-// ❌ Удалено в v4.0.0: V0/V1 методы
-// const old = await sdk.promotion.getAuctionAdverts({ ... });
-// await sdk.promotion.updateBidsV2({ ... });
+// ❌ Удалены в v4.0.0: методы V0/V1 (см. /guides/migration-v4)
 ```
 
 ### 2. Проверяйте баланс перед запуском
@@ -740,7 +740,7 @@ async function analyzeCampaigns(): Promise<CampaignMetrics[]> {
 
   for (const campaign of campaigns.adverts ?? []) {
     const stats = await sdk.promotion.getAdvFullstats({
-      ids: String(campaign.advert_id),
+      ids: String(campaign.id),
       beginDate: getLastWeekDate(),
       endDate: getTodayDate()
     });
@@ -748,8 +748,8 @@ async function analyzeCampaigns(): Promise<CampaignMetrics[]> {
     const totals = aggregateStats(stats);
 
     metrics.push({
-      id: campaign.advert_id!,
-      name: campaign.name || '',
+      id: campaign.id,
+      name: campaign.settings.name,
       roi: calculateROI(totals),
       ctr: totals.ctr,
       cpc: totals.cpc,

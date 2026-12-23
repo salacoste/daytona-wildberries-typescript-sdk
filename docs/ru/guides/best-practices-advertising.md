@@ -6,27 +6,26 @@ layout: doc
 
 # Лучшие практики работы с рекламными кампаниями
 
-> ⚠️ **v3.0.0**: Это руководство обновлено для SDK v3.0.0.
-> Если вы используете v2.x, см. [руководство по миграции](./migration-v3.md).
+Полное руководство по управлению рекламными кампаниями Wildberries через SDK — от создания кампании до оптимизации эффективности.
 
-Полное руководство по эффективному управлению рекламными кампаниями на Wildberries через SDK.
+**Целевая аудитория**: разработчики e-commerce, создающие инструменты управления рекламой для маркетплейса Wildberries
+**Требования**: базовая настройка SDK, знание TypeScript и async/await
+**Время чтения**: 30 минут
 
-## Целевая аудитория
+---
 
-**Для кого этот гайд:**
-- Разработчики e-commerce платформ
-- Маркетологи-аналитики с техническим бэкграундом
-- Интеграторы рекламных инструментов
+## Содержание
 
-## Требования
-
-- Базовое знание Wildberries SDK
-- Понимание рекламных кампаний на маркетплейсах
-- Опыт работы с асинхронным TypeScript
-
-## Время чтения
-
-Приблизительно **30 минут**
+1. [Архитектура рекламных кампаний](#архитектура-рекламных-кампаний)
+2. [Жизненный цикл кампании](#жизненный-цикл-кампании)
+3. [Управление бюджетом](#управление-бюджетом)
+4. [Оптимизация ставок](#оптимизация-ставок)
+5. [Управление ключевыми словами и фразами](#управление-ключевыми-словами-и-фразами)
+6. [Статистика и мониторинг кампаний](#статистика-и-мониторинг-кампаний)
+7. [Акции маркетплейса WB](#акции-маркетплейса-wb)
+8. [Стратегия Rate Limiting](#стратегия-rate-limiting)
+9. [Обработка ошибок](#обработка-ошибок)
+10. [Полный рабочий пример](#полный-рабочий-пример)
 
 ---
 
@@ -34,76 +33,70 @@ layout: doc
 
 ### Типы кампаний
 
-Wildberries использует систему типов для различных версий рекламных кампаний:
+| Тип | Описание | Статус |
+|-----|----------|--------|
+| `4` | В каталоге | **Устарел** |
+| `5` | В карточке товара | **Устарел** |
+| `6` | В поиске | **Устарел** |
+| `7` | В рекомендациях | **Устарел** |
+| `8` | Единая ставка | **Устарел** |
+| `9` | Единая или ручная ставка | **Текущий** |
 
-| Тип | Статус | Описание |
-|-----|--------|----------|
-| `4-8` | Устаревшие | Старые версии API, не рекомендуются для новых кампаний |
-| `9` | Актуальный | Текущая версия с полным функционалом |
-
-::: tip Совет
-Всегда используйте тип `9` для новых кампаний. Старые типы поддерживаются только для обратной совместимости.
+::: warning Типы 4–8 устарели
+Все новые кампании должны использовать тип `9`. Типы 4–8 устарели. Используйте `getAdvertsV2()`, чтобы получить кампании любого типа — устаревшие методы получения списка кампаний (тип 9 и типы 4–8) удалены в v4.0.0 — см. [руководство по миграции на v4.0.0](/guides/migration-v4).
 :::
 
 ### Статусы кампаний
 
-```typescript
-enum CampaignStatus {
-  READY = 4,        // Готова к запуску
-  COMPLETED = 7,    // Завершена
-  CANCELED = 8,     // Отменена
-  ACTIVE = 9,       // Активна и показывается
-  PAUSED = 11,      // На паузе
-  DELETING = -1     // В процессе удаления
-}
-```
+| Статус | Код | Описание |
+|--------|-----|----------|
+| Готова | `4` | Кампания создана, готова к запуску |
+| Завершена | `7` | Кампания завершена |
+| Отменена | `8` | Кампания отменена |
+| Активна | `9` | Кампания работает |
+| На паузе | `11` | Кампания приостановлена |
+| Удаляется | `-1` | Кампания удаляется (3–10 мин) |
 
 ### Типы ставок
 
-**Ручная ставка (Auction Bid):**
-- Индивидуальные ставки для каждого товара
-- Разные ставки для размещений (поиск/рекомендации)
-- Максимальная гибкость и контроль
-- Требует больше времени на управление
-
-**Единая ставка (CPM):**
-- Одна ставка для всех товаров кампании
-- Автоматическое распределение бюджета
-- Проще в управлении
-- Подходит для однородного ассортимента
+| Тип ставки | Описание | Когда применять |
+|------------|----------|-----------------|
+| `manual` | Отдельная ставка по товару и месту размещения | Тонкий контроль расходов |
+| `unified` | Одна ставка для всех товаров и мест | Проще управлять, шире охват |
 
 ### Типы размещения
 
-```typescript
-enum PlacementType {
-  SEARCH = 6,           // Поиск (каталог + карточка товара)
-  RECOMMENDATIONS = 8,  // Рекомендации (автопродвижение)
-  COMBINED = 9          // Комбинированное (поиск + рекомендации)
-}
-```
+| Место | Описание |
+|-------|----------|
+| `search` | Реклама в результатах поиска |
+| `recommendations` | Реклама в блоках рекомендаций |
+| `combined` | И поиск, и рекомендации |
 
 ### Диаграмма переходов статусов
 
 ```
-     [Создание]
-         |
-         v
-    [READY (4)]
-         |
-         +---> [startCampaign] ---> [ACTIVE (9)]
-         |                               |
-         +---> [pauseCampaign] -------->+---> [PAUSED (11)]
-                                         |         |
-                                         |         +---> [startCampaign] ---> [ACTIVE (9)]
-                                         |
-                                         +---> [stopCampaign] ---> [COMPLETED (7)]
-                                         |
-                                         +---> [Удаление через ЛК] ---> [DELETING (-1)]
+┌─────────┐     запуск     ┌─────────┐
+│ Готова  │ ──────────────>│ Активна │
+│   (4)   │                │   (9)   │
+└────┬────┘                └────┬────┘
+     │                          │
+     │ удаление                 │ пауза
+     ▼                          ▼
+┌───────────┐            ┌──────────┐
+│ Удаляется │            │ На паузе │
+│   (-1)    │            │   (11)   │
+└───────────┘            └────┬─────┘
+                              │
+     ┌────────────────────────┤ запуск
+     │                        │
+     │      остановка         ▼
+     │    ◄───────────────────┘
+     ▼
+┌───────────┐
+│ Завершена │
+│    (7)    │
+└───────────┘
 ```
-
-::: warning Важно
-Переходы между статусами имеют строгие правила. Например, нельзя удалить активную кампанию без предварительной паузы.
-:::
 
 ---
 
@@ -111,198 +104,127 @@ enum PlacementType {
 
 ### Чек-лист перед запуском
 
-Перед созданием кампании убедитесь:
+Перед созданием кампании:
 
-- [ ] У вас есть товары с достаточным остатком
-- [ ] Товары имеют качественные фото и описание
-- [ ] Определены целевые ключевые слова
-- [ ] Рассчитан начальный бюджет (минимум 1000₽)
-- [ ] Выбрана стратегия ставок
-- [ ] Настроены лимиты расхода
+1. **Проверьте баланс аккаунта** — средств должно хватать
+2. **Проверьте товары** — товары должны быть в наличии и подходить для рекламы
+3. **Выберите тип ставки** — `manual` для тонкого контроля, `unified` для простоты
+4. **Выберите размещение** — `search` для трафика с намерением купить, `recommendation` для охвата
 
 ### Создание кампании
 
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, RateLimitError, ValidationError } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+
+// Шаг 1: Проверяем баланс перед созданием
+const balance = await sdk.promotion.getAdvBalance();
+console.log(`Доступный баланс: ${balance.net}₽`);
+
+if ((balance.net ?? 0) < 500) {
+  throw new Error('Недостаточно средств для рекламы');
+}
+
+// Шаг 2: Создаём кампанию — метод возвращает ID кампании (number)
+const campaignId = await sdk.promotion.createCampaign({
+  name: 'Зимняя коллекция 2026',
+  nms: [168120815, 173574852], // Артикулы WB (макс. 50)
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
-async function createCampaign() {
-  try {
-    // Шаг 1: Создание кампании (статус READY)
-    const campaign = await sdk.promotion.createSeacatSaveAd({
-      type: 9,              // Актуальная версия API
-      name: 'Летняя коллекция 2024',
-      subjectId: 566,       // ID категории
-      nms: [123456, 789012], // Артикулы товаров
-
-      // Параметры размещения
-      params: [{
-        subjectId: 566,
-        sets: [6, 8],       // Поиск + рекомендации
-        active: true
-      }],
-
-      // Настройки кампании
-      dailyBudget: 5000,    // Дневной бюджет в копейках (50₽)
-      unitedParams: [{
-        subjectId: 566,
-        sets: [6, 8],
-        bid: 200            // CPM ставка 2₽
-      }]
-    });
-
-    console.log('Кампания создана:', campaign.advertId);
-    console.log('Статус:', campaign.status); // 4 (READY)
-
-    return campaign;
-
-  } catch (error) {
-    console.error('Ошибка создания кампании:', error);
-    throw error;
-  }
-}
+console.log(`Кампания создана: ID ${campaignId}`);
 ```
 
 ### Последовательность запуска
 
+Правильная последовательность: **Создать → Пополнить бюджет → Запустить**.
+
 ```typescript
-async function launchCampaign(advertId: number) {
-  try {
-    // Шаг 2: Пополнение бюджета (минимум 1000₽)
-    console.log('Пополнение бюджета...');
-    await sdk.promotion.createBudgetDeposit(
-      { sum: 100000, return: false }, // 1000₽
-      { id: advertId }
-    );
+const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-    // Ждем обновления статуса на PAUSED (11)
-    await new Promise(resolve => setTimeout(resolve, 2000));
+// 1. Создаём кампанию (возвращается в статусе 4 = готова)
+const campaignId = await sdk.promotion.createCampaign({
+  name: 'Весенняя распродажа 2026',
+  nms: [168120815],
+  bid_type: 'unified',
+  payment_type: 'cpm',
+  placement_types: ['search', 'recommendation']  // здесь 'recommendation' в единственном числе
+});
+await delay(5000);
 
-    // Шаг 3: Запуск кампании
-    console.log('Запуск кампании...');
-    await sdk.promotion.startCampaign({ id: advertId });
+// 2. Пополняем бюджет (кампания должна быть в статусе 4 или 11)
+await sdk.promotion.createBudgetDeposit(
+  { sum: 1000, type: 1 }, // type: 0=счёт, 1=баланс кабинета, 3=бонусы
+  { id: campaignId }
+);
+await delay(5000);
 
-    // Шаг 4: Проверка статуса
-    const campaigns = await sdk.promotion.getCampaigns();
-    const activeCampaign = campaigns.adverts.find(
-      a => a.advertId === advertId
-    );
-
-    if (activeCampaign?.status === 9) {
-      console.log('✓ Кампания успешно запущена');
-      return true;
-    } else {
-      console.warn('⚠ Статус кампании:', activeCampaign?.status);
-      return false;
-    }
-
-  } catch (error) {
-    console.error('Ошибка запуска:', error);
-    throw error;
-  }
-}
+// 3. Запускаем кампанию (переход из статуса 4 → 9)
+await sdk.promotion.startCampaign(campaignId);
+console.log('Кампания запущена!');
 ```
 
-::: danger Критично
-После пополнения бюджета кампания автоматически переходит в статус PAUSED (11). Необходимо явно вызвать `startCampaign()` для активации.
+::: danger После пополнения бюджета
+После пополнения бюджета кампания может перейти в статус «На паузе» (11). Явно вызовите `startCampaign(id)`, чтобы её активировать.
 :::
 
-### Мониторинг активной кампании
+### Методы управления кампанией
 
 ```typescript
-async function monitorCampaign(advertId: number) {
-  // Получение текущего состояния
-  const campaigns = await sdk.promotion.getCampaigns();
-  const campaign = campaigns.adverts.find(a => a.advertId === advertId);
+// Поставить активную кампанию на паузу (статус 9 → 11)
+await sdk.promotion.pauseCampaign(campaignId);
 
-  if (!campaign) {
-    throw new Error('Кампания не найдена');
-  }
+// Возобновить кампанию с паузы (статус 11 → 9)
+await sdk.promotion.startCampaign(campaignId);
 
-  console.log('Статус кампании:', {
-    id: campaign.advertId,
-    name: campaign.name,
-    status: campaign.status,
-    type: campaign.type,
-    changeTime: campaign.changeTime
-  });
+// Остановить кампанию окончательно (статус 4/9/11 → 7)
+await sdk.promotion.getAdvStop({ id: campaignId });
 
-  // Проверка бюджета (сумма приходит в рублях, делить на 100 не нужно)
-  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
-  const budget = budgets.adverts[0];
-  console.log('Бюджет:', budget ? `${budget.total} ${budget.currency}` : 'нет данных');
+// Удалить кампанию (только статус 4 → -1)
+await sdk.promotion.getAdvDelete({ id: campaignId });
 
-  // Получение статистики за сегодня
-  const today = new Date().toISOString().split('T')[0];
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from: today, to: today }
-  });
-
-  if (stats.length > 0) {
-    const todayStats = stats[0];
-    console.log('Статистика за сегодня:', {
-      views: todayStats.views,
-      clicks: todayStats.clicks,
-      ctr: ((todayStats.clicks / todayStats.views) * 100).toFixed(2) + '%',
-      spent: todayStats.sum / 100, // В рублях
-      orders: todayStats.orders,
-      cr: ((todayStats.orders / todayStats.clicks) * 100).toFixed(2) + '%'
-    });
-  }
-}
+// Переименовать кампанию (любой статус)
+await sdk.promotion.createAdvRename({
+  advertId: campaignId,
+  name: 'Новое название кампании'
+});
 ```
 
-### Пауза, остановка и удаление
-
-```typescript
-async function manageCampaignLifecycle(advertId: number) {
-  // Пауза (можно возобновить)
-  await sdk.promotion.pauseCampaign({ id: advertId });
-  console.log('Кампания на паузе (статус 11)');
-
-  // Возобновление с паузы
-  await sdk.promotion.startCampaign({ id: advertId });
-  console.log('Кампания возобновлена (статус 9)');
-
-  // Остановка (завершение кампании)
-  await sdk.promotion.stopCampaign({ id: advertId });
-  console.log('Кампания остановлена (статус 7)');
-
-  // Удаление (только для статуса 4 - READY)
-  // Если кампания активна, сначала нужно остановить
-  const campaigns = await sdk.promotion.getCampaigns();
-  const campaign = campaigns.adverts.find(a => a.advertId === advertId);
-
-  if (campaign?.status !== 4) {
-    console.log('Сначала останавливаем кампанию...');
-    await sdk.promotion.stopCampaign({ id: advertId });
-    await new Promise(resolve => setTimeout(resolve, 2000));
-  }
-
-  // Удаление кампаний через SDK недоступно в v3.0.0
-  // Используйте личный кабинет Wildberries для удаления кампаний
-  console.log('Для удаления кампании используйте личный кабинет WB');
-}
-```
-
-### Правила переходов статусов
-
-| Текущий статус | Доступные действия |
-|----------------|-------------------|
-| **READY (4)** | `startCampaign()` → ACTIVE<br>Удаление через личный кабинет |
-| **ACTIVE (9)** | `pauseCampaign()` → PAUSED<br>`stopCampaign()` → COMPLETED<br>Добавление фраз (только в этом статусе) |
-| **PAUSED (11)** | `startCampaign()` → ACTIVE<br>`stopCampaign()` → COMPLETED<br>Пополнение бюджета |
-| **COMPLETED (7)** | Только просмотр статистики |
-
-::: warning Важные ограничения
-- **Добавление ключевых фраз** возможно только в статусе ACTIVE (9)
-- **Пополнение бюджета** переводит кампанию в статус PAUSED (11)
-- **Удаление** возможно только через личный кабинет Wildberries
+::: danger Требования к статусу
+- **Пополнение бюджета**: кампания должна быть на паузе (статус `11`) или готова (статус `4`)
+- **Удаление**: работает только для статуса `4` (готова). Активную кампанию сначала нужно остановить.
+- **Управление фразами**: кампания должна быть активной (статус `9`)
 :::
+
+### Получение списка всех кампаний
+
+```typescript
+// Все кампании, сгруппированные по типу и статусу
+const overview = await sdk.promotion.getCampaignCount();
+console.log(`Всего кампаний: ${overview.all}`);
+
+overview.adverts?.forEach(group => {
+  console.log(`Тип ${group.type}, Статус ${group.status}: ${group.count} кампаний`);
+  group.advert_list?.forEach(ad => {
+    console.log(`  ID: ${ad.advertId}, Последнее изменение: ${ad.changeTime}`);
+  });
+});
+```
+
+### Получение деталей кампании
+
+Используйте `getAdvertsV2()`, чтобы получить отфильтрованные детали кампаний. Метод заменяет удалённые методы получения списка для типа 9 и типов 4–8. Метод депрекирован — WB отключает его 2027-01-10, для новых интеграций используйте `getAdvertsV3()`.
+
+```typescript
+// Активные CPM-кампании
+const activeDetails = await sdk.promotion.getAdvertsV2({
+  statuses: '9',      // Фильтр: только активные
+  payment_type: 'cpm' // Фильтр: CPM-кампании
+});
+```
 
 ---
 
@@ -311,197 +233,102 @@ async function manageCampaignLifecycle(advertId: number) {
 ### Проверка баланса рекламного счета
 
 ```typescript
-async function checkBalance() {
-  const balance = await sdk.promotion.getAdvBalance();
+const balance = await sdk.promotion.getAdvBalance();
+console.log(`Баланс (счёт): ${balance.balance}₽`);
+console.log(`Баланс (кабинет): ${balance.net}₽`);
+console.log(`Бонусы: ${balance.bonus}₽`);
 
-  console.log('Баланс рекламного кабинета:', {
-    balance: balance.balance / 100, // В рублях
-    net: balance.net / 100,
-    bonus: balance.bonus / 100
+if (balance.cashbacks?.length) {
+  balance.cashbacks.forEach(cb => {
+    console.log(`Кэшбэк: ${cb.percent}% (макс ${cb.sum}₽)`);
   });
-
-  // Рекомендация по пополнению
-  if (balance.balance < 100000) { // Меньше 1000₽
-    console.warn('⚠ Рекомендуется пополнить баланс');
-  }
-
-  return balance;
 }
 ```
 
 ### Пополнение бюджета кампании
 
-```typescript
-async function depositToCampaign(
-  advertId: number,
-  amount: number // В рублях
-) {
-  try {
-    // Конвертация в копейки
-    const amountInKopecks = amount * 100;
-
-    // Проверка минимальной суммы
-    if (amountInKopecks < 100000) {
-      throw new Error('Минимальная сумма пополнения: 1000₽');
-    }
-
-    // Пополнение (return: false = безвозвратное)
-    await sdk.promotion.createBudgetDeposit(
-      {
-        sum: amountInKopecks,
-        return: false // true = деньги вернутся на счет при остановке
-      },
-      { id: advertId }
-    );
-
-    console.log(`✓ Пополнено ${amount}₽`);
-    console.log('⚠ Кампания переведена в статус PAUSED (11)');
-    console.log('💡 Вызовите startCampaign() для возобновления');
-
-    // Проверка нового бюджета кампании
-    const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
-    console.log('Новый бюджет кампании:', budgets.adverts[0]?.total, budgets.adverts[0]?.currency);
-
-  } catch (error) {
-    console.error('Ошибка пополнения:', error);
-    throw error;
-  }
-}
-```
-
-### Получение бюджета кампании
-
-```typescript
-async function getCampaignBudget(advertId: number, dailySpend: number) {
-  // dailySpend — средний расход кампании в день (в рублях)
-  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
-  const budget = budgets.adverts[0];
-
-  if (!budget) {
-    // null — кампания не в статусе 4/9/11 или не принадлежит продавцу
-    throw new Error(`Нет данных о бюджете кампании ${advertId}`);
-  }
-
-  const info = {
-    total: budget.total,        // Бюджет в базовых единицах валюты (рублях)
-    currency: budget.currency,
-
-    // Расчет прогноза
-    daysLeft: Math.floor(budget.total / dailySpend),
-
-    // Предупреждения
-    needsRefill: budget.total < dailySpend * 3
-  };
-
-  if (info.needsRefill) {
-    console.warn(`⚠ Баланса хватит на ${info.daysLeft} дней`);
-    console.warn('Рекомендуется пополнить для непрерывной работы');
-  }
-
-  return info;
-}
-```
-
-### История операций с бюджетом
-
-```typescript
-async function getBudgetHistory(
-  from: string, // 'YYYY-MM-DD'
-  to: string
-) {
-  // История изменений бюджета кампаний
-  const updates = await sdk.promotion.getAdvUpd({ from, to });
-
-  console.log('История изменений:');
-  updates.forEach(update => {
-    console.log({
-      advertId: update.advertId,
-      date: update.date,
-      type: update.type,
-      sum: update.sum / 100, // В рублях
-      updateTime: update.updateTime
-    });
-  });
-
-  // История платежей
-  const payments = await sdk.promotion.getAdvPayments({ from, to });
-
-  console.log('\nИстория платежей:');
-  payments.forEach(payment => {
-    console.log({
-      advertId: payment.advertId,
-      date: payment.date,
-      sum: payment.sum / 100,
-      type: payment.type // Тип операции
-    });
-  });
-
-  return { updates, payments };
-}
-```
-
-### Стратегия управления бюджетом
-
-```typescript
-async function manageBudgetStrategy(advertId: number, dailyBudget: number) {
-  // dailyBudget — плановый расход кампании в день (в рублях), задаётся вами
-  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
-  const budget = budgets.adverts[0];
-  if (!budget) {
-    throw new Error(`Нет данных о бюджете кампании ${advertId}`);
-  }
-
-  const currentBalance = budget.total; // В рублях
-
-  // Стратегия 1: Автопополнение при низком балансе
-  const minBalance = dailyBudget * 7; // Неделя работы
-
-  if (currentBalance < minBalance) {
-    console.log('Баланс низкий, требуется пополнение');
-
-    // Ставим на паузу перед пополнением
-    await sdk.promotion.pauseCampaign({ id: advertId });
-
-    // Пополняем на 2 недели работы
-    const refillAmount = dailyBudget * 14;
-    await sdk.promotion.createBudgetDeposit(
-      { sum: refillAmount, return: false },
-      { id: advertId }
-    );
-
-    // Возобновляем кампанию
-    await sdk.promotion.startCampaign({ id: advertId });
-
-    console.log('✓ Автопополнение выполнено');
-  }
-
-  // Стратегия 2: Динамическое изменение дневного бюджета
-  const today = new Date().toISOString().split('T')[0];
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from: today, to: today }
-  });
-
-  if (stats.length > 0) {
-    const todayStats = stats[0];
-    const roi = todayStats.orders > 0
-      ? (todayStats.sum_price / todayStats.sum)
-      : 0;
-
-    if (roi > 2.0) {
-      // Хорошая доходность - увеличиваем бюджет
-      console.log('ROI высокий, рекомендуется увеличить бюджет');
-    } else if (roi < 1.0) {
-      // Убыточная кампания - уменьшаем бюджет
-      console.log('ROI низкий, рекомендуется уменьшить бюджет');
-    }
-  }
-}
-```
-
 ::: tip Лучшая практика
-Всегда ставьте кампанию на паузу (`pauseCampaign`) перед пополнением бюджета, даже если она уже активна. Это предотвращает потенциальные ошибки синхронизации.
+Всегда ставьте кампанию на паузу перед пополнением бюджета, чтобы избежать состояния гонки.
 :::
+
+```typescript
+// Сначала ставим кампанию на паузу
+await sdk.promotion.pauseCampaign(campaignId);
+await delay(2000);
+
+// Пополняем на 1000₽ с баланса кабинета
+await sdk.promotion.createBudgetDeposit(
+  {
+    sum: 1000,
+    type: 1  // 0 = счёт, 1 = баланс кабинета, 3 = бонусы
+  },
+  { id: campaignId }
+);
+
+// Проверяем бюджет
+const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+const b = budgets.adverts[0]; // null, если по кампании нет данных о бюджете
+console.log(`Бюджет кампании: итого=${b?.total ?? 'н/д'} ${b?.currency ?? ''}`);
+
+// Возобновляем кампанию
+await sdk.promotion.startCampaign(campaignId);
+```
+
+### История расходов
+
+```typescript
+const to = new Date();
+const from = new Date();
+from.setDate(from.getDate() - 30);
+
+// История затрат (УПД)
+const expenses = await sdk.promotion.getAdvUpd({
+  from: from.toISOString().split('T')[0],
+  to: to.toISOString().split('T')[0]
+});
+
+let totalSpent = 0;
+expenses.forEach(record => {
+  console.log(`${record.campName}: ${record.updSum}₽`);
+  totalSpent += record.updSum || 0;
+});
+console.log(`Всего потрачено за 30 дней: ${totalSpent}₽`);
+
+// История пополнений счёта
+const payments = await sdk.promotion.getAdvPayments({
+  from: from.toISOString().split('T')[0],
+  to: to.toISOString().split('T')[0]
+});
+```
+
+### Мониторинг бюджета
+
+```typescript
+async function monitorBudget(sdk: WildberriesSDK, campaignId: number, threshold: number) {
+  const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+  const b = budgets.adverts[0];
+  const budget = b?.total ?? 0;
+
+  if (budget < threshold) {
+    console.warn(`⚠️ Низкий бюджет кампании ${campaignId}: ${budget}₽ (порог: ${threshold}₽)`);
+
+    // Автопополнение с баланса кабинета
+    const balance = await sdk.promotion.getAdvBalance();
+    if ((balance.net ?? 0) >= 500) {
+      await sdk.promotion.pauseCampaign(campaignId);
+      await delay(2000);
+      await sdk.promotion.createBudgetDeposit(
+        { sum: 500, type: 1 },
+        { id: campaignId }
+      );
+      await sdk.promotion.startCampaign(campaignId);
+      console.log(`✅ Кампания ${campaignId} пополнена на 500₽`);
+    } else {
+      console.error(`❌ Недостаточно средств на балансе кабинета: ${balance.net}₽`);
+    }
+  }
+}
+```
 
 ---
 
@@ -509,421 +336,130 @@ async function manageBudgetStrategy(advertId: number, dailyBudget: number) {
 
 ### Минимальные ставки по товарам
 
+Перед установкой ставок проверьте минимально допустимые (значения в копейках):
+
 ```typescript
-async function getMinimumBids(
-  advertId: number,
-  nmIds: number[],      // Артикулы товаров
-  paymentType: number,  // 1 = CPM, 2 = CPC
-  placementTypes: number[] // [6, 8] = поиск + рекомендации
-) {
-  const minBids = await sdk.promotion.createBidsMin({
-    advert_id: advertId,
-    nm_ids: nmIds,
-    payment_type: paymentType,
-    placement_types: placementTypes
-  });
+const minBids = await sdk.promotion.getBidsMinV2({
+  advert_id: campaignId,
+  nm_ids: [168120815, 173574852],
+  payment_type: 'cpm',  // 'cpm' (за 1000 показов) или 'cpc' (за клик)
+  placement_types: ['search']
+});
 
-  console.log('Минимальные ставки:');
-  minBids.forEach(bid => {
-    console.log({
-      nmId: bid.nm_id,
-      search: bid.bids.find(b => b.type === 6)?.bid / 100 + '₽',
-      recommendations: bid.bids.find(b => b.type === 8)?.bid / 100 + '₽'
-    });
+// Ответ: { bids: [{ nm_id, bids: [{ type, value, currency? }] }] }
+minBids.bids.forEach(item => {
+  item.bids.forEach(({ type, value, currency }) => {
+    console.log(`Артикул ${item.nm_id} (${type}): мин. ставка = ${value} ${currency ?? ''}`);
   });
-
-  return minBids;
-}
+});
 ```
 
-### Обновление единой ставки (CPM)
+### Обновление ставок (в копейках)
+
+`updateBids()` — единственный метод обновления ставок (значения в копейках). Он работает и с единой, и с ручной ставкой; методы `updateAdvBid()` и `updateAuctionBid()` (значения в рублях) удалены в v4.0.0.
+
+Для кампаний с `bid_type: 'manual'` ставки задаются по товару и месту размещения:
 
 ```typescript
-async function updateUnifiedBid(advertId: number, newBid: number) {
-  try {
-    // newBid в рублях, конвертируем в копейки
-    const bidInKopecks = Math.round(newBid * 100);
-
-    await sdk.promotion.updateAdvBid({
-      bids: [{
-        id: advertId,
-        bid: bidInKopecks
-      }]
-    });
-
-    console.log(`✓ Единая ставка обновлена: ${newBid}₽`);
-
-    // Проверка применения
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    const campaigns = await sdk.promotion.getCampaigns();
-    const updated = campaigns.adverts.find(a => a.advertId === advertId);
-
-    console.log('Текущая ставка кампании:', updated?.bid / 100, '₽');
-
-  } catch (error) {
-    console.error('Ошибка обновления ставки:', error);
-    throw error;
-  }
-}
-```
-
-### Обновление ручных ставок (Auction Bid)
-
-```typescript
-async function updateAuctionBids(
-  advertId: number,
-  bidsData: Array<{
-    nmId: number;
-    searchBid: number;  // В рублях
-    recBid: number;     // В рублях
-  }>
-) {
-  // Формирование структуры для API
-  const bids = bidsData.map(item => ({
-    id: advertId,
-    nm: item.nmId,
-    cpm: [
+await sdk.promotion.updateBids({
+  bids: [{
+    advert_id: campaignId,
+    nm_bids: [
       {
-        type: 6, // Поиск
-        bid: Math.round(item.searchBid * 100)
+        nm_id: 168120815,
+        bid_kopecks: 30000,  // 300₽ в копейках
+        placement: 'search'
       },
       {
-        type: 8, // Рекомендации
-        bid: Math.round(item.recBid * 100)
+        nm_id: 168120815,
+        bid_kopecks: 20000,  // 200₽
+        placement: 'recommendations'
+      },
+      {
+        nm_id: 173574852,
+        bid_kopecks: 25000,  // 250₽
+        placement: 'search'
       }
     ]
-  }));
-
-  await sdk.promotion.updateAuctionBid({ bids });
-
-  console.log('✓ Ручные ставки обновлены для товаров:', bidsData.length);
-
-  // Вывод обновленных ставок
-  bidsData.forEach(item => {
-    console.log(`  Товар ${item.nmId}:`);
-    console.log(`    Поиск: ${item.searchBid}₽`);
-    console.log(`    Рекомендации: ${item.recBid}₽`);
-  });
-}
+  }]
+});
 ```
 
-### CPM vs CPC: Выбор стратегии
+### CPM vs CPC: выбор стратегии
 
-```typescript
-async function analyzePaymentStrategy(advertId: number) {
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const from = sevenDaysAgo.toISOString().split('T')[0];
-  const to = new Date().toISOString().split('T')[0];
+| Стратегия | Когда применять | Преимущество |
+|-----------|-----------------|--------------|
+| **CPM** (за 1000 показов) | Узнаваемость бренда, новые товары | Предсказуемая стоимость, максимальный охват |
+| **CPC** (за клик) | Performance-кампании, проверенные товары | Оплата только за вовлечение |
 
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from, to }
-  });
-
-  if (stats.length === 0) {
-    console.log('Недостаточно данных для анализа');
-    return;
-  }
-
-  // Агрегирование за неделю
-  const totals = stats.reduce((acc, day) => ({
-    views: acc.views + day.views,
-    clicks: acc.clicks + day.clicks,
-    spent: acc.spent + day.sum
-  }), { views: 0, clicks: 0, spent: 0 });
-
-  const avgCTR = (totals.clicks / totals.views) * 100;
-  const avgCPC = totals.spent / totals.clicks / 100; // В рублях
-
-  console.log('Анализ за 7 дней:');
-  console.log(`  CTR: ${avgCTR.toFixed(2)}%`);
-  console.log(`  CPC: ${avgCPC.toFixed(2)}₽`);
-  console.log(`  Показы: ${totals.views}`);
-  console.log(`  Клики: ${totals.clicks}`);
-
-  // Рекомендация
-  if (avgCTR > 2.0) {
-    console.log('\n💡 Рекомендация: CPM');
-    console.log('   Высокий CTR - выгоднее платить за показы');
-  } else if (avgCTR < 0.5) {
-    console.log('\n💡 Рекомендация: CPC');
-    console.log('   Низкий CTR - безопаснее платить за клики');
-  } else {
-    console.log('\n💡 Рекомендация: A/B тестирование');
-    console.log('   Создайте две кампании для сравнения');
-  }
-
-  return { avgCTR, avgCPC, totals };
-}
-```
-
-### Динамическая оптимизация ставок
-
-```typescript
-async function optimizeBids(advertId: number) {
-  // Получение текущих ставок и статистики
-  const today = new Date().toISOString().split('T')[0];
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from: today, to: today }
-  });
-
-  if (stats.length === 0) {
-    console.log('Нет данных за сегодня');
-    return;
-  }
-
-  const todayStats = stats[0];
-  const ctr = (todayStats.clicks / todayStats.views) * 100;
-  const cpc = todayStats.sum / todayStats.clicks / 100;
-  const roi = todayStats.orders > 0
-    ? (todayStats.sum_price / todayStats.sum)
-    : 0;
-
-  console.log('Текущие показатели:');
-  console.log(`  CTR: ${ctr.toFixed(2)}%`);
-  console.log(`  CPC: ${cpc.toFixed(2)}₽`);
-  console.log(`  ROI: ${roi.toFixed(2)}`);
-
-  // Стратегия оптимизации
-  const campaigns = await sdk.promotion.getCampaigns();
-  const campaign = campaigns.adverts.find(a => a.advertId === advertId);
-  const currentBid = campaign?.bid || 0;
-
-  let newBid = currentBid;
-
-  if (roi > 3.0 && ctr > 2.0) {
-    // Отличные показатели - увеличиваем ставку на 20%
-    newBid = Math.round(currentBid * 1.2);
-    console.log(`\n✓ Увеличиваем ставку на 20%: ${newBid / 100}₽`);
-
-  } else if (roi < 1.0 || ctr < 0.5) {
-    // Плохие показатели - уменьшаем ставку на 15%
-    newBid = Math.round(currentBid * 0.85);
-    console.log(`\n↓ Уменьшаем ставку на 15%: ${newBid / 100}₽`);
-
-  } else {
-    console.log('\n→ Ставка оптимальна, изменения не требуются');
-    return;
-  }
-
-  // Применение новой ставки
-  await sdk.promotion.updateAdvBid({
-    bids: [{ id: advertId, bid: newBid }]
-  });
-
-  console.log('✓ Ставка обновлена автоматически');
-}
-```
-
-::: tip Стратегия ставок
-**Для новых кампаний:**
-1. Начните с минимальной ставки + 10%
-2. Мониторьте CTR первые 3 дня
-3. Увеличивайте постепенно (по 10-15%) если ROI > 2.0
-4. Уменьшайте при ROI < 1.0
-
-**Для стабильных кампаний:**
-- Оптимизируйте раз в неделю
-- Избегайте резких изменений (>25%)
-- Анализируйте тренды за 7-14 дней
+::: tip Стратегия оптимизации ставок
+1. Начните с минимальных ставок, чтобы проверить эффективность
+2. Следите за CTR и конверсией 3–5 дней
+3. Постепенно повышайте ставки для товаров с хорошими показателями
+4. Снижайте или убирайте ставки для товаров с низким ROAS
 :::
 
 ---
 
-## Управление ключевыми словами
+## Управление ключевыми словами и фразами
 
-### Добавление минус-фраз (Search)
+::: warning Нужна активная кампания
+Методы управления ключевыми словами и фразами требуют, чтобы кампания была в **активном** статусе (`9`). Запустите кампанию перед изменением ключевых слов.
+:::
 
-```typescript
-async function addSearchExcludedKeywords(
-  advertId: number,
-  keywords: string[]
-) {
-  try {
-    // Важно: кампания должна быть в статусе ACTIVE (9)
-    const campaigns = await sdk.promotion.getCampaigns();
-    const campaign = campaigns.adverts.find(a => a.advertId === advertId);
+### Минус-фразы (исключённые запросы)
 
-    if (campaign?.status !== 9) {
-      throw new Error(
-        'Кампания должна быть активна (статус 9) для добавления фраз'
-      );
-    }
-
-    await sdk.promotion.createSearchSetExcluded({
-      id: advertId,
-      excluded: keywords
-    });
-
-    console.log(`✓ Добавлено ${keywords.length} минус-фраз:`, keywords);
-
-  } catch (error) {
-    console.error('Ошибка добавления минус-фраз:', error);
-    throw error;
-  }
-}
-```
-
-### Добавление минус-фраз (Auto)
+Уберите нерелевантные поисковые запросы, чтобы улучшить таргетинг рекламы. Удалённые методы `createSearchSetExcluded()` / `createAutoSetExcluded()` заменены на `setMinusPhrases()` на базе normquery:
 
 ```typescript
-async function addAutoExcludedKeywords(
-  advertId: number,
-  keywords: string[]
-) {
-  await sdk.promotion.createAutoSetExcluded({
-    id: advertId,
-    excluded: keywords
-  });
+// Установить минус-фразы для пары кампания+товар
+await sdk.promotion.setMinusPhrases({
+  advert_id: campaignId,
+  nm_id: 168120815,
+  norm_queries: ['дёшево', 'скидка', 'б/у', 'битый']
+});
 
-  console.log(`✓ Минус-фразы для автопродвижения:`, keywords);
-}
+// Очистить все минус-фразы (передайте пустой массив)
+await sdk.promotion.setMinusPhrases({
+  advert_id: campaignId,
+  nm_id: 168120815,
+  norm_queries: []
+});
 ```
 
-### Добавление ключевых фраз
+### Фиксированные фразы (удалены в v4.0.0)
+
+Методы управления фиксированными фразами (`createSearchSetPlu()`, `getSearchSetPlus()`) **удалены в v4.0.0** — WB отключил соответствующие эндпоинты search-phrase v1. Прямой замены нет. Для статистики по ключевым словам используйте `getAdvFullstats()`.
+
+### Управление товарами в кампании
 
 ```typescript
-async function addSearchKeywords(
-  advertId: number,
-  keywords: Array<{
-    keyword: string;
-    excluded?: boolean; // false = добавить, true = исключить
-  }>
-) {
-  const pluse = keywords
-    .filter(k => !k.excluded)
-    .map(k => k.keyword);
+// Товары, доступные для добавления (по категории)
+const available = await sdk.promotion.getSupplierNms([subjectId]);
+console.log(`Доступно товаров: ${available.length}`);
 
-  await sdk.promotion.createSearchSetPlu({
-    id: advertId,
-    pluse // Именно 'pluse' (опечатка в API WB)
-  });
-
-  console.log(`✓ Добавлено ${pluse.length} ключевых фраз`);
-}
+// Добавить/удалить товары
+await sdk.promotion.updateCampaignProducts({
+  campaigns: [{
+    advert_id: campaignId,
+    add_nms: [168120815, 173574852],    // Добавить эти товары
+    delete_nms: [111111111]              // Удалить этот товар
+  }]
+});
 ```
 
-### Получение списка ключевых фраз
+### Итеративная работа с ключевыми словами
 
-```typescript
-async function getSearchKeywords(advertId: number) {
-  const keywords = await sdk.promotion.getSearchSetPlus({
-    id: advertId
-  });
-
-  console.log('Ключевые фразы:');
-  keywords.forEach(kw => {
-    console.log(`  "${kw.keyword}" - ${kw.count} товаров`);
-  });
-
-  return keywords;
-}
-```
-
-### Управление товарами в автопродвижении
-
-```typescript
-async function manageAutoPromotionItems(advertId: number) {
-  // Получение доступных для добавления товаров
-  const available = await sdk.promotion.getAutoGetnmtoadd({
-    id: advertId
-  });
-
-  console.log('Доступно для добавления:', available.nms.length, 'товаров');
-
-  if (available.nms.length > 0) {
-    // Добавление товаров
-    await sdk.promotion.createAutoUpdatenm({
-      id: advertId,
-      nms: available.nms.slice(0, 10) // Добавляем первые 10
-    });
-
-    console.log('✓ Добавлено 10 товаров в автопродвижение');
-  }
-}
-```
-
-### Стратегия работы с ключевыми словами
-
-```typescript
-async function keywordStrategy(advertId: number) {
-  // Шаг 1: Анализ статистики по ключевым словам
-  const weekAgo = new Date();
-  weekAgo.setDate(weekAgo.getDate() - 7);
-  const from = weekAgo.toISOString().split('T')[0];
-  const to = new Date().toISOString().split('T')[0];
-
-  const keywordStats = await sdk.promotion.getStatsKeywords({
-    id: [advertId],
-    dates: { from, to }
-  });
-
-  // Группировка по фразам
-  const phrasePerformance = new Map<string, {
-    clicks: number;
-    views: number;
-    orders: number;
-    spent: number;
-  }>();
-
-  keywordStats.forEach(stat => {
-    stat.keywords.forEach(kw => {
-      const existing = phrasePerformance.get(kw.keyword) || {
-        clicks: 0, views: 0, orders: 0, spent: 0
-      };
-
-      phrasePerformance.set(kw.keyword, {
-        clicks: existing.clicks + kw.clicks,
-        views: existing.views + kw.views,
-        orders: existing.orders + kw.orders,
-        spent: existing.spent + kw.sum
-      });
-    });
-  });
-
-  // Анализ эффективности
-  const ineffective: string[] = [];
-  const effective: string[] = [];
-
-  phrasePerformance.forEach((stats, keyword) => {
-    const ctr = (stats.clicks / stats.views) * 100;
-    const roi = stats.orders > 0 ? (stats.spent / stats.orders) : 0;
-
-    if (ctr < 0.3 && stats.views > 1000) {
-      // Низкий CTR при большом количестве показов
-      ineffective.push(keyword);
-    } else if (roi > 2.0 && stats.orders > 5) {
-      // Высокий ROI
-      effective.push(keyword);
-    }
-  });
-
-  console.log('\nАнализ ключевых слов:');
-  console.log(`  Эффективных: ${effective.length}`);
-  console.log(`  Неэффективных: ${ineffective.length}`);
-
-  // Добавление неэффективных в минус-фразы
-  if (ineffective.length > 0) {
-    console.log('\nДобавление в минус-фразы:', ineffective);
-    await sdk.promotion.createSearchSetExcluded({
-      id: advertId,
-      excluded: ineffective
-    });
-  }
-
-  return { effective, ineffective, phrasePerformance };
-}
-```
-
-::: danger Критично
-Добавление ключевых фраз возможно **ТОЛЬКО** когда кампания в статусе **ACTIVE (9)**. Попытка добавить фразы в другом статусе приведет к ошибке.
+::: tip Пошаговая оптимизация
+1. Запустите кампанию с широким таргетингом
+2. Через 3–5 дней проверьте эффективность по ключевым словам и артикулам через `getAdvV4Fullstats()`
+3. Добавьте неэффективные запросы в минус-фразы через `setMinusPhrases()`
+4. Повторяйте каждые 1–2 недели
 :::
 
 ---
 
-## Статистика кампаний
+## Статистика и мониторинг кампаний
 
 ### Полная статистика кампании
 
@@ -931,579 +467,276 @@ async function keywordStrategy(advertId: number) {
 Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Для новых интеграций используйте **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `advertIds: number[]` вместо `ids: string`, плоские строки вместо вложенных `days[]`) — подробнее в [руководстве по рекламной статистике](./advertising-statistics-guide.md). Вызовы `getAdvFullstats()` на этой странице — устаревшие примеры, работающие до указанной даты.
 :::
 
+::: danger Строгий лимит запросов
+`getAdvFullstats()` и его замена `getAdvV4Fullstats()` допускают только **3 запроса в минуту** с интервалом **20 секунд**. При более частых вызовах получите ошибку 429.
+:::
+
 ```typescript
-async function getFullCampaignStats(
-  advertIds: number[],
-  from: string,
-  to: string
-) {
-  // Лимит: 3 запроса в минуту, интервал 20 секунд
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: advertIds,
-    dates: { from, to }
-  });
+const fullStats = await sdk.promotion.getAdvFullstats({
+  ids: String(campaignId),     // Через запятую, макс 100 ID
+  beginDate: '2026-01-01',
+  endDate: '2026-01-31'        // Макс 31 день от beginDate
+});
 
-  console.log(`Статистика за ${from} - ${to}:`);
+fullStats.forEach(stat => {
+  console.log(`Кампания ${stat.advertId}:`);
+  console.log(`  Показы: ${stat.views}`);
+  console.log(`  Клики: ${stat.clicks}`);
+  console.log(`  CTR: ${stat.ctr}%`);
+  console.log(`  CPC: ${stat.cpc}₽`);
+  console.log(`  Заказы: ${stat.orders}`);
+  console.log(`  Добавлений в корзину: ${stat.atbs}`);
+  console.log(`  Конверсия: ${stat.cr}%`);
+  console.log(`  Всего потрачено: ${stat.sum}₽`);
+});
+```
 
-  stats.forEach(dayStat => {
-    console.log(`\n${dayStat.date}:`);
-    console.log(`  Показы: ${dayStat.views.toLocaleString()}`);
-    console.log(`  Клики: ${dayStat.clicks.toLocaleString()}`);
-    console.log(`  CTR: ${((dayStat.clicks / dayStat.views) * 100).toFixed(2)}%`);
-    console.log(`  Расход: ${(dayStat.sum / 100).toFixed(2)}₽`);
-    console.log(`  Заказы: ${dayStat.orders}`);
-    console.log(`  CR: ${((dayStat.orders / dayStat.clicks) * 100).toFixed(2)}%`);
-    console.log(`  Выручка: ${(dayStat.sum_price / 100).toFixed(2)}₽`);
-    console.log(`  ROI: ${(dayStat.sum_price / dayStat.sum).toFixed(2)}`);
-  });
+### Детализация по артикулам (SKU)
 
-  return stats;
+Ответ имеет вложенную структуру: `кампания → days[] → apps[] → nms[]`.
+
+```typescript
+const PLATFORMS: Record<number, string> = {
+  1: 'Сайт',
+  32: 'Android',
+  64: 'iOS'
+};
+
+interface SkuMetrics {
+  nmId: number;
+  name: string;
+  clicks: number;
+  views: number;
+  orders: number;
+  spent: number;
+}
+
+const skuMap = new Map<number, SkuMetrics>();
+
+for (const campaign of fullStats) {
+  for (const day of campaign.days) {
+    for (const app of day.apps) {
+      for (const nm of app.nms) {
+        const existing = skuMap.get(nm.nmId) || {
+          nmId: nm.nmId,
+          name: nm.name,
+          clicks: 0, views: 0, orders: 0, spent: 0
+        };
+        existing.clicks += nm.clicks;
+        existing.views += nm.views;
+        existing.orders += nm.orders;
+        existing.spent += nm.sum;
+        skuMap.set(nm.nmId, existing);
+      }
+    }
+  }
+}
+
+for (const [nmId, metrics] of skuMap) {
+  const cpa = metrics.orders > 0 ? (metrics.spent / metrics.orders).toFixed(2) : 'н/д';
+  console.log(`Артикул ${nmId} (${metrics.name}): ${metrics.clicks} кликов, ${metrics.orders} заказов, расход ${metrics.spent}₽, CPA=${cpa}₽`);
 }
 ```
 
 ### Статистика по ключевым словам
 
+> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` (депрекирован — WB отключает его 2027-02-08; для новых интеграций `getAdvV4Fullstats()`) для статистики по ключевым словам и артикулам — он возвращает разбивку по дням, платформам и артикулам, включая клики, показы, CTR и расход.
+
 ```typescript
-async function getKeywordStatistics(
-  advertIds: number[],
-  from: string,
-  to: string
-) {
-  // Лимит: 240 запросов в минуту
-  const keywordStats = await sdk.promotion.getStatsKeywords({
-    id: advertIds,
-    dates: { from, to }
+// Эффективность кампании за последние 7 дней
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: String(campaignId),
+  beginDate: '2026-01-25',
+  endDate: '2026-01-31'     // Диапазон не более 31 дня
+});
+
+stats.forEach(campaign => {
+  console.log(`Кампания ${campaign.advertId}: ${campaign.views} показов, ${campaign.clicks} кликов, расход=${campaign.sum}₽`);
+  campaign.days.forEach(day => {
+    console.log(`  ${day.date}: показы=${day.views}, клики=${day.clicks}, расход=${day.sum}₽`);
   });
-
-  console.log('Статистика по ключевым словам:');
-
-  keywordStats.forEach(campaignStat => {
-    console.log(`\nКампания ${campaignStat.advertId} (${campaignStat.date}):`);
-
-    // Сортировка по кликам
-    const sorted = campaignStat.keywords.sort((a, b) => b.clicks - a.clicks);
-
-    sorted.slice(0, 10).forEach(kw => {
-      const ctr = ((kw.clicks / kw.views) * 100).toFixed(2);
-      const cpc = (kw.sum / kw.clicks / 100).toFixed(2);
-
-      console.log(`  "${kw.keyword}"`);
-      console.log(`    Показы: ${kw.views}, Клики: ${kw.clicks}`);
-      console.log(`    CTR: ${ctr}%, CPC: ${cpc}₽`);
-      console.log(`    Заказы: ${kw.orders}, Расход: ${(kw.sum / 100).toFixed(2)}₽`);
-    });
-  });
-
-  return keywordStats;
-}
+});
 ```
 
-### Статистика поисковых фраз
+> Методы статистики по типу ставки `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка) тоже **удалены в v4.0.0**. `getAdvFullstats()` — универсальный метод статистики для всех типов кампаний; он сам депрекирован (WB отключает его 2027-02-08), поэтому переходите на `getAdvV4Fullstats()`.
+
+### Опрос статистики с учётом лимитов
 
 ```typescript
-async function getSearchPhraseStats(
-  advertIds: number[],
-  from: string,
-  to: string
-) {
-  const stats = await sdk.promotion.getStatWords({
-    id: advertIds,
-    dates: { from, to }
-  });
+const SAFE_DELAY = 21000; // 21 секунда между запросами
 
-  console.log('Поисковые фразы:');
+async function getStatsForCampaigns(sdk: WildberriesSDK, campaignIds: number[], period: { start: string; end: string }) {
+  const results = [];
 
-  stats.forEach(campaignStat => {
-    console.log(`\nКампания ${campaignStat.advertId}:`);
+  // Пакет: до 100 ID за запрос
+  for (let i = 0; i < campaignIds.length; i += 100) {
+    const batch = campaignIds.slice(i, i + 100);
 
-    campaignStat.words.forEach(word => {
-      console.log(`  Фраза: "${word.keyword}"`);
-      console.log(`    Показы: ${word.views}`);
-      console.log(`    Клики: ${word.clicks}`);
-      console.log(`    Частота: ${word.freq}`);
-    });
-  });
-
-  return stats;
-}
-```
-
-### Статистика автопродвижения
-
-```typescript
-async function getAutoPromotionStats(
-  advertIds: number[],
-  from: string,
-  to: string
-) {
-  const stats = await sdk.promotion.getAutoStatWords({
-    id: advertIds,
-    dates: { from, to }
-  });
-
-  console.log('Автопродвижение - статистика:');
-
-  stats.forEach(campaignStat => {
-    console.log(`\nКампания ${campaignStat.advertId}:`);
-
-    campaignStat.words.forEach(word => {
-      console.log(`  "${word.keyword}"`);
-      console.log(`    Показы: ${word.views}, Клики: ${word.clicks}`);
-    });
-  });
-
-  return stats;
-}
-```
-
-### Детализация по SKU
-
-```typescript
-async function getSKUBreakdown(
-  advertId: number,
-  from: string,
-  to: string
-) {
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from, to }
-  });
-
-  // Группировка по товарам
-  const skuPerformance = new Map<number, {
-    views: number;
-    clicks: number;
-    orders: number;
-    spent: number;
-    revenue: number;
-  }>();
-
-  stats.forEach(dayStat => {
-    dayStat.nm?.forEach(nm => {
-      const existing = skuPerformance.get(nm.nmId) || {
-        views: 0, clicks: 0, orders: 0, spent: 0, revenue: 0
-      };
-
-      skuPerformance.set(nm.nmId, {
-        views: existing.views + nm.views,
-        clicks: existing.clicks + nm.clicks,
-        orders: existing.orders + nm.orders,
-        spent: existing.spent + nm.sum,
-        revenue: existing.revenue + nm.sum_price
+    try {
+      const stats = await sdk.promotion.getAdvFullstats({
+        ids: batch.join(','),
+        beginDate: period.start,
+        endDate: period.end
       });
-    });
-  });
-
-  console.log('Эффективность по товарам:');
-
-  // Сортировка по ROI
-  const sorted = Array.from(skuPerformance.entries())
-    .sort((a, b) => {
-      const roiA = a[1].revenue / a[1].spent;
-      const roiB = b[1].revenue / b[1].spent;
-      return roiB - roiA;
-    });
-
-  sorted.forEach(([nmId, perf]) => {
-    const roi = perf.revenue / perf.spent;
-    const ctr = ((perf.clicks / perf.views) * 100).toFixed(2);
-
-    console.log(`\nТовар ${nmId}:`);
-    console.log(`  CTR: ${ctr}%`);
-    console.log(`  Заказов: ${perf.orders}`);
-    console.log(`  Расход: ${(perf.spent / 100).toFixed(2)}₽`);
-    console.log(`  Выручка: ${(perf.revenue / 100).toFixed(2)}₽`);
-    console.log(`  ROI: ${roi.toFixed(2)}`);
-  });
-
-  return skuPerformance;
-}
-```
-
-### Коды платформ
-
-```typescript
-enum Platform {
-  WEBSITE = 1,      // Основной сайт WB
-  ANDROID = 32,     // Android приложение
-  IOS = 64          // iOS приложение
-}
-
-async function getStatsByPlatform(
-  advertId: number,
-  from: string,
-  to: string
-) {
-  const stats = await sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from, to }
-  });
-
-  const platformStats = {
-    website: { views: 0, clicks: 0, orders: 0 },
-    android: { views: 0, clicks: 0, orders: 0 },
-    ios: { views: 0, clicks: 0, orders: 0 }
-  };
-
-  stats.forEach(dayStat => {
-    dayStat.apps?.forEach(app => {
-      switch (app.appType) {
-        case 1:
-          platformStats.website.views += app.views;
-          platformStats.website.clicks += app.clicks;
-          platformStats.website.orders += app.orders;
-          break;
-        case 32:
-          platformStats.android.views += app.views;
-          platformStats.android.clicks += app.clicks;
-          platformStats.android.orders += app.orders;
-          break;
-        case 64:
-          platformStats.ios.views += app.views;
-          platformStats.ios.clicks += app.clicks;
-          platformStats.ios.orders += app.orders;
-          break;
+      results.push(...stats);
+    } catch (error) {
+      if (error instanceof RateLimitError) {
+        console.log(`Превышен лимит, ждём ${error.retryAfter}мс`);
+        await delay(error.retryAfter);
+        i -= 100; // Повторяем этот пакет
+        continue;
       }
-    });
-  });
+      throw error;
+    }
 
-  console.log('Статистика по платформам:');
-  console.log('Сайт:', platformStats.website);
-  console.log('Android:', platformStats.android);
-  console.log('iOS:', platformStats.ios);
+    // Ждём между пакетами
+    if (i + 100 < campaignIds.length) {
+      await delay(SAFE_DELAY);
+    }
+  }
 
-  return platformStats;
+  return results;
 }
 ```
-
-::: tip Rate Limiting
-Метод `getAdvFullstats()` имеет строгий лимит: **3 запроса в минуту с интервалом 20 секунд**. Для регулярного мониторинга используйте `getAdvV4Fullstats()`: `getStatsKeywords()` удалён в v4.0.0, а сам `getAdvFullstats()` депрекирован (WB отключает его 2027-02-08).
-:::
 
 ---
 
-## Маркетплейс-акции Wildberries
+## Акции маркетплейса WB
 
-### Отличие от рекламных кампаний
+::: info Акции ≠ Рекламные кампании
+**Акции маркетплейса WB** — это распродажи, организованные Wildberries (например, «Чёрная пятница», «Экспресс-скидки»). Они отличаются от **рекламных кампаний**, которые продавцы создают и ведут сами.
 
-**Акции WB** — это маркетинговые мероприятия, организованные самим маркетплейсом (например, "Черная Пятница", "8 Марта"). Это **НЕ** рекламные кампании.
+| Аспект | Акции | Реклама |
+|--------|-------|---------|
+| Создатель | Wildberries | Продавец |
+| API домен | `dp-calendar-api.wildberries.ru` | `advert-api.wildberries.ru` |
+| Цель | Распродажи всего маркетплейса | Платная реклама товаров |
+| Стоимость | Обычно бесплатное участие | Оплата за клик/показ |
+:::
 
-**Ключевые отличия:**
-- Акции организует Wildberries, не продавец
-- Участие требует соответствия критериям WB
-- Скидки устанавливаются по правилам акции
-- Доступ через отдельный API (`/promo/*`)
-
-### Календарь акций
+### Работа с календарём акций
 
 ```typescript
-async function getUpcomingPromotions() {
-  const calendar = await sdk.promotion.getCalendarPromotions();
-
-  console.log('Предстоящие акции:');
-
-  calendar.data.promotions.forEach(promo => {
-    console.log(`\n${promo.name}`);
-    console.log(`  ID: ${promo.id}`);
-    console.log(`  Даты: ${promo.startDateTime} - ${promo.endDateTime}`);
-    console.log(`  Описание: ${promo.description}`);
-  });
-
-  return calendar.data.promotions;
+// Локальная форма — метод SDK возвращает `unknown`
+// (см. «Типы ответов Calendar API» в руководстве по модулю Promotion)
+interface CalendarPromotionsResponse {
+  data?: { promotions?: Array<{ name?: string; type?: string; startDateTime?: string; endDateTime?: string }> };
 }
+
+const promotions = (await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2026-01-01T00:00:00Z',
+  endDateTime: '2026-12-31T23:59:59Z',
+  allPromo: true,
+  limit: 100,
+  offset: 0
+})) as CalendarPromotionsResponse;
+
+promotions.data?.promotions?.forEach(promo => {
+  console.log(`${promo.name} (${promo.type}): ${promo.startDateTime} — ${promo.endDateTime}`);
+});
 ```
 
 ### Детали акции
 
 ```typescript
-async function getPromotionDetails(promotionId: number) {
-  const details = await sdk.promotion.getPromotionsDetails({
-    promotionID: promotionId
-  });
-
-  console.log('Детали акции:');
-  console.log('  Название:', details.data.name);
-  console.log('  Тип:', details.data.type);
-  console.log('  Начало:', details.data.startDateTime);
-  console.log('  Конец:', details.data.endDateTime);
-  console.log('  Описание:', details.data.description);
-
-  return details.data;
+// Локальная форма — не тип SDK
+interface PromotionsDetailsResponse {
+  data?: { promotions?: Array<{ name?: string; inPromoActionTotal?: number; notInPromoActionTotal?: number }> };
 }
+
+const details = (await sdk.promotion.getPromotionsDetails({
+  promotionIDs: '1854,1852,1851'
+})) as PromotionsDetailsResponse;
+
+details.data?.promotions?.forEach(promo => {
+  console.log(`${promo.name}:`);
+  console.log(`  В акции: ${promo.inPromoActionTotal} товаров`);
+  console.log(`  Доступно: ${promo.notInPromoActionTotal} товаров`);
+});
 ```
 
-### Номенклатура акции
+### Добавление товаров в акцию
 
 ```typescript
-async function getPromotionProducts(promotionId: number) {
-  const products = await sdk.promotion.getPromotionsNomenclatures({
-    promotionID: promotionId
-  });
-
-  console.log(`Товары в акции (всего: ${products.data.total}):`);
-
-  products.data.nomenclatures.forEach(item => {
-    console.log(`  Артикул: ${item.nmID}`);
-    console.log(`    Размер: ${item.vendorCode}`);
-    console.log(`    Скидка: ${item.discount}%`);
-    console.log(`    Промокод: ${item.promoCode || 'Нет'}`);
-  });
-
-  return products.data.nomenclatures;
+// Локальная форма — не тип SDK
+interface PromotionsNomenclaturesResponse {
+  data?: { nomenclatures?: Array<{ nmID?: number; vendorCode?: string }> };
 }
+
+// Сначала проверяем подходящие товары
+const eligible = (await sdk.promotion.getPromotionsNomenclatures({
+  promotionID: 1854,
+  inAction: false,  // false = ещё не добавлены, можно добавить
+  limit: 100,
+  offset: 0
+})) as PromotionsNomenclaturesResponse;
+
+console.log(`Подходящих товаров: ${eligible.data?.nomenclatures?.length}`);
+
+// createPromotionsUpload() не принимает аргументов — см. примечание ниже
+const result = await sdk.promotion.createPromotionsUpload();
+console.log(result);
 ```
 
-### Загрузка товаров в акцию
+::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
+`createPromotionsUpload()` **не принимает аргументов** и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело (`{ data: { promotionID, uploadNow, nomenclatures } }`), но метод SDK сейчас отправляет пустое тело — в текущем виде он не может добавить товары в акцию. Все четыре метода Calendar API возвращают `unknown`; сужайте тип локальной формой, как показано выше.
+:::
 
-```typescript
-async function uploadProductsToPromotion(
-  promotionId: number,
-  products: Array<{
-    nm: number;       // Артикул
-    stock: number;    // Остаток для акции
-    price: number;    // Цена со скидкой (в копейках)
-  }>
-) {
-  try {
-    const result = await sdk.promotion.createPromotionsUpload({
-      data: {
-        promotionID: promotionId,
-        nomenclatures: products.map(p => ({
-          nm: p.nm,
-          stock: p.stock,
-          price: p.price
-        }))
-      }
-    });
-
-    console.log('✓ Товары загружены в акцию');
-    console.log('Результат:', result);
-
-    return result;
-
-  } catch (error) {
-    console.error('Ошибка загрузки:', error);
-    throw error;
-  }
-}
-```
-
-### Стратегия участия в акциях
-
-```typescript
-async function participateInPromotion(promotionId: number) {
-  // Шаг 1: Получение деталей акции
-  const details = await sdk.promotion.getPromotionsDetails({
-    promotionID: promotionId
-  });
-
-  console.log('Акция:', details.data.name);
-  console.log('Период:', details.data.startDateTime, '-', details.data.endDateTime);
-
-  // Шаг 2: Проверка номенклатуры
-  const existingProducts = await sdk.promotion.getPromotionsNomenclatures({
-    promotionID: promotionId
-  });
-
-  console.log('Уже участвует товаров:', existingProducts.data.total);
-
-  // Шаг 3: Анализ складских остатков
-  // (используйте API складов для проверки наличия)
-
-  // Шаг 4: Расчет скидки
-  const requiredDiscount = 20; // Пример: акция требует минимум 20%
-
-  // Шаг 5: Формирование списка товаров
-  const productsToAdd = [
-    {
-      nm: 123456,
-      stock: 100,
-      price: Math.round(1000 * 100 * (1 - requiredDiscount / 100)) // Цена - 20%
-    },
-    // ... другие товары
-  ];
-
-  // Шаг 6: Загрузка
-  await uploadProductsToPromotion(promotionId, productsToAdd);
-
-  console.log('✓ Участие в акции оформлено');
-}
-```
-
-::: warning Различие API
-Методы работы с акциями находятся в `/promo/*` эндпоинтах, а рекламные кампании — в `/adv/*`. Не путайте эти два разных функционала.
+::: tip Совмещайте акции с рекламой
+Участие в акциях маркетплейса WB вместе с рекламными кампаниями усиливает видимость. Товары в акциях получают органический буст — платная реклама поверх повышает конверсию.
 :::
 
 ---
 
 ## Стратегия Rate Limiting
 
-### Таблица лимитов
+### Справочник лимитов
 
-| Метод | Лимит | Интервал | Всплеск |
-|-------|-------|----------|---------|
-| Большинство операций с кампаниями | 5 зап/сек | 200 мс | 5 |
-| `createCampaign` | 5 зап/мин | 12 сек | 5 |
-| `createBudgetDeposit` | 60 зап/мин | 1 сек | 5 |
-| `getAdvFullstats` (депрекирован, отключается 2027-02-08) | 3 зап/мин | 20 сек | 1 |
-| `getAdvV4Fullstats` | 3 зап/мин | 20 сек | 1 |
-| `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` | 10 зап/мин | 6 сек | 10 |
-| `createAdvStat` (депрекирован, отключается 2027-02-15) | 600 зап/мин | 100 мс | 10 |
-| `getBidsMinV2` | 20 зап/мин | 3 сек | 5 |
-| `getAdvBalance` | 60 зап/мин | 1 сек | 5 |
-| `postV2Budget` | 20 зап/мин | 3 сек | 4 |
-| `getCampaignCount` | 300 зап/мин | 200 мс | 5 |
-| `getAdvertsV3` | 300 зап/мин | 200 мс | 5 |
-| `getAdvertsV2` (депрекирован, отключается 2027-01-10) | 300 зап/мин | 200 мс | 5 |
+| Метод | Лимит | Интервал |
+|-------|-------|----------|
+| Большинство операций с кампаниями | 5 запр/сек | 200мс |
+| `createCampaign()` | 5 запр/мин | 12с |
+| `createBudgetDeposit()` | 1 запр/сек | 1с |
+| `getAdvFullstats()` (депрекирован, отключается 2027-02-08) | 3 запр/мин | 20с |
+| `getAdvV4Fullstats()` | 3 запр/мин | 20с |
+| `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | 10 запр/мин | 6с |
+| `createAdvStat()` (депрекирован, отключается 2027-02-15) | 600 запр/мин | 100мс |
+| `getBidsMinV2()` | 20 запр/мин | 3с |
+| `getAdvBalance()` | 60 запр/мин | — |
+| `postV2Budget()` | 20 запр/мин | 3с |
+| `getCampaignCount()` | 300 запр/мин | — |
+| `getAdvertsV3()` | 300 запр/мин | 200мс |
+| `getAdvertsV2()` (депрекирован, отключается 2027-01-10) | 300 запр/мин | 200мс |
 
 ### Обработка RateLimitError
 
 ```typescript
 import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
 
-async function handleRateLimiting<T>(
-  operation: () => Promise<T>,
-  maxRetries: number = 3
-): Promise<T> {
-  let attempt = 0;
-
-  while (attempt < maxRetries) {
+async function safeApiCall<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
-      return await operation();
-
+      return await fn();
     } catch (error) {
       if (error instanceof RateLimitError) {
-        attempt++;
-        const waitTime = error.retryAfter || 20000; // По умолчанию 20 сек
-
-        console.warn(
-          `Rate limit достигнут. Ожидание ${waitTime / 1000}с ` +
-          `(попытка ${attempt}/${maxRetries})`
-        );
-
-        if (attempt >= maxRetries) {
-          throw new Error('Превышено количество попыток');
-        }
-
-        await new Promise(resolve => setTimeout(resolve, waitTime));
-
-      } else {
-        throw error;
+        const waitTime = error.retryAfter || 21000;
+        console.log(`Превышен лимит (попытка ${attempt + 1}), ждём ${waitTime}мс`);
+        await delay(waitTime);
+        continue;
       }
+      throw error;
     }
   }
-
-  throw new Error('Операция не выполнена');
+  throw new Error('Исчерпано число повторов');
 }
 
 // Использование
-const stats = await handleRateLimiting(() =>
+const stats = await safeApiCall(() =>
   sdk.promotion.getAdvFullstats({
-    id: [advertId],
-    dates: { from, to }
+    ids: '12345',
+    beginDate: '2026-01-01',
+    endDate: '2026-01-31'
   })
-);
-```
-
-### Батчинг запросов
-
-```typescript
-async function batchCampaignStats(
-  advertIds: number[],
-  from: string,
-  to: string
-) {
-  // Группируем по 10 кампаний (лимит API)
-  const batches: number[][] = [];
-  for (let i = 0; i < advertIds.length; i += 10) {
-    batches.push(advertIds.slice(i, i + 10));
-  }
-
-  const allStats: any[] = [];
-
-  for (const batch of batches) {
-    // Ждем 20 секунд между батчами (лимит getAdvFullstats)
-    if (allStats.length > 0) {
-      console.log('Ожидание 20 секунд...');
-      await new Promise(resolve => setTimeout(resolve, 20000));
-    }
-
-    const stats = await sdk.promotion.getAdvFullstats({
-      id: batch,
-      dates: { from, to }
-    });
-
-    allStats.push(...stats);
-    console.log(`Обработано ${allStats.length}/${advertIds.length} кампаний`);
-  }
-
-  return allStats;
-}
-```
-
-### Приоритизация запросов
-
-```typescript
-class RequestQueue {
-  private queue: Array<{
-    priority: number;
-    operation: () => Promise<any>;
-    resolve: (value: any) => void;
-    reject: (error: any) => void;
-  }> = [];
-
-  private processing = false;
-
-  async add<T>(
-    operation: () => Promise<T>,
-    priority: number = 0
-  ): Promise<T> {
-    return new Promise((resolve, reject) => {
-      this.queue.push({ priority, operation, resolve, reject });
-      this.queue.sort((a, b) => b.priority - a.priority);
-
-      if (!this.processing) {
-        this.process();
-      }
-    });
-  }
-
-  private async process() {
-    if (this.queue.length === 0) {
-      this.processing = false;
-      return;
-    }
-
-    this.processing = true;
-    const item = this.queue.shift()!;
-
-    try {
-      const result = await item.operation();
-      item.resolve(result);
-    } catch (error) {
-      item.reject(error);
-    }
-
-    // Задержка между запросами
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    this.process();
-  }
-}
-
-// Использование
-const queue = new RequestQueue();
-
-// Высокий приоритет - проверка баланса
-const balance = await queue.add(
-  () => sdk.promotion.getAdvBalance(),
-  10
-);
-
-// Низкий приоритет - статистика
-const stats = await queue.add(
-  () => sdk.promotion.getAdvFullstats({ id: [123], dates: { from, to } }),
-  1
 );
 ```
 
@@ -1511,117 +744,54 @@ const stats = await queue.add(
 
 ## Обработка ошибок
 
-### Типичные ошибки и решения
+### Типичные ошибки
 
-```typescript
-async function robustCampaignOperation(advertId: number) {
-  try {
-    await sdk.promotion.startCampaign({ id: advertId });
-
-  } catch (error: any) {
-    // Ошибка 1: Неправильный статус
-    if (error.message?.includes('status')) {
-      console.error('Ошибка: Кампания не в нужном статусе');
-      console.log('Решение: Проверьте текущий статус через getCampaigns()');
-
-      const campaigns = await sdk.promotion.getCampaigns();
-      const campaign = campaigns.adverts.find(a => a.advertId === advertId);
-      console.log('Текущий статус:', campaign?.status);
-
-      // Автоматическое исправление
-      if (campaign?.status === 11) {
-        console.log('Кампания на паузе, возобновляем...');
-        await sdk.promotion.startCampaign({ id: advertId });
-      }
-    }
-
-    // Ошибка 2: Недостаточно средств
-    if (error.message?.includes('balance') || error.message?.includes('budget')) {
-      console.error('Ошибка: Недостаточно средств');
-      console.log('Решение: Пополните бюджет кампании');
-
-      const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
-      const budget = budgets.adverts[0];
-      console.log('Текущий бюджет кампании:', budget ? `${budget.total} ${budget.currency}` : 'нет данных');
-    }
-
-    // Ошибка 3: Rate limit
-    if (error instanceof RateLimitError) {
-      console.error('Ошибка: Превышен лимит запросов');
-      console.log(`Решение: Подождите ${error.retryAfter / 1000} секунд`);
-
-      await new Promise(resolve => setTimeout(resolve, error.retryAfter));
-      return robustCampaignOperation(advertId); // Повтор
-    }
-
-    // Ошибка 4: Кампания не найдена
-    if (error.status === 404) {
-      console.error('Ошибка: Кампания не найдена');
-      console.log('Решение: Проверьте ID кампании');
-    }
-
-    // Ошибка 5: Неверный API ключ
-    if (error.status === 401 || error.status === 403) {
-      console.error('Ошибка: Проблемы с авторизацией');
-      console.log('Решение: Проверьте API ключ и его права');
-    }
-
-    throw error;
-  }
-}
-```
+| Ошибка | Причина | Решение |
+|--------|---------|---------|
+| Ошибка валидации при пополнении бюджета | Кампания не в статусе 11 | Сначала поставьте кампанию на паузу: `pauseCampaign(id)` |
+| Ошибка валидации при работе с фразами | Кампания не активна (статус 9) | Сначала запустите кампанию: `startCampaign(id)` |
+| Ошибка авторизации при операциях записи | У API-ключа нет прав на рекламу | Запросите расширенные права в личном кабинете WB |
+| Кампания создана со статусом 7 | Товар не подходит для рекламы | Проверьте наличие и остатки товара |
+| Не удаётся удалить кампанию | Кампания не в статусе 4 | Сначала остановите её: `getAdvStop()` |
+| `getAdvFullstats()` возвращает пустой массив | У кампании не было активности за период | Проверьте даты и статус кампании (7/9/11) |
+| Ошибки 429 (rate limit) | Слишком много запросов | Добавьте задержки (см. «Стратегия Rate Limiting») |
 
 ### Паттерн обработки
 
 ```typescript
-async function safePromotionOperation<T>(
-  operation: () => Promise<T>,
-  context: string
-): Promise<T | null> {
-  const maxRetries = 3;
-  let lastError: any;
+import {
+  WildberriesSDK,
+  ValidationError,
+  AuthenticationError,
+  RateLimitError,
+  NetworkError,
+  WBAPIError
+} from 'daytona-wildberries-typescript-sdk';
 
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      return await operation();
-
-    } catch (error: any) {
-      lastError = error;
-      console.error(`[${context}] Попытка ${attempt}/${maxRetries} не удалась`);
-
-      // Не повторяем для ошибок валидации
-      if (error.status === 400 || error.status === 422) {
-        console.error('Ошибка валидации, повтор невозможен');
-        break;
-      }
-
-      // Не повторяем для ошибок авторизации
-      if (error.status === 401 || error.status === 403) {
-        console.error('Ошибка авторизации, повтор невозможен');
-        break;
-      }
-
-      // Ждем перед повтором
-      if (attempt < maxRetries) {
-        const delay = Math.pow(2, attempt) * 1000; // Экспоненциальная задержка
-        console.log(`Ожидание ${delay / 1000}с перед повтором...`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-      }
+async function safeCampaignOperation(sdk: WildberriesSDK, campaignId: number) {
+  try {
+    await sdk.promotion.startCampaign(campaignId);
+    console.log('Кампания запущена');
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      console.error(`Недопустимая операция: ${error.message}`);
+      // Проверьте статус кампании и повторите с правильным состоянием
+    } else if (error instanceof AuthenticationError) {
+      console.error('У API-ключа нет нужных прав');
+      // Сообщите администратору о проблеме с правами
+    } else if (error instanceof RateLimitError) {
+      console.error(`Превышен лимит, повтор через ${error.retryAfter}мс`);
+      await delay(error.retryAfter);
+      // Повторите операцию
+    } else if (error instanceof NetworkError) {
+      console.error('Сетевая ошибка, проверьте соединение');
+      // Реализуйте повтор с экспоненциальной задержкой
+    } else if (error instanceof WBAPIError) {
+      console.error(`Ошибка API ${error.statusCode}: ${error.message}`);
+    } else {
+      throw error;
     }
   }
-
-  console.error(`[${context}] Все попытки исчерпаны:`, lastError);
-  return null;
-}
-
-// Использование
-const result = await safePromotionOperation(
-  () => sdk.promotion.startCampaign({ id: 123 }),
-  'Запуск кампании'
-);
-
-if (!result) {
-  console.error('Не удалось запустить кампанию');
 }
 ```
 
@@ -1629,218 +799,154 @@ if (!result) {
 
 ## Полный рабочий пример
 
-Сквозной пример создания и управления рекламной кампанией:
+Сквозное управление кампанией с обработкой ошибок и учётом лимитов:
 
 ```typescript
-import { WildberriesSDK, RateLimitError } from 'daytona-wildberries-typescript-sdk';
+import {
+  WildberriesSDK,
+  RateLimitError,
+  ValidationError
+} from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!
-});
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-async function fullCampaignLifecycle() {
-  console.log('=== Полный жизненный цикл рекламной кампании ===\n');
-
-  // ШАГ 1: Проверка баланса рекламного счета
-  console.log('1. Проверка баланса...');
-  const balance = await sdk.promotion.getAdvBalance();
-  console.log(`   Баланс: ${balance.balance / 100}₽`);
-
-  if (balance.balance < 500000) {
-    console.warn('   ⚠ Низкий баланс. Рекомендуется пополнить счет.');
-  }
-
-  // ШАГ 2: Создание кампании
-  console.log('\n2. Создание кампании...');
-  const campaign = await sdk.promotion.createSeacatSaveAd({
-    type: 9,
-    name: 'Тестовая кампания - Электроника',
-    subjectId: 566,
-    nms: [123456, 789012],
-
-    params: [{
-      subjectId: 566,
-      sets: [6, 8], // Поиск + рекомендации
-      active: true
-    }],
-
-    dailyBudget: 10000, // 100₽ в день
-    unitedParams: [{
-      subjectId: 566,
-      sets: [6, 8],
-      bid: 300 // CPM ставка 3₽
-    }]
-  });
-
-  const advertId = campaign.advertId;
-  console.log(`   ✓ Кампания создана: ID ${advertId}`);
-  console.log(`   Статус: ${campaign.status} (READY)`);
-
-  // ШАГ 3: Получение минимальных ставок
-  console.log('\n3. Проверка минимальных ставок...');
-  const minBids = await sdk.promotion.createBidsMin({
-    advert_id: advertId,
-    nm_ids: [123456, 789012],
-    payment_type: 1, // CPM
-    placement_types: [6, 8]
-  });
-
-  minBids.forEach(bid => {
-    const searchBid = bid.bids.find(b => b.type === 6);
-    const recBid = bid.bids.find(b => b.type === 8);
-    console.log(`   Товар ${bid.nm_id}:`);
-    console.log(`     Поиск: от ${searchBid?.bid / 100}₽`);
-    console.log(`     Рекомендации: от ${recBid?.bid / 100}₽`);
-  });
-
-  // ШАГ 4: Пополнение бюджета
-  console.log('\n4. Пополнение бюджета кампании...');
-  await sdk.promotion.createBudgetDeposit(
-    { sum: 100000, return: false }, // 1000₽
-    { id: advertId }
-  );
-  console.log('   ✓ Пополнено 1000₽');
-  console.log('   Статус автоматически изменен на PAUSED (11)');
-
-  await new Promise(resolve => setTimeout(resolve, 2000));
-
-  // ШАГ 5: Проверка бюджета
-  // Один запрос — до 50 кампаний; null в adverts — нет данных по кампании
-  const budgets = await sdk.promotion.postV2Budget({ advertIds: [advertId] });
-  console.log('   Бюджет кампании:', budgets.adverts[0]?.total, budgets.adverts[0]?.currency);
-
-  // ШАГ 6: Запуск кампании
-  console.log('\n5. Запуск кампании...');
-  await sdk.promotion.startCampaign({ id: advertId });
-  console.log('   ✓ Кампания запущена (статус ACTIVE - 9)');
-
-  await new Promise(resolve => setTimeout(resolve, 2000));
-
-  // ШАГ 7: Добавление ключевых фраз
-  console.log('\n6. Добавление ключевых фраз...');
-  await sdk.promotion.createSearchSetPlu({
-    id: advertId,
-    pluse: ['смартфон', 'телефон', 'мобильный']
-  });
-  console.log('   ✓ Добавлено 3 ключевых фразы');
-
-  // ШАГ 8: Добавление минус-фраз
-  console.log('\n7. Добавление минус-фраз...');
-  await sdk.promotion.createSearchSetExcluded({
-    id: advertId,
-    excluded: ['дешевый', 'китайский', 'подделка']
-  });
-  console.log('   ✓ Добавлено 3 минус-фразы');
-
-  // ШАГ 9: Ожидание накопления статистики
-  console.log('\n8. Ожидание накопления статистики...');
-  console.log('   (В реальном сценарии подождите несколько часов)');
-
-  // Имитация
-  await new Promise(resolve => setTimeout(resolve, 3000));
-
-  // ШАГ 10: Мониторинг статистики
-  console.log('\n9. Получение статистики...');
-  const today = new Date().toISOString().split('T')[0];
+async function runCampaignWorkflow() {
+  let campaignId: number | null = null;
 
   try {
+    // ── Шаг 1: Проверка баланса ──
+    const balance = await sdk.promotion.getAdvBalance();
+    console.log(`\n=== Баланс аккаунта ===`);
+    console.log(`Кабинет: ${balance.net}₽, Бонусы: ${balance.bonus}₽`);
+    if ((balance.net ?? 0) < 1000) {
+      throw new Error(`Недостаточно средств: ${balance.net}₽ (нужно 1000₽)`);
+    }
+    await delay(1000);
+
+    // ── Шаг 2: Создание кампании ──
+    console.log(`\n=== Создание кампании ===`);
+    campaignId = await sdk.promotion.createCampaign({
+      name: 'SDK Best Practices Demo',
+      nms: [168120815],
+      bid_type: 'manual',
+      payment_type: 'cpm',
+      placement_types: ['search']
+    });
+    console.log(`Кампания создана: ${campaignId}`);
+    await delay(5000);
+
+    // ── Шаг 3: Пополнение бюджета ──
+    console.log(`\n=== Пополнение бюджета ===`);
+    await sdk.promotion.createBudgetDeposit(
+      { sum: 1000, type: 1 },
+      { id: campaignId }
+    );
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaignId] });
+    const b = budgets.adverts[0];
+    console.log(`Бюджет: ${b?.total ?? 'н/д'}₽`);
+    await delay(5000);
+
+    // ── Шаг 4: Проверка минимальных ставок ──
+    console.log(`\n=== Проверка ставок ===`);
+    const minBids = await sdk.promotion.getBidsMinV2({
+      advert_id: campaignId,
+      nm_ids: [168120815],
+      payment_type: 'cpm',
+      placement_types: ['search']
+    });
+    const minBid = minBids.bids[0]?.bids[0]?.value ?? 100;  // копейки
+    console.log(`Минимальная ставка: ${minBid} (копейки)`);
+    await delay(5000);
+
+    // ── Шаг 5: Установка ставок ──
+    console.log(`\n=== Установка ставок ===`);
+    await sdk.promotion.updateBids({
+      bids: [{
+        advert_id: campaignId,
+        nm_bids: [{
+          nm_id: 168120815,
+          bid_kopecks: minBid + 5000,  // минимум + 50₽, в копейках
+          placement: 'search'
+        }]
+      }]
+    });
+    console.log(`Ставка установлена: ${minBid + 5000} копеек`);
+    await delay(5000);
+
+    // ── Шаг 6: Запуск кампании ──
+    console.log(`\n=== Запуск кампании ===`);
+    await sdk.promotion.startCampaign(campaignId);
+    console.log('Кампания запущена!');
+    await delay(5000);
+
+    // ── Шаг 7: Минус-фразы ──
+    console.log(`\n=== Управление ключевыми словами ===`);
+    await sdk.promotion.setMinusPhrases({
+      advert_id: campaignId,
+      nm_id: 168120815,
+      norm_queries: ['дёшево', 'б/у', 'битый', 'подделка']
+    });
+    console.log('Минус-фразы установлены');
+    await delay(5000);
+
+    // ── Шаг 8: Мониторинг эффективности ──
+    console.log(`\n=== Эффективность кампании ===`);
+    // Ждём, пока кампания накопит данные (в продакшене опрашивайте периодически)
     const stats = await sdk.promotion.getAdvFullstats({
-      id: [advertId],
-      dates: { from: today, to: today }
+      ids: String(campaignId),
+      beginDate: new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0],
+      endDate: new Date().toISOString().split('T')[0]
     });
 
     if (stats.length > 0) {
-      const todayStats = stats[0];
-      console.log('   Статистика за сегодня:');
-      console.log(`     Показы: ${todayStats.views}`);
-      console.log(`     Клики: ${todayStats.clicks}`);
-      console.log(`     CTR: ${((todayStats.clicks / todayStats.views) * 100).toFixed(2)}%`);
-      console.log(`     Расход: ${(todayStats.sum / 100).toFixed(2)}₽`);
-      console.log(`     Заказы: ${todayStats.orders}`);
+      const s = stats[0];
+      console.log(`Показы: ${s.views}, Клики: ${s.clicks}, CTR: ${s.ctr}%`);
+      console.log(`Заказы: ${s.orders}, Расход: ${s.sum}₽`);
+      console.log(`CPC: ${s.cpc}₽, Конверсия: ${s.cr}%`);
 
-      if (todayStats.orders > 0) {
-        const roi = todayStats.sum_price / todayStats.sum;
-        console.log(`     ROI: ${roi.toFixed(2)}`);
+      // ── Шаг 9: Оптимизация по данным ──
+      if (s.ctr < 1.0) {
+        console.log('\n⚠️ Низкий CTR — скорректируйте ставку или добавьте минус-фразы');
       }
-    } else {
-      console.log('   Нет данных (кампания только запущена)');
+      if (s.orders > 0 && s.sum / s.orders > 500) {
+        console.log('\n⚠️ Высокий CPA — рассмотрите снижение ставки');
+      }
     }
+
   } catch (error) {
     if (error instanceof RateLimitError) {
-      console.log('   Rate limit - используем getStatsKeywords');
-
-      const keywordStats = await sdk.promotion.getStatsKeywords({
-        id: [advertId],
-        dates: { from: today, to: today }
-      });
-
-      console.log(`   Статистика по ${keywordStats.length} периодам`);
+      console.error(`Превышен лимит. Повтор через: ${error.retryAfter}мс`);
+    } else if (error instanceof ValidationError) {
+      console.error(`Ошибка валидации: ${error.message}`);
+    } else {
+      console.error('Неожиданная ошибка:', error);
+    }
+  } finally {
+    // ── Очистка ──
+    if (campaignId) {
+      try {
+        await sdk.promotion.pauseCampaign(campaignId);
+        await delay(2000);
+        await sdk.promotion.getAdvStop({ id: campaignId });
+        console.log(`\nКампания ${campaignId} остановлена`);
+      } catch {
+        console.log('Очистка: кампания уже может быть остановлена');
+      }
     }
   }
-
-  // ШАГ 11: Оптимизация ставок
-  console.log('\n10. Оптимизация ставок...');
-
-  const campaigns = await sdk.promotion.getCampaigns();
-  const currentCampaign = campaigns.adverts.find(a => a.advertId === advertId);
-  const currentBid = currentCampaign?.bid || 300;
-
-  // Увеличиваем ставку на 10%
-  const newBid = Math.round(currentBid * 1.1);
-
-  await sdk.promotion.updateAdvBid({
-    bids: [{ id: advertId, bid: newBid }]
-  });
-
-  console.log(`   ✓ Ставка обновлена: ${currentBid / 100}₽ → ${newBid / 100}₽`);
-
-  // ШАГ 12: Пауза кампании
-  console.log('\n11. Приостановка кампании...');
-  await sdk.promotion.pauseCampaign({ id: advertId });
-  console.log('   ✓ Кампания на паузе (статус PAUSED - 11)');
-
-  await new Promise(resolve => setTimeout(resolve, 2000));
-
-  // ШАГ 13: Возобновление
-  console.log('\n12. Возобновление кампании...');
-  await sdk.promotion.startCampaign({ id: advertId });
-  console.log('   ✓ Кампания возобновлена (статус ACTIVE - 9)');
-
-  await new Promise(resolve => setTimeout(resolve, 2000));
-
-  // ШАГ 14: Остановка
-  console.log('\n13. Остановка кампании...');
-  await sdk.promotion.stopCampaign({ id: advertId });
-  console.log('   ✓ Кампания остановлена (статус COMPLETED - 7)');
-
-  console.log('\n=== Жизненный цикл завершен ===');
-  console.log(`ID кампании: ${advertId}`);
-  console.log('Все операции выполнены успешно');
 }
 
-// Запуск примера
-fullCampaignLifecycle()
-  .then(() => console.log('\n✓ Пример выполнен'))
-  .catch(error => console.error('\n✗ Ошибка:', error));
+runCampaignWorkflow();
 ```
 
 ---
 
 ## Связанные ресурсы
 
-**Дополнительные гайды:**
-- [Лучшие практики: Аналитика воронки продаж](./best-practices-sales-funnel.md)
-- [Статистика рекламных кампаний: Подробный гайд](./advertising-statistics-guide.md)
-- [PromotionModule API (English)](/api/classes/PromotionModule)
-- [Общие лучшие практики SDK](./best-practices.md)
-- [Troubleshooting Guide](./troubleshooting.md)
-
-**Официальная документация WB:**
-- [Реклама на Wildberries](https://dev.wildberries.ru/)
-- [Правила создания рекламных кампаний](https://seller.wildberries.ru/)
-
----
-
-**Последнее обновление**: 2024-01-19
-**Версия SDK**: 2.6.0
-
+- [Лучшие практики по аналитике воронки продаж](./best-practices-sales-funnel.md) — анализ органической и рекламной воронки
+- [Руководство по рекламной статистике](./advertising-statistics-guide.md) — подробный справочник по методам статистики
+- [Руководство по модулю Promotion](./promotion-advertising.md) — полный справочник по API модуля Promotion
+- [Лучшие практики для продакшена](./best-practices.md) — общие рекомендации по SDK
+- [Устранение неполадок](./troubleshooting.md) — типичные проблемы и решения
+- [Миграция v4.0.0](/guides/migration-v4) — удалённые методы и поддерживаемые замены

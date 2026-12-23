@@ -29,7 +29,7 @@ const balance = await sdk.promotion.getAdvBalance();
 console.log(`Баланс: ${balance.net}₽`);
 
 // Получить обзор всех кампаний
-const campaigns = await sdk.promotion.getCampaigns();
+const campaigns = await sdk.promotion.getCampaignCount();
 console.log(`Всего кампаний: ${campaigns.all}`);
 ```
 
@@ -57,9 +57,8 @@ console.log(`Всего кампаний: ${campaigns.all}`);
 | `8` | Единая ставка | **Устарел** |
 | `9` | Единая или ручная ставка | **Текущий** |
 
-::: tip v3.0.0: Унифицированный метод
-В SDK v3.0.0 используется единый метод **`getCampaigns()`** для получения всех типов кампаний.
-Метод возвращает массив кампаний с полной информацией.
+::: warning Важно: получение списка кампаний
+Wildberries перенёс получение списка кампаний на эндпоинт V2. Используйте **`getAdvertsV2()`**, чтобы получить кампании любого типа с фильтрацией по `statuses`, `payment_type` или `ids`. устаревшие методы получения списка кампаний (тип 9 и типы 4–8) удалены в v4.0.0 — см. [руководство по миграции на v4.0.0](/guides/migration-v4).
 :::
 
 ### Типы ставок
@@ -83,11 +82,12 @@ console.log(`Всего кампаний: ${campaigns.all}`);
 
 ```typescript
 // Создать кампанию с ручной ставкой для поиска
-const campaign = await sdk.promotion.createSeacatSaveAd({
+const campaign = await sdk.promotion.createCampaign({
   name: 'Зимняя коллекция 2024',
   nms: [168120815, 173574852], // Артикулы WB (макс. 50)
   bid_type: 'manual',
-  placement_types: ['search']
+  payment_type: 'cpm',
+  placement_types: ['search']  // 'search' | 'recommendation' | 'combined'
 });
 
 console.log(`Кампания создана: ID ${campaign}`);
@@ -99,7 +99,7 @@ console.log(`Кампания создана: ID ${campaign}`);
 
 ```typescript
 // Получить все кампании, сгруппированные по типу и статусу
-const overview = await sdk.promotion.getCampaigns();
+const overview = await sdk.promotion.getCampaignCount();
 
 overview.adverts?.forEach(group => {
   console.log(`Тип ${group.type}, Статус ${group.status}: ${group.count} кампаний`);
@@ -111,87 +111,56 @@ overview.adverts?.forEach(group => {
 });
 ```
 
-#### Детали кампаний типа 9 (современные)
+#### Детали кампаний (V2)
+
+Используйте `getAdvertsV2()`, чтобы получить список кампаний с фильтрацией по статусу, типу оплаты или ID. Метод заменяет удалённые методы получения списка для типа 9 и типов 4–8.
 
 ```typescript
-// Получить аукционные кампании (тип 9)
-const auctionCampaigns = await sdk.promotion.getCampaigns({});
-auctionCampaigns.adverts?.forEach(campaign => {
+// Все кампании
+const allCampaigns = await sdk.promotion.getAdvertsV2({});
+allCampaigns.adverts.forEach(campaign => {
   console.log(`Кампания ${campaign.id}: статус=${campaign.status}, тип_ставки=${campaign.bid_type}`);
 });
 
 // Фильтрация по статусу или типу оплаты
-const activeCampaigns = await sdk.promotion.getCampaigns({
+const activeCampaigns = await sdk.promotion.getAdvertsV2({
   statuses: '9',        // Только активные
   payment_type: 'cpm'   // Кампании CPM
 });
 
-// Получить конкретные кампании по ID
-const specificCampaigns = await sdk.promotion.getCampaigns({
+// Конкретные кампании по ID
+const specificCampaigns = await sdk.promotion.getAdvertsV2({
   ids: '12345,67890'    // Макс. 50 ID
 });
 ```
 
-#### Детали устаревших кампаний (типы 4-8)
-
-::: warning Путаница с названием метода
-`getCampaigns()` НЕ создаёт кампании - он ПОЛУЧАЕТ информацию об устаревших кампаниях.
-Название сгенерировано из Swagger-спецификации и может вводить в заблуждение.
+::: tip getAdvertsV2() депрекирован — дедлайн 2027-01-10
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Для новых интеграций используйте `getAdvertsV3()`: `ids` становится `advertIds`, `payment_type` — `paymentType`, ответ постраничный (курсор `next`, `limit` 1–50), поля в camelCase (`advertId`, `settings.name`, `settings.placements`).
 :::
-
-```typescript
-// Получить детали устаревших кампаний (типы 4-8)
-const legacyDetails = await sdk.promotion.getCampaigns(
-  [12345, 67890],     // Массив ID кампаний (макс. 50)
-  {
-    status: 9,        // Фильтр по статусу (необязательно)
-    type: 8,          // Фильтр по типу (необязательно)
-    order: 'change',  // Сортировка: 'create', 'change', 'id'
-    direction: 'desc' // Направление: 'asc' или 'desc'
-  }
-);
-
-console.log('Детали устаревших кампаний:', legacyDetails);
-```
 
 #### Полный воркфлоу: получение ВСЕХ деталей кампаний
 
 ```typescript
 async function getAllCampaignDetails(sdk: WildberriesSDK) {
   // Шаг 1: Получить список ВСЕХ кампаний
-  const allCampaigns = await sdk.promotion.getCampaigns();
+  const allCampaigns = await sdk.promotion.getCampaignCount();
 
-  // Шаг 2: Разделить по типам
-  const type9Ids: number[] = [];
-  const legacyIds: number[] = [];
-
+  // Шаг 2: Собрать все ID кампаний
+  const allIds: number[] = [];
   allCampaigns.adverts?.forEach(group => {
-    group.advert_list?.forEach(advert => {
-      if (group.type === 9) {
-        type9Ids.push(advert.advertId!);
-      } else if (group.type && group.type >= 4 && group.type <= 8) {
-        legacyIds.push(advert.advertId!);
-      }
+    group.advert_list.forEach(advert => {
+      allIds.push(advert.advertId);
     });
   });
 
-  console.log(`Найдено ${type9Ids.length} кампаний типа 9 (современные)`);
-  console.log(`Найдено ${legacyIds.length} устаревших кампаний (типы 4-8)`);
+  console.log(`Найдено кампаний: ${allIds.length}`);
 
-  // Шаг 3: Получить детали кампаний типа 9
-  if (type9Ids.length > 0) {
-    const type9Details = await sdk.promotion.getCampaigns({
-      ids: type9Ids.slice(0, 50).join(',')  // Макс. 50 ID за запрос
+  // Шаг 3: Получить детали пакетами по 50 (максимум ID за запрос в V2)
+  if (allIds.length > 0) {
+    const details = await sdk.promotion.getAdvertsV2({
+      ids: allIds.slice(0, 50).join(',')
     });
-    console.log('Детали кампаний типа 9:', type9Details);
-  }
-
-  // Шаг 4: Получить детали устаревших кампаний
-  if (legacyIds.length > 0) {
-    const legacyDetails = await sdk.promotion.getCampaigns(
-      legacyIds.slice(0, 50)  // Макс. 50 ID за запрос
-    );
-    console.log('Детали устаревших кампаний:', legacyDetails);
+    console.log('Детали кампаний:', details);
   }
 }
 ```
@@ -200,16 +169,16 @@ async function getAllCampaignDetails(sdk: WildberriesSDK) {
 
 ```typescript
 // Запустить кампанию (требуется статус 4 или 11 + бюджет)
-await sdk.promotion.startCampaign({ id: campaignId });
+await sdk.promotion.startCampaign(campaignId);
 
 // Поставить на паузу (только для статуса 9 - активна)
-await sdk.promotion.pauseCampaign({ id: campaignId });
+await sdk.promotion.pauseCampaign(campaignId);
 
 // Остановить/завершить кампанию (для статусов 4, 9, 11)
-await sdk.promotion.stopCampaign({ id: campaignId });
+await sdk.promotion.getAdvStop({ id: campaignId });
 
-// Удаление кампании недоступно через SDK в v3.0.0
-// Используйте личный кабинет Wildberries для удаления кампаний
+// Удалить кампанию (только для статуса 4 - готова)
+await sdk.promotion.getAdvDelete({ id: campaignId });
 
 // Переименовать кампанию
 await sdk.promotion.createAdvRename({
@@ -268,7 +237,7 @@ if (balance.cashbacks?.length) {
 
 ```typescript
 // Сначала поставьте кампанию на паузу, если она активна
-await sdk.promotion.pauseCampaign({ id: campaignId });
+await sdk.promotion.pauseCampaign(campaignId);
 
 // Пополнить на 1000₽ с баланса кабинета
 await sdk.promotion.createBudgetDeposit(
@@ -326,41 +295,34 @@ console.log(`Всего потрачено за 30 дней: ${totalSpent}₽`);
 ### Получение минимальных ставок
 
 ```typescript
-// Получить минимальные ставки для товаров в кампании
-const minBids = await sdk.promotion.createBidsMin({
+// Минимальные ставки для товаров в кампании (значения в копейках)
+const minBids = await sdk.promotion.getBidsMinV2({
   advert_id: campaignId,
   nm_ids: [168120815, 173574852],
   payment_type: 'cpm',  // 'cpm' (за 1000 показов) или 'cpc' (за клик)
   placement_types: ['search']
 });
 
-minBids.forEach(bid => {
-  console.log(`Артикул ${bid.nm_id}: мин. ставка = ${bid.bid}₽`);
+// Ответ: { bids: [{ nm_id, bids: [{ type, value, currency? }] }] }
+minBids.bids.forEach(item => {
+  item.bids.forEach(({ type, value, currency }) => {
+    console.log(`Артикул ${item.nm_id} (${type}): мин. ставка = ${value} ${currency ?? ''}`);
+  });
 });
 ```
 
-### Обновление ставок для кампаний с единой ставкой
+### Обновление ставок (в копейках)
+
+`updateBids()` — единственный метод обновления ставок (значения в копейках). Он работает и с единой, и с ручной ставкой; методы `updateAdvBid()` и `updateAuctionBid()` (значения в рублях) удалены в v4.0.0.
 
 ```typescript
-// Для кампаний с единой ставкой (bid_type: 'unified')
-await sdk.promotion.updateAdvBid({
-  bids: [{
-    advert_id: campaignId,
-    bid: 280  // CPM ставка в рублях
-  }]
-});
-```
-
-### Обновление ставок для кампаний с ручной ставкой
-
-```typescript
-// Для кампаний с ручной ставкой (bid_type: 'manual')
-await sdk.promotion.updateAuctionBid({
+// Для кампаний с ручной ставкой (bid_type: 'manual') — по товару и месту размещения
+await sdk.promotion.updateBids({
   bids: [{
     advert_id: campaignId,
     nm_bids: [{
       nm_id: 168120815,
-      bid: 280,
+      bid_kopecks: 28000,  // 280₽ в копейках
       placement: 'search'  // или 'recommendations', 'combined'
     }]
   }]
@@ -369,111 +331,66 @@ await sdk.promotion.updateAuctionBid({
 
 ## Управление ключевыми фразами
 
-### Минус-фразы для ручной ставки
+### Минус-фразы (исключённые запросы)
 
-> **Важно**: Эти методы требуют, чтобы кампания была активной (статус 9).
-
-```typescript
-// Установить минус-фразы
-await sdk.promotion.createSearchSetExcluded(
-  { excluded: ['дёшево', 'скидка', 'б/у'] },
-  { id: campaignId }
-);
-
-// Очистить все минус-фразы
-await sdk.promotion.createSearchSetExcluded(
-  { excluded: [] },
-  { id: campaignId }
-);
-```
-
-### Минус-фразы для единой ставки
+> **Важно**: управление минус-фразами требует, чтобы кампания была активной (статус 9). Удалённые методы `createSearchSetExcluded()` / `createAutoSetExcluded()` заменены на `setMinusPhrases()` / `getMinusPhrases()` на базе normquery.
 
 ```typescript
-// Установить минус-фразы для кампании с единой ставкой
-await sdk.promotion.createAutoSetExcluded(
-  { excluded: ['дёшево', 'скидка'] },
-  { id: campaignId }
-);
-```
+// Установить минус-фразы для пары кампания+товар (через normquery)
+await sdk.promotion.setMinusPhrases({
+  advert_id: campaignId,
+  nm_id: 168120815,
+  norm_queries: ['дёшево', 'скидка', 'б/у']
+});
 
-### Фиксированные фразы (для ручной ставки)
+// Очистить все минус-фразы (передайте пустой массив)
+await sdk.promotion.setMinusPhrases({
+  advert_id: campaignId,
+  nm_id: 168120815,
+  norm_queries: []
+});
 
-Фиксированные фразы гарантируют, что ваш товар будет показываться только по определённым поисковым запросам.
-
-```typescript
-// Получить статус активности фиксированных фраз
-const activity = await sdk.promotion.getSearchSetPlus({ id: campaignId });
-
-// Установить фиксированные фразы (фразы должны быть в списке ключевых слов кампании)
-await sdk.promotion.createSearchSetPlu(
-  { pluse: ['зимняя куртка', 'тёплое пальто'] },
-  { id: campaignId }
-);
-
-// Удалить все фиксированные фразы
-await sdk.promotion.createSearchSetPlu(
-  { pluse: [] },
-  { id: campaignId }
-);
-
-// Переключить активность фиксированных фраз (true = активны, false = неактивны)
-await sdk.promotion.getSearchSetPlus({
-  id: campaignId,
-  fixed: true
+// Прочитать текущие минус-фразы
+const mp = await sdk.promotion.getMinusPhrases({
+  items: [{ advert_id: campaignId, nm_id: 168120815 }]
 });
 ```
+
+### Фиксированные фразы (удалены в v4.0.0)
+
+Методы управления фиксированными фразами (`createSearchSetPlu()`, `getSearchSetPlus()`) **удалены в v4.0.0** — WB отключил соответствующие эндпоинты search-phrase v1. Прямой замены нет. Для статистики по ключевым словам используйте `getAdvFullstats()` (см. раздел [Статистика кампаний](#статистика-кампаний)).
 
 ## Статистика кампаний
 
 ### Статистика по ключевым словам (последние 7 дней)
+
+> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` для статистики по ключевым словам и артикулам — он возвращает разбивку по дням, платформам и артикулам.
 
 ```typescript
 const to = new Date();
 const from = new Date();
 from.setDate(from.getDate() - 7);
 
-const stats = await sdk.promotion.getStatsKeywords({
-  advert_id: campaignId,
-  from: from.toISOString().split('T')[0],
-  to: to.toISOString().split('T')[0]
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: String(campaignId),
+  beginDate: from.toISOString().split('T')[0],
+  endDate: to.toISOString().split('T')[0]  // макс 31 день
 });
 
-stats.keywords?.forEach(day => {
-  console.log(`\nДата: ${day.date}`);
-  day.stats?.forEach(kw => {
-    console.log(`  "${kw.keyword}": показы=${kw.views}, клики=${kw.clicks}, расход=${kw.sum}₽`);
+stats.forEach(campaign => {
+  console.log(`Кампания ${campaign.advertId}: ${campaign.views} показов, ${campaign.clicks} кликов, CTR ${campaign.ctr}%`);
+  campaign.days.forEach(day => {
+    console.log(`  ${day.date}: показы=${day.views}, клики=${day.clicks}, расход=${day.sum}`);
+    day.apps?.forEach(app => {
+      app.nms?.forEach(nm => {
+        console.log(`    Арт. ${nm.nmId}: ${nm.clicks} кликов, ${nm.orders} заказов`);
+      });
+    });
   });
 });
 ```
 
-### Статистика ключевых слов для кампаний с ручной ставкой
-
-```typescript
-const manualStats = await sdk.promotion.getStatWords({ id: campaignId });
-
-if (manualStats.stat) {
-  manualStats.stat.forEach(s => {
-    console.log(`"${s.keyword}": показы=${s.views}, клики=${s.clicks}, ctr=${s.ctr}%`);
-  });
-}
-```
-
-### Статистика кластеров для кампаний с единой ставкой
-
-```typescript
-const unifiedStats = await sdk.promotion.getAutoStatWords({ id: campaignId });
-
-if (unifiedStats.clusters) {
-  unifiedStats.clusters.forEach(c => {
-    console.log(`Кластер "${c.cluster}": ${c.count} ключевых слов`);
-  });
-}
-
-if (unifiedStats.excluded) {
-  console.log(`Минус-фразы: ${unifiedStats.excluded.length}`);
-}
-```
+> Методы статистики по типу ставки `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка) тоже **удалены в v4.0.0**. `getAdvFullstats()` — универсальный метод статистики для всех типов кампаний.
 
 ### Полная статистика кампании (getAdvFullstats)
 
@@ -615,11 +532,6 @@ interface FullStatsResponse {
 Данные `nmId` находятся во вложенной структуре `days → apps → nms`. Вот как их извлечь:
 
 ```typescript
-import type {
-  FullStatsNmItem,
-  FullStatsAppItem
-} from 'daytona-wildberries-typescript-sdk';
-
 // Получаем полную статистику
 const stats = await sdk.promotion.getAdvFullstats({
   ids: String(campaignId),
@@ -707,10 +619,13 @@ for (const campaign of stats) {
 ```
 
 ::: tip Типы TypeScript
-SDK экспортирует полностью типизированные интерфейсы для данных по SKU:
-- `FullStatsNmItem` - статистика по артикулу (nmId, name, clicks и т.д.)
-- `FullStatsAppItem` - статистика по платформе с массивом `nms`
-- `FullStatsDayItem` - статистика за день с массивом `apps`
+Тип возвращаемого значения `getAdvFullstats()` полностью описан, поэтому `day.apps`, `app.nms`, `nm.nmId` и `nm.clicks` выше проверяются компилятором:
+- элемент массива — кампания (`advertId`, `views`, `clicks`, `orders`, `sum`, `days`)
+- `days[]` — статистика по дням с массивом `apps`
+- `days[].apps[]` — статистика по платформам (`appType`) с массивом `nms`
+- `days[].apps[].nms[]` — статистика по артикулам (`nmId`, `name`, `clicks`, `views`, `orders`, `sum`)
+
+Эти интерфейсы внутренние: SDK **не** реэкспортирует их из корня пакета — импортировать их не нужно, типы выводятся из возвращаемого значения метода.
 :::
 
 ## Полный пример рабочего процесса
@@ -732,17 +647,18 @@ async function runAdvertisingCampaign() {
     console.log(`Доступный баланс: ${balance.net}₽`);
     await delay(RATE_LIMIT_DELAY);
 
-    if (balance.net < 1000) {
+    if ((balance.net ?? 0) < 1000) {
       throw new Error('Недостаточный баланс');
     }
 
     // 2. Создать кампанию
-    campaignId = await sdk.promotion.createSeacatSaveAd({
+    campaignId = await sdk.promotion.createCampaign({
       name: 'Тестовая кампания SDK',
       nms: [168120815],
       bid_type: 'manual',
+      payment_type: 'cpm',
       placement_types: ['search']
-    }) as number;
+    });
     console.log(`Создана кампания: ${campaignId}`);
     await delay(RATE_LIMIT_DELAY);
 
@@ -755,17 +671,17 @@ async function runAdvertisingCampaign() {
     await delay(RATE_LIMIT_DELAY);
 
     // 4. Получить минимальные ставки
-    const minBids = await sdk.promotion.createBidsMin({
+    const minBids = await sdk.promotion.getBidsMinV2({
       advert_id: campaignId,
       nm_ids: [168120815],
       payment_type: 'cpm',
       placement_types: ['search']
     });
-    console.log(`Минимальная ставка: ${minBids[0]?.bid || 'Н/Д'}₽`);
+    console.log(`Минимальная ставка: ${minBids.bids[0]?.bids[0]?.value ?? 'Н/Д'} (минорные единицы, например копейки)`);
     await delay(RATE_LIMIT_DELAY);
 
     // 5. Запустить кампанию
-    await sdk.promotion.startCampaign({ id: campaignId });
+    await sdk.promotion.startCampaign(campaignId);
     console.log('Кампания запущена!');
 
     // 6. Мониторинг (в реальном сценарии - периодический опрос)
@@ -775,13 +691,13 @@ async function runAdvertisingCampaign() {
     // Очистка: Удалить тестовую кампанию
     if (campaignId) {
       try {
-        await sdk.promotion.pauseCampaign({ id: campaignId });
+        await sdk.promotion.pauseCampaign(campaignId);
         await delay(2000);
-        await sdk.promotion.deleteCampaign({ id: campaignId });
+        await sdk.promotion.getAdvDelete({ id: campaignId });
         console.log('Кампания удалена');
       } catch (e) {
         // Попробовать остановить, если удаление не удалось (кампания может быть не в статусе 4)
-        await sdk.promotion.stopCampaign({ id: campaignId });
+        await sdk.promotion.getAdvStop({ id: campaignId });
         console.log('Кампания остановлена');
       }
     }
@@ -796,6 +712,7 @@ async function runAdvertisingCampaign() {
 | Большинство операций | 5 запр/сек (интервал 200мс) |
 | Создание кампании | 5 запр/мин (интервал 12сек) |
 | Пополнение бюджета | 1 запр/сек |
+| Бюджеты кампаний (`postV2Budget()`) | 20 запр/мин (интервал 3сек) |
 | Статистика | 1 запр/мин |
 | Минимальные ставки | 20 запр/мин (интервал 3сек) |
 
@@ -821,7 +738,7 @@ import {
 } from 'daytona-wildberries-typescript-sdk';
 
 try {
-  await sdk.promotion.startCampaign({ id: campaignId });
+  await sdk.promotion.startCampaign(campaignId);
 } catch (error) {
   if (error instanceof ValidationError) {
     // Неверный ID кампании или неправильный статус
@@ -840,24 +757,26 @@ try {
 
 ### Список и детали кампаний
 
-::: tip v3.0.0: Унифицированный API
-В SDK v3.0.0 используется единый метод `getCampaigns()` для получения всех типов кампаний.
+::: tip Получение списка кампаний
+Используйте `getAdvertsV2()`, чтобы получить кампании любого типа (метод депрекирован — WB отключает его 2027-01-10, для новых интеграций `getAdvertsV3()`). устаревшие методы получения списка кампаний (тип 9 и типы 4–8) удалены в v4.0.0 — см. [руководство по миграции на v4.0.0](/guides/migration-v4).
 :::
 
-| Метод | Описание |
-|-------|----------|
-| `getCampaigns()` | Получить все кампании (возвращает массив с count) |
+| Метод | Эндпоинт API | Типы кампаний | Описание |
+|-------|--------------|---------------|----------|
+| `getCampaignCount()` | `GET /adv/v1/promotion/count` | **Все** | Все кампании с ID, сгруппированные по типу и статусу |
+| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **Все** | Отфильтрованные детали кампаний |
+| `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **Все** | Детали кампаний (V3, постранично) — замена `getAdvertsV2()` |
 
 ### Управление кампаниями
 
 | Метод | Описание | Требуемый статус |
 |-------|----------|------------------|
-| `createCampaign()` | Создать кампанию | - |
+| `createCampaign()` | Создать кампанию (тип 9) | - |
 | `startCampaign()` | Запустить кампанию | 4 или 11 |
 | `pauseCampaign()` | Поставить на паузу | 9 |
-| `stopCampaign()` | Остановить/завершить | 4, 9 или 11 |
-| ~~`deleteCampaign()`~~ | Удалено в v3.0.0, используйте личный кабинет WB | - |
-| `createAdvRename()` | Переименовать | любой |
+| `getAdvStop()` | Остановить/завершить кампанию | 4, 9 или 11 |
+| `getAdvDelete()` | Удалить кампанию | только 4 |
+| `createAdvRename()` | Переименовать кампанию | любой |
 
 ### Бюджет и финансы
 
@@ -865,34 +784,30 @@ try {
 |-------|----------|
 | `getAdvBalance()` | Баланс аккаунта |
 | `createBudgetDeposit()` | Пополнить кампанию (статус 11) |
-| `postV2Budget()` | Бюджеты кампаний (до 50 ID за запрос) |
+| `postV2Budget()` | Бюджеты кампаний (1–50 ID за запрос) |
 | `getAdvUpd()` | История расходов |
 
 ### Ставки
 
 | Метод | Описание |
 |-------|----------|
-| `createBidsMin()` | Минимальные ставки |
-| `updateAdvBid()` | Обновить единую ставку |
-| `updateAuctionBid()` | Обновить ручные ставки |
+| `getBidsMinV2()` | Минимальные ставки (в копейках) |
+| `updateBids()` | Обновить ставки (в копейках) |
 
 ### Ключевые фразы
 
 | Метод | Описание | Тип ставки |
 |-------|----------|------------|
-| `createSearchSetExcluded()` | Установить минус-фразы | ручная |
-| `createAutoSetExcluded()` | Установить минус-фразы | единая |
-| `getSearchSetPlus()` | Получить/переключить фикс. фразы | ручная |
-| `createSearchSetPlu()` | Установить фикс. фразы | ручная |
+| `setMinusPhrases()` | Установить минус-фразы (через normquery) | все |
+| `getMinusPhrases()` | Получить минус-фразы | все |
+
+> Методы фиксированных фраз (`getSearchSetPlus`, `createSearchSetPlu`) и `createSearchSetExcluded` / `createAutoSetExcluded` удалены в v4.0.0.
 
 ### Статистика
 
 | Метод | Описание |
 |-------|----------|
-| `getStatsKeywords()` | Стат. по ключевым (7 дней) |
-| `getStatWords()` | Стат. по ключевым (ручная) |
-| `getAutoStatWords()` | Стат. по кластерам (единая) |
-| `getAdvFullstats()` | Полная статистика |
+| `getAdvFullstats()` | Полная статистика кампании (универсальный метод — замена `getStatsKeywords`, `getStatWords`, `getAutoStatWords`) |
 
 ## Устранение неполадок
 
@@ -900,7 +815,7 @@ try {
 
 1. **"Validation failed" при пополнении бюджета**
    - Кампания должна быть в статусе 11 (на паузе)
-   - Сначала поставьте на паузу: `pauseCampaign({ id })`
+   - Сначала поставьте на паузу: `pauseCampaign(id)`
 
 2. **"Validation failed" для минус/фиксированных фраз**
    - Кампания должна быть активной (статус 9)
@@ -915,9 +830,8 @@ try {
    - Проверьте наличие и остатки товара
 
 5. **Не удаётся удалить кампанию**
-   - В SDK v3.0.0 удаление кампаний через API недоступно
-   - Используйте личный кабинет Wildberries для удаления кампаний
-   - Используйте `stopCampaign()` для завершения кампаний
+   - Удалить можно только кампании в статусе 4 (готова)
+   - Для завершения остальных кампаний используйте `getAdvStop()`
 
 6. **getAdvFullstats возвращает null/undefined или зависает**
 
@@ -978,13 +892,14 @@ try {
 
 ```typescript
 // Получить акции за период
-const promotions = await sdk.promotion.getCalendarPromotions({
+// Метод возвращает `unknown` — сузьте тип локальной формой (см. «Типы ответов Calendar API»)
+const promotions = (await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Обязательно - формат ISO 8601
   endDateTime: '2024-12-31T23:59:59Z',    // Обязательно - формат ISO 8601
   allPromo: true,                          // Обязательно - включить все типы
   limit: 100,                              // Опционально - макс. результатов
   offset: 0                                // Опционально - смещение пагинации
-});
+})) as CalendarPromotionsResponse;
 
 promotions.data?.promotions?.forEach(promo => {
   console.log(`Акция: ${promo.name}`);
@@ -997,9 +912,9 @@ promotions.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Получить подробную информацию об акциях
-const details = await sdk.promotion.getPromotionsDetails({
+const details = (await sdk.promotion.getPromotionsDetails({
   promotionIDs: '1854,1852,1851'  // Обязательно - ID через запятую
-});
+})) as PromotionsDetailsResponse;
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -1013,12 +928,12 @@ details.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Получить товары, подходящие для акции
-const products = await sdk.promotion.getPromotionsNomenclatures({
+const products = (await sdk.promotion.getPromotionsNomenclatures({
   promotionID: 1854,     // Обязательно - ID акции
   inAction: false,       // Обязательно - true=уже добавлены, false=можно добавить
   limit: 100,            // Опционально
   offset: 0              // Опционально
-});
+})) as PromotionsNomenclaturesResponse;
 
 products.data?.nomenclatures?.forEach(nm => {
   console.log(`Арт. ${nm.nmID}: ${nm.vendorCode}, в акции: ${nm.inAction}`);
@@ -1027,23 +942,22 @@ products.data?.nomenclatures?.forEach(nm => {
 
 ### Добавление товаров в акцию
 
-```typescript
-// Загрузить товары в акцию
-const result = await sdk.promotion.createPromotionsUpload({
-  data: {
-    promotionID: 1854,           // Обязательно - ID акции
-    uploadNow: true,             // Обязательно - true=применить сейчас, false=при старте акции
-    nomenclatures: [123456, 789012]  // Обязательно - артикулы WB для добавления
-  }
-});
+::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
+`createPromotionsUpload()` **не принимает аргументов** и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело (`{ data: { promotionID, uploadNow, nomenclatures } }`), но метод SDK сейчас отправляет пустое тело — в текущем виде он не может добавить товары в акцию. Форма тела ниже описывает только контракт WB и не принимается методом SDK.
+:::
 
-console.log(`ID задачи загрузки: ${result.data?.uploadID}`);
+```typescript
+// Без аргументов: метод SDK сейчас отправляет пустое тело (см. предупреждение выше)
+const result = await sdk.promotion.createPromotionsUpload();
+console.log(result);
 ```
 
 ### Типы ответов Calendar API
 
+Все четыре метода Calendar API возвращают `Promise<unknown>`. Интерфейсы ниже — **локальные формы для сужения типа**: это не типы SDK, и они не реэкспортируются из корня пакета.
+
 ```typescript
-// Ответ getCalendarPromotions
+// Локальная форма ответа getCalendarPromotions
 interface CalendarPromotionsResponse {
   data?: {
     promotions?: Array<{
@@ -1056,7 +970,7 @@ interface CalendarPromotionsResponse {
   };
 }
 
-// Ответ getPromotionsDetails
+// Локальная форма ответа getPromotionsDetails
 interface PromotionsDetailsResponse {
   data?: {
     promotions?: Array<{
@@ -1073,7 +987,7 @@ interface PromotionsDetailsResponse {
   };
 }
 
-// Ответ getPromotionsNomenclatures
+// Локальная форма ответа getPromotionsNomenclatures
 interface PromotionsNomenclaturesResponse {
   data?: {
     nomenclatures?: Array<{
@@ -1091,43 +1005,41 @@ interface PromotionsNomenclaturesResponse {
 
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
-| `getCampaigns` | `() => Promise<Campaign[]>` | Получить все кампании |
-| `createCampaign` | `(data: CreateCampaignData) => Promise<Campaign>` | Создать кампанию |
-| `startCampaign` | `(campaignId: number) => Promise<void>` | Запустить кампанию |
-| `pauseCampaign` | `(campaignId: number) => Promise<void>` | Поставить на паузу |
-| `stopCampaign` | `(campaignId: number) => Promise<void>` | Остановить кампанию |
-| `createAdvRename` | `(data: { advertId: number; name: string }) => Promise<unknown>` | Переименовать |
-
-> ⚠️ **v3.0.0**: Метод `deleteCampaign()` удалён. Используйте личный кабинет Wildberries для удаления кампаний.
+| `createCampaign` | `(data: CreateCampaignRequest) => Promise<number>` | Создать кампанию (возвращает ID кампании) |
+| `startCampaign` | `(id: number) => Promise<void>` | Запустить кампанию |
+| `pauseCampaign` | `(id: number) => Promise<void>` | Поставить кампанию на паузу |
+| `getAdvStop` | `(options?: { id: number }) => Promise<void>` | Остановить кампанию |
+| `getAdvDelete` | `(options?: { id: number }) => Promise<void>` | Удалить кампанию |
+| `createAdvRename` | `(data?: { advertId: number; name: string }) => Promise<void>` | Переименовать кампанию |
 
 ### Методы работы с бюджетом
 
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
-| `getAdvBalance` | `() => Promise<AdvBalanceResponse>` | Баланс аккаунта |
-| `postV2Budget` | `(data: { advertIds: number[] }) => Promise<V2BudgetResponse>` | Бюджеты кампаний |
-| `createBudgetDeposit` | `(data: BudgetDepositData, options: { id: number }) => Promise<ResponseWithReturn>` | Пополнить кампанию |
-| `getAdvUpd` | `(options: { from: string; to: string }) => Promise<AdvUpdRecord[]>` | История расходов |
+| `getAdvBalance` | `() => Promise<{ balance?: number; net?: number; bonus?: number; currency?: string; cashbacks?: { sum?: number; percent?: number; expiration_date?: string }[] }>` | Баланс аккаунта |
+| `postV2Budget` | `(data: { advertIds: number[] }) => Promise<V2BudgetResponse>` | Бюджеты кампаний (1–50 ID за запрос) |
+| `createBudgetDeposit` | `(data: { sum?: number; cashback_sum?: number; cashback_percent?: number; type?: number; return?: boolean }, options?: { id: number }) => Promise<ResponseWithReturn>` | Пополнить кампанию |
+| `getAdvUpd` | `(options?: { from: string; to: string }) => Promise<Array<{ updNum?: number; updTime?: string; updSum?: number; advertId?: number; campName?: string; advertType?: number; paymentType?: string; advertStatus?: number }>>` | История расходов |
 
 ### Методы работы с фразами
 
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
-| `getSearchSetPlus` | `(options: { id: number; fixed?: boolean }) => Promise<unknown>` | Получить/переключить фикс. фразы |
-| `createSearchSetPlu` | `(data: { pluse?: string[] }, options: { id: number }) => Promise<string[]>` | Установить фикс. фразы |
-| `createSearchSetExcluded` | `(data: { excluded?: string[] }, options: { id: number }) => Promise<unknown>` | Минус-фразы (ручная) |
-| `createAutoSetExcluded` | `(data: { excluded?: string[] }, options: { id: number }) => Promise<unknown>` | Минус-фразы (единая) |
-| `getAutoGetnmtoadd` | `(options: { id: number }) => Promise<number[]>` | Доступные товары |
-| `createAutoUpdatenm` | `(data: { add?: number[]; delete?: number[] }, options: { id: number }) => Promise<unknown>` | Обновить товары кампании |
+| `setMinusPhrases` | `(request: SetMinusPhrasesRequest) => Promise<void>` | Установить минус-фразы (через normquery) |
+| `getMinusPhrases` | `(request: GetMinusPhrasesRequest) => Promise<GetMinusPhrasesResponse>` | Получить минус-фразы |
+| `getSupplierNms` | `(subjectIds: number[]) => Promise<SupplierNmItem[]>` | Доступные товары |
+| `updateCampaignProducts` | `(data: UpdateCampaignProductsRequest) => Promise<UpdateCampaignProductsResponse>` | Обновить товары кампании |
+
+> Методы фиксированных фраз (`getSearchSetPlus`, `createSearchSetPlu`) и устаревшие `createSearchSetExcluded` / `createAutoSetExcluded` / `getAutoGetnmtoadd` / `createAutoUpdatenm` удалены в v4.0.0.
 
 ### Методы Calendar API
 
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
-| `getCalendarPromotions` | `(options: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<CalendarPromotionsResponse>` | Получить акции WB |
-| `getPromotionsDetails` | `(options: { promotionIDs: string }) => Promise<PromotionsDetailsResponse>` | Детали акций |
-| `getPromotionsNomenclatures` | `(options: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<PromotionsNomenclaturesResponse>` | Товары для акции |
-| `createPromotionsUpload` | `(data: { data: { promotionID: number; uploadNow: boolean; nomenclatures: number[] }}) => Promise<{ data?: { uploadID?: number }}>` | Добавить товары в акцию |
+| `getCalendarPromotions` | `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Получить акции WB |
+| `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Детали акций |
+| `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Товары для акции |
+| `createPromotionsUpload` | `() => Promise<unknown>` | Создать задание на загрузку (сейчас отправляет пустое тело — см. предупреждение выше) |
 
 ## Критические изменения (v2.2.3)
 
@@ -1137,19 +1049,25 @@ interface PromotionsNomenclaturesResponse {
 
 ### Методы с изменёнными сигнатурами
 
+::: warning Некоторые из этих методов позже удалены в v4.0.0
+Таблица фиксирует только изменения сигнатур в v2.2.3. Методы, помеченные ⛔, **впоследствии удалены в v4.0.0** и больше не существуют — замены приведены в `docs/guides/migration-v4.md`.
+
+В **текущем** SDK часть этих параметров снова опциональна на уровне типа (`getAdvUpd`, `createAdvRename`, `getAdvStop`, `getAdvDelete`, `createBudgetDeposit` и методы Calendar API). API WB по-прежнему отклоняет запросы без них — всегда передавайте значения из колонки «После (v2.2.3)».
+:::
+
 | Метод | До (v2.2.2) | После (v2.2.3) |
 |-------|-------------|----------------|
-| `startCampaign` | `options?: { id }` | `options: { id }` |
-| `pauseCampaign` | `options?: { id }` | `options: { id }` |
-| `stopCampaign` | `options?: { id }` | `options: { id }` |
-| `deleteCampaign` | `options?: { id }` | `options: { id }` |
-| `getSearchSetPlus` | `options?: { id; fixed? }` | `options: { id; fixed? }` |
-| `getAutoGetnmtoadd` | `options?: { id }` | `options: { id }` |
+| `getAdvStart` ⛔ | `options?: { id }` | `options: { id }` |
+| `getAdvPause` ⛔ | `options?: { id }` | `options: { id }` |
+| `getAdvStop` | `options?: { id }` | `options: { id }` |
+| `getAdvDelete` | `options?: { id }` | `options: { id }` |
+| `getSearchSetPlus` ⛔ | `options?: { id; fixed? }` | `options: { id; fixed? }` |
+| `getAutoGetnmtoadd` ⛔ | `options?: { id }` | `options: { id }` |
 | `createBudgetDeposit` | `options?: { id }` | `options: { id }` |
-| `createSearchSetPlu` | `options?: { id }` | `options: { id }` |
-| `createSearchSetExcluded` | `options?: { id }` | `options: { id }` |
-| `createAutoSetExcluded` | `options?: { id }` | `options: { id }` |
-| `createAutoUpdatenm` | `options?: { id }` | `options: { id }` |
+| `createSearchSetPlu` ⛔ | `options?: { id }` | `options: { id }` |
+| `createSearchSetExcluded` ⛔ | `options?: { id }` | `options: { id }` |
+| `createAutoSetExcluded` ⛔ | `options?: { id }` | `options: { id }` |
+| `createAutoUpdatenm` ⛔ | `options?: { id }` | `options: { id }` |
 | `getAdvUpd` | `options?: { from; to }` | `options: { from; to }` |
 | `createAdvRename` | `data?: { advertId; name }` | `data: { advertId; name }` |
 | `getCalendarPromotions` | `options?: { ... }` | `options: { startDateTime; endDateTime; allPromo; limit?; offset? }` |
@@ -1159,30 +1077,30 @@ interface PromotionsNomenclaturesResponse {
 ### Руководство по миграции
 
 ```typescript
-// До (v2.2.2) - Компилировалось, но падало при выполнении
-await sdk.promotion.getAdvUpd();  // ❌ Без ошибки, но API вернёт 400
+// ❌ Компилируется (параметр опционален в типе), но API WB вернёт 400
+await sdk.promotion.createAdvRename();
 
-// После (v2.2.3) - TypeScript ловит ошибку
-await sdk.promotion.getAdvUpd();  // ❌ Ошибка TypeScript: 'options' обязателен
-await sdk.promotion.getAdvUpd({ from: '2024-12-01', to: '2024-12-31' });  // ✅ Правильно
+// ✅ Правильно
+await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое название' });
 ```
 
 ### Calendar API - Типизированные ответы
 
-Методы Calendar API теперь возвращают типизированные ответы вместо `Promise<unknown>`:
+В v2.2.3 появились типизированные ответы Calendar API. В **текущем** SDK методы Calendar API снова возвращают `Promise<unknown>`, поэтому сузьте тип локальной формой, чтобы получить автодополнение:
 
 ```typescript
-// До (v2.2.2)
-const promotions = await sdk.promotion.getCalendarPromotions({...});
-// promotions: unknown - нет автодополнения
+// Локальная форма — не тип SDK
+interface CalendarPromotionsResponse {
+  data?: { promotions?: Array<{ id?: number; name?: string; type?: string }> };
+}
 
-// После (v2.2.3)
-const promotions = await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01',
-  endDateTime: '2024-12-31',
+const promotions = (await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',
+  endDateTime: '2024-12-31T23:59:59Z',
   allPromo: true
-});
-// promotions.data?.promotions?.forEach(p => p.name) - полное автодополнение!
+})) as CalendarPromotionsResponse;
+
+promotions.data?.promotions?.forEach(p => p.name);
 ```
 
 ### История версий

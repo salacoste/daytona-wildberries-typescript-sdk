@@ -65,34 +65,34 @@ console.log(categories);
 ## ⚠️ Критическое Обновление API - 2 февраля 2026
 
 :::danger УВЕДОМЛЕНИЕ ОБ УСТАРЕВАНИИ WILDBERRIES API
-**Четыре метода Promotion API будут отключены 2 февраля 2026**
+**Четыре метода Promotion API были отключены 2 февраля 2026**
 
-Wildberries переходит от кампаний с единой ставкой (type 8) к кампаниям с ручной и единой ставкой (type 9). Следующие методы перестанут работать:
+Wildberries переходит от кампаний с единой ставкой (type 8) к кампаниям с ручной и единой ставкой (type 9). Методы v0/v1 advert API перестали работать:
 
-- `getAutoGetnmtoadd()` - Список карточек товаров
-- `createAutoUpdatenm()` - Обновление карточек товаров
-- `getAutoStatWords()` - Статистика по кластерам фраз
-- `createAutoSetExcluded()` - Установка/удаление минус-фраз
+- Получение и обновление списка карточек для кампаний type 8
+- Статистика по кластерам фраз
+- Управление минус-фразами
 
-**⏱️ Время миграции: 30-60 минут** | **⏰ Дедлайн: 2 февраля 2026** (6 недель от сегодня)
+Имена удалённых методов и их замены приведены в [руководстве по миграции на v4.0.0](/guides/migration-v4).
+
+**⏱️ Время миграции: 30-60 минут** | **⏰ Дедлайн: 2 февраля 2026**
 
 ### Быстрая Миграция:
 
 **1. Проверьте Ваши Кампании** (2 мин):
 ```typescript
-const campaigns = await sdk.promotion.getPromotionCount();
+const campaigns = await sdk.promotion.getCampaignCount();
 const type8 = campaigns.adverts?.filter(c => c.type === 8) || [];
 console.log(`⚠️  Кампаний type 8 для миграции: ${type8.length}`);
 ```
 
 **2. Обновите Код** (10-30 мин):
 ```typescript
-// ❌ СТАРЫЙ КОД (Type 8)
-const products = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
+// ❌ СТАРЫЙ КОД (Type 8) — методы v0/v1 advert API удалены в v4.0.0
 
-// ✅ НОВЫЙ КОД (Type 9)
-const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-const products = campaigns.adverts?.[0]?.nms || [];
+// ✅ НОВЫЙ КОД (Type 9) — данные кампании через v2 advert API
+const campaigns = await sdk.promotion.getAdvertsV2({ ids: String(campaignId) });
+const products = campaigns.adverts?.[0]?.nm_settings || [];
 ```
 
 **3. Тестирование и Развертывание** (15 мин)

@@ -352,6 +352,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`currentPeriod` / `orderBy` / `positionCluster`); the `createBudgetDeposit` example in the
   promotion module passes `{ sum }` + `{ id }` and its example lines regained the JSDoc `*`
   prefix they had lost. JSDoc only, no runtime change (task-289).
+- **docs (promotion guides)**: promotion, advertising and migration guides (EN + RU, 20 files) now
+  call only real SDK methods — every `sdk.promotion.*` call in live docs resolves to
+  `src/modules/promotion/index.ts`. Key mappings: listing → `getCampaignCount()` /
+  `getAdvertsV2()`/`getAdvertsV3()`; `createPromotionAdvert`/`createSeacatSaveAd` →
+  `createCampaign(data)` (singular `'recommendation'` placement, `payment_type: 'cpm'`);
+  start/pause → `startCampaign(id)` / `pauseCampaign(id)`; stop/delete → `getAdvStop({id})` /
+  `getAdvDelete({id})`; budget → `createBudgetDeposit(data, {id})` (argument order corrected);
+  stats → `getAdvFullstats({ids, beginDate, endDate})`; bids → `updateBids()` with `bid_kopecks`;
+  min bids → `getBidsMinV2()`. Removed-in-v4 names survive only in migration guides (kept as
+  documented history, with an "Updated for v4.0.0" box) and in explicitly labelled removed-method
+  tables. Bug fixes along the way: `AdvertV2` field access corrected (`id`/`settings.name`/
+  `settings.payment_type`, not `advert_id`/`name`/`payment_type`); `docs/modules/promotion.md`
+  no longer lists `updateBidsV2()` as an active alias. `docs/ru/guides/best-practices-advertising.md`
+  was replaced with a translation of the corrected EN guide (1846 → 952 lines — the v3-era
+  sections documented methods with no SDK equivalent since v4.0.0). New "SDK limitation" notes:
+  `createPromotionsUpload()` ships without a body and cannot add products to a promotion; promotion
+  request/response types are not root-exported, so guide examples now derive types via
+  `Parameters<…>` or local shapes instead of importing non-exported names (task-247).
 - **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
   URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
   (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a

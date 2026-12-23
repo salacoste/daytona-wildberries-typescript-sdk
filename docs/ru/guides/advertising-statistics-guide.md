@@ -20,7 +20,6 @@ description: Получение и анализ статистики рекла�
 |-------|----------|
 | `getAdvFullstats()` | Полная статистика кампаний (v3). **Deprecated** — WB отключает метод 2027-02-08; используйте `getAdvV4Fullstats()` |
 | `getAdvV4Fullstats()` | Статистика кампаний в плоском формате (`GET /api/advert/v4/fullstats`): кампания × товар × дата × размещение × тип конверсии. Замена для `getAdvFullstats()` |
-| `getStatsKeywords()` | Статистика по ключевым словам |
 | `getSearchClusterStats()` | Статистика поисковых кластеров |
 | `getMediaCampaignsStats()` | Статистика медиакампаний WB Медиа по кампаниям |
 | `getMediaGroupsStats()` | Статистика медиакампаний WB Медиа по группам |

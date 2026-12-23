@@ -55,7 +55,7 @@ console.log(`Total campaigns: ${campaigns.all}`);
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Important: Campaign Listing
-Wildberries moved all campaign listing to the V2 endpoint. Use **`getAdvertsV2()`** to list campaigns of any type with filtering by `statuses`, `payment_type`, or `ids`. The legacy `getAuctionAdverts()` (type 9 only) and `createPromotionAdvert()` (types 4-8) methods were removed in v4.0.0.
+Wildberries moved all campaign listing to the V2 endpoint. Use **`getAdvertsV2()`** to list campaigns of any type with filtering by `statuses`, `payment_type`, or `ids`. the legacy listing methods (type 9 and types 4-8) were removed in v4.0.0 — see the [v4.0.0 migration guide](/guides/migration-v4).
 :::
 
 ### Bid Types
@@ -110,7 +110,7 @@ overview.adverts?.forEach(group => {
 
 #### Get Campaign Details (V2)
 
-Use `getAdvertsV2()` to list campaigns with filtering by status, payment type, or IDs. This replaces the removed `getAuctionAdverts()` (type 9 only) and `createPromotionAdvert()` (types 4-8) methods.
+Use `getAdvertsV2()` to list campaigns with filtering by status, payment type, or IDs. This replaces the removed type 9 and types 4-8 listing methods.
 
 ```typescript
 // List all campaigns
@@ -130,6 +130,10 @@ const specificCampaigns = await sdk.promotion.getAdvertsV2({
   ids: '12345,67890'    // Max 50 IDs
 });
 ```
+
+::: tip getAdvertsV2() is deprecated — deadline 2027-01-10
+Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10**. For new integrations use `getAdvertsV3()`: `ids` becomes `advertIds`, `payment_type` becomes `paymentType`, the response is paginated (`next` cursor, `limit` 1–50) and its fields are camelCase (`advertId`, `settings.name`, `settings.placements`).
+:::
 
 #### Complete Workflow: Get ALL Campaign Details
 
@@ -299,8 +303,11 @@ const minBids = await sdk.promotion.getBidsMinV2({
   placement_types: ['search']
 });
 
-minBids.bids.forEach(bid => {
-  console.log(`NM ${bid.nm_id}: min bid = ${bid.bid}₽`);
+// Response: { bids: [{ nm_id, bids: [{ type, value, currency? }] }] }
+minBids.bids.forEach(item => {
+  item.bids.forEach(({ type, value, currency }) => {
+    console.log(`NM ${item.nm_id} (${type}): min bid = ${value} ${currency ?? ''}`);
+  });
 });
 ```
 
@@ -525,11 +532,6 @@ interface FullStatsResponse {
 The `nmId` data is nested inside `days → apps → nms`. Here's how to extract it:
 
 ```typescript
-import type {
-  FullStatsNmItem,
-  FullStatsAppItem
-} from 'daytona-wildberries-typescript-sdk';
-
 // Get full statistics
 const stats = await sdk.promotion.getAdvFullstats({
   ids: String(campaignId),
@@ -617,10 +619,13 @@ for (const campaign of stats) {
 ```
 
 ::: tip TypeScript Types
-The SDK exports fully typed interfaces for SKU-level data:
-- `FullStatsNmItem` - SKU statistics (nmId, name, clicks, etc.)
-- `FullStatsAppItem` - Platform statistics with `nms` array
-- `FullStatsDayItem` - Daily statistics with `apps` array
+The return type of `getAdvFullstats()` is fully typed, so `day.apps`, `app.nms`, `nm.nmId` and `nm.clicks` above are type-checked:
+- each array element is a campaign (`advertId`, `views`, `clicks`, `orders`, `sum`, `days`)
+- `days[]` — daily statistics with an `apps` array
+- `days[].apps[]` — platform statistics (`appType`) with an `nms` array
+- `days[].apps[].nms[]` — SKU statistics (`nmId`, `name`, `clicks`, `views`, `orders`, `sum`)
+
+These interfaces are internal to the SDK and are **not** re-exported from the package root — you don't need to import them, the types flow from the method's return type.
 :::
 
 ## Complete Workflow Example
@@ -642,7 +647,7 @@ async function runAdvertisingCampaign() {
     console.log(`Available balance: ${balance.net}₽`);
     await delay(RATE_LIMIT_DELAY);
 
-    if (balance.net < 1000) {
+    if ((balance.net ?? 0) < 1000) {
       throw new Error('Insufficient balance');
     }
 
@@ -672,7 +677,7 @@ async function runAdvertisingCampaign() {
       payment_type: 'cpm',
       placement_types: ['search']
     });
-    console.log(`Minimum bid: ${minBids.bids[0]?.bid || 'N/A'}₽`);
+    console.log(`Minimum bid: ${minBids.bids[0]?.bids[0]?.value ?? 'N/A'} (minor units, e.g. kopecks)`);
     await delay(RATE_LIMIT_DELAY);
 
     // 5. Start campaign
@@ -752,13 +757,14 @@ try {
 ### Campaign Listing & Details
 
 ::: tip Campaign Listing
-Use `getAdvertsV2()` to list campaigns of any type. The legacy `getAuctionAdverts()` (type 9) and `createPromotionAdvert()` (types 4-8) were removed in v4.0.0.
+Use `getAdvertsV2()` to list campaigns of any type (deprecated — WB disables it on 2027-01-10; for new integrations `getAdvertsV3()`). the legacy listing methods (type 9 and types 4-8) were removed in v4.0.0 — see the [v4.0.0 migration guide](/guides/migration-v4).
 :::
 
 | Method | API Endpoint | Campaign Types | Description |
 |--------|--------------|----------------|-------------|
-| `getCampaignCount()` | `GET /adv/v1/promotion/count` | **ALL** | List all campaigns with IDs |
-| `getAdvertsV2()` | `GET /adv/v2/adverts` | **ALL** | Get filtered campaign details |
+| `getCampaignCount()` | `GET /adv/v1/promotion/count` | **ALL** | All campaigns with IDs, grouped by type and status |
+| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **ALL** | Get filtered campaign details |
+| `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **ALL** | Campaign details (V3, paginated) — replaces `getAdvertsV2()` |
 
 ### Campaign Management
 
@@ -926,7 +932,7 @@ interface CreateCampaignRequest {
   nms: number[];
   bid_type: 'manual' | 'unified';
   payment_type: 'cpm' | 'cpc';
-  placement_types?: ('search' | 'recommendations')[];  // Optional array
+  placement_types?: ('combined' | 'search' | 'recommendation')[];  // Optional array — singular 'recommendation' here
 }
 ```
 
@@ -956,6 +962,15 @@ const promotions = await sdk.promotion.getCalendarPromotions({
   offset: 0                                // Optional - pagination offset
 });
 
+// The method returns `unknown` — narrow it with a local shape (see "Calendar API Response Types")
+const promotions = (await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',  // Required - ISO 8601 format
+  endDateTime: '2024-12-31T23:59:59Z',    // Required - ISO 8601 format
+  allPromo: true,                          // Required - include all promotion types
+  limit: 100,                              // Optional - max results
+  offset: 0                                // Optional - pagination offset
+})) as CalendarPromotionsResponse;
+
 promotions.data?.promotions?.forEach(promo => {
   console.log(`Promotion: ${promo.name}`);
   console.log(`  Type: ${promo.type}`);
@@ -967,9 +982,9 @@ promotions.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Get detailed information about specific promotions
-const details = await sdk.promotion.getPromotionsDetails({
+const details = (await sdk.promotion.getPromotionsDetails({
   promotionIDs: '1854,1852,1851'  // Required - comma-separated IDs
-});
+})) as PromotionsDetailsResponse;
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -983,12 +998,12 @@ details.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Get products eligible for a specific promotion
-const products = await sdk.promotion.getPromotionsNomenclatures({
+const products = (await sdk.promotion.getPromotionsNomenclatures({
   promotionID: 1854,     // Required - promotion ID
   inAction: false,       // Required - true=already added, false=can be added
   limit: 100,            // Optional
   offset: 0              // Optional
-});
+})) as PromotionsNomenclaturesResponse;
 
 products.data?.nomenclatures?.forEach(nm => {
   console.log(`NM ${nm.nmID}: ${nm.vendorCode}, in promotion: ${nm.inAction}`);
@@ -997,23 +1012,22 @@ products.data?.nomenclatures?.forEach(nm => {
 
 ### Add Products to Promotion
 
-```typescript
-// Upload products to a promotion
-const result = await sdk.promotion.createPromotionsUpload({
-  data: {
-    promotionID: 1854,           // Required - promotion ID
-    uploadNow: true,             // Required - true=apply now, false=on promo start
-    nomenclatures: [123456, 789012]  // Required - product NM IDs to add
-  }
-});
+::: warning SDK limitation: createPromotionsUpload() sends no request body
+`createPromotionsUpload()` takes **no arguments** and returns `Promise<unknown>`. The WB endpoint expects a JSON body (`{ data: { promotionID, uploadNow, nomenclatures } }`), but the SDK method currently posts an empty body — as shipped it cannot add products to a promotion. The request body shape below documents the WB contract only; it is not accepted by the SDK method.
+:::
 
-console.log(`Upload task ID: ${result.data?.uploadID}`);
+```typescript
+// No arguments: the SDK method currently posts an empty body (see the warning above)
+const result = await sdk.promotion.createPromotionsUpload();
+console.log(result);
 ```
 
 ### Calendar API Response Types
 
+The four Calendar API methods return `Promise<unknown>`. The interfaces below are **local shapes for narrowing** — they are not SDK types and are not exported from the package root:
+
 ```typescript
-// getCalendarPromotions response
+// Local shape for the getCalendarPromotions response
 interface CalendarPromotionsResponse {
   data?: {
     promotions?: Array<{
@@ -1026,7 +1040,7 @@ interface CalendarPromotionsResponse {
   };
 }
 
-// getPromotionsDetails response
+// Local shape for the getPromotionsDetails response
 interface PromotionsDetailsResponse {
   data?: {
     promotions?: Array<{
@@ -1043,7 +1057,7 @@ interface PromotionsDetailsResponse {
   };
 }
 
-// getPromotionsNomenclatures response
+// Local shape for the getPromotionsNomenclatures response
 interface PromotionsNomenclaturesResponse {
   data?: {
     nomenclatures?: Array<{
@@ -1063,18 +1077,18 @@ interface PromotionsNomenclaturesResponse {
 |--------|-----------|-------------|
 | `startCampaign` | `(id: number) => Promise<void>` | Start campaign |
 | `pauseCampaign` | `(id: number) => Promise<void>` | Pause campaign |
-| `getAdvStop` | `(options: { id: number }) => Promise<unknown>` | Stop campaign |
-| `getAdvDelete` | `(options: { id: number }) => Promise<unknown>` | Delete campaign |
-| `createAdvRename` | `(data: { advertId: number; name: string }) => Promise<unknown>` | Rename campaign |
+| `getAdvStop` | `(options?: { id: number }) => Promise<void>` | Stop campaign |
+| `getAdvDelete` | `(options?: { id: number }) => Promise<void>` | Delete campaign |
+| `createAdvRename` | `(data?: { advertId: number; name: string }) => Promise<void>` | Rename campaign |
 
 ### Budget Methods
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `getAdvBalance` | `() => Promise<AdvBalanceResponse>` | Get account balance |
+| `getAdvBalance` | `() => Promise<{ balance?: number; net?: number; bonus?: number; currency?: string; cashbacks?: { sum?: number; percent?: number; expiration_date?: string }[] }>` | Get account balance |
 | `postV2Budget` | `(data: { advertIds: number[] }) => Promise<V2BudgetResponse>` | Get campaign budgets (1–50 IDs per request) |
-| `createBudgetDeposit` | `(data: BudgetDepositData, options: { id: number }) => Promise<ResponseWithReturn>` | Deposit to campaign |
-| `getAdvUpd` | `(options: { from: string; to: string }) => Promise<AdvUpdRecord[]>` | Get expense history |
+| `createBudgetDeposit` | `(data: { sum?: number; cashback_sum?: number; cashback_percent?: number; type?: number; return?: boolean }, options?: { id: number }) => Promise<ResponseWithReturn>` | Deposit to campaign |
+| `getAdvUpd` | `(options?: { from: string; to: string }) => Promise<Array<{ updNum?: number; updTime?: string; updSum?: number; advertId?: number; campName?: string; advertType?: number; paymentType?: string; advertStatus?: number }>>` | Get expense history |
 
 ### Keyword/Phrase Methods
 
@@ -1091,10 +1105,10 @@ interface PromotionsNomenclaturesResponse {
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `getCalendarPromotions` | `(options: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<CalendarPromotionsResponse>` | Get WB promotions |
-| `getPromotionsDetails` | `(options: { promotionIDs: string }) => Promise<PromotionsDetailsResponse>` | Get promotion details |
-| `getPromotionsNomenclatures` | `(options: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<PromotionsNomenclaturesResponse>` | Get products for promotion |
-| `createPromotionsUpload` | `(data: { data: { promotionID: number; uploadNow: boolean; nomenclatures: number[] }}) => Promise<{ data?: { uploadID?: number }}>` | Add products to promotion |
+| `getCalendarPromotions` | `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get WB promotions |
+| `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Get promotion details |
+| `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get products for promotion |
+| `createPromotionsUpload` | `() => Promise<unknown>` | Create an upload task (currently posts an empty body — see the warning above) |
 
 ## Breaking Changes (v2.2.3)
 
@@ -1106,6 +1120,8 @@ In v2.2.3, many methods changed from **optional** to **required** parameters to 
 
 ::: warning Several of these methods were later removed in v4.0.0
 This table records v2.2.3 signature changes only. The methods marked ⛔ below were **subsequently removed in v4.0.0** and no longer exist — see `docs/guides/migration-v4.md` for their replacements.
+
+In the **current** SDK several of these parameters are optional again at the type level (`getAdvUpd`, `createAdvRename`, `getAdvStop`, `getAdvDelete`, `createBudgetDeposit`, and the Calendar API methods). The WB API still rejects requests without them — always pass the values shown in the "After" column.
 :::
 
 | Method | Before (v2.2.2) | After (v2.2.3) |
@@ -1130,30 +1146,30 @@ This table records v2.2.3 signature changes only. The methods marked ⛔ below w
 ### Migration Guide
 
 ```typescript
-// Before (v2.2.2) - This would compile but fail at runtime
-await sdk.promotion.createAdvRename();  // ❌ No error, but API returns 400
+// ❌ Compiles (the parameter is optional in the type), but the WB API returns 400
+await sdk.promotion.createAdvRename();
 
-// After (v2.2.3) - TypeScript catches the error
-await sdk.promotion.createAdvRename();  // ❌ TypeScript error: 'data' is required
-await sdk.promotion.createAdvRename({ advertId: 12345, name: 'New name' });  // ✅ Correct
+// ✅ Correct
+await sdk.promotion.createAdvRename({ advertId: 12345, name: 'New name' });
 ```
 
 ### Calendar API - Typed Responses
 
-Calendar API methods now return typed responses instead of `Promise<unknown>`:
+v2.2.3 introduced typed Calendar API responses. In the **current** SDK the Calendar API methods return `Promise<unknown>` again, so narrow the result with a local shape to get autocomplete:
 
 ```typescript
-// Before (v2.2.2)
-const promotions = await sdk.promotion.getCalendarPromotions({...});
-// promotions: unknown - no autocomplete
+// Local shape — not an SDK type
+interface CalendarPromotionsResponse {
+  data?: { promotions?: Array<{ id?: number; name?: string; type?: string }> };
+}
 
-// After (v2.2.3)
-const promotions = await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01',
-  endDateTime: '2024-12-31',
+const promotions = (await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',
+  endDateTime: '2024-12-31T23:59:59Z',
   allPromo: true
-});
-// promotions.data?.promotions?.forEach(p => p.name) - full autocomplete!
+})) as CalendarPromotionsResponse;
+
+promotions.data?.promotions?.forEach(p => p.name);
 ```
 
 ### Version History
