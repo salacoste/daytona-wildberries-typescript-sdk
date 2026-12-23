@@ -370,6 +370,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `createPromotionsUpload()` ships without a body and cannot add products to a promotion; promotion
   request/response types are not root-exported, so guide examples now derive types via
   `Parameters<…>` or local shapes instead of importing non-exported names (task-247).
+- **docs (RU promotion API reference)**: `docs/ru/api/promotion-api-reference.md` rewritten against
+  the current promotion surface — it documented 18 removed methods as current (`getPromotionCount`,
+  `createPromotionAdvert`, `getAuctionAdverts`, `createSeacatSaveAd`, `createBidsMin`,
+  `getAdvStart`/`getAdvPause`, `updateAdvBid`/`updateAuctionBid`, `getAdvBudget`, `getAdvConfig`,
+  the `search/set-plus` / `set-excluded` and keyword-stats methods). Sections now cover
+  `getCampaignCount()`, `getAdvertsV3()` (plus deprecated `getAdvertsV2()`), `createCampaign()`,
+  `getBidsMinV2()`, `startCampaign(id)` / `pauseCampaign(id)`, `updateBids()` (`bid_kopecks`),
+  `postV2Budget()`, `getMinusPhrases()` / `setMinusPhrases()`, `getSearchClusterStats()`,
+  `getAdvV4Fullstats()` (with `getAdvFullstats()` marked deprecated) and `getV1Config()`; return
+  types corrected (`Promise<void>` for stop/delete/rename), method count 42 → 55, rate-limit
+  summary rebuilt from the config, and all 55 module methods are at least listed. Removed names
+  remain only in a labelled "Удалённые методы" table (method / removed in / replacement) and two
+  prose notes that name them as removed.
+  `createPromotionsUpload()` carries the empty-body limitation warning. All 49 TypeScript blocks
+  in the page were type-checked against `src/` (task-290).
 - **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
   URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
   (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a
