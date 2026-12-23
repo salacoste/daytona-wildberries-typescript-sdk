@@ -366,10 +366,12 @@ New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), 
 
 The following 6 legacy advert methods were **removed in v4.0.0** (WB disabled the v0/v1 advert API on 2026-02-02). They are no longer in the SDK — each is now a compile error pointing at its replacement. See `docs/guides/migration-v4.md`.
 
+For campaign listings, `getAdvertsV3()` ships in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables the endpoint on 2027-01-10.
+
 | Removed Method | Replacement |
 |----------------|-------------|
-| `getPromotionAdverts()` | `getAdvertsV2()` |
-| `getAuctionAdverts()` | `getAdvertsV2()` |
+| `getPromotionAdverts()` | `getAdvertsV3()` |
+| `getAuctionAdverts()` | `getAdvertsV3()` |
 | `updateAuctionBid()` | `updateBids()` (kopeck-based) |
 | `getStatsKeywords()` | `getAdvFullstats()` (itself deprecated since WB disables it on 2027-02-08 — use `getAdvV4Fullstats()`) |
 | `createAutoSetExcluded()` | `setMinusPhrases()` / `setNormqueryMinus()` |
@@ -385,8 +387,8 @@ All endpoints from the Swagger specification are now implemented. Only deprecate
 
 These endpoints are deprecated in the Swagger spec and intentionally not implemented:
 
-- `/adv/v1/promotion/adverts` (POST) - Use `getAdvertsV2()` instead
-- `/adv/v0/auction/adverts` (GET) - Use `getAdvertsV2()` instead
+- `/adv/v1/promotion/adverts` (POST) - Use `getAdvertsV3()` instead
+- `/adv/v0/auction/adverts` (GET) - Use `getAdvertsV3()` instead
 - `/adv/v0/config` (GET) - Configuration endpoint deprecated
 - `/adv/v0/bids/min` (POST) - Use `getBidsMinV2()` instead
 - `/adv/v0/bids` (PATCH) - Use `updateBids()` instead

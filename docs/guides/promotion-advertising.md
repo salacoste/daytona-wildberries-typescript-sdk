@@ -55,7 +55,7 @@ console.log(`Total campaigns: ${campaigns.all}`);
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Important: Campaign Listing
-Wildberries moved all campaign listing to the V2 endpoint. Use **`getAdvertsV2()`** to list campaigns of any type with filtering by `statuses`, `payment_type`, or `ids`. the legacy listing methods (type 9 and types 4-8) were removed in v4.0.0 — see the [v4.0.0 migration guide](/guides/migration-v4).
+The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
 :::
 
 ### Bid Types
@@ -108,26 +108,26 @@ overview.adverts?.forEach(group => {
 });
 ```
 
-#### Get Campaign Details (V2)
+#### Get Campaign Details (V3)
 
-Use `getAdvertsV2()` to list campaigns with filtering by status, payment type, or IDs. This replaces the removed type 9 and types 4-8 listing methods.
+Filter by status and payment type, or pass `advertIds` on its own. Combining IDs with other parameters returns HTTP 400.
 
 ```typescript
-// List all campaigns
-const allCampaigns = await sdk.promotion.getAdvertsV2({});
-allCampaigns.adverts?.forEach(campaign => {
-  console.log(`Campaign ${campaign.id}: status=${campaign.status}, bid_type=${campaign.bid_type}`);
+// First page
+const firstPage = await sdk.promotion.getAdvertsV3();
+firstPage.adverts.forEach(campaign => {
+  console.log(campaign.advertId, campaign.status, campaign.settings.name);
 });
 
 // Filter by status or payment type
-const activeCampaigns = await sdk.promotion.getAdvertsV2({
+const activeCampaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9',        // Active only
-  payment_type: 'cpm'   // CPM campaigns
+  paymentType: 'cpm'    // CPM campaigns
 });
 
 // Get specific campaigns by IDs
-const specificCampaigns = await sdk.promotion.getAdvertsV2({
-  ids: '12345,67890'    // Max 50 IDs
+const specificCampaigns = await sdk.promotion.getAdvertsV3({
+  advertIds: '12345,67890'
 });
 ```
 
@@ -139,26 +139,14 @@ Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10**. For new int
 
 ```typescript
 async function getAllCampaignDetails(sdk: WildberriesSDK) {
-  // Step 1: Get list of ALL campaigns
-  const allCampaigns = await sdk.promotion.getCampaignCount();
-
-  // Step 2: Collect all campaign IDs
-  const allIds: number[] = [];
-  allCampaigns.adverts?.forEach(group => {
-    group.advert_list?.forEach(advert => {
-      allIds.push(advert.advertId!);
-    });
-  });
-
-  console.log(`Found ${allIds.length} campaigns`);
-
-  // Step 3: Get details in batches of 50 (V2 max IDs per request)
-  if (allIds.length > 0) {
-    const details = await sdk.promotion.getAdvertsV2({
-      ids: allIds.slice(0, 50).join(',')
-    });
-    console.log('Campaign details:', details);
-  }
+  let next = '';
+  do {
+    const page = await sdk.promotion.getAdvertsV3({ next, limit: 50 });
+    for (const campaign of page.adverts) {
+      console.log(campaign.advertId, campaign.settings.name);
+    }
+    next = page.next;
+  } while (next);
 }
 ```
 
@@ -356,9 +344,9 @@ const mp = await sdk.promotion.getMinusPhrases({
 });
 ```
 
-### Fixed Phrases (Removed in v4.0.0)
+### Fixed Phrases (Removed in v3.0.0)
 
-The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v4.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-level performance, use `getAdvFullstats()` (see [Campaign Statistics](#campaign-statistics)).
+The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v3.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-level performance, use `getAdvFullstats()` (see [Campaign Statistics](#campaign-statistics)).
 
 ## Campaign Statistics
 
@@ -757,13 +745,13 @@ try {
 ### Campaign Listing & Details
 
 ::: tip Campaign Listing
-Use `getAdvertsV2()` to list campaigns of any type (deprecated — WB disables it on 2027-01-10; for new integrations `getAdvertsV3()`). the legacy listing methods (type 9 and types 4-8) were removed in v4.0.0 — see the [v4.0.0 migration guide](/guides/migration-v4).
+Use `getAdvertsV3()` for paginated campaign details starting with the release after 7.0.0. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4).
 :::
 
 | Method | API Endpoint | Campaign Types | Description |
 |--------|--------------|----------------|-------------|
 | `getCampaignCount()` | `GET /adv/v1/promotion/count` | **ALL** | All campaigns with IDs, grouped by type and status |
-| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **ALL** | Get filtered campaign details |
+| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **ALL** | Deprecated, disabled 2027-01-10 |
 | `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **ALL** | Campaign details (V3, paginated) — replaces `getAdvertsV2()` |
 
 ### Campaign Management
@@ -800,7 +788,7 @@ Use `getAdvertsV2()` to list campaigns of any type (deprecated — WB disables i
 | `setMinusPhrases()` | Set/get minus-words (normquery-based) | all |
 | `getMinusPhrases()` | Get minus-words | all |
 
-> The fixed-phrase methods (`getSearchSetPlus`, `createSearchSetPlu`) and `createSearchSetExcluded` / `createAutoSetExcluded` were removed in v4.0.0.
+> Removed in v3.0.0 — `getSearchSetPlus`, `createSearchSetPlu`, `createSearchSetExcluded`. Removed in v4.0.0 — `createAutoSetExcluded`.
 
 ### Statistics
 
@@ -954,14 +942,6 @@ They are different from **Advertising Campaigns** that you create and manage.
 
 ```typescript
 // Get promotions for a date range
-const promotions = await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01T00:00:00Z',  // Required - ISO 8601 format
-  endDateTime: '2024-12-31T23:59:59Z',    // Required - ISO 8601 format
-  allPromo: true,                          // Required - include all promotion types
-  limit: 100,                              // Optional - max results
-  offset: 0                                // Optional - pagination offset
-});
-
 // On 7.0.0 the method returns `unknown` — narrow it with a local shape (see "Calendar API Response Types").
 // The release after 7.0.0 returns the typed `PromotionsListResponse`, so the cast is no longer needed there.
 const promotions = (await sdk.promotion.getCalendarPromotions({
@@ -1075,7 +1055,7 @@ interface CalendarPromotionsResponse {
     promotions?: Array<{
       id?: number;
       name?: string;
-      type?: string;           // 'regular' | 'auto' | 'express'
+      type?: 'regular' | 'auto';
       startDateTime?: string;  // ISO 8601
       endDateTime?: string;    // ISO 8601
     }>;
@@ -1141,7 +1121,7 @@ interface PromotionsNomenclaturesResponse {
 | `getSupplierNms` | `(subjectIds: number[]) => Promise<SupplierNmItem[]>` | Get available products |
 | `updateCampaignProducts` | `(data: UpdateCampaignProductsRequest) => Promise<UpdateCampaignProductsResponse>` | Update campaign products |
 
-> The fixed-phrase methods (`getSearchSetPlus`, `createSearchSetPlu`) and the legacy `createSearchSetExcluded` / `createAutoSetExcluded` / `getAutoGetnmtoadd` / `createAutoUpdatenm` were removed in v4.0.0.
+> Removed in v3.0.0 — `getSearchSetPlus`, `createSearchSetPlu`, `createSearchSetExcluded`, `getAutoGetnmtoadd`. Removed in v4.0.0 — `createAutoSetExcluded`, `createAutoUpdatenm`.
 
 ### Calendar API Methods
 
@@ -1160,8 +1140,8 @@ In v2.2.3, many methods changed from **optional** to **required** parameters to 
 
 ### Methods with Changed Signatures
 
-::: warning Several of these methods were later removed in v4.0.0
-This table records v2.2.3 signature changes only. The methods marked ⛔ below were **subsequently removed in v4.0.0** and no longer exist — see `docs/guides/migration-v4.md` for their replacements.
+::: warning Later removals
+This table records the v2.2.3 signatures. Of the methods marked ⛔, `createAutoSetExcluded` and `createAutoUpdatenm` were removed in v4.0.0. The others were removed in v3.0.0.
 
 In the **current** SDK several of these parameters are optional again at the type level (`getAdvUpd`, `createAdvRename`, `getAdvStop`, `getAdvDelete`, `createBudgetDeposit`, and the Calendar API methods). The WB API still rejects requests without them — always pass the values shown in the "After" column.
 :::

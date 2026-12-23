@@ -58,7 +58,7 @@ console.log(`Всего кампаний: ${campaigns.all}`);
 | `9` | Единая или ручная ставка | **Текущий** |
 
 ::: warning Важно: получение списка кампаний
-Wildberries перенёс получение списка кампаний на эндпоинт V2. Используйте **`getAdvertsV2()`**, чтобы получить кампании любого типа с фильтрацией по `statuses`, `payment_type` или `ids`. устаревшие методы получения списка кампаний (тип 9 и типы 4–8) удалены в v4.0.0 — см. [руководство по миграции на v4.0.0](/guides/migration-v4).
+Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). В релизе после 7.0.0 используйте `getAdvertsV3()`. В SDK 7.0.0 доступен `getAdvertsV2()`, который WB отключит 10 января 2027 года.
 :::
 
 ### Типы ставок
@@ -111,26 +111,26 @@ overview.adverts?.forEach(group => {
 });
 ```
 
-#### Детали кампаний (V2)
+#### Детали кампаний (V3)
 
-Используйте `getAdvertsV2()`, чтобы получить список кампаний с фильтрацией по статусу, типу оплаты или ID. Метод заменяет удалённые методы получения списка для типа 9 и типов 4–8.
+Фильтруйте по статусу и типу оплаты или передайте только `advertIds`. При сочетании ID с другими параметрами API вернёт HTTP 400.
 
 ```typescript
-// Все кампании
-const allCampaigns = await sdk.promotion.getAdvertsV2({});
-allCampaigns.adverts.forEach(campaign => {
-  console.log(`Кампания ${campaign.id}: статус=${campaign.status}, тип_ставки=${campaign.bid_type}`);
+// Первая страница
+const firstPage = await sdk.promotion.getAdvertsV3();
+firstPage.adverts.forEach(campaign => {
+  console.log(campaign.advertId, campaign.status, campaign.settings.name);
 });
 
 // Фильтрация по статусу или типу оплаты
-const activeCampaigns = await sdk.promotion.getAdvertsV2({
+const activeCampaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9',        // Только активные
-  payment_type: 'cpm'   // Кампании CPM
+  paymentType: 'cpm'    // Кампании CPM
 });
 
 // Конкретные кампании по ID
-const specificCampaigns = await sdk.promotion.getAdvertsV2({
-  ids: '12345,67890'    // Макс. 50 ID
+const specificCampaigns = await sdk.promotion.getAdvertsV3({
+  advertIds: '12345,67890'
 });
 ```
 
@@ -142,26 +142,14 @@ Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Дл
 
 ```typescript
 async function getAllCampaignDetails(sdk: WildberriesSDK) {
-  // Шаг 1: Получить список ВСЕХ кампаний
-  const allCampaigns = await sdk.promotion.getCampaignCount();
-
-  // Шаг 2: Собрать все ID кампаний
-  const allIds: number[] = [];
-  allCampaigns.adverts?.forEach(group => {
-    group.advert_list.forEach(advert => {
-      allIds.push(advert.advertId);
-    });
-  });
-
-  console.log(`Найдено кампаний: ${allIds.length}`);
-
-  // Шаг 3: Получить детали пакетами по 50 (максимум ID за запрос в V2)
-  if (allIds.length > 0) {
-    const details = await sdk.promotion.getAdvertsV2({
-      ids: allIds.slice(0, 50).join(',')
-    });
-    console.log('Детали кампаний:', details);
-  }
+  let next = '';
+  do {
+    const page = await sdk.promotion.getAdvertsV3({ next, limit: 50 });
+    for (const campaign of page.adverts) {
+      console.log(campaign.advertId, campaign.settings.name);
+    }
+    next = page.next;
+  } while (next);
 }
 ```
 
@@ -356,9 +344,9 @@ const mp = await sdk.promotion.getMinusPhrases({
 });
 ```
 
-### Фиксированные фразы (удалены в v4.0.0)
+### Фиксированные фразы (удалены в v3.0.0)
 
-Методы управления фиксированными фразами (`createSearchSetPlu()`, `getSearchSetPlus()`) **удалены в v4.0.0** — WB отключил соответствующие эндпоинты search-phrase v1. Прямой замены нет. Для статистики по ключевым словам используйте `getAdvFullstats()` (см. раздел [Статистика кампаний](#статистика-кампаний)).
+Методы управления фиксированными фразами (`createSearchSetPlu()`, `getSearchSetPlus()`) **удалены в v3.0.0** — WB отключил соответствующие эндпоинты search-phrase v1. Прямой замены нет. Для статистики по ключевым словам используйте `getAdvFullstats()` (см. раздел [Статистика кампаний](#статистика-кампаний)).
 
 ## Статистика кампаний
 
@@ -758,13 +746,13 @@ try {
 ### Список и детали кампаний
 
 ::: tip Получение списка кампаний
-Используйте `getAdvertsV2()`, чтобы получить кампании любого типа (метод депрекирован — WB отключает его 2027-01-10, для новых интеграций `getAdvertsV3()`). устаревшие методы получения списка кампаний (тип 9 и типы 4–8) удалены в v4.0.0 — см. [руководство по миграции на v4.0.0](/guides/migration-v4).
+Начиная с релиза после 7.0.0 используйте `getAdvertsV3()` для постраничного получения кампаний. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4).
 :::
 
 | Метод | Эндпоинт API | Типы кампаний | Описание |
 |-------|--------------|---------------|----------|
 | `getCampaignCount()` | `GET /adv/v1/promotion/count` | **Все** | Все кампании с ID, сгруппированные по типу и статусу |
-| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **Все** | Отфильтрованные детали кампаний |
+| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **Все** | Устарел, отключение 2027-01-10 |
 | `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **Все** | Детали кампаний (V3, постранично) — замена `getAdvertsV2()` |
 
 ### Управление кампаниями
@@ -801,7 +789,7 @@ try {
 | `setMinusPhrases()` | Установить минус-фразы (через normquery) | все |
 | `getMinusPhrases()` | Получить минус-фразы | все |
 
-> Методы фиксированных фраз (`getSearchSetPlus`, `createSearchSetPlu`) и `createSearchSetExcluded` / `createAutoSetExcluded` удалены в v4.0.0.
+> В v3.0.0 удалены `getSearchSetPlus`, `createSearchSetPlu`, `createSearchSetExcluded`. В v4.0.0 удалён `createAutoSetExcluded`.
 
 ### Статистика
 
@@ -1005,7 +993,7 @@ interface CalendarPromotionsResponse {
     promotions?: Array<{
       id?: number;
       name?: string;
-      type?: string;           // 'regular' | 'auto' | 'express'
+      type?: 'regular' | 'auto';
       startDateTime?: string;  // ISO 8601
       endDateTime?: string;    // ISO 8601
     }>;
@@ -1072,7 +1060,7 @@ interface PromotionsNomenclaturesResponse {
 | `getSupplierNms` | `(subjectIds: number[]) => Promise<SupplierNmItem[]>` | Доступные товары |
 | `updateCampaignProducts` | `(data: UpdateCampaignProductsRequest) => Promise<UpdateCampaignProductsResponse>` | Обновить товары кампании |
 
-> Методы фиксированных фраз (`getSearchSetPlus`, `createSearchSetPlu`) и устаревшие `createSearchSetExcluded` / `createAutoSetExcluded` / `getAutoGetnmtoadd` / `createAutoUpdatenm` удалены в v4.0.0.
+> В v3.0.0 удалены `getSearchSetPlus`, `createSearchSetPlu`, `createSearchSetExcluded`, `getAutoGetnmtoadd`. В v4.0.0 удалены `createAutoSetExcluded`, `createAutoUpdatenm`.
 
 ### Методы Calendar API
 
@@ -1091,8 +1079,8 @@ interface PromotionsNomenclaturesResponse {
 
 ### Методы с изменёнными сигнатурами
 
-::: warning Некоторые из этих методов позже удалены в v4.0.0
-Таблица фиксирует только изменения сигнатур в v2.2.3. Методы, помеченные ⛔, **впоследствии удалены в v4.0.0** и больше не существуют — замены приведены в `docs/guides/migration-v4.md`.
+::: warning Последующие удаления
+Таблица отражает сигнатуры в v2.2.3. Из методов с пометкой ⛔ в v4.0.0 удалены `createAutoSetExcluded` и `createAutoUpdatenm`. Остальные отмеченные методы удалены в v3.0.0.
 
 В **текущем** SDK часть этих параметров снова опциональна на уровне типа (`getAdvUpd`, `createAdvRename`, `getAdvStop`, `getAdvDelete`, `createBudgetDeposit` и методы Calendar API). API WB по-прежнему отклоняет запросы без них — всегда передавайте значения из колонки «После (v2.2.3)».
 :::

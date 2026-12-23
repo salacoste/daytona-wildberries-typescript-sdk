@@ -43,7 +43,7 @@ Complete guide to managing Wildberries advertising campaigns using the SDK — f
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Types 4–8 Are Legacy
-All new campaigns should use type `9`. Types 4–8 are deprecated. Use `getAdvertsV2()` to list campaigns of any type — the legacy listing methods (type 9 and types 4-8) were removed in v4.0.0 — see the [v4.0.0 migration guide](/guides/migration-v4).
+All new campaigns should use type `9`. Types 4–8 are deprecated. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
 :::
 
 ### Campaign Statuses
@@ -212,13 +212,13 @@ overview.adverts?.forEach(group => {
 
 ### Getting Campaign Details
 
-Use `getAdvertsV2()` to retrieve filtered campaign details. This replaces the removed type 9 and types 4-8 listing methods.
+Use `getAdvertsV3()` for filtered campaign details starting with the release after 7.0.0. Pass a nonempty `next` cursor with the same filters to read the next page.
 
 ```typescript
 // Active CPM campaigns
-const activeDetails = await sdk.promotion.getAdvertsV2({
+const activeDetails = await sdk.promotion.getAdvertsV3({
   statuses: '9',      // Filter: active only
-  payment_type: 'cpm' // Filter: CPM campaigns
+  paymentType: 'cpm'  // Filter: CPM campaigns
 });
 ```
 
@@ -423,9 +423,9 @@ await sdk.promotion.setMinusPhrases({
 });
 ```
 
-### Fixed Phrases (Removed in v4.0.0)
+### Fixed Phrases (Removed in v3.0.0)
 
-The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v4.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-level performance, use `getAdvFullstats()`.
+The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v3.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-level performance, use `getAdvFullstats()`.
 
 ### Managing Products in Campaign
 

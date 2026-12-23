@@ -568,6 +568,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **promotion** — Corrected removal versions in the English and Russian advertising guides,
+  clarified which methods returned by v3.1.0, and updated campaign listing examples to use
+  `getAdvertsV3()`. The calendar example now requests promotions once and shows the two
+  supported promotion types.
 - **analytics** shard mirror: added the missing `POST /api/analytics/v1/stocks-report/wb-warehouses` path
   operation (`getWbWarehousesStock()`, _WB Warehouses Inventory_) to `wildberries_api_doc/11-analytics.yaml` and
   `11-analytics/istoriya-ostatkov.yaml` — tokens, description, rate limit, request body and response status
@@ -1965,6 +1969,11 @@ This is a **major release** with breaking changes. All deprecated methods and ty
 
 **Promotion Module (19 methods):**
 
+> **Correction to the removal history.** The v3.0.0 changes removed the old signatures of
+> `getAuctionAdverts()` and `getSupplierSubjects()`. Both methods returned with new signatures
+> by v3.1.0. The SDK removed `getAuctionAdverts()` again in v4.0.0. `getSupplierSubjects()`
+> remains available.
+
 - `getSearchSetPlus()` - Removed (no replacement)
 - `createSearchSetPlu()` - Removed (no replacement)
 - `createSearchSetExcluded()` - Removed (no replacement)
@@ -2143,6 +2152,10 @@ See the [Migration Guide](docs/guides/migration-v3.md) for detailed instructions
 The following methods now emit console warnings and will be **removed in v3.0.0**:
 
 #### Promotion Module (19 methods)
+
+> **Correction.** The deprecation notice below applies to the original signatures.
+> By v3.1.0, `getAuctionAdverts()` and `getSupplierSubjects()` were available again.
+> Only `getAuctionAdverts()` was subsequently removed in v4.0.0.
 
 | Method                      | Alternative                                                      |
 | --------------------------- | ---------------------------------------------------------------- |
