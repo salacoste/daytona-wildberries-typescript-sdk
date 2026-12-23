@@ -90,6 +90,7 @@
     "validate:docs:nodenext": "npm run build && tsc -p tests/fixtures/docs/nodenext/tsconfig.json",
     "validate:docs:site": "npm run validate:docs:config && npm run validate:docs:rendered && npm run validate:docs:nodenext",
     "validate:links": "node scripts/validate-links.js",
+    "validate:links:external": "node scripts/validate-links.js --external",
     "validate:examples": "tsx scripts/validate-doc-examples.ts",
     "validate:shards": "node scripts/validate_shards.cjs",
     "validate:package": "node scripts/validate-package-exports.mjs",

@@ -157,22 +157,30 @@ Promise<{
 **Purpose**: Validates markdown links in documentation files.
 
 **What it checks:**
-- ✅ External links return a 200 status (markdown-link-check)
+
+- Local targets covered by the existing `.markdown-link-check.json` rules
+- External URLs only with `validate:links:external`, using the configured exclusions and accepted HTTP status codes
 - ✅ `#anchor` links resolve to a heading or `<a id="..."></a>` of the target page (`validate-anchors.mjs`)
 
 `markdown-link-check` drops the `#fragment` of a link before checking it, so a link whose file exists but whose anchor does not used to pass. `validate-anchors.mjs` resolves those fragments separately and fails the script when one is dangling.
 
 **Anchor rules** (the same ones the docs site applies at build time, see `docs/.vitepress/config.ts`):
+
 - A heading id is the VitePress slug of its text, e.g. `## Setup & Configuration` → `#setup-configuration`.
 - A fragment that is not already an id is slugified first, so `#Setup & Configuration` and `#setup--configuration` reach the same heading.
 - Only pages the docs site renders are checked: markdown under `docs/` that is not in `srcExclude`. Files rendered by GitHub (README, CONTRIBUTING, planning docs) use different heading ids and are counted as "not checked".
 
 **Usage:**
+
 ```bash
-npm run validate:links
+npm run validate:links           # Offline, also used by CI and validate:all
+npm run validate:links:external  # Include network checks
 ```
 
+Both commands skip the repository's `backlog/` directory. The offline check skips URLs with a scheme and protocol-relative URLs (`//host/path`). Broken targets, dangling site anchors and checker errors cause a nonzero exit.
+
 **Output (anchor part of the summary):**
+
 ```
 🔍 Dangling anchors: 1
   ✖ docs/guides/example.md:42  #missing-section  (target: guides/example.md)
@@ -252,10 +260,10 @@ tsx scripts/benchmark-memory.ts
 
 ## 🔄 CI/CD Integration
 
-All validation scripts run automatically in GitHub Actions:
+GitHub Actions runs the offline link check and example validation.
 
 ```yaml
-# .github/workflows/ci.yml
+# .github/workflows/main.yml
 - name: Validate documentation links
   run: npm run validate:links
 
@@ -402,7 +410,7 @@ process.exit(errors.length > 0 ? 1 : 0);
 ## 🔗 Related Documentation
 
 - [Troubleshooting Guide](../docs/guides/troubleshooting.md) - Validated by `validate-doc-examples.ts`
-- [GitHub Actions Workflow](../.github/workflows/ci.yml) - CI/CD configuration
+- [GitHub Actions Workflow](../.github/workflows/main.yml) - CI/CD configuration
 - [Contributing Guide](../CONTRIBUTING.md) - Development guidelines
 - [Package Scripts](../package.json) - All available npm commands
 

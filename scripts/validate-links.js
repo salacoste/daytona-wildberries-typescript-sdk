@@ -1,25 +1,26 @@
 #!/usr/bin/env node
 
-/**
- * Link Validation Script
- *
- * Validates all markdown links in the project to ensure documentation integrity.
- * Uses markdown-link-check to verify internal and external links.
- * In-page anchors (#fragments) are resolved separately by validate-anchors.mjs, because
- * markdown-link-check checks link targets only.
- *
- * Usage:
- *   npm run validate:links
- *
- * Exit codes:
- *   0 - All links valid
- *   1 - Broken links or dangling anchors detected
- */
-
-import { execFileSync } from 'child_process';
-import { readdirSync, statSync } from 'fs';
-import { join, resolve } from 'path';
+// Check configured local targets and site anchors offline by default.
+// npm run validate:links:external opts into the configured remote checks too.
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
+import markdownLinkCheck from 'markdown-link-check';
 import { validateAnchors } from './validate-anchors.mjs';
+
+const checkLinks = promisify(markdownLinkCheck);
+const config = JSON.parse(readFileSync('.markdown-link-check.json', 'utf8'));
+const external = process.argv.includes('--external');
+// Ignore schemes and network paths before link-check dispatches them. Do not
+// allow URL replacements or a configured remote base to turn local paths into URLs.
+const options = external
+  ? config
+  : {
+      ignorePatterns: [{ pattern: /^(?:[^/?#\\]*:|\s*[/\\]{2})/ }, ...config.ignorePatterns],
+      ignoreDisable: config.ignoreDisable,
+      aliveStatusCodes: config.aliveStatusCodes,
+    };
 
 // Find all markdown files recursively
 function findMarkdownFiles(dir, fileList = []) {
@@ -28,8 +29,13 @@ function findMarkdownFiles(dir, fileList = []) {
   files.forEach((file) => {
     const filePath = join(dir, file);
 
-    // Skip hidden directories, node_modules, and dist
-    if (file.startsWith('.') || file === 'node_modules' || file === 'dist') {
+    // Local task records are outside the documentation set.
+    if (
+      filePath === 'backlog' ||
+      file.startsWith('.') ||
+      file === 'node_modules' ||
+      file === 'dist'
+    ) {
       return;
     }
 
@@ -47,61 +53,32 @@ function findMarkdownFiles(dir, fileList = []) {
 console.log('🔍 Finding markdown files...\n');
 const markdownFiles = findMarkdownFiles('.');
 console.log(`Found ${markdownFiles.length} markdown files\n`);
-const markdownLinkCheckCli = resolve('node_modules/markdown-link-check/markdown-link-check');
-const batchSize = 100;
-
 let hasErrors = false;
 let checkedFiles = 0;
 let totalLinks = 0;
 let brokenLinks = 0;
 
-for (let index = 0; index < markdownFiles.length; index += batchSize) {
-  const batch = markdownFiles.slice(index, index + batchSize);
-  console.log(
-    `Checking files ${String(index + 1)}-${String(index + batch.length)} of ${String(markdownFiles.length)}...`
-  );
+for (const file of markdownFiles) {
   try {
-    const output = execFileSync(
-      process.execPath,
-      [markdownLinkCheckCli, ...batch, '--config', '.markdown-link-check.json'],
-      {
-        stdio: 'pipe',
-        encoding: 'utf8',
+    const results = await checkLinks(readFileSync(file, 'utf8'), {
+      ...options,
+      baseUrl: pathToFileURL(dirname(file) + sep).href,
+    });
+
+    for (const result of results) {
+      if (result.status === 'ignored') continue;
+      totalLinks += 1;
+      if (result.status === 'alive') continue;
+      if (result.status !== 'dead') {
+        throw new Error(`${result.link}: ${result.err ?? result.status}`);
       }
-    );
-
-    // Count links
-    const linkMatches = output.match(/^\s*\[✓\]/gm) || [];
-    const brokenMatches = output.match(/^\s*\[✖\].+→ Status:/gm) || [];
-
-    totalLinks += linkMatches.length + brokenMatches.length;
-    brokenLinks += brokenMatches.length;
-    checkedFiles += batch.length;
-
-    if (brokenMatches.length > 0) {
-      console.log(output);
-      hasErrors = true;
+      brokenLinks += 1;
+      console.error(`  ✖ ${file}: ${result.link} → Status: ${result.statusCode}`);
     }
+    checkedFiles += 1;
   } catch (error) {
-    // markdown-link-check exits non-zero when broken links are found.
-    // The broken link output is in error.stdout, not the try block.
-    // Bug fix (Sprint 9 task-100): count broken links from catch block too.
-    if (error.stdout) {
-      const catchBrokenMatches = error.stdout.match(/^\s*\[✖\].+→ Status:/gm) || [];
-      const catchLinkMatches = error.stdout.match(/^\s*\[✓\]/gm) || [];
-      brokenLinks += catchBrokenMatches.length;
-      totalLinks += catchBrokenMatches.length + catchLinkMatches.length;
-      if (catchBrokenMatches.length > 0) {
-        hasErrors = true;
-        console.error(error.stdout);
-      }
-    } else {
-      hasErrors = true;
-      console.warn(
-        `⚠️  Warning: Could not check files ${String(index + 1)}-${String(index + batch.length)}`
-      );
-    }
-    checkedFiles += batch.length;
+    hasErrors = true;
+    console.error(`Could not check ${file}: ${error.message}`);
   }
 }
 
@@ -126,7 +103,7 @@ console.log(
 console.log(`Dangling anchors: ${danglingAnchors.length}`);
 console.log(`Anchor links outside the docs site (not checked): ${anchorResult.outOfScope}`);
 
-if ((hasErrors && brokenLinks > 0) || danglingAnchors.length > 0) {
+if (brokenLinks > 0 || danglingAnchors.length > 0) {
   console.log('\n❌ Link validation failed - broken links or dangling anchors detected');
   console.log('\nTo fix broken links:');
   console.log('1. Check the output above for specific broken links');
@@ -140,6 +117,6 @@ if ((hasErrors && brokenLinks > 0) || danglingAnchors.length > 0) {
   console.log('\n❌ Link validation failed - some files could not be checked');
   process.exit(1);
 } else {
-  console.log('\n✅ All links valid!');
+  console.log('\n✅ All checked links valid!');
   process.exit(0);
 }

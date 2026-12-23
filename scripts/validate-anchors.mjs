@@ -159,11 +159,7 @@ export function validateAnchors({ repositoryRoot, markdownFiles }) {
     const isMarkdown =
       absolutePath !== null && isInside(docsDirectory, absolutePath) && path.endsWith('.md');
     if (isMarkdown && isSitePage(path, srcExclude)) {
-      try {
-        page = { ...parsePage(absolutePath), relativePath: path.split(sep).join('/') };
-      } catch {
-        page = null;
-      }
+      page = { ...parsePage(absolutePath), relativePath: path.split(sep).join('/') };
     }
     pageCache.set(absolutePath, page);
     return page;

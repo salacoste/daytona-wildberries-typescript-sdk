@@ -100,6 +100,12 @@ describe('isSitePage', () => {
 });
 
 describe('validateAnchors', () => {
+  it('fails if a discovered site page cannot be read', async () => {
+    const repository = await createRepository({ 'docs/.vitepress/config.ts': VITEPRESS_CONFIG });
+    repository.markdownFiles.push('docs/unreadable.md');
+    expect(() => validateAnchors(repository)).toThrow(/unreadable\.md/);
+  });
+
   it('accepts the anchors the site resolves at build time', async () => {
     const repository = await createRepository({
       'docs/.vitepress/config.ts': VITEPRESS_CONFIG,

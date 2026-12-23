@@ -67,13 +67,15 @@ Documentation improvements are always welcome! This includes:
 
 **Validating Documentation Links:**
 
-Before submitting documentation changes, validate all links:
+Before submitting documentation changes, run the offline link check.
 
 ```bash
 npm run validate:links
 ```
 
-This script checks all markdown files for broken links (both internal and external). Fix any broken links before submitting your PR.
+This checks local targets covered by `.markdown-link-check.json` and anchors on docs site pages. Both modes skip the repository's `backlog/` directory. Fix broken links and dangling anchors before submitting your PR.
+
+To include external URLs when network access is appropriate, run `npm run validate:links:external`. Remote availability can affect that command's result.
 
 ### 📊 Updating Project Status
 
