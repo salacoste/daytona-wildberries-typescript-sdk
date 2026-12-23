@@ -37,6 +37,8 @@ import type {
   MediaCreativesStatsRequest,
   MediaGroupsStatsRequest,
   MediaStatsBaseRequest,
+  PromotionSupplierTaskRequest,
+  PromotionUploadResponse,
   V0AutobidSetting,
   V0GetAutobidResponse,
   V0PutAutobidRequest,
@@ -316,13 +318,63 @@ describe('PromotionModule', () => {
       );
     });
 
-    it('createPromotionsUpload - should upload products to promotion', async () => {
-      await module.createPromotionsUpload();
-      expect(mockClient.post).toHaveBeenCalledWith(
-        'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload',
-        undefined,
-        expect.objectContaining({ rateLimitKey: 'promotion.postCalendarPromotionsUpload' })
-      );
+    describe('createPromotionsUpload (task-293: typed request body)', () => {
+      const uploadUrl = 'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload';
+
+      it('forwards the request body unchanged with the calendar upload rateLimitKey', async () => {
+        const body: PromotionSupplierTaskRequest = {
+          data: {
+            promotionID: 1854,
+            uploadNow: true,
+            nomenclatures: [75632091, 31322455, 642080796],
+          },
+        };
+        const snapshot = structuredClone(body);
+
+        await module.createPromotionsUpload(body);
+
+        expect(mockClient.post).toHaveBeenCalledTimes(1);
+        expect(mockClient.post).toHaveBeenCalledWith(uploadUrl, body, {
+          rateLimitKey: 'promotion.postCalendarPromotionsUpload',
+        });
+        // Same object, not a rebuilt copy — and not mutated on the way out.
+        expect(mockClient.post.mock.calls[0]?.[1]).toBe(body);
+        expect(body).toEqual(snapshot);
+      });
+
+      it('does not add uploadNow when the caller omits it', async () => {
+        await module.createPromotionsUpload({
+          data: { promotionID: 1854, nomenclatures: [75632091] },
+        });
+
+        expect(mockClient.post.mock.calls[0]?.[1]).toStrictEqual({
+          data: { promotionID: 1854, nomenclatures: [75632091] },
+        });
+      });
+
+      it('returns the typed WB response', async () => {
+        const apiResponse: PromotionUploadResponse = {
+          data: { alreadyExists: false, uploadID: 11 },
+        };
+        mockClient.post.mockResolvedValue(apiResponse);
+
+        const result = await module.createPromotionsUpload({
+          data: { promotionID: 1854, uploadNow: false, nomenclatures: [75632091] },
+        });
+
+        expect(result).toBe(apiResponse);
+        // Compile-time check of the declared return type (optional envelope and fields).
+        const uploadID: number | undefined = result.data?.uploadID;
+        const alreadyExists: boolean | undefined = result.data?.alreadyExists;
+        expect(uploadID).toBe(11);
+        expect(alreadyExists).toBe(false);
+      });
+
+      it('requires the request body at compile time', () => {
+        // @ts-expect-error task-293: a call without a body can never succeed
+        const call = (): Promise<PromotionUploadResponse> => module.createPromotionsUpload();
+        expect(typeof call).toBe('function');
+      });
     });
   });
 

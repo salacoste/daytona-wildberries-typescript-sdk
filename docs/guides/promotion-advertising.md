@@ -1012,19 +1012,42 @@ products.data?.nomenclatures?.forEach(nm => {
 
 ### Add Products to Promotion
 
-::: warning SDK limitation: createPromotionsUpload() sends no request body
-`createPromotionsUpload()` takes **no arguments** and returns `Promise<unknown>`. The WB endpoint expects a JSON body (`{ data: { promotionID, uploadNow, nomenclatures } }`), but the SDK method currently posts an empty body — as shipped it cannot add products to a promotion. The request body shape below documents the WB contract only; it is not accepted by the SDK method.
+`createPromotionsUpload()` creates an upload task that adds products to a promotion. The request body is the WB envelope `{ data: { promotionID, uploadNow, nomenclatures } }` and is sent to WB unchanged; the response is typed as `{ data?: { alreadyExists?, uploadID? } }`.
+
+::: warning Ships in the release after 7.0.0
+The request body and the typed response ship in the release after 7.0.0. On 7.0.0 `createPromotionsUpload()` takes **no arguments**, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion. Upgrade before using the code below.
 :::
 
 ```typescript
-// No arguments: the SDK method currently posts an empty body (see the warning above)
-const result = await sdk.promotion.createPromotionsUpload();
-console.log(result);
+const upload = await sdk.promotion.createPromotionsUpload({
+  data: {
+    promotionID: 1854,                              // Required - promotion ID
+    uploadNow: true,                                // true = set the discount now, false = at promotion start
+    nomenclatures: [75632091, 31322455, 642080796]  // Required - WB article numbers (nmID), 1–1000 unique values
+  }
+});
+
+const uploadID = upload.data?.uploadID;
+console.log(`Upload ID: ${uploadID}, already exists: ${upload.data?.alreadyExists}`);
+
+// Check the upload status with the Prices and Discounts methods
+if (uploadID !== undefined) {
+  const status = await sdk.products.getHistoryTasks({ uploadID });
+  console.log(status.data?.status, status.data?.successGoodsNumber, status.data?.overAllGoodsNumber);
+}
 ```
+
+- **This call changes prices**: the promotion discount is applied to real products of the seller account.
+- **Not applicable to auto-promotions** (`type: 'auto'` in the `getCalendarPromotions` response).
+- `uploadNow` is optional in the WB schema and WB does not document its default — pass it explicitly.
+- The SDK does not validate the body on the client side. WB rejects an invalid body with 400/422, which the SDK throws as `ValidationError`.
+- **Upload status**: `sdk.products.getHistoryTasks({ uploadID })` returns a processed upload; `sdk.products.getBufferTasks({ uploadID })` returns an upload that is still in processing (promotion-calendar discounts that apply only when the promotion starts). Per-product errors: `sdk.products.getGoodsTask()` and `sdk.products.getBufferGoodsTask()`.
 
 ### Calendar API Response Types
 
-The four Calendar API methods return `Promise<unknown>`. The interfaces below are **local shapes for narrowing** — they are not SDK types and are not exported from the package root:
+The three read methods of the Calendar API (`getCalendarPromotions`, `getPromotionsDetails`, `getPromotionsNomenclatures`) return `Promise<unknown>`. The interfaces below are **local shapes for narrowing** — they are not SDK types and are not exported from the package root.
+
+`createPromotionsUpload()` is typed in the release after 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`) and needs no local shape. These two types are not re-exported from the package root either; to name the body type, derive it from the method: `Parameters<typeof sdk.promotion.createPromotionsUpload>[0]`.
 
 ```typescript
 // Local shape for the getCalendarPromotions response
@@ -1108,7 +1131,7 @@ interface PromotionsNomenclaturesResponse {
 | `getCalendarPromotions` | `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get WB promotions |
 | `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Get promotion details |
 | `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get products for promotion |
-| `createPromotionsUpload` | `() => Promise<unknown>` | Create an upload task (currently posts an empty body — see the warning above) |
+| `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Add products to a promotion (creates an upload task). The body and the typed response ship in the release after 7.0.0; on 7.0.0 the signature is `() => Promise<unknown>` and the body is empty |
 
 ## Breaking Changes (v2.2.3)
 
@@ -1155,7 +1178,7 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'New name' });
 
 ### Calendar API - Typed Responses
 
-v2.2.3 introduced typed Calendar API responses. In the **current** SDK the Calendar API methods return `Promise<unknown>` again, so narrow the result with a local shape to get autocomplete:
+v2.2.3 introduced typed Calendar API responses. In the **current** SDK the three Calendar API read methods return `Promise<unknown>` again, so narrow the result with a local shape to get autocomplete:
 
 ```typescript
 // Local shape — not an SDK type

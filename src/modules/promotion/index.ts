@@ -55,6 +55,8 @@ import type {
   MediaGroupsStatsResponse,
   MediaStatsParams,
   PlacementType,
+  PromotionSupplierTaskRequest,
+  PromotionUploadResponse,
   RequestWithCampaignID,
   RequestWithDate,
   RequestWithInterval,
@@ -998,23 +1000,68 @@ export class PromotionModule {
   }
 
   /**
-   * Добавить товар в акцию
+   * Добавить товары в акцию
    *
-   * Метод создаёт задание на загрузку товара в [акцию](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get).<br> Состояние загрузки можно проверить с помощью [отдельных методов](/openapi/work-with-products#tag/Ceny-i-skidki/paths/~1api~1v2~1history~1tasks/get). <div class="description_important"> Данный метод неприменим для автоакций. </div> <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
+   * Метод создаёт задание на загрузку товаров в
+   * [акцию](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get)
+   * из календаря акций WB. Тело запроса `data` отправляется в WB без изменений:
    *
-   * @returns Response data
+   * - `data.promotionID` — ID акции (см. {@link PromotionModule.getCalendarPromotions});
+   * - `data.nomenclatures` — артикулы WB, от 1 до 1000 уникальных значений; подходящие
+   *   товары возвращает {@link PromotionModule.getPromotionsNomenclatures} с `inAction: false`;
+   * - `data.uploadNow` — когда установить скидку: `true` — сейчас, `false` — в момент
+   *   старта акции. В схеме WB поле необязательное, значение по умолчанию не
+   *   документировано — передавайте его явно.
+   *
+   * Метод меняет цены: акционная скидка применяется к реальным товарам продавца.
+   * SDK не проверяет тело на стороне клиента — ограничения выше проверяет WB (400/422).
+   *
+   * Неприменим для автоакций (`type: 'auto'` в ответе `getCalendarPromotions`).
+   *
+   * В ответе приходит `data.uploadID`. Состояние загрузки проверяется методами раздела
+   * «Цены и скидки»: `sdk.products.getHistoryTasks({ uploadID })` — обработанная загрузка,
+   * `sdk.products.getBufferTasks({ uploadID })` — загрузка в обработке (скидки календаря
+   * акций, которые применятся только в момент старта акции). Ошибки по отдельным товарам:
+   * `sdk.products.getGoodsTask()` и `sdk.products.getBufferGoodsTask()`.
+   *
+   * Параметр `data` и типизированный ответ добавлены в task-293. До этого (включая
+   * версию 7.0.0) метод не принимал аргументов, отправлял пустое тело и возвращал
+   * `Promise<unknown>`, поэтому не мог добавить товары в акцию.
+   *
+   * Rate limit: 10 запросов за 6 секунд, интервал 600 мс, всплеск 5 (общий для всех
+   * методов календаря акций)
+   *
+   * @param data - Тело запроса: `{ data: { promotionID, uploadNow, nomenclatures } }`
+   * @returns `data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post}
    * @example
-  const result = await sdk.promotion.createPromotionsUpload();
-  console.log(result);
+   * ```typescript
+   * const result = await sdk.promotion.createPromotionsUpload({
+   *   data: {
+   *     promotionID: 1854,
+   *     uploadNow: true,
+   *     nomenclatures: [75632091, 31322455, 642080796],
+   *   },
+   * });
+   *
+   * const uploadID = result.data?.uploadID;
+   * if (uploadID !== undefined) {
+   *   console.log('alreadyExists:', result.data?.alreadyExists);
+   *   const status = await sdk.products.getHistoryTasks({ uploadID });
+   *   console.log(status.data);
+   * }
+   * ```
    */
-  async createPromotionsUpload(): Promise<unknown> {
-    return this.client.post<unknown>(
+  async createPromotionsUpload(
+    data: PromotionSupplierTaskRequest
+  ): Promise<PromotionUploadResponse> {
+    return this.client.post<PromotionUploadResponse>(
       'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload',
-      undefined,
+      data,
       { rateLimitKey: 'promotion.postCalendarPromotionsUpload' }
     );
   }

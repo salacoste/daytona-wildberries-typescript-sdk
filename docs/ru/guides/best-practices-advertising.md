@@ -673,13 +673,31 @@ const eligible = (await sdk.promotion.getPromotionsNomenclatures({
 
 console.log(`Подходящих товаров: ${eligible.data?.nomenclatures?.length}`);
 
-// createPromotionsUpload() не принимает аргументов — см. примечание ниже
-const result = await sdk.promotion.createPromotionsUpload();
-console.log(result);
+// Добавляем подходящие товары (тело запроса — релиз после 7.0.0, см. примечание ниже)
+const nmIDs = (eligible.data?.nomenclatures ?? [])
+  .map(nm => nm.nmID)
+  .filter((nmID): nmID is number => nmID !== undefined);
+
+if (nmIDs.length > 0) {
+  const upload = await sdk.promotion.createPromotionsUpload({
+    data: {
+      promotionID: 1854,
+      uploadNow: true,      // true = установить скидку сейчас, false = в момент старта акции
+      nomenclatures: nmIDs  // от 1 до 1000 уникальных артикулов WB за запрос
+    }
+  });
+
+  // Сохраните ID загрузки — по нему проверяется её состояние
+  console.log(`ID загрузки: ${upload.data?.uploadID}, уже существует: ${upload.data?.alreadyExists}`);
+}
 ```
 
-::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
-`createPromotionsUpload()` **не принимает аргументов** и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело (`{ data: { promotionID, uploadNow, nomenclatures } }`), но метод SDK сейчас отправляет пустое тело — в текущем виде он не может добавить товары в акцию. Все четыре метода Calendar API возвращают `unknown`; сужайте тип локальной формой, как показано выше.
+::: warning Появится в релизе после 7.0.0
+Тело запроса `createPromotionsUpload()` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 метод **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. Три метода чтения Calendar API по-прежнему возвращают `unknown`; сужайте тип локальной формой, как показано выше.
+:::
+
+::: warning Вызов меняет цены
+`createPromotionsUpload()` применяет акционную скидку к реальным товарам. Метод неприменим для автоакций (`type: 'auto'`). Передавайте `uploadNow` явно — значение по умолчанию WB не документирует. Результат проверяйте по ID загрузки: `sdk.products.getHistoryTasks({ uploadID })` — обработанная загрузка, `sdk.products.getBufferTasks({ uploadID })` — загрузка в обработке (скидки, которые применятся только в момент старта акции).
 :::
 
 ::: tip Совмещайте акции с рекламой

@@ -19,6 +19,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 
 ### What's New (Unreleased)
 
+- **`createPromotionsUpload()` takes a request body**: the method now accepts the WB envelope `{ data: { promotionID, uploadNow?, nomenclatures } }` (`PromotionSupplierTaskRequest`), posts it unchanged to `POST /api/v1/calendar/promotions/upload` and returns `PromotionUploadResponse` (`{ data?: { alreadyExists?, uploadID? } }`). On 7.0.0 the method takes no arguments, posts an empty body and returns `Promise<unknown>`, so it cannot add products to a promotion; a call without arguments is a compile error from the release after 7.0.0. This is a **WRITE that changes prices**. Not applicable to auto-promotions. [Usage](#calendar-promotions)
 - **`computeROAS()` accepts v4 rows**: the ROAS helper takes the flat `V4FullStatsRow[]` of `getAdvV4Fullstats()` in addition to the v3 `FullStatsItem` / `DaysV3Item[]`. Rows are folded per `date`; spend is the Σ `sum` of the `direct` rows, revenue the Σ `sumPrice` of every row. Filter the rows to one campaign before passing them. [ROAS over v4 rows](#roas-over-v4-rows-computeroas)
 - **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **deprecated**, WB disables it on **2027-02-08**. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
 - **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmedia-stats).
@@ -341,7 +342,7 @@ New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), 
 | `getCalendarPromotions()` | GET | `/api/v1/calendar/promotions` | Get WB promotions list with dates |
 | `getPromotionsDetails()` | GET | `/api/v1/calendar/promotions/details` | Get promotion details by ID |
 | `getPromotionsNomenclatures()` | GET | `/api/v1/calendar/promotions/nomenclatures` | Get eligible products for promotion |
-| `createPromotionsUpload()` | POST | `/api/v1/calendar/promotions/upload` | Add product to promotion |
+| `createPromotionsUpload()` | POST | `/api/v1/calendar/promotions/upload` | Add products to a promotion (creates an upload task). Takes `PromotionSupplierTaskRequest`, returns `PromotionUploadResponse` — in the release after 7.0.0; on 7.0.0 it takes no arguments and posts an empty body |
 
 ### Campaign Creation & Lifecycle (6 methods)
 
@@ -1428,7 +1429,29 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
   inAction: false,
   limit: 100
 });
+
+// Add products to the promotion (request body: release after 7.0.0)
+const upload = await sdk.promotion.createPromotionsUpload({
+  data: {
+    promotionID: 12345,
+    uploadNow: true,                               // true = set the discount now, false = at promotion start
+    nomenclatures: [75632091, 31322455, 642080796] // WB article numbers, 1–1000 unique values
+  }
+});
+
+// Check the upload status with the Prices and Discounts methods
+const uploadID = upload.data?.uploadID;
+if (uploadID !== undefined) {
+  const status = await sdk.products.getHistoryTasks({ uploadID });
+  console.log(upload.data?.alreadyExists, status.data?.status);
+}
 ```
+
+::: warning createPromotionsUpload() — release after 7.0.0, changes prices
+The request body and the typed response of `createPromotionsUpload()` ship in the release after 7.0.0. On 7.0.0 the method takes no arguments, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion.
+
+The call applies the promotion discount to real products and is not applicable to auto-promotions (`type: 'auto'`). `uploadNow` is optional in the WB schema and its default is not documented — pass it explicitly. The SDK does not validate the body; WB answers 400/422 for an invalid one. Upload status: `sdk.products.getHistoryTasks({ uploadID })` (processed upload) or `sdk.products.getBufferTasks({ uploadID })` (upload still in processing — discounts that apply only when the promotion starts).
+:::
 
 ### Campaign Creation & Lifecycle
 

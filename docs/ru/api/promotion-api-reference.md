@@ -1055,15 +1055,53 @@ async getPromotionsNomenclatures(options?: {
 
 ### createPromotionsUpload()
 
-Создаёт задание на добавление товара в акцию.
+Создаёт задание на загрузку товаров в акцию. Тело запроса отправляется в WB без изменений.
 
 ```typescript
-async createPromotionsUpload(): Promise<unknown>
+async createPromotionsUpload(data: {
+  data: {
+    promotionID: number;      // ID акции (не меньше 1)
+    uploadNow?: boolean;      // true — установить скидку сейчас, false — в момент старта акции
+    nomenclatures: number[];  // Артикулы WB: от 1 до 1000 уникальных значений
+  };
+}): Promise<{
+  data?: {
+    alreadyExists?: boolean;  // Загрузка с такими данными уже существует
+    uploadID?: number;        // ID загрузки
+  };
+}>
 ```
 
-::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
-`createPromotionsUpload()` **не принимает аргументов** и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело, но метод SDK сейчас отправляет пустое тело — в текущем виде он не может добавить товары в акцию.
+Типы SDK: `PromotionSupplierTaskRequest` (тело) и `PromotionUploadResponse` (ответ). Из корня пакета они не реэкспортируются; тип тела можно вывести из метода: `Parameters<typeof sdk.promotion.createPromotionsUpload>[0]`.
+
+::: warning Появится в релизе после 7.0.0
+Параметр `data` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя.
 :::
+
+```typescript
+const upload = await sdk.promotion.createPromotionsUpload({
+  data: {
+    promotionID: 1854,
+    uploadNow: true,
+    nomenclatures: [75632091, 31322455, 642080796],
+  },
+});
+
+const uploadID = upload.data?.uploadID;
+if (uploadID !== undefined) {
+  const status = await sdk.products.getHistoryTasks({ uploadID });
+  console.log(upload.data?.alreadyExists, status.data?.status);
+}
+```
+
+- **Метод меняет цены**: акционная скидка применяется к реальным товарам продавца.
+- **Неприменим для автоакций** (`type: 'auto'` в ответе `getCalendarPromotions()`).
+- `uploadNow` в схеме WB необязателен, значение по умолчанию WB не документирует — передавайте его явно.
+- SDK не проверяет тело на стороне клиента: некорректное тело WB отклоняет с 400/422 (`ValidationError`).
+- **Состояние загрузки** проверяется методами раздела «Цены и скидки» модуля `products`: `getHistoryTasks({ uploadID })` — обработанная загрузка, `getBufferTasks({ uploadID })` — загрузка в обработке (скидки календаря акций, которые применятся только в момент старта акции); ошибки по отдельным товарам — `getGoodsTask()` и `getBufferGoodsTask()`.
+
+**Базовый URL**: `https://dp-calendar-api.wildberries.ru`
+**Лимит запросов**: 10 запр/6с (интервал 600мс), общий для методов календаря акций
 
 ---
 

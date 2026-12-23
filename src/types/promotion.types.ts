@@ -1917,25 +1917,69 @@ export interface PromotionRangingItem {
 }
 
 /**
- * Запрос на добавление товаров в акцию
+ * Данные запроса на добавление товаров в акцию — содержимое поля `data`
+ * в {@link PromotionSupplierTaskRequest}.
+ *
+ * В схеме WB (`PromotionsSupplierTaskRequest`) нет списка `required`: формально все три
+ * поля необязательны. SDK требует `promotionID` и `nomenclatures` — без них загрузка
+ * не имеет смысла. `uploadNow` оставлен необязательным; какое значение WB применяет,
+ * если поле не передано, в документации не указано — передавайте его явно.
+ *
+ * Изменено в task-293: `uploadNow` стал необязательным (до этого тип не использовался
+ * ни одним методом SDK).
  */
 export interface PromotionSupplierTaskRequestData {
-  /** ID акции */
+  /** ID акции (целое число, не меньше 1) */
   promotionID: number;
-  /** Установить скидку: true — сейчас, false — в момент старта акции */
-  uploadNow: boolean;
-  /** Артикулы WB, которые можно добавить в акцию (макс. 1000) */
+  /**
+   * Когда установить скидку: `true` — сейчас, `false` — в момент старта акции.
+   * Значение по умолчанию в документации WB не указано.
+   */
+  uploadNow?: boolean;
+  /**
+   * Артикулы WB, которые можно добавить в акцию: от 1 до 1000 уникальных значений,
+   * каждое не меньше 1
+   */
   nomenclatures: number[];
 }
 
 /**
- * Ответ на запрос добавления товаров в акцию
+ * Тело запроса `POST /api/v1/calendar/promotions/upload` — добавление товаров в акцию
+ * ({@link PromotionModule.createPromotionsUpload}). Передаётся в WB без изменений.
+ *
+ * @since task-293
+ */
+export interface PromotionSupplierTaskRequest {
+  /** Данные запроса */
+  data: PromotionSupplierTaskRequestData;
+}
+
+/**
+ * Данные ответа на добавление товаров в акцию — содержимое поля `data`
+ * в {@link PromotionUploadResponse}.
+ *
+ * Изменено в task-293: поля стали необязательными, как в схеме WB `UploadSuccessResponse`
+ * (до этого тип не использовался ни одним методом SDK).
  */
 export interface PromotionUploadResponseData {
   /** Загрузка с такими данными уже существует */
-  alreadyExists: boolean;
-  /** ID загрузки */
-  uploadID: number;
+  alreadyExists?: boolean;
+  /**
+   * ID загрузки. Состояние загрузки проверяется методами раздела «Цены и скидки»:
+   * `sdk.products.getHistoryTasks({ uploadID })`
+   */
+  uploadID?: number;
+}
+
+/**
+ * Ответ `POST /api/v1/calendar/promotions/upload` (схема WB `UploadSuccessResponse`).
+ * В схеме нет списка `required`, поэтому все поля необязательны.
+ *
+ * @since task-293
+ */
+export interface PromotionUploadResponse {
+  /** Данные ответа */
+  data?: PromotionUploadResponseData;
 }
 
 // ============================================================================

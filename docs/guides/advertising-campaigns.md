@@ -549,11 +549,30 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
 ### Добавление товара в акцию
 
 ```typescript
-await sdk.promotion.createPromotionsUpload();
+const upload = await sdk.promotion.createPromotionsUpload({
+  data: {
+    promotionID: 12345,
+    uploadNow: true,                               // true = установить скидку сейчас, false = в момент старта акции
+    nomenclatures: [75632091, 31322455, 642080796] // артикулы WB, от 1 до 1000 уникальных значений
+  }
+});
+
+const uploadID = upload.data?.uploadID;
+console.log(`ID загрузки: ${uploadID}, уже существует: ${upload.data?.alreadyExists}`);
+
+// Состояние загрузки — методы раздела «Цены и скидки»
+if (uploadID !== undefined) {
+  const status = await sdk.products.getHistoryTasks({ uploadID });
+  console.log(status.data?.status);
+}
 ```
 
-::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
-`createPromotionsUpload()` не принимает аргументов и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело (`{ data: { promotionID, uploadNow, nomenclatures } }`), но метод SDK отправляет пустое тело — в текущем виде он не может добавить товары в акцию. Все четыре метода Calendar API возвращают `unknown`: сужайте тип через локальную декларацию.
+::: warning Появится в релизе после 7.0.0
+Тело запроса `{ data: { promotionID, uploadNow, nomenclatures } }` и типизированный ответ `{ data?: { alreadyExists?, uploadID? } }` появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` не принимает аргументов, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. Три метода чтения Calendar API по-прежнему возвращают `unknown`: сужайте тип через локальную декларацию.
+:::
+
+::: warning Вызов меняет цены
+Метод применяет акционную скидку к реальным товарам и неприменим для автоакций (`type: 'auto'`). Передавайте `uploadNow` явно — значение по умолчанию WB не документирует. Обработанную загрузку возвращает `sdk.products.getHistoryTasks({ uploadID })`, загрузку в обработке (скидки, которые применятся только в момент старта акции) — `sdk.products.getBufferTasks({ uploadID })`.
 :::
 
 ---

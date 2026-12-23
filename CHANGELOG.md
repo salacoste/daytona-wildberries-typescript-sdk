@@ -293,6 +293,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `@typescript-eslint/no-deprecated` on access). Identify users by `id`; display `position`,
   `phone`, `email` or `role`. Physically removing the three fields is a breaking change queued
   for the next major (v8.0.0) (task-259).
+- **promotion**: `createPromotionsUpload()` now takes the request body and returns a typed
+  response: `createPromotionsUpload(data: PromotionSupplierTaskRequest):
+  Promise<PromotionUploadResponse>`. Until now the method took no arguments, posted an empty
+  body to `POST /api/v1/calendar/promotions/upload` and returned `Promise<unknown>`, so it could
+  not add products to a promotion. The body is the WB envelope
+  `{ data: { promotionID, uploadNow?, nomenclatures } }` (1–1000 unique WB article numbers) and
+  is sent unchanged; the response is `{ data?: { alreadyExists?, uploadID? } }`. Check the
+  upload by ID with `products.getHistoryTasks({ uploadID })` / `products.getBufferTasks({ uploadID })`.
+  **Compile-time change:** a call without arguments is now a type error (such a call could
+  never succeed). `promotionID` and `nomenclatures` are required by the SDK type although the WB
+  schema declares no `required` list; `uploadNow` is optional and WB does not document its
+  default — pass it explicitly. No client-side validation is added (WB answers 400/422). The
+  method is a WRITE that changes prices and is not applicable to auto-promotions. The existing
+  types `PromotionSupplierTaskRequestData` (`uploadNow` now optional) and
+  `PromotionUploadResponseData` (fields now optional) were unused before and are not exported
+  from the package root, like the other promotion request/response types. The contract comes
+  from the WB spec; the endpoint was not called live. The "SDK limitation" warnings in the
+  promotion guides (EN + RU), the RU API reference and `docs/modules/promotion.md` are replaced
+  with real usage (task-293).
 
 ### Deprecated
 

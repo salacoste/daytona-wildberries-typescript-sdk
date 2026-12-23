@@ -942,19 +942,42 @@ products.data?.nomenclatures?.forEach(nm => {
 
 ### Добавление товаров в акцию
 
-::: warning Ограничение SDK: createPromotionsUpload() не отправляет тело запроса
-`createPromotionsUpload()` **не принимает аргументов** и возвращает `Promise<unknown>`. Эндпоинт WB ожидает JSON-тело (`{ data: { promotionID, uploadNow, nomenclatures } }`), но метод SDK сейчас отправляет пустое тело — в текущем виде он не может добавить товары в акцию. Форма тела ниже описывает только контракт WB и не принимается методом SDK.
+`createPromotionsUpload()` создаёт задание на загрузку товаров в акцию. Тело запроса — конверт WB `{ data: { promotionID, uploadNow, nomenclatures } }`, оно отправляется в WB без изменений; ответ типизирован: `{ data?: { alreadyExists?, uploadID? } }`.
+
+::: warning Появится в релизе после 7.0.0
+Тело запроса и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. Обновите SDK, прежде чем использовать код ниже.
 :::
 
 ```typescript
-// Без аргументов: метод SDK сейчас отправляет пустое тело (см. предупреждение выше)
-const result = await sdk.promotion.createPromotionsUpload();
-console.log(result);
+const upload = await sdk.promotion.createPromotionsUpload({
+  data: {
+    promotionID: 1854,                              // Обязательно - ID акции
+    uploadNow: true,                                // true = установить скидку сейчас, false = в момент старта акции
+    nomenclatures: [75632091, 31322455, 642080796]  // Обязательно - артикулы WB (nmID), от 1 до 1000 уникальных значений
+  }
+});
+
+const uploadID = upload.data?.uploadID;
+console.log(`ID загрузки: ${uploadID}, уже существует: ${upload.data?.alreadyExists}`);
+
+// Состояние загрузки проверяется методами раздела «Цены и скидки»
+if (uploadID !== undefined) {
+  const status = await sdk.products.getHistoryTasks({ uploadID });
+  console.log(status.data?.status, status.data?.successGoodsNumber, status.data?.overAllGoodsNumber);
+}
 ```
+
+- **Вызов меняет цены**: акционная скидка применяется к реальным товарам кабинета продавца.
+- **Неприменим для автоакций** (`type: 'auto'` в ответе `getCalendarPromotions`).
+- `uploadNow` в схеме WB необязателен, значение по умолчанию WB не документирует — передавайте его явно.
+- SDK не проверяет тело на стороне клиента. Некорректное тело WB отклоняет с 400/422 — SDK выбрасывает `ValidationError`.
+- **Состояние загрузки**: `sdk.products.getHistoryTasks({ uploadID })` возвращает обработанную загрузку; `sdk.products.getBufferTasks({ uploadID })` — загрузку в обработке (скидки календаря акций, которые применятся только в момент старта акции). Ошибки по отдельным товарам: `sdk.products.getGoodsTask()` и `sdk.products.getBufferGoodsTask()`.
 
 ### Типы ответов Calendar API
 
-Все четыре метода Calendar API возвращают `Promise<unknown>`. Интерфейсы ниже — **локальные формы для сужения типа**: это не типы SDK, и они не реэкспортируются из корня пакета.
+Три метода чтения Calendar API (`getCalendarPromotions`, `getPromotionsDetails`, `getPromotionsNomenclatures`) возвращают `Promise<unknown>`. Интерфейсы ниже — **локальные формы для сужения типа**: это не типы SDK, и они не реэкспортируются из корня пакета.
+
+`createPromotionsUpload()` типизирован в релизе после 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`), локальная форма ему не нужна. Эти два типа тоже не реэкспортируются из корня пакета; чтобы назвать тип тела, выведите его из метода: `Parameters<typeof sdk.promotion.createPromotionsUpload>[0]`.
 
 ```typescript
 // Локальная форма ответа getCalendarPromotions
@@ -1039,7 +1062,7 @@ interface PromotionsNomenclaturesResponse {
 | `getCalendarPromotions` | `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Получить акции WB |
 | `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Детали акций |
 | `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Товары для акции |
-| `createPromotionsUpload` | `() => Promise<unknown>` | Создать задание на загрузку (сейчас отправляет пустое тело — см. предупреждение выше) |
+| `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавить товары в акцию (создаёт задание на загрузку). Тело и типизированный ответ появятся в релизе после 7.0.0; в 7.0.0 сигнатура — `() => Promise<unknown>`, тело пустое |
 
 ## Критические изменения (v2.2.3)
 
@@ -1086,7 +1109,7 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое наз�
 
 ### Calendar API - Типизированные ответы
 
-В v2.2.3 появились типизированные ответы Calendar API. В **текущем** SDK методы Calendar API снова возвращают `Promise<unknown>`, поэтому сузьте тип локальной формой, чтобы получить автодополнение:
+В v2.2.3 появились типизированные ответы Calendar API. В **текущем** SDK три метода чтения Calendar API снова возвращают `Promise<unknown>`, поэтому сузьте тип локальной формой, чтобы получить автодополнение:
 
 ```typescript
 // Локальная форма — не тип SDK
