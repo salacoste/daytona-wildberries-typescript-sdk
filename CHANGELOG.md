@@ -403,12 +403,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the 10 req/min parser default; it is a separate SDK bucket from `promotion.advFullstats`
   although WB applies one per-seller quota to both. Before this change the call bypassed the
   limiter entirely. The class is not exported from the package root and has no subpath export,
-  so this only affects in-repo use. The other four supplemental methods are unchanged (their
-  generated rate-limit entries are now aggregated but no method passes those keys); their JSDoc
-  examples no longer claim to live on `sdk.general` (task-271).
+  so this only affects in-repo use. The other four methods' JSDoc examples no longer claim
+  to live on `sdk.general` (task-271).
 
 ### Fixed
 
+- **Reports** now treats `warehouseRemains()`, `acceptanceReport()` and `paidStorage()` as writes.
+  Each GET starts a server-side report job. By default the SDK no longer repeats these requests
+  after a timeout or 5xx response because the job may already have started. Status checks,
+  downloads and retries after HTTP 429 are unchanged. The registry now marks `acceptanceReport`
+  and `paidStorage` as writes and retains the write flag for `warehouseRemains`.
+- **Operation metadata** now resolves the limiter keys used by all SDK modules. Existing public
+  operation keys remain available. The helpers now identify 13 previously mislabelled reads in
+  Analytics, Reports, Products and In-Store Pickup. The six POSTs with conservative write
+  protection retain it despite their read-only specification flags.
+  The supplemental `Type100Module` now applies its existing rate limits to `getContentTags()`,
+  `getAdvAdvert()`, `createAdvFullstat()` and `getCalendarPromotions()` (task-305).
 - **docs (promotion)** — Corrected the Type 8 to Type 9 migration guides in English and Russian.
   For 25 RUB, use `bid: 25` in `setNormqueryBids()` and `bid_kopecks: 2500` in `updateBids()`.
 - **docs (migration guides)** — Corrected historical method names, FBS request bodies, DBS

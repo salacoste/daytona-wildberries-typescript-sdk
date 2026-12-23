@@ -88,7 +88,7 @@ export const ALL_RATE_LIMITS = {
   ...reportsRateLimits,
   ...communicationsRateLimits,
   ...sandboxDbsRateLimits,
-  // Supplemental module (task-271): only `1_0_0.advFullstats` is passed by a method today
+  // Supplemental Type100Module uses its own buckets, including the legacy v3 fullstats key.
   ...var100RateLimits,
   ...mirroredRateLimits,
 };

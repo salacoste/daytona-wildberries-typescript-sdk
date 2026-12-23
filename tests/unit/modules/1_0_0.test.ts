@@ -6,7 +6,7 @@
  * - getAdvFullstats still calls the v3 endpoint with its rate-limit key
  * - getAdvFullstats is throttled on its own registered bucket (3 req/min, 20 s, burst 1;
  *   Base token class 1 req/hour) — same numbers as promotion.advFullstats, separate bucket
- * - The other supplemental methods are unaffected
+ * - The other supplemental methods pass their own limiter keys without warnings
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -153,7 +153,7 @@ describe('Type100Module', () => {
   });
 
   describe('other supplemental methods', () => {
-    it('do not emit a deprecation warning', async () => {
+    it('pass their limiter keys without a deprecation warning', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {
         mockClient.get.mockResolvedValue({});
@@ -165,11 +165,23 @@ describe('Type100Module', () => {
         expect(warnSpy).not.toHaveBeenCalled();
         expect(mockClient.get).toHaveBeenNthCalledWith(
           1,
-          'https://api.wildberries.ru/content/v2/tags'
+          'https://api.wildberries.ru/content/v2/tags',
+          { rateLimitKey: '1_0_0.contentTags' }
+        );
+        expect(mockClient.get).toHaveBeenNthCalledWith(
+          2,
+          'https://api.wildberries.ru/adv/v1/advert',
+          { params: { id: 123 }, rateLimitKey: '1_0_0.advAdvert' }
         );
         expect(mockClient.post).toHaveBeenCalledWith(
           'https://api.wildberries.ru/adv/v2/fullstats',
-          []
+          [],
+          { rateLimitKey: '1_0_0.postAdvFullstats' }
+        );
+        expect(mockClient.get).toHaveBeenNthCalledWith(
+          3,
+          'https://api.wildberries.ru/api/v1/calendar/promotions',
+          { rateLimitKey: '1_0_0.calendarPromotions' }
         );
       } finally {
         warnSpy.mockRestore();

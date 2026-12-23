@@ -8,14 +8,28 @@ const metadataByRateLimitKey = new Map(
   Object.values(operationMetadata).map((metadata) => [metadata.rateLimitKey, metadata])
 );
 
-// These Promotion GET operations have x-readonly-method: false in the OpenAPI
-// spec. Match the path as well as metadata so unkeyed calls and aliases are safe.
+// Direct BaseClient callers may still pass these former limiter keys. Keep the
+// original metadata precedence so an explicit write operationKey still wins.
+for (const legacyKey of [
+  'analytics.getSalesFunnelProducts',
+  'analytics.getSalesFunnelProductsHistory',
+  'analytics.getSalesFunnelGroupedHistory',
+]) {
+  metadataByRateLimitKey.set(legacyKey, operationMetadata[legacyKey]);
+}
+
+// Match exact paths as well as metadata to protect unkeyed calls and legacy aliases.
 const MUTATING_GET_PATHS = new Set([
   '/adv/v0/delete',
   '/adv/v0/start',
   '/adv/v0/pause',
   '/adv/v0/stop',
   '/adv/v1/search/set-plus',
+  // These GETs start report jobs despite x-readonly-method: true. Status and
+  // download requests under /tasks/{task_id}/ remain safe to retry.
+  '/api/v1/warehouse_remains',
+  '/api/v1/acceptance_report',
+  '/api/v1/paid_storage',
 ]);
 
 // POST calls that only read data. The OpenAPI registry marks many of them

@@ -2,10 +2,12 @@ import { AxiosError, type AxiosInstance } from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import { describe, expect, it, vi } from 'vitest';
 import { BaseClient } from '../../../src/client/base-client';
+import { getOperationEffect } from '../../../src/client/operation-effect';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
 import { NetworkError } from '../../../src/errors';
 import { PromotionModule } from '../../../src/modules/promotion';
+import { ReportsModule } from '../../../src/modules/reports';
 import { RetryHandler } from '../../../src/client/retry-handler';
 
 const endpoint = 'https://api.example.test/resource';
@@ -193,6 +195,73 @@ describe('SDK-01 state-changing request retries', () => {
       client.post(endpoint, undefined, { rateLimitKey: 'products.postContentGetCardsList' })
     ).resolves.toEqual({ ok: true });
     expect(mock.history.post).toHaveLength(2);
+  });
+});
+
+it.each([
+  ['analytics.getSalesFunnelProducts', 'analytics.postSalesFunnelProducts', 'products'],
+  [
+    'analytics.getSalesFunnelProductsHistory',
+    'analytics.postSalesFunnelProductsHistory',
+    'products/history',
+  ],
+  [
+    'analytics.getSalesFunnelGroupedHistory',
+    'analytics.postSalesFunnelGroupedHistory',
+    'grouped/history',
+  ],
+])('preserves direct POST reads with the former limiter key %s', (previous, current, path) => {
+  const url = `https://seller-analytics-api.wildberries.ru/api/analytics/v3/sales-funnel/${path}`;
+  expect(getOperationEffect('POST', url, { rateLimitKey: previous })).toBe('read');
+  expect(getOperationEffect('POST', url, { rateLimitKey: current })).toBe('read');
+  expect(getOperationEffect('POST', url, { rateLimitKey: previous, ...writeOptions })).toBe(
+    'write'
+  );
+});
+
+describe.each([
+  { method: 'warehouseRemains', path: 'warehouse_remains' },
+  { method: 'acceptanceReport', path: 'acceptance_report' },
+  { method: 'paidStorage', path: 'paid_storage' },
+] as const)('reports.$method job creation', ({ method, path }) => {
+  const url = `https://seller-analytics-api.wildberries.ru/api/v1/${path}`;
+  const rateLimitKey = `reports.${path}`;
+  const legacyKey = `reports.${method}`;
+
+  it.each(['', '/?locale=ru'])('protects the exact job path with suffix "%s"', (suffix) => {
+    const target = url + suffix;
+    expect(getOperationEffect('GET', target)).toBe('write');
+    expect(getOperationEffect('GET', target, { rateLimitKey })).toBe('write');
+    expect(getOperationEffect('GET', target, { rateLimitKey: legacyKey })).toBe('write');
+    expect(getOperationEffect('GET', target, { operationKey: legacyKey })).toBe('write');
+  });
+
+  it.each(['503', 'timeout', '429'])(
+    'handles %s through the module and BaseClient',
+    async (failure) => {
+      const { client, mock, limiter } = setup();
+      limiter.configure(rateLimitKey, { requestsPerMinute: 6000 });
+      const first = mock.onGet(url);
+      if (failure === 'timeout') first.timeoutOnce();
+      else if (failure === '429') first.replyOnce(429, {}, { 'Retry-After': '0' });
+      else first.replyOnce(503);
+      mock.onGet(url).reply(200, { data: { taskId: 'example' } });
+
+      const result = new ReportsModule(client)[method]();
+      if (failure === '429') await expect(result).resolves.toEqual({ data: { taskId: 'example' } });
+      else if (failure === 'timeout') await expect(result).rejects.toBeInstanceOf(NetworkError);
+      else await expect(result).rejects.toMatchObject({ statusCode: 503 });
+      expect(mock.history.get).toHaveLength(failure === '429' ? 2 : 1);
+    }
+  );
+
+  it.each(['status', 'download'])('still retries a bare task %s GET', async (action) => {
+    const { client, mock } = setup();
+    const target = `${url}/tasks/example/${action}`;
+    mock.onGet(target).replyOnce(503).onGet(target).reply(200, { ok: true });
+
+    await expect(client.get(target)).resolves.toEqual({ ok: true });
+    expect(mock.history.get).toHaveLength(2);
   });
 });
 

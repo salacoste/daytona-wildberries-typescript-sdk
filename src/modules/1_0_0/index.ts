@@ -5,6 +5,7 @@
  *
  * Hand-maintained exception (task-271): `getAdvFullstats` carries a `@deprecated` JSDoc and a
  * `warnOnce()` call that the generator does not emit. Re-apply them after regenerating this file.
+ * Preserve all five supplemental rateLimitKey options when regenerating (task-305).
  */
 
 import { BaseClient } from '../../client/base-client';
@@ -44,7 +45,9 @@ export class Type100Module {
   console.log(result);
    */
   async getContentTags(): Promise<unknown> {
-    return this.client.get<unknown>('https://api.wildberries.ru/content/v2/tags');
+    return this.client.get<unknown>('https://api.wildberries.ru/content/v2/tags', {
+      rateLimitKey: '1_0_0.contentTags',
+    });
   }
 
   /**
@@ -65,6 +68,7 @@ export class Type100Module {
   async getAdvAdvert(options?: { id: number }): Promise<unknown> {
     return this.client.get<unknown>('https://api.wildberries.ru/adv/v1/advert', {
       params: options,
+      rateLimitKey: '1_0_0.advAdvert',
     });
   }
 
@@ -84,7 +88,9 @@ export class Type100Module {
   console.log(result);
    */
   async createAdvFullstat(data?: Record<string, never>[]): Promise<unknown> {
-    return this.client.post<unknown>('https://api.wildberries.ru/adv/v2/fullstats', data);
+    return this.client.post<unknown>('https://api.wildberries.ru/adv/v2/fullstats', data, {
+      rateLimitKey: '1_0_0.postAdvFullstats',
+    });
   }
 
   /**
@@ -154,6 +160,8 @@ export class Type100Module {
   console.log(result);
    */
   async getCalendarPromotions(): Promise<unknown> {
-    return this.client.get<unknown>('https://api.wildberries.ru/api/v1/calendar/promotions');
+    return this.client.get<unknown>('https://api.wildberries.ru/api/v1/calendar/promotions', {
+      rateLimitKey: '1_0_0.calendarPromotions',
+    });
   }
 }

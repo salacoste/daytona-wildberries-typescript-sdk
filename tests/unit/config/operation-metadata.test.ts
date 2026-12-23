@@ -67,8 +67,8 @@ describe('operationMetadata registry', () => {
 
   it('operation keys should follow module.operation pattern', () => {
     Object.keys(operationMetadata).forEach((key) => {
-      // Keys follow pattern: camelCase.camelCase (may include digits like B2B)
-      expect(key).toMatch(/^[a-zA-Z]+\.[a-zA-Z0-9]+$/);
+      // The supplemental module has a version-derived name.
+      expect(key).toMatch(/^(?:[a-zA-Z]+|1_0_0)\.[a-zA-Z0-9]+$/);
     });
   });
 
@@ -597,9 +597,8 @@ describe('operationMetadata consistency', () => {
 
   it('rateLimitKey should match expected pattern', () => {
     Object.entries(operationMetadata).forEach(([_key, meta]) => {
-      // Rate limit key should contain a dot separator
-      // Pattern allows: module-name.operationName (dashes in module, camelCase in operation)
-      expect(meta.rateLimitKey).toMatch(/^[a-zA-Z-]+\.[a-zA-Z0-9]+$/);
+      // Reports also uses warehouse_remains, acceptance_report and paid_storage.
+      expect(meta.rateLimitKey).toMatch(/^(?:[a-zA-Z-]+|1_0_0)\.[a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)*$/);
     });
   });
 

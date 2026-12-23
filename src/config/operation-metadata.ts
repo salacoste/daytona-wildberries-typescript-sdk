@@ -3,7 +3,7 @@
  *
  * This module provides metadata for SDK operations extracted from Swagger/OpenAPI specifications.
  * The metadata includes:
- * - `readonly`: Whether the operation is safe to retry (from x-readonly-method)
+ * - `readonly`: SDK retry safety, including exceptions to x-readonly-method
  * - `category`: API category for the operation (from x-category)
  * - `rateLimitKey`: Key used for rate limiting configuration
  *
@@ -66,7 +66,10 @@ export interface OperationMetadata {
 /**
  * Registry of operation metadata for all SDK operations
  *
- * Keys follow the pattern: '{module}.{methodName}'
+ * Keys follow the pattern: '{module}.{methodName}'. The supplemental module uses
+ * '1_0_0'. The getSupplies alias delegates to ordersFBS.supplies. Promotion autobid
+ * methods retain their getV0Autobid and putV0Autobid keys for compatibility.
+ * Historical entries remain available to callers of the public helpers.
  *
  * @example
  * ```typescript
@@ -119,6 +122,62 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     readonly: true,
     category: 'commonapi',
     rateLimitKey: 'general.sellerInfo',
+  },
+
+  // GET /api/communications/v1/notifications
+  'general.getNotifications': {
+    readonly: true,
+    category: 'commonapi',
+    rateLimitKey: 'general.notifications',
+  },
+
+  // POST /api/v1/invite
+  'general.createInvite': {
+    readonly: false,
+    category: 'usermanagement',
+    rateLimitKey: 'general.createInvite',
+  },
+
+  // GET /api/v1/users
+  'general.getUsers': {
+    readonly: true,
+    category: 'usermanagement',
+    rateLimitKey: 'general.getUsers',
+  },
+
+  // PUT /api/v1/users/access
+  'general.updateUserAccess': {
+    readonly: false,
+    category: 'usermanagement',
+    rateLimitKey: 'general.updateUserAccess',
+  },
+
+  // DELETE /api/v1/user
+  'general.deleteUser': {
+    readonly: false,
+    category: 'usermanagement',
+    rateLimitKey: 'general.deleteUser',
+  },
+
+  // GET /api/common/v1/subscriptions (SDK contract, absent from local spec)
+  'general.getJamSubscription': {
+    readonly: true,
+    category: 'commonapi',
+    rateLimitKey: 'general.getJamSubscription',
+  },
+
+  // GET /api/common/v1/rating (SDK contract, absent from local spec)
+  'general.getSellerRating': {
+    readonly: true,
+    category: 'commonapi',
+    rateLimitKey: 'general.getSellerRating',
+  },
+
+  // GET /api/common/v1/tariff-constructor/options (SDK contract, absent from local spec)
+  'general.getTariffConstructorOptions': {
+    readonly: true,
+    category: 'commonapi',
+    rateLimitKey: 'general.tariffConstructorOptions',
   },
 
   // ============================================================================
@@ -543,11 +602,11 @@ export const operationMetadata: Record<string, OperationMetadata> = {
 
   /**
    * Get goods with prices by nmIDs
-   * x-readonly-method: false, x-category: discountsandprices
+   * x-readonly-method: true, x-category: discountsandprices
    * Note: POST method but conceptually a read operation
    */
   'products.createGoodsFilter': {
-    readonly: false,
+    readonly: true,
     category: 'discountsandprices',
     rateLimitKey: 'products.postListGoodsFilter',
   },
@@ -578,11 +637,11 @@ export const operationMetadata: Record<string, OperationMetadata> = {
 
   /**
    * Get stocks for a warehouse
-   * x-readonly-method: false, x-category: marketplace
+   * x-readonly-method: true, x-category: marketplace
    * Note: POST method but conceptually a read operation
    */
   'products.getStocks': {
-    readonly: false,
+    readonly: true,
     category: 'marketplace',
     rateLimitKey: 'products.postStocks',
   },
@@ -681,6 +740,20 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'products.putDbwWarehousesContacts',
   },
 
+  // POST /content/v1/cards/delete (SDK contract, absent from local spec)
+  'products.deleteCardsFromTrash': {
+    readonly: false,
+    category: 'content',
+    rateLimitKey: 'products.postContentCardsDelete',
+  },
+
+  // POST /api/discounts-prices/v1/upload/task/b2b/wholesale (SDK contract, absent from local spec)
+  'products.createUploadTaskB2bWholesale': {
+    readonly: false,
+    category: 'discountsandprices',
+    rateLimitKey: 'products.postUploadTaskB2bWholesale',
+  },
+
   // ============================================================================
   // User Management Module (from 01-general.yaml)
   // ============================================================================
@@ -712,7 +785,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'userManagement.updateUserAccess': {
     readonly: false,
     category: 'usermanagement',
-    rateLimitKey: 'userManagement.updateUserAccess',
+    rateLimitKey: 'userManagement.updateAccess',
   },
 
   /**
@@ -806,6 +879,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get assembly task statuses (deprecated)
    * x-readonly-method: true, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersFBS.createOrdersStatu': {
     readonly: true,
@@ -866,6 +940,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get cross-border sticker links (deprecated)
    * x-readonly-method: true, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersFBS.createOrdersExternalSticker': {
     readonly: true,
@@ -908,6 +983,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get metadata for an assembly task (deprecated)
    * x-readonly-method: true, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersFBS.getOrdersMeta': {
     readonly: true,
@@ -1010,6 +1086,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Add an assembly task to a supply (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersFBS.updateSuppliesOrder': {
     readonly: false,
@@ -1050,6 +1127,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get assembly tasks in a supply (deprecated)
    * x-readonly-method: true, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersFBS.getSuppliesOrder': {
     readonly: true,
@@ -1137,6 +1215,69 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'orders-fbs.postSuppliesWaybillStatus',
   },
 
+  // PATCH /api/marketplace/v3/fbs/supplies/{supplyId}/orders/transfer
+  'ordersFBS.transferSupplyOrders': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.patchSuppliesOrdersTransfer',
+  },
+
+  // GET /api/marketplace/v3/fbs/orders/archive
+  'ordersFBS.getOrdersArchive': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.ordersArchive',
+  },
+
+  // GET /api/marketplace/v3/fbs/dictionaries/countries/oksm
+  'ordersFBS.getSpotCountries': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.getSpotCountries',
+  },
+
+  // PUT /api/marketplace/v3/fbs/supplies/{supplyId}/spot
+  'ordersFBS.updateSupplySpot': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.putSupplySpot',
+  },
+
+  // POST /api/marketplace/v3/fbs/supplies/spot/list
+  'ordersFBS.getSuppliesSpotList': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.postSuppliesSpotList',
+  },
+
+  // GET /api/marketplace/v3/fbs/supplies/{supplyId}/stickers/spot
+  'ordersFBS.getSupplySpotStickers': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.getSupplySpotStickers',
+  },
+
+  // GET /api/marketplace/v3/fbs/supplies/{supplyId}/shipping-points
+  'ordersFBS.getSupplyShippingPoints': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.getSupplyShippingPoints',
+  },
+
+  // PATCH /api/marketplace/v3/fbs/supplies/shipping-method
+  'ordersFBS.updateShippingMethod': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.patchSuppliesShippingMethod',
+  },
+
+  // PATCH /api/marketplace/v3/fbs/supplies/waybill
+  'ordersFBS.updateSuppliesWaybill': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbs.patchSuppliesWaybill',
+  },
+
   // ============================================================================
   // Orders DBS Module (from 04-orders-dbs.yaml)
   // ============================================================================
@@ -1218,6 +1359,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get order metadata (deprecated)
    * x-readonly-method: true, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.getMeta': {
     readonly: true,
@@ -1228,6 +1370,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Delete specific metadata from an order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.deleteMeta': {
     readonly: false,
@@ -1248,6 +1391,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set SGTIN marking codes for an order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.setSgtin': {
     readonly: false,
@@ -1268,6 +1412,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set UIN code for an order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.setUin': {
     readonly: false,
@@ -1288,6 +1433,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set IMEI code for an order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.setImei': {
     readonly: false,
@@ -1308,6 +1454,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set GTIN code for an order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.setGtin': {
     readonly: false,
@@ -1328,6 +1475,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Set customs declaration for an order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.setCustomsDeclaration': {
     readonly: false,
@@ -1350,6 +1498,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get order statuses (deprecated)
    * x-readonly-method: true, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.getStatuses': {
     readonly: true,
@@ -1370,6 +1519,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Confirm order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.confirm': {
     readonly: false,
@@ -1390,6 +1540,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Deliver order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.deliver': {
     readonly: false,
@@ -1410,6 +1561,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Receive order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.receive': {
     readonly: false,
@@ -1430,6 +1582,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Reject order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.reject': {
     readonly: false,
@@ -1450,6 +1603,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Cancel order (deprecated)
    * x-readonly-method: false, x-category: marketplace
+   * Historical key retained for public registry compatibility.
    */
   'ordersDBS.cancel': {
     readonly: false,
@@ -1465,6 +1619,28 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     readonly: false,
     category: 'marketplace',
     rateLimitKey: 'orders-dbs.cancelBulk',
+  },
+
+  // POST /api/marketplace/v3/dbs/orders/meta/details
+  'ordersDBS.checkMetaValidation': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-dbs.checkMetaValidation',
+  },
+
+  // POST /api/marketplace/v3/dbs/orders/stickers
+  // SDK keeps this POST non-retryable despite x-readonly-method: true.
+  'ordersDBS.createOrdersStickers': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-dbs.createOrdersStickers',
+  },
+
+  // POST /api/marketplace/v3/dbs/orders/final-price
+  'ordersDBS.getOrdersFinalPrice': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-dbs.getOrdersFinalPrice',
   },
 
   // ============================================================================
@@ -1514,6 +1690,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get list of supplies (deprecated alias)
    * x-readonly-method: true, x-category: supplies
+   * Historical key retained for public registry compatibility.
    */
   'ordersFBW.createSupply': {
     readonly: true,
@@ -1571,6 +1748,91 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     readonly: false,
     category: 'marketplace',
     rateLimitKey: 'orders-fbw.dbwCancelBulk',
+  },
+
+  // GET /api/supplies/v1/discrepancies/{supplyId}
+  'ordersFBW.getSupplyDiscrepancies': {
+    readonly: true,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.supplyDiscrepancies',
+  },
+
+  // POST /api/supplies/v1/drafts
+  'ordersFBW.createDraft': {
+    readonly: false,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.draftCreate',
+  },
+
+  // GET /api/supplies/v1/drafts
+  'ordersFBW.listDrafts': {
+    readonly: true,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.draftsList',
+  },
+
+  // DELETE /api/supplies/v1/drafts/{draftId}
+  'ordersFBW.deleteDraft': {
+    readonly: false,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.draftDelete',
+  },
+
+  // GET /api/supplies/v1/drafts/{draftId}/items
+  'ordersFBW.getDraftItems': {
+    readonly: true,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.draftItemsList',
+  },
+
+  // POST /api/supplies/v1/drafts/{draftId}/items
+  'ordersFBW.addDraftItems': {
+    readonly: false,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.draftItemsAdd',
+  },
+
+  // DELETE /api/supplies/v1/drafts/{draftId}/items
+  'ordersFBW.deleteDraftItems': {
+    readonly: false,
+    category: 'supplies',
+    rateLimitKey: 'orders-fbw.draftItemsDelete',
+  },
+
+  // POST /api/marketplace/v3/dbw/orders/client
+  // Buyer lookup is a read despite the local x-readonly-method: false flag.
+  'ordersFBW.getClientInfo': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.getClientInfo',
+  },
+
+  // POST /api/marketplace/v3/dbw/orders/meta/delete
+  'ordersFBW.deleteMetaBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.deleteMetaBulkDBW',
+  },
+
+  // POST /api/marketplace/v3/dbw/orders/meta/sgtin
+  'ordersFBW.setSgtinBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.setSgtinBulkDBW',
+  },
+
+  // POST /api/marketplace/v3/dbw/orders/status/deliver
+  'ordersFBW.deliverBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.deliverBulkDBW',
+  },
+
+  // POST /api/marketplace/v3/dbw/orders/meta/details
+  'ordersFBW.checkMetaValidation': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-fbw.checkMetaValidationDBW',
   },
 
   // ============================================================================
@@ -2487,6 +2749,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get supplier valuations (complaint reasons)
    * x-readonly-method: true, x-category: questionsandfeedback
+   * Historical key retained for public registry compatibility.
    */
   'communications.supplierValuations': {
     readonly: true,
@@ -2497,6 +2760,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Report feedback/product issue
    * x-readonly-method: false, x-category: questionsandfeedback
+   * Historical key retained for public registry compatibility.
    */
   'communications.createFeedbacksAction': {
     readonly: false,
@@ -2559,6 +2823,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get response templates
    * x-readonly-method: true, x-category: questionsandfeedback
+   * Historical key retained for public registry compatibility.
    */
   'communications.templates': {
     readonly: true,
@@ -2569,6 +2834,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Create response template
    * x-readonly-method: false, x-category: questionsandfeedback
+   * Historical key retained for public registry compatibility.
    */
   'communications.createTemplate': {
     readonly: false,
@@ -2579,6 +2845,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Update response template
    * x-readonly-method: false, x-category: questionsandfeedback
+   * Historical key retained for public registry compatibility.
    */
   'communications.updateTemplate': {
     readonly: false,
@@ -2589,6 +2856,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Delete response template
    * x-readonly-method: false, x-category: questionsandfeedback
+   * Historical key retained for public registry compatibility.
    */
   'communications.deleteTemplate': {
     readonly: false,
@@ -2774,6 +3042,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Create NM report detail
    * x-readonly-method: false, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'analytics.createNmReportDetail': {
     readonly: false,
@@ -2784,6 +3053,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Create detail history
    * x-readonly-method: false, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'analytics.createDetailHistory': {
     readonly: false,
@@ -2794,6 +3064,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Create grouped history
    * x-readonly-method: false, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'analytics.createGroupedHistory': {
     readonly: false,
@@ -2808,7 +3079,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'analytics.getSalesFunnelProducts': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.getSalesFunnelProducts',
+    rateLimitKey: 'analytics.postSalesFunnelProducts',
   },
 
   /**
@@ -2818,7 +3089,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'analytics.getSalesFunnelProductsHistory': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.getSalesFunnelProductsHistory',
+    rateLimitKey: 'analytics.postSalesFunnelProductsHistory',
   },
 
   /**
@@ -2828,7 +3099,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'analytics.getSalesFunnelGroupedHistory': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.getSalesFunnelGroupedHistory',
+    rateLimitKey: 'analytics.postSalesFunnelGroupedHistory',
   },
 
   /**
@@ -2838,27 +3109,29 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'analytics.getNmReportDownloads': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.getNmReportDownloads',
+    rateLimitKey: 'analytics.nmReportDownloads',
   },
 
   /**
    * Create NM report download
-   * x-readonly-method: false, x-category: contentanalytics
+   * SDK keeps this POST non-retryable despite x-readonly-method: true.
+   * x-category: contentanalytics
    */
   'analytics.createNmReportDownload': {
     readonly: false,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createNmReportDownload',
+    rateLimitKey: 'analytics.postNmReportDownloads',
   },
 
   /**
    * Create downloads retry
-   * x-readonly-method: false, x-category: contentanalytics
+   * SDK keeps this POST non-retryable despite x-readonly-method: true.
+   * x-category: contentanalytics
    */
   'analytics.createDownloadsRetry': {
     readonly: false,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createDownloadsRetry',
+    rateLimitKey: 'analytics.postNmReportDownloadsRetry',
   },
 
   /**
@@ -2868,97 +3141,132 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'analytics.getDownloadsFile': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.getDownloadsFile',
+    rateLimitKey: 'analytics.nmReportDownloadsFile',
   },
 
   /**
    * Create search report
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createSearchReportReport': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createSearchReportReport',
+    rateLimitKey: 'analytics.postSearchReportReport',
   },
 
   /**
    * Create table group
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createTableGroup': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createTableGroup',
+    rateLimitKey: 'analytics.postSearchReportTableGroups',
   },
 
   /**
    * Create table detail
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createTableDetail': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createTableDetail',
+    rateLimitKey: 'analytics.postSearchReportTableDetails',
   },
 
   /**
    * Create product search text
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createProductSearchText': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createProductSearchText',
+    rateLimitKey: 'analytics.postSearchReportProductSearchTexts',
   },
 
   /**
    * Create product order
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createProductOrder': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createProductOrder',
+    rateLimitKey: 'analytics.postSearchReportProductOrders',
   },
 
   /**
    * Create products group
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createProductsGroup': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createProductsGroup',
+    rateLimitKey: 'analytics.postStocksReportProductsGroups',
   },
 
   /**
    * Create products product
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createProductsProduct': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createProductsProduct',
+    rateLimitKey: 'analytics.postStocksReportProductsProducts',
   },
 
   /**
    * Create products size
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createProductsSize': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createProductsSize',
+    rateLimitKey: 'analytics.postStocksReportProductsSizes',
   },
 
   /**
    * Create stocks report office
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'analytics.createStocksReportOffice': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'analytics.createStocksReportOffice',
+    rateLimitKey: 'analytics.postStocksReportOffices',
+  },
+
+  // POST /api/analytics/v1/stocks-report/wb-warehouses
+  'analytics.getWbWarehousesStock': {
+    readonly: true,
+    category: 'contentanalytics',
+    rateLimitKey: 'analytics.postStocksReportWbWarehouses',
+  },
+
+  // POST /api/analytics/v1/stocks-report/seller-warehouses
+  'analytics.getSellerWarehousesStock': {
+    readonly: true,
+    category: 'contentanalytics',
+    rateLimitKey: 'analytics.postStocksReportSellerWarehouses',
+  },
+
+  // POST /api/analytics/v1/order-feed
+  'analytics.getOrderFeed': {
+    readonly: true,
+    category: 'contentanalytics',
+    rateLimitKey: 'analytics.postV1OrderFeed',
+  },
+
+  // POST /api/analytics/v2/item-rating
+  'analytics.getItemRatingV2': {
+    readonly: true,
+    category: 'contentanalytics',
+    rateLimitKey: 'analytics.itemRatingV2',
+  },
+
+  // POST /api/analytics/v1/item-rating
+  'analytics.getItemRating': {
+    readonly: true,
+    category: 'contentanalytics',
+    rateLimitKey: 'analytics.itemRating',
   },
 
   // ============================================================================
@@ -2998,22 +3306,21 @@ export const operationMetadata: Record<string, OperationMetadata> = {
 
   /**
    * Create analytics excise report
-   * x-readonly-method: false, x-category: contentanalytics
+   * x-readonly-method: true, x-category: contentanalytics
    */
   'reports.createAnalyticsExciseReport': {
-    readonly: false,
+    readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.createAnalyticsExciseReport',
+    rateLimitKey: 'reports.postAnalyticsExciseReport',
   },
 
   /**
-   * Create warehouse remains report
-   * x-readonly-method: false, x-category: contentanalytics
+   * Starts a warehouse remains report job despite x-readonly-method: true.
    */
   'reports.warehouseRemains': {
     readonly: false,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.warehouseRemains',
+    rateLimitKey: 'reports.warehouse_remains',
   },
 
   /**
@@ -3023,7 +3330,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getWarehouseRemainsTaskStatus': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getWarehouseRemainsTaskStatus',
+    rateLimitKey: 'reports.warehouse_remainsTasksStatus',
   },
 
   /**
@@ -3033,7 +3340,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.downloadWarehouseRemainsReport': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.downloadWarehouseRemainsReport',
+    rateLimitKey: 'reports.warehouse_remainsTasksDownload',
   },
 
   /**
@@ -3043,7 +3350,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getAnalyticsAntifraudDetails': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getAnalyticsAntifraudDetails',
+    rateLimitKey: 'reports.analyticsAntifraudDetails',
   },
 
   /**
@@ -3053,27 +3360,25 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getAnalyticsGoodsLabeling': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getAnalyticsGoodsLabeling',
+    rateLimitKey: 'reports.analyticsGoodsLabeling',
   },
 
   /**
-   * Get acceptance report
-   * x-readonly-method: true, x-category: contentanalytics
+   * Starts an acceptance report job despite x-readonly-method: true.
    */
   'reports.acceptanceReport': {
-    readonly: true,
+    readonly: false,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.acceptanceReport',
+    rateLimitKey: 'reports.acceptance_report',
   },
 
   /**
-   * Get paid storage report
-   * x-readonly-method: true, x-category: contentanalytics
+   * Starts a paid storage report job despite x-readonly-method: true.
    */
   'reports.paidStorage': {
-    readonly: true,
+    readonly: false,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.paidStorage',
+    rateLimitKey: 'reports.paid_storage',
   },
 
   /**
@@ -3083,7 +3388,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getAnalyticsRegionSale': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getAnalyticsRegionSale',
+    rateLimitKey: 'reports.analyticsRegionSale',
   },
 
   /**
@@ -3093,7 +3398,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getBrandShareBrands': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getBrandShareBrands',
+    rateLimitKey: 'reports.analyticsBrandShareBrands',
   },
 
   /**
@@ -3103,7 +3408,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getBannedProductsBlocked': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getBannedProductsBlocked',
+    rateLimitKey: 'reports.analyticsBannedProductsBlocked',
   },
 
   /**
@@ -3113,7 +3418,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getMeasurementPenalties': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getMeasurementPenalties',
+    rateLimitKey: 'reports.measurementPenalties',
   },
 
   /**
@@ -3123,7 +3428,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getWarehouseMeasurementsV2': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getWarehouseMeasurementsV2',
+    rateLimitKey: 'reports.warehouseMeasurementsV2',
   },
 
   /**
@@ -3133,12 +3438,13 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getDeductions': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getDeductions',
+    rateLimitKey: 'reports.deductions',
   },
 
   /**
    * Get warehouse remains task status (deprecated alias)
    * x-readonly-method: true, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'reports.getTasksStatu': {
     readonly: true,
@@ -3149,6 +3455,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Download warehouse remains report (deprecated alias)
    * x-readonly-method: true, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'reports.getTasksDownload': {
     readonly: true,
@@ -3159,6 +3466,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get analytics warehouse measurements (deprecated)
    * x-readonly-method: true, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'reports.getAnalyticsWarehouseMeasurements': {
     readonly: true,
@@ -3169,6 +3477,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get analytics incorrect attachments
    * x-readonly-method: true, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'reports.getAnalyticsIncorrectAttachments': {
     readonly: true,
@@ -3179,6 +3488,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   /**
    * Get analytics characteristics change
    * x-readonly-method: true, x-category: contentanalytics
+   * Historical key retained for public registry compatibility.
    */
   'reports.getAnalyticsCharacteristicsChange': {
     readonly: true,
@@ -3193,7 +3503,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getAcceptanceReportTaskStatus': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getAcceptanceReportTaskStatus',
+    rateLimitKey: 'reports.acceptance_reportTasksStatus',
   },
 
   /**
@@ -3203,7 +3513,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.downloadAcceptanceReport': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.downloadAcceptanceReport',
+    rateLimitKey: 'reports.acceptance_reportTasksDownload',
   },
 
   /**
@@ -3213,7 +3523,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getPaidStorageTaskStatus': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getPaidStorageTaskStatus',
+    rateLimitKey: 'reports.paid_storageTasksStatus',
   },
 
   /**
@@ -3223,7 +3533,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.downloadPaidStorageReport': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.downloadPaidStorageReport',
+    rateLimitKey: 'reports.paid_storageTasksDownload',
   },
 
   /**
@@ -3233,7 +3543,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getBrandShareParentSubjects': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getBrandShareParentSubjects',
+    rateLimitKey: 'reports.analyticsBrandShareParentSubjects',
   },
 
   /**
@@ -3243,7 +3553,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getAnalyticsBrandShare': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getAnalyticsBrandShare',
+    rateLimitKey: 'reports.analyticsBrandShare',
   },
 
   /**
@@ -3253,7 +3563,14 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'reports.getBannedProductsShadowed': {
     readonly: true,
     category: 'contentanalytics',
-    rateLimitKey: 'reports.getBannedProductsShadowed',
+    rateLimitKey: 'reports.analyticsBannedProductsShadowed',
+  },
+
+  // GET /api/analytics/v1/item-returns
+  'reports.getAnalyticsV1GoodsReturn': {
+    readonly: true,
+    category: 'contentanalytics',
+    rateLimitKey: 'reports.analyticsGoodsReturnV1',
   },
 
   // ============================================================================
@@ -3303,12 +3620,55 @@ export const operationMetadata: Record<string, OperationMetadata> = {
 
   /**
    * Create download all documents
-   * x-readonly-method: false, x-category: documents
+   * SDK keeps this POST non-retryable despite x-readonly-method: true.
+   * x-category: documents
    */
   'finances.createDownloadAll': {
     readonly: false,
     category: 'documents',
     rateLimitKey: 'finances.createDownloadAll',
+  },
+
+  // POST /api/finance/v1/sales-reports/list (SDK contract, absent from local spec)
+  'finances.getSalesReportsList': {
+    readonly: true,
+    category: 'finance',
+    rateLimitKey: 'finances.salesReportsList',
+  },
+
+  // POST /api/finance/v1/sales-reports/detailed
+  'finances.getSalesReportsDetailed': {
+    readonly: true,
+    category: 'finance',
+    rateLimitKey: 'finances.salesReportsDetailed',
+  },
+
+  // POST /api/finance/v1/sales-reports/detailed/{reportId}
+  'finances.getSalesReportsDetailedByReportId': {
+    readonly: true,
+    category: 'finance',
+    rateLimitKey: 'finances.salesReportsDetailedByReportId',
+  },
+
+  // POST /api/finance/v1/acquiring/list (SDK contract, absent from local spec)
+  'finances.getAcquiringReportsList': {
+    readonly: true,
+    category: 'finance',
+    rateLimitKey: 'finances.acquiringReportsList',
+  },
+
+  // POST /api/finance/v1/acquiring/detailed (SDK contract, absent from local spec)
+  'finances.getAcquiringReportsDetailed': {
+    readonly: true,
+    category: 'finance',
+    rateLimitKey: 'finances.acquiringReportsDetailed',
+  },
+
+  // POST /api/finance/v1/acquiring/detailed/{reportId} (SDK contract, absent from local spec)
+  'finances.getAcquiringReportsDetailedByReportId': {
+    readonly: true,
+    category: 'finance',
+    rateLimitKey: 'finances.acquiringReportsDetailedByReportId',
   },
 
   // ============================================================================
@@ -3323,27 +3683,28 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   'inStorePickup.getOrdersNew': {
     readonly: true,
     category: 'marketplace',
-    rateLimitKey: 'in-store-pickup.ordersNew',
+    rateLimitKey: 'in-store-pickup.clickCollectOrdersNew',
   },
 
   /**
-   * Create order client notification
-   * x-readonly-method: false, x-category: marketplace
+   * Look up pickup order client information
+   * x-readonly-method: true, x-category: marketplace
    */
   'inStorePickup.createOrdersClient': {
-    readonly: false,
+    readonly: true,
     category: 'marketplace',
-    rateLimitKey: 'in-store-pickup.ordersClient',
+    rateLimitKey: 'in-store-pickup.postClickCollectOrdersClient',
   },
 
   /**
    * Create client identity verification
-   * x-readonly-method: false, x-category: marketplace
+   * SDK keeps this POST non-retryable despite x-readonly-method: true.
+   * x-category: marketplace
    */
   'inStorePickup.createClientIdentity': {
     readonly: false,
     category: 'marketplace',
-    rateLimitKey: 'in-store-pickup.clientIdentity',
+    rateLimitKey: 'in-store-pickup.postClickCollectOrdersClientIdentity',
   },
 
   /**
@@ -3356,9 +3717,151 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'in-store-pickup.clickCollectOrders',
   },
 
+  // POST /api/marketplace/v3/click-collect/orders/status/confirm (SDK contract, absent from local spec)
+  'inStorePickup.confirmBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.confirmBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/status/prepare (SDK contract, absent from local spec)
+  'inStorePickup.prepareBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.prepareBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/status/receive (SDK contract, absent from local spec)
+  'inStorePickup.receiveBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.receiveBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/status/reject (SDK contract, absent from local spec)
+  'inStorePickup.rejectBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.rejectBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/status/info (SDK contract, absent from local spec)
+  'inStorePickup.getStatusesBulk': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.getStatusesBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/status/cancel (SDK contract, absent from local spec)
+  'inStorePickup.cancelBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.cancelBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/details (SDK contract, absent from local spec)
+  'inStorePickup.getMetaBulk': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.getMetaBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/delete (SDK contract, absent from local spec)
+  'inStorePickup.deleteMetaBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.deleteMetaBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/sgtin (SDK contract, absent from local spec)
+  'inStorePickup.setSgtinBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.setSgtinBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/uin (SDK contract, absent from local spec)
+  'inStorePickup.setUinBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.setUinBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/imei (SDK contract, absent from local spec)
+  'inStorePickup.setImeiBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.setImeiBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/gtin (SDK contract, absent from local spec)
+  'inStorePickup.setGtinBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.setGtinBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/details (SDK contract, absent from local spec)
+  'inStorePickup.checkMetaValidation': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.checkMetaValidation',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/meta/customs-declaration (SDK contract, absent from local spec)
+  'inStorePickup.setCustomsDeclarationBulk': {
+    readonly: false,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.setCustomsDeclarationBulk',
+  },
+
+  // POST /api/marketplace/v3/click-collect/orders/final-price
+  'inStorePickup.getOrdersFinalPrice': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'in-store-pickup.getOrdersFinalPrice',
+  },
+
   // In-store-pickup shim methods removed in v4.0.0 — their metadata entries
   // (updateOrdersConfirm/Prepare/Receive/Reject/Cancel, createOrdersStatus,
   // getOrdersMeta, deleteOrdersMeta, updateMetaSgtin/Uin/Imei/Gtin) were deleted.
+
+  // Supplemental Type100Module. Categories follow the matching Products and Promotion routes.
+  // GET /content/v2/tags
+  '1_0_0.getContentTags': {
+    readonly: true,
+    category: 'content',
+    rateLimitKey: '1_0_0.contentTags',
+  },
+
+  // GET /adv/v1/advert
+  '1_0_0.getAdvAdvert': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: '1_0_0.advAdvert',
+  },
+
+  // POST /adv/v2/fullstats
+  // SDK keeps this POST non-retryable despite x-readonly-method: true.
+  '1_0_0.createAdvFullstat': {
+    readonly: false,
+    category: 'advert',
+    rateLimitKey: '1_0_0.postAdvFullstats',
+  },
+
+  // GET /adv/v3/fullstats
+  '1_0_0.getAdvFullstats': {
+    readonly: true,
+    category: 'advert',
+    rateLimitKey: '1_0_0.advFullstats',
+  },
+
+  // GET /api/v1/calendar/promotions
+  '1_0_0.getCalendarPromotions': {
+    readonly: true,
+    category: 'discountsandprices',
+    rateLimitKey: '1_0_0.calendarPromotions',
+  },
 };
 
 // ============================================================================
