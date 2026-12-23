@@ -614,8 +614,9 @@ WB **Marketplace Promotions** are sales events organized by Wildberries (e.g., "
 
 ```typescript
 // Get available promotions for a date range
-// Local shape — the SDK method returns `unknown` (see "Calendar API Response Types"
-// in the Promotion Module Guide)
+// Local shape — on 7.0.0 the SDK method returns `unknown` (see "Calendar API Response Types"
+// in the Promotion Module Guide). The release after 7.0.0 returns the typed
+// `PromotionsListResponse`, so the local shape and the cast are no longer needed there.
 interface CalendarPromotionsResponse {
   data?: { promotions?: Array<{ name?: string; type?: string; startDateTime?: string; endDateTime?: string }> };
 }

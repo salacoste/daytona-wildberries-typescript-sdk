@@ -307,11 +307,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default — pass it explicitly. No client-side validation is added (WB answers 400/422). The
   method is a WRITE that changes prices and is not applicable to auto-promotions. The existing
   types `PromotionSupplierTaskRequestData` (`uploadNow` now optional) and
-  `PromotionUploadResponseData` (fields now optional) were unused before and are not exported
-  from the package root, like the other promotion request/response types. The contract comes
+  `PromotionUploadResponseData` (fields now optional) were unused before; together with the two
+  envelope types they are exported from the package root (task-295). The contract comes
   from the WB spec; the endpoint was not called live. The "SDK limitation" warnings in the
   promotion guides (EN + RU), the RU API reference and `docs/modules/promotion.md` are replaced
   with real usage (task-293).
+- **promotion**: six methods use named types instead of inline anonymous ones, and
+  `getCalendarPromotions()` returns a typed result. `getAdvBalance()` → `AdvBalanceResponse`;
+  `createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams)`;
+  `getAdvUpd(options?: GetAdvUpdParams)` → `AdvUpdItem[]`;
+  `getAdvPayments(options?: GetAdvPaymentsParams)` → `AdvPaymentItem[]`;
+  `getBidsMinV2(data: BidsMinRequest)` → `BidsMinResponse`;
+  `getCalendarPromotions(options?: GetCalendarPromotionsParams)` → `PromotionsListResponse`
+  (`{ data?: { promotions: PromotionItem[] } }`, the envelope from the WB spec) instead of
+  `Promise<unknown>`. The shapes of the first five are unchanged — the new names are aliases of
+  the former inline types, so existing callers compile as before. **Compile-time change:** code
+  that asserted the `getCalendarPromotions()` result to an unrelated local type (`as X`) can
+  now fail with TS2352; drop the cast or assert through `unknown`. A cast to a shape compatible
+  with the WB envelope keeps compiling. These 16 names and the four `createPromotionsUpload()`
+  types are exported from the package root (20 names). `createAdvStat()` (deprecated) accepts
+  the array form WB documents — 1–100 items of `{ id, dates }`, `{ id, interval }` or `{ id }`
+  in any mix; the former parameter type is still accepted. The duplicate declaration of
+  `Response400` in the promotion types is removed: two WB schemas were emitted under one name
+  and TypeScript merged them into one interface with six fields; the type now has only
+  `error?: string` (it is unused and not exported from the package root; the five-field shape is
+  `StandardizedBatchError`). No runtime change (task-295).
 
 ### Deprecated
 

@@ -962,7 +962,8 @@ const promotions = await sdk.promotion.getCalendarPromotions({
   offset: 0                                // Optional - pagination offset
 });
 
-// The method returns `unknown` — narrow it with a local shape (see "Calendar API Response Types")
+// On 7.0.0 the method returns `unknown` — narrow it with a local shape (see "Calendar API Response Types").
+// The release after 7.0.0 returns the typed `PromotionsListResponse`, so the cast is no longer needed there.
 const promotions = (await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Required - ISO 8601 format
   endDateTime: '2024-12-31T23:59:59Z',    // Required - ISO 8601 format
@@ -1045,12 +1046,30 @@ if (uploadID !== undefined) {
 
 ### Calendar API Response Types
 
-The three read methods of the Calendar API (`getCalendarPromotions`, `getPromotionsDetails`, `getPromotionsNomenclatures`) return `Promise<unknown>`. The interfaces below are **local shapes for narrowing** — they are not SDK types and are not exported from the package root.
+`getPromotionsDetails` and `getPromotionsNomenclatures` return `Promise<unknown>`. `getCalendarPromotions` returns `Promise<unknown>` on 7.0.0 and the typed `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`) in the release after 7.0.0. The interfaces below are **local shapes for narrowing** — they are not SDK types and are not exported from the package root.
 
-`createPromotionsUpload()` is typed in the release after 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`) and needs no local shape. These two types are not re-exported from the package root either; to name the body type, derive it from the method: `Parameters<typeof sdk.promotion.createPromotionsUpload>[0]`.
+`createPromotionsUpload()` is typed in the release after 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`) and needs no local shape.
+
+In the release after 7.0.0 the Calendar API types can be imported from the package root: `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`, `PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`. On 7.0.0 none of them is exported from the package root.
 
 ```typescript
-// Local shape for the getCalendarPromotions response
+// Release after 7.0.0 — typed result, no local shape and no cast
+import type { PromotionItem } from 'daytona-wildberries-typescript-sdk';
+
+const list = await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',
+  endDateTime: '2024-12-31T23:59:59Z',
+  allPromo: true
+});
+
+const promotions: PromotionItem[] = list.data?.promotions ?? [];
+promotions.forEach(promo => {
+  console.log(promo.id, promo.name, promo.type);  // type: 'regular' | 'auto'
+});
+```
+
+```typescript
+// Local shape for the getCalendarPromotions response (needed on 7.0.0 only)
 interface CalendarPromotionsResponse {
   data?: {
     promotions?: Array<{
@@ -1128,7 +1147,7 @@ interface PromotionsNomenclaturesResponse {
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `getCalendarPromotions` | `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get WB promotions |
+| `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Get WB promotions. The named types and the typed result ship in the release after 7.0.0; on 7.0.0 the signature is `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
 | `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Get promotion details |
 | `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get products for promotion |
 | `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Add products to a promotion (creates an upload task). The body and the typed response ship in the release after 7.0.0; on 7.0.0 the signature is `() => Promise<unknown>` and the body is empty |
@@ -1178,7 +1197,7 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'New name' });
 
 ### Calendar API - Typed Responses
 
-v2.2.3 introduced typed Calendar API responses. In the **current** SDK the three Calendar API read methods return `Promise<unknown>` again, so narrow the result with a local shape to get autocomplete:
+v2.2.3 introduced typed Calendar API responses. On 7.0.0 the three Calendar API read methods return `Promise<unknown>` again, so narrow the result with a local shape to get autocomplete. From the release after 7.0.0 `getCalendarPromotions()` returns the typed `PromotionsListResponse` and no longer needs the cast; `getPromotionsDetails()` and `getPromotionsNomenclatures()` still return `Promise<unknown>`:
 
 ```typescript
 // Local shape — not an SDK type

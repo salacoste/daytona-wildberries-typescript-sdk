@@ -16,7 +16,7 @@
  *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { PromotionModule } from '../../../src/modules/promotion';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
@@ -32,6 +32,30 @@ import {
 import { getOperationEffect } from '../../../src/client/operation-effect';
 import { basicRateLimits, promotionRateLimits } from '../../../src/config/token-quota-policy';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
+// task-295: imported from the package root on purpose — the root re-exports types through an
+// allowlist, so this import stops compiling if one of the names is dropped from it.
+import type {
+  AdvBalanceCashback,
+  AdvBalanceResponse,
+  AdvPaymentItem,
+  AdvUpdItem,
+  BidsMinItem,
+  BidsMinPlacementBid,
+  BidsMinRequest,
+  BidsMinResponse,
+  BudgetDepositParams,
+  BudgetDepositRequest,
+  GetAdvPaymentsParams,
+  GetAdvUpdParams,
+  GetCalendarPromotionsParams,
+  PromotionItem,
+  PromotionsListResponse,
+  PromotionsListResponseData,
+  PromotionSupplierTaskRequest as RootPromotionSupplierTaskRequest,
+  PromotionSupplierTaskRequestData,
+  PromotionUploadResponse as RootPromotionUploadResponse,
+  PromotionUploadResponseData,
+} from '../../../src';
 import type {
   MediaCampaignStats,
   MediaCreativesStatsRequest,
@@ -296,6 +320,53 @@ describe('PromotionModule', () => {
       );
     });
 
+    it('getCalendarPromotions - returns the typed WB envelope and forwards the query as is (task-295)', async () => {
+      const apiResponse: PromotionsListResponse = {
+        data: {
+          promotions: [
+            {
+              id: 123,
+              name: 'скидки',
+              startDateTime: '2023-06-05T21:00:00Z',
+              endDateTime: '2023-06-12T21:00:00Z',
+              type: 'regular',
+            },
+          ],
+        },
+      };
+      mockClient.get.mockResolvedValue(apiResponse);
+      const options: GetCalendarPromotionsParams = {
+        startDateTime: '2023-06-01T00:00:00Z',
+        endDateTime: '2023-06-30T23:59:59Z',
+        allPromo: false,
+        limit: 10,
+        offset: 0,
+      };
+
+      const result = await module.getCalendarPromotions(options);
+
+      expect(mockClient.get).toHaveBeenCalledTimes(1);
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions',
+        { params: options, rateLimitKey: 'promotion.calendarPromotions' }
+      );
+      // Same objects in both directions: the query is not copied, the response is not rebuilt.
+      expect(mockClient.get.mock.calls[0]?.[1].params).toBe(options);
+      expect(result).toBe(apiResponse);
+
+      // Compile-time: none of these accesses type-check on the former `Promise<unknown>`.
+      const first = result.data?.promotions[0];
+      const id: number | undefined = first?.id;
+      const type: 'regular' | 'auto' | undefined = first?.type;
+      expect(id).toBe(123);
+      expect(type).toBe('regular');
+      expectTypeOf(result).toEqualTypeOf<PromotionsListResponse>();
+      expectTypeOf<PromotionsListResponse['data']>().toEqualTypeOf<
+        PromotionsListResponseData | undefined
+      >();
+      expectTypeOf<PromotionsListResponseData['promotions']>().toEqualTypeOf<PromotionItem[]>();
+    });
+
     it('getPromotionsDetails - should get promotion details', async () => {
       await module.getPromotionsDetails({ promotionIDs: '123,456' });
       expect(mockClient.get).toHaveBeenCalledWith(
@@ -375,6 +446,158 @@ describe('PromotionModule', () => {
         const call = (): Promise<PromotionUploadResponse> => module.createPromotionsUpload();
         expect(typeof call).toBe('function');
       });
+    });
+  });
+
+  describe('Named request / response types (task-295)', () => {
+    it('method signatures use the named types exported from the package root', () => {
+      expectTypeOf<PromotionModule['getAdvBalance']>().toEqualTypeOf<
+        () => Promise<AdvBalanceResponse>
+      >();
+      expectTypeOf<Parameters<PromotionModule['createBudgetDeposit']>>().toEqualTypeOf<
+        [data: BudgetDepositRequest, options?: BudgetDepositParams]
+      >();
+      expectTypeOf<PromotionModule['getAdvUpd']>().toEqualTypeOf<
+        (options?: GetAdvUpdParams) => Promise<AdvUpdItem[]>
+      >();
+      expectTypeOf<PromotionModule['getAdvPayments']>().toEqualTypeOf<
+        (options?: GetAdvPaymentsParams) => Promise<AdvPaymentItem[]>
+      >();
+      expectTypeOf<PromotionModule['getBidsMinV2']>().toEqualTypeOf<
+        (data: BidsMinRequest) => Promise<BidsMinResponse>
+      >();
+      expectTypeOf<PromotionModule['getCalendarPromotions']>().toEqualTypeOf<
+        (options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>
+      >();
+      expectTypeOf<NonNullable<AdvBalanceResponse['cashbacks']>>().toEqualTypeOf<
+        AdvBalanceCashback[]
+      >();
+      expectTypeOf<BidsMinResponse['bids']>().toEqualTypeOf<BidsMinItem[]>();
+      expectTypeOf<BidsMinItem['bids']>().toEqualTypeOf<BidsMinPlacementBid[]>();
+
+      // The createPromotionsUpload types (task-293) are the same types under the root names.
+      expectTypeOf<RootPromotionSupplierTaskRequest>().toEqualTypeOf<PromotionSupplierTaskRequest>();
+      expectTypeOf<RootPromotionUploadResponse>().toEqualTypeOf<PromotionUploadResponse>();
+      expectTypeOf<
+        RootPromotionSupplierTaskRequest['data']
+      >().toEqualTypeOf<PromotionSupplierTaskRequestData>();
+      expectTypeOf<RootPromotionUploadResponse['data']>().toEqualTypeOf<
+        PromotionUploadResponseData | undefined
+      >();
+    });
+
+    it('the named types are exact replacements for the former inline shapes', () => {
+      // Field-for-field copies of the anonymous types the signatures declared before task-295.
+      expectTypeOf<AdvBalanceResponse>().toEqualTypeOf<{
+        balance?: number;
+        net?: number;
+        bonus?: number;
+        currency?: string;
+        cashbacks?: { sum?: number; percent?: number; expiration_date?: string }[];
+      }>();
+      expectTypeOf<BudgetDepositRequest>().toEqualTypeOf<{
+        sum?: number;
+        cashback_sum?: number;
+        cashback_percent?: number;
+        type?: number;
+        return?: boolean;
+      }>();
+      expectTypeOf<BudgetDepositParams>().toEqualTypeOf<{ id: number }>();
+      expectTypeOf<GetAdvUpdParams>().toEqualTypeOf<{ from: string; to: string }>();
+      expectTypeOf<AdvUpdItem>().toEqualTypeOf<{
+        updNum?: number;
+        updTime?: string;
+        updSum?: number;
+        advertId?: number;
+        campName?: string;
+        advertType?: number;
+        paymentType?: string;
+        advertStatus?: number;
+      }>();
+      expectTypeOf<GetAdvPaymentsParams>().toEqualTypeOf<{ from?: string; to?: string }>();
+      expectTypeOf<AdvPaymentItem>().toEqualTypeOf<{
+        id?: number;
+        date?: string;
+        sum?: number;
+        type?: number;
+        statusId?: number;
+        cardStatus?: string;
+        currency?: string;
+      }>();
+      expectTypeOf<BidsMinRequest>().toEqualTypeOf<{
+        advert_id: number;
+        nm_ids: number[];
+        payment_type: 'cpm' | 'cpc';
+        placement_types: ('combined' | 'search' | 'recommendation')[];
+      }>();
+      expectTypeOf<BidsMinResponse>().toEqualTypeOf<{
+        bids: {
+          nm_id: number;
+          bids: {
+            type: 'combined' | 'search' | 'recommendation';
+            value: number;
+            currency?: string;
+          }[];
+        }[];
+      }>();
+      expectTypeOf<GetCalendarPromotionsParams>().toEqualTypeOf<{
+        startDateTime: string;
+        endDateTime: string;
+        allPromo: boolean;
+        limit?: number;
+        offset?: number;
+      }>();
+    });
+
+    it('results stay assignable to an index-signature type, as the inline shapes were', async () => {
+      // The named types are aliases, not interfaces: an interface has no implicit index
+      // signature, so each of these assignments would stop compiling.
+      mockClient.get.mockResolvedValueOnce({ balance: 1000 });
+      const balance: Record<string, unknown> = await module.getAdvBalance();
+      mockClient.get.mockResolvedValueOnce([{ updNum: 1 }]);
+      const upd: Record<string, unknown>[] = await module.getAdvUpd({
+        from: '2025-01-01',
+        to: '2025-01-31',
+      });
+      mockClient.get.mockResolvedValueOnce([{ id: 1 }]);
+      const payments: Record<string, unknown>[] = await module.getAdvPayments();
+      mockClient.post.mockResolvedValueOnce({ bids: [] });
+      const minBids: Record<string, unknown> = await module.getBidsMinV2({
+        advert_id: 123,
+        nm_ids: [456],
+        payment_type: 'cpc',
+        placement_types: ['search'],
+      });
+
+      expect(balance).toEqual({ balance: 1000 });
+      expect(upd).toEqual([{ updNum: 1 }]);
+      expect(payments).toEqual([{ id: 1 }]);
+      expect(minBids).toEqual({ bids: [] });
+    });
+
+    it('passes request bodies and query objects through by identity', async () => {
+      const deposit: BudgetDepositRequest = { sum: 1000, type: 1, return: true };
+      const depositParams: BudgetDepositParams = { id: 123 };
+      await module.createBudgetDeposit(deposit, depositParams);
+      expect(mockClient.post.mock.calls[0]?.[1]).toBe(deposit);
+      expect(mockClient.post.mock.calls[0]?.[2].params).toBe(depositParams);
+
+      const updParams: GetAdvUpdParams = { from: '2025-01-01', to: '2025-01-31' };
+      await module.getAdvUpd(updParams);
+      expect(mockClient.get.mock.calls[0]?.[1].params).toBe(updParams);
+
+      const paymentsParams: GetAdvPaymentsParams = { from: '2025-01-01' };
+      await module.getAdvPayments(paymentsParams);
+      expect(mockClient.get.mock.calls[1]?.[1].params).toBe(paymentsParams);
+
+      const minBidsRequest: BidsMinRequest = {
+        advert_id: 123,
+        nm_ids: [456, 789],
+        payment_type: 'cpm',
+        placement_types: ['combined', 'search', 'recommendation'],
+      };
+      await module.getBidsMinV2(minBidsRequest);
+      expect(mockClient.post.mock.calls[1]?.[1]).toBe(minBidsRequest);
     });
   });
 
@@ -1501,6 +1724,25 @@ describe('PromotionModule', () => {
         expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaCampaignsStats'));
         expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaGroupsStats'));
         expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaCreativesStats'));
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('accepts the array of mixed request items described by the WB spec (task-295)', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        mockClient.post.mockResolvedValue([]);
+        // Before task-295 the parameter type rejected `dates` / `interval` inside the array.
+        const body: Parameters<PromotionModule['createAdvStat']>[0] = [
+          { id: 1, dates: ['2026-12-01', '2026-12-02'] },
+          { id: 2, interval: { begin: '2026-12-01', end: '2026-12-21' } },
+          { id: 3 },
+        ];
+
+        await module.createAdvStat(body);
+
+        expect(mockClient.post.mock.calls[0]?.[1]).toBe(body);
       } finally {
         warnSpy.mockRestore();
       }

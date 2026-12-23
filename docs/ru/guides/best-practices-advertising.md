@@ -617,8 +617,10 @@ async function getStatsForCampaigns(sdk: WildberriesSDK, campaignIds: number[], 
 ### Работа с календарём акций
 
 ```typescript
-// Локальная форма — метод SDK возвращает `unknown`
-// (см. «Типы ответов Calendar API» в руководстве по модулю Promotion)
+// Локальная форма — в версии 7.0.0 метод SDK возвращает `unknown`
+// (см. «Типы ответов Calendar API» в руководстве по модулю Promotion).
+// В релизе после 7.0.0 метод возвращает типизированный `PromotionsListResponse`,
+// локальная форма и приведение типа там не нужны.
 interface CalendarPromotionsResponse {
   data?: { promotions?: Array<{ name?: string; type?: string; startDateTime?: string; endDateTime?: string }> };
 }

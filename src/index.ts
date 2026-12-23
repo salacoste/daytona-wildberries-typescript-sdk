@@ -710,6 +710,52 @@ export type {
   V0DeleteNormQueryBidsRequestItem,
   V0GetNormQueryBidsResponse,
 } from './types/promotion.types';
+// Promotion finance / minimum bids / calendar types (task-295 — named request, query and
+// response types of getAdvBalance, createBudgetDeposit, getAdvUpd, getAdvPayments, getBidsMinV2,
+// getCalendarPromotions; task-293 — request and response of createPromotionsUpload)
+// @since task-295
+export type {
+  /** sdk.promotion.getAdvBalance() response */
+  AdvBalanceResponse,
+  /** Item of `cashbacks` in the sdk.promotion.getAdvBalance() response */
+  AdvBalanceCashback,
+  /** Request body of sdk.promotion.createBudgetDeposit() */
+  BudgetDepositRequest,
+  /** Query parameters of sdk.promotion.createBudgetDeposit() */
+  BudgetDepositParams,
+  /** Query parameters of sdk.promotion.getAdvUpd() */
+  GetAdvUpdParams,
+  /** Item of the sdk.promotion.getAdvUpd() response */
+  AdvUpdItem,
+  /** Query parameters of sdk.promotion.getAdvPayments() */
+  GetAdvPaymentsParams,
+  /** Item of the sdk.promotion.getAdvPayments() response */
+  AdvPaymentItem,
+  /** Request body of sdk.promotion.getBidsMinV2() */
+  BidsMinRequest,
+  /** sdk.promotion.getBidsMinV2() response */
+  BidsMinResponse,
+  /** Item of `bids` in the sdk.promotion.getBidsMinV2() response (one product card) */
+  BidsMinItem,
+  /** Minimum bid for one placement in a BidsMinItem */
+  BidsMinPlacementBid,
+  /** Query parameters of sdk.promotion.getCalendarPromotions() */
+  GetCalendarPromotionsParams,
+  /** sdk.promotion.getCalendarPromotions() response */
+  PromotionsListResponse,
+  /** `data` of the sdk.promotion.getCalendarPromotions() response */
+  PromotionsListResponseData,
+  /** Item of `data.promotions` in the sdk.promotion.getCalendarPromotions() response */
+  PromotionItem,
+  /** Request body of sdk.promotion.createPromotionsUpload() */
+  PromotionSupplierTaskRequest,
+  /** `data` of the sdk.promotion.createPromotionsUpload() request body */
+  PromotionSupplierTaskRequestData,
+  /** sdk.promotion.createPromotionsUpload() response */
+  PromotionUploadResponse,
+  /** `data` of the sdk.promotion.createPromotionsUpload() response */
+  PromotionUploadResponseData,
+} from './types/promotion.types';
 export { TariffsModule } from './modules/tariffs';
 export { InStorePickupModule } from './modules/in-store-pickup';
 export { OrdersDbsModule } from './modules/orders-dbs';

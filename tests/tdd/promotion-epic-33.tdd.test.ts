@@ -15,10 +15,13 @@
  *     AdvConfigResponse          -> V2GetConfigResponse   (GET /api/advert/v1/config)
  *     SeacatSaveAdRequest        -> CreateCampaignRequest
  *     AdvBudgetResponse          -> V2BudgetResponse      (POST /api/advert/v2/budget)
- *     CalendarPromotionsResponse -> PromotionsListResponseData
- * - Where the method still declares its request/response inline (getBidsMinV2, getAdvBalance,
- *   createBudgetDeposit request, getAdvUpd, getAdvPayments) there is no named type to pin. Those
- *   tests pin the endpoint contract instead: a literal typed from the method signature, the exact
+ *     CalendarPromotionsResponse -> PromotionsListResponse ({ data?: PromotionsListResponseData })
+ * - getBidsMinV2, getAdvBalance, createBudgetDeposit, getAdvUpd, getAdvPayments and
+ *   getCalendarPromotions declared their request/response types inline until task-295. They now
+ *   use named types (BidsMinRequest / BidsMinResponse, AdvBalanceResponse, BudgetDepositRequest /
+ *   BudgetDepositParams, GetAdvUpdParams / AdvUpdItem, GetAdvPaymentsParams / AdvPaymentItem,
+ *   GetCalendarPromotionsParams / PromotionsListResponse). Those tests pin the named type (its
+ *   fields in the source text plus a typed literal) and the endpoint contract: the exact
  *   URL / body / rateLimitKey handed to the client, and the response passed through unchanged.
  * - Removed methods are re-pointed to their successors: getPromotionCount -> getCampaignCount,
  *   getAdvConfig -> getV1Config, createBidsMin -> getBidsMinV2, getAdvBudget -> postV2Budget.
@@ -30,9 +33,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PromotionModule } from '../../src/modules/promotion';
 import type { BaseClient } from '../../src/client/base-client';
 import type {
+  AdvBalanceResponse,
+  AdvPaymentItem,
+  AdvUpdItem,
+  BidsMinRequest,
+  BidsMinResponse,
+  BudgetDepositParams,
+  BudgetDepositRequest,
   CreateCampaignRequest,
+  GetAdvPaymentsParams,
+  GetAdvUpdParams,
+  GetCalendarPromotionsParams,
   GetCampaignCountResponse,
   PromotionItem,
+  PromotionsListResponse,
   PromotionsListResponseData,
   ResponseWithReturn,
   V2BudgetAdvert,
@@ -53,24 +67,40 @@ const declaredTypeNames: string[] = Array.from(
   (match) => match[1]
 );
 
-/** Top-level field names of `export interface <name> { ... }`, read from the source text. */
+/**
+ * Top-level field names of `export interface <name> { ... }` or `export type <name> = { ... }`,
+ * read from the source text.
+ */
 function interfaceFields(name: string): string[] {
-  const start = typesSource.search(new RegExp(`^export interface ${name}\\b[^{]*\\{$`, 'm'));
+  const start = typesSource.search(
+    new RegExp(`^export (?:interface ${name}\\b[^{]*|type ${name} = )\\{$`, 'm')
+  );
   if (start === -1) {
-    throw new Error(`Interface ${name} is not declared in src/types/promotion.types.ts`);
+    throw new Error(`Type ${name} is not declared in src/types/promotion.types.ts`);
   }
   const rest = typesSource.slice(start);
   const body = rest.slice(0, rest.search(/^\}/m));
   return Array.from(body.matchAll(/^ {2}(\w+)\??:/gm), (match) => match[1]);
 }
 
-// Request / response types that the module still declares inline, taken from the signatures.
-type BidsMinRequest = Parameters<PromotionModule['getBidsMinV2']>[0];
-type BidsMinResponse = Awaited<ReturnType<PromotionModule['getBidsMinV2']>>;
-type AdvBalanceResponse = Awaited<ReturnType<PromotionModule['getAdvBalance']>>;
-type BudgetDepositRequest = Parameters<PromotionModule['createBudgetDeposit']>[0];
-type AdvUpdResponse = Awaited<ReturnType<PromotionModule['getAdvUpd']>>;
-type AdvPaymentsResponse = Awaited<ReturnType<PromotionModule['getAdvPayments']>>;
+/**
+ * Signature of `async <name>(...)` as written in the module source, up to the opening brace of
+ * the method body, with line breaks collapsed. An inline object type in the signature cuts the
+ * result short, so comparing it with the expected text also proves the signature has none.
+ */
+function methodSignature(name: string): string {
+  const start = moduleSource.indexOf(`  async ${name}(`);
+  if (start === -1) {
+    throw new Error(`Method ${name} is not declared in src/modules/promotion/index.ts`);
+  }
+  const end = moduleSource.indexOf(' {\n', start);
+  return moduleSource
+    .slice(start, end)
+    .replace(/\s+/g, ' ')
+    .replace(/\( /g, '(')
+    .replace(/ \)/g, ')')
+    .trim();
+}
 
 describe('EPIC 33: Promotion Type Expansion', () => {
   let mockClient: {
@@ -148,7 +178,14 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       expect(config.cpcStep).toBe(10);
     });
 
-    it('should accept the BidsMin request (declared inline on getBidsMinV2)', async () => {
+    it('should export BidsMin request type (BidsMinRequest)', async () => {
+      expect(interfaceFields('BidsMinRequest')).toEqual([
+        'advert_id',
+        'nm_ids',
+        'payment_type',
+        'placement_types',
+      ]);
+
       const request: BidsMinRequest = {
         advert_id: 1234567,
         nm_ids: [12345678, 87654321],
@@ -165,7 +202,11 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       );
     });
 
-    it('should return the BidsMin response (declared inline on getBidsMinV2)', async () => {
+    it('should export BidsMin response type (BidsMinResponse)', async () => {
+      expect(interfaceFields('BidsMinResponse')).toEqual(['bids']);
+      expect(interfaceFields('BidsMinItem')).toEqual(['nm_id', 'bids']);
+      expect(interfaceFields('BidsMinPlacementBid')).toEqual(['type', 'value', 'currency']);
+
       const response: BidsMinResponse = {
         bids: [
           {
@@ -213,7 +254,16 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       expect(minimal.nms).toEqual([12345678]);
     });
 
-    it('should return the AdvBalance response (declared inline on getAdvBalance)', async () => {
+    it('should export AdvBalance response type (AdvBalanceResponse)', async () => {
+      expect(interfaceFields('AdvBalanceResponse')).toEqual([
+        'balance',
+        'net',
+        'bonus',
+        'currency',
+        'cashbacks',
+      ]);
+      expect(interfaceFields('AdvBalanceCashback')).toEqual(['sum', 'percent', 'expiration_date']);
+
       const response: AdvBalanceResponse = {
         balance: 11083,
         net: 0,
@@ -248,7 +298,16 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       expect(response.adverts[1]).toBeNull();
     });
 
-    it('should accept the BudgetDeposit request (declared inline on createBudgetDeposit)', async () => {
+    it('should export BudgetDeposit request types (BudgetDepositRequest, BudgetDepositParams)', async () => {
+      expect(interfaceFields('BudgetDepositRequest')).toEqual([
+        'sum',
+        'cashback_sum',
+        'cashback_percent',
+        'type',
+        'return',
+      ]);
+      expect(interfaceFields('BudgetDepositParams')).toEqual(['id']);
+
       const request: BudgetDepositRequest = {
         sum: 5000,
         cashback_sum: 500,
@@ -256,23 +315,37 @@ describe('EPIC 33: Promotion Type Expansion', () => {
         type: 1,
         return: true,
       };
+      const params: BudgetDepositParams = { id: 1234567 };
       const response: ResponseWithReturn = { total: 10500, currency: 'RUB' };
       mockClient.post.mockResolvedValue(response);
 
-      const result = await module.createBudgetDeposit(request, { id: 1234567 });
+      const result = await module.createBudgetDeposit(request, params);
 
       expect(mockClient.post).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v1/budget/deposit',
         request,
         { params: { id: 1234567 }, rateLimitKey: 'promotion.postAdvBudgetDeposit' }
       );
-      // the response side of this endpoint does have a named type
+      // the response side of this endpoint had a named type before task-295
       expect(interfaceFields('ResponseWithReturn')).toEqual(['total', 'currency']);
       expect(result).toEqual({ total: 10500, currency: 'RUB' });
     });
 
-    it('should return the AdvUpd response (declared inline on getAdvUpd)', async () => {
-      const response: AdvUpdResponse = [
+    it('should export AdvUpd types (GetAdvUpdParams, AdvUpdItem)', async () => {
+      expect(interfaceFields('GetAdvUpdParams')).toEqual(['from', 'to']);
+      expect(interfaceFields('AdvUpdItem')).toEqual([
+        'updNum',
+        'updTime',
+        'updSum',
+        'advertId',
+        'campName',
+        'advertType',
+        'paymentType',
+        'advertStatus',
+      ]);
+
+      const params: GetAdvUpdParams = { from: '2026-02-01', to: '2026-02-09' };
+      const response: AdvUpdItem[] = [
         {
           updNum: 0,
           updTime: '2026-02-01T10:00:00+03:00',
@@ -286,7 +359,7 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       ];
       mockClient.get.mockResolvedValue(response);
 
-      const result = await module.getAdvUpd({ from: '2026-02-01', to: '2026-02-09' });
+      const result = await module.getAdvUpd(params);
 
       expect(mockClient.get).toHaveBeenCalledWith('https://advert-api.wildberries.ru/adv/v1/upd', {
         params: { from: '2026-02-01', to: '2026-02-09' },
@@ -296,8 +369,20 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       expect(result[0].updSum).toBe(24);
     });
 
-    it('should return the AdvPayments response (declared inline on getAdvPayments)', async () => {
-      const response: AdvPaymentsResponse = [
+    it('should export AdvPayments types (GetAdvPaymentsParams, AdvPaymentItem)', async () => {
+      expect(interfaceFields('GetAdvPaymentsParams')).toEqual(['from', 'to']);
+      expect(interfaceFields('AdvPaymentItem')).toEqual([
+        'id',
+        'date',
+        'sum',
+        'type',
+        'statusId',
+        'cardStatus',
+        'currency',
+      ]);
+
+      const params: GetAdvPaymentsParams = { from: '2026-02-01', to: '2026-02-09' };
+      const response: AdvPaymentItem[] = [
         {
           id: 3713,
           date: '2026-02-01T10:00:00+03:00',
@@ -310,7 +395,7 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       ];
       mockClient.get.mockResolvedValue(response);
 
-      const result = await module.getAdvPayments({ from: '2026-02-01', to: '2026-02-09' });
+      const result = await module.getAdvPayments(params);
 
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v1/payments',
@@ -323,7 +408,16 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       expect(result[0].cardStatus).toBe('success');
     });
 
-    it('should export CalendarPromotions response type (PromotionsListResponseData)', () => {
+    it('should export CalendarPromotions response type (PromotionsListResponse)', async () => {
+      expect(interfaceFields('GetCalendarPromotionsParams')).toEqual([
+        'startDateTime',
+        'endDateTime',
+        'allPromo',
+        'limit',
+        'offset',
+      ]);
+      // WB wraps the list in `data`; PromotionsListResponseData is the content of that field
+      expect(interfaceFields('PromotionsListResponse')).toEqual(['data']);
       expect(interfaceFields('PromotionsListResponseData')).toEqual(['promotions']);
       expect(interfaceFields('PromotionItem')).toEqual([
         'id',
@@ -340,10 +434,25 @@ describe('EPIC 33: Promotion Type Expansion', () => {
         endDateTime: '2026-02-09T23:59:59Z',
         type: 'auto',
       };
-      const response: PromotionsListResponseData = { promotions: [promotion] };
+      const data: PromotionsListResponseData = { promotions: [promotion] };
+      const response: PromotionsListResponse = { data };
+      const params: GetCalendarPromotionsParams = {
+        startDateTime: '2026-02-01T00:00:00Z',
+        endDateTime: '2026-02-09T23:59:59Z',
+        allPromo: false,
+      };
+      mockClient.get.mockResolvedValue(response);
 
-      expect(response.promotions[0].id).toBe(123);
-      expect(response.promotions[0].type).toBe('auto');
+      const result = await module.getCalendarPromotions(params);
+
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions',
+        { params, rateLimitKey: 'promotion.calendarPromotions' }
+      );
+      expect(result).toEqual(response);
+      // typed access: the result was `unknown` before task-295
+      expect(result.data?.promotions[0].id).toBe(123);
+      expect(result.data?.promotions[0].type).toBe('auto');
     });
   });
 
@@ -365,8 +474,24 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       expect((module as unknown as Record<string, unknown>).createBidsMin).toBeUndefined();
     });
 
-    it('getAdvBalance is callable (return type still inline, task-295)', () => {
+    it('getBidsMinV2 should accept and return named types', () => {
+      expect(methodSignature('getBidsMinV2')).toBe(
+        'async getBidsMinV2(data: BidsMinRequest): Promise<BidsMinResponse>'
+      );
+    });
+
+    it('getAdvBalance should return a named type not inline object', () => {
       expect(typeof module.getAdvBalance).toBe('function');
+      expect(methodSignature('getAdvBalance')).toBe(
+        'async getAdvBalance(): Promise<AdvBalanceResponse>'
+      );
+    });
+
+    it('createBudgetDeposit should accept and return named types', () => {
+      expect(typeof module.createBudgetDeposit).toBe('function');
+      expect(methodSignature('createBudgetDeposit')).toBe(
+        'async createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams): Promise<ResponseWithReturn>'
+      );
     });
 
     it('postV2Budget should accept and return named types', () => {
@@ -376,14 +501,29 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       );
     });
 
-    it('getAdvUpd is callable (return type still inline, task-295)', () => {
+    it('getAdvUpd should accept and return named types', () => {
       expect(typeof module.getAdvUpd).toBe('function');
+      expect(methodSignature('getAdvUpd')).toBe(
+        'async getAdvUpd(options?: GetAdvUpdParams): Promise<AdvUpdItem[]>'
+      );
     });
 
-    it('getAdvPayments is callable (return type still inline, task-295)', () => {
+    it('getAdvPayments should accept and return named types', () => {
       expect(typeof module.getAdvPayments).toBe('function');
+      expect(methodSignature('getAdvPayments')).toBe(
+        'async getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentItem[]>'
+      );
     });
 
+    it('getCalendarPromotions should accept and return named types (was Promise<unknown>)', () => {
+      expect(typeof module.getCalendarPromotions).toBe('function');
+      expect(methodSignature('getCalendarPromotions')).toBe(
+        'async getCalendarPromotions(options?: GetCalendarPromotionsParams): Promise<PromotionsListResponse>'
+      );
+    });
+
+    // Still open after task-295: other promotion methods keep inline option / response types
+    // (for example getPromotionsDetails and getPromotionsNomenclatures, which return `unknown`).
     it.todo('all method return types use named interfaces verified by type checker');
   });
 });

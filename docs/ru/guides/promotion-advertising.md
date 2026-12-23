@@ -892,7 +892,8 @@ try {
 
 ```typescript
 // Получить акции за период
-// Метод возвращает `unknown` — сузьте тип локальной формой (см. «Типы ответов Calendar API»)
+// В версии 7.0.0 метод возвращает `unknown` — сузьте тип локальной формой (см. «Типы ответов Calendar API»).
+// В релизе после 7.0.0 метод возвращает типизированный `PromotionsListResponse`, приведение типа там не нужно.
 const promotions = (await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Обязательно - формат ISO 8601
   endDateTime: '2024-12-31T23:59:59Z',    // Обязательно - формат ISO 8601
@@ -975,12 +976,30 @@ if (uploadID !== undefined) {
 
 ### Типы ответов Calendar API
 
-Три метода чтения Calendar API (`getCalendarPromotions`, `getPromotionsDetails`, `getPromotionsNomenclatures`) возвращают `Promise<unknown>`. Интерфейсы ниже — **локальные формы для сужения типа**: это не типы SDK, и они не реэкспортируются из корня пакета.
+`getPromotionsDetails` и `getPromotionsNomenclatures` возвращают `Promise<unknown>`. `getCalendarPromotions` в версии 7.0.0 возвращает `Promise<unknown>`, а в релизе после 7.0.0 — типизированный `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`). Интерфейсы ниже — **локальные формы для сужения типа**: это не типы SDK, и они не реэкспортируются из корня пакета.
 
-`createPromotionsUpload()` типизирован в релизе после 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`), локальная форма ему не нужна. Эти два типа тоже не реэкспортируются из корня пакета; чтобы назвать тип тела, выведите его из метода: `Parameters<typeof sdk.promotion.createPromotionsUpload>[0]`.
+`createPromotionsUpload()` типизирован в релизе после 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`), локальная форма ему не нужна.
+
+В релизе после 7.0.0 типы Calendar API можно импортировать из корня пакета: `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`, `PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`. В версии 7.0.0 ни один из них из корня пакета не экспортируется.
 
 ```typescript
-// Локальная форма ответа getCalendarPromotions
+// Релиз после 7.0.0 — типизированный результат, локальная форма и приведение типа не нужны
+import type { PromotionItem } from 'daytona-wildberries-typescript-sdk';
+
+const list = await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',
+  endDateTime: '2024-12-31T23:59:59Z',
+  allPromo: true
+});
+
+const promotions: PromotionItem[] = list.data?.promotions ?? [];
+promotions.forEach(promo => {
+  console.log(promo.id, promo.name, promo.type);  // type: 'regular' | 'auto'
+});
+```
+
+```typescript
+// Локальная форма ответа getCalendarPromotions (нужна только в версии 7.0.0)
 interface CalendarPromotionsResponse {
   data?: {
     promotions?: Array<{
@@ -1059,7 +1078,7 @@ interface PromotionsNomenclaturesResponse {
 
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
-| `getCalendarPromotions` | `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Получить акции WB |
+| `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Получить акции WB. Именованные типы и типизированный результат появятся в релизе после 7.0.0; в версии 7.0.0 сигнатура — `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
 | `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Детали акций |
 | `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Товары для акции |
 | `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавить товары в акцию (создаёт задание на загрузку). Тело и типизированный ответ появятся в релизе после 7.0.0; в 7.0.0 сигнатура — `() => Promise<unknown>`, тело пустое |
@@ -1109,7 +1128,7 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое наз�
 
 ### Calendar API - Типизированные ответы
 
-В v2.2.3 появились типизированные ответы Calendar API. В **текущем** SDK три метода чтения Calendar API снова возвращают `Promise<unknown>`, поэтому сузьте тип локальной формой, чтобы получить автодополнение:
+В v2.2.3 появились типизированные ответы Calendar API. В версии 7.0.0 три метода чтения Calendar API снова возвращают `Promise<unknown>`, поэтому сузьте тип локальной формой, чтобы получить автодополнение. Начиная с релиза после 7.0.0 `getCalendarPromotions()` возвращает типизированный `PromotionsListResponse`, и приведение типа ему больше не нужно; `getPromotionsDetails()` и `getPromotionsNomenclatures()` по-прежнему возвращают `Promise<unknown>`:
 
 ```typescript
 // Локальная форма — не тип SDK

@@ -32,10 +32,20 @@ import type { PromotionClusterKey } from '../../errors/promotion-mutation-error'
 import { assertNoMutationFailures } from './mutation-response';
 import { decodeNormqueryBids, validateNormqueryBids } from './normquery-contract';
 import type {
+  AdvBalanceResponse,
+  AdvPaymentItem,
+  AdvUpdItem,
+  BidsMinRequest,
+  BidsMinResponse,
   BidsRecommendationsResponse,
+  BudgetDepositParams,
+  BudgetDepositRequest,
   CampaignProductsUpdate,
   CreateCampaignRequest,
   GetAdvertsV2Response,
+  GetAdvPaymentsParams,
+  GetAdvUpdParams,
+  GetCalendarPromotionsParams,
   GetV3AdvertsParams,
   GetBidsRecommendationsParams,
   GetCampaignCountResponse,
@@ -54,7 +64,7 @@ import type {
   MediaGroupsStatsRequest,
   MediaGroupsStatsResponse,
   MediaStatsParams,
-  PlacementType,
+  PromotionsListResponse,
   PromotionSupplierTaskRequest,
   PromotionUploadResponse,
   RequestWithCampaignID,
@@ -216,20 +226,8 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvBalance();
   console.log(result);
    */
-  async getAdvBalance(): Promise<{
-    balance?: number;
-    net?: number;
-    bonus?: number;
-    currency?: string;
-    cashbacks?: { sum?: number; percent?: number; expiration_date?: string }[];
-  }> {
-    return this.client.get<{
-      balance?: number;
-      net?: number;
-      bonus?: number;
-      currency?: string;
-      cashbacks?: { sum?: number; percent?: number; expiration_date?: string }[];
-    }>('https://advert-api.wildberries.ru/adv/v1/balance', {
+  async getAdvBalance(): Promise<AdvBalanceResponse> {
+    return this.client.get<AdvBalanceResponse>('https://advert-api.wildberries.ru/adv/v1/balance', {
       rateLimitKey: 'promotion.advBalance',
     });
   }
@@ -298,14 +296,8 @@ export class PromotionModule {
    * );
    */
   async createBudgetDeposit(
-    data: {
-      sum?: number;
-      cashback_sum?: number;
-      cashback_percent?: number;
-      type?: number;
-      return?: boolean;
-    },
-    options?: { id: number }
+    data: BudgetDepositRequest,
+    options?: BudgetDepositParams
   ): Promise<ResponseWithReturn> {
     return this.client.post<ResponseWithReturn>(
       'https://advert-api.wildberries.ru/adv/v1/budget/deposit',
@@ -329,30 +321,8 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvUpd({ from: '2026-12-01', to: '2026-12-07' });
   console.log(result);
    */
-  async getAdvUpd(options?: { from: string; to: string }): Promise<
-    {
-      updNum?: number;
-      updTime?: string;
-      updSum?: number;
-      advertId?: number;
-      campName?: string;
-      advertType?: number;
-      paymentType?: string;
-      advertStatus?: number;
-    }[]
-  > {
-    return this.client.get<
-      {
-        updNum?: number;
-        updTime?: string;
-        updSum?: number;
-        advertId?: number;
-        campName?: string;
-        advertType?: number;
-        paymentType?: string;
-        advertStatus?: number;
-      }[]
-    >('https://advert-api.wildberries.ru/adv/v1/upd', {
+  async getAdvUpd(options?: GetAdvUpdParams): Promise<AdvUpdItem[]> {
+    return this.client.get<AdvUpdItem[]>('https://advert-api.wildberries.ru/adv/v1/upd', {
       params: options,
       rateLimitKey: 'promotion.advUpd',
     });
@@ -373,28 +343,8 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvPayments({});
   console.log(result);
    */
-  async getAdvPayments(options?: { from?: string; to?: string }): Promise<
-    {
-      id?: number;
-      date?: string;
-      sum?: number;
-      type?: number;
-      statusId?: number;
-      cardStatus?: string;
-      currency?: string;
-    }[]
-  > {
-    return this.client.get<
-      {
-        id?: number;
-        date?: string;
-        sum?: number;
-        type?: number;
-        statusId?: number;
-        cardStatus?: string;
-        currency?: string;
-      }[]
-    >('https://advert-api.wildberries.ru/adv/v1/payments', {
+  async getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentItem[]> {
+    return this.client.get<AdvPaymentItem[]>('https://advert-api.wildberries.ru/adv/v1/payments', {
       params: options,
       rateLimitKey: 'promotion.advPayments',
     });
@@ -737,7 +687,9 @@ export class PromotionModule {
    * Это POST-запросы с телом `{ dateFrom, dateTo, campaignIds? }` и постраничной
    * выдачей `{ data, next }`; денежные поля приходят строками.
    *
-   * @param data - Request body data
+   * @param data - Массив от 1 до 100 запросов; каждый элемент — `{ id, dates }`,
+   *   `{ id, interval }` или `{ id }`. Одиночный объект `{ id, dates }` / `{ id, interval }`
+   *   принимается типом только для совместимости с прежней сигнатурой: WB ожидает массив.
    * @returns Успешно
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
@@ -748,7 +700,10 @@ export class PromotionModule {
   console.log(result);
    */
   async createAdvStat(
-    data: RequestWithDate | RequestWithInterval | RequestWithCampaignID[]
+    data:
+      | RequestWithDate
+      | RequestWithInterval
+      | (RequestWithDate | RequestWithInterval | RequestWithCampaignID)[]
   ): Promise<StatInterval | StatDate | Stat[]> {
     warnOnce(
       'promotion.createAdvStat:deprecated',
@@ -923,8 +878,9 @@ export class PromotionModule {
    *
    * Метод возвращает список [акций](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get) в WB с датами и временем проведения. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
    *
-   * @param [options] - Query parameters
-   * @returns Response data
+   * @param [options] - Query parameters. `startDateTime`, `endDateTime` и `allPromo` обязательны
+   *   для WB; `limit` (1–1000) и `offset` — необязательны
+   * @returns Список акций в `data.promotions` (до task-295 метод возвращал `unknown`)
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -935,16 +891,14 @@ export class PromotionModule {
     endDateTime: '2026-12-31T23:59:59Z',
     allPromo: false,
   });
-  console.log(result);
+  for (const promotion of result.data?.promotions ?? []) {
+    console.log(promotion.id, promotion.name, promotion.type);
+  }
    */
-  async getCalendarPromotions(options?: {
-    startDateTime: string;
-    endDateTime: string;
-    allPromo: boolean;
-    limit?: number;
-    offset?: number;
-  }): Promise<unknown> {
-    return this.client.get<unknown>(
+  async getCalendarPromotions(
+    options?: GetCalendarPromotionsParams
+  ): Promise<PromotionsListResponse> {
+    return this.client.get<PromotionsListResponse>(
       'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions',
       { params: options, rateLimitKey: 'promotion.calendarPromotions' }
     );
@@ -1603,25 +1557,12 @@ export class PromotionModule {
    * console.log(minBids.bids);
    * ```
    */
-  async getBidsMinV2(data: {
-    advert_id: number;
-    nm_ids: number[];
-    payment_type: 'cpm' | 'cpc';
-    placement_types: ('combined' | 'search' | 'recommendation')[];
-  }): Promise<{
-    bids: {
-      nm_id: number;
-      bids: { type: PlacementType; value: number; currency?: string }[];
-    }[];
-  }> {
-    return this.client.post<{
-      bids: {
-        nm_id: number;
-        bids: { type: PlacementType; value: number; currency?: string }[];
-      }[];
-    }>('https://advert-api.wildberries.ru/api/advert/v1/bids/min', data, {
-      rateLimitKey: 'promotion.bidsMinV1',
-    });
+  async getBidsMinV2(data: BidsMinRequest): Promise<BidsMinResponse> {
+    return this.client.post<BidsMinResponse>(
+      'https://advert-api.wildberries.ru/api/advert/v1/bids/min',
+      data,
+      { rateLimitKey: 'promotion.bidsMinV1' }
+    );
   }
 
   /**

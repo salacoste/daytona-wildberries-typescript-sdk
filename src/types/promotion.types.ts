@@ -7,6 +7,14 @@
  * Generated: 2025-12-25T16:51:03.204Z
  */
 
+/**
+ * Ошибка `400` в схеме WB `400Response` — объект с текстом ошибки.
+ *
+ * В спецификации WB есть вторая схема с похожим именем — `response400` (пять обязательных
+ * полей `detail` / `origin` / `request_id` / `status` / `title`). Её форма совпадает с
+ * {@link StandardizedBatchError} — используйте этот тип. До task-295 обе схемы были объявлены
+ * под именем `Response400`, и TypeScript сливал их в один интерфейс со всеми шестью полями.
+ */
 export interface Response400 {
   error?: string;
 }
@@ -347,19 +355,6 @@ export interface Timestamps {
   started: string | null;
   /** Время удаления кампании. Если кампания не удалена, время указывается в будущем */
   deleted: string;
-}
-
-export interface Response400 {
-  /** Детали ошибки */
-  detail: string;
-  /** ID внутреннего сервиса WB */
-  origin: string;
-  /** Уникальный ID запроса */
-  request_id: string;
-  /** HTTP статус-код */
-  status: number;
-  /** Заголовок ошибки */
-  title: string;
 }
 
 export interface StatInterval {
@@ -1847,7 +1842,44 @@ export interface MediaCreativesStatsResponse {
 // ============================================================================
 
 /**
- * Данные ответа списка акций
+ * Query-параметры `GET /api/v1/calendar/promotions` — список акций
+ * ({@link PromotionModule.getCalendarPromotions}).
+ *
+ * Объявлен как type-алиас, а не interface: это точная замена прежнего анонимного типа
+ * в сигнатуре метода (см. пояснение в разделе «Finance Types (task-295)»).
+ *
+ * @since task-295
+ */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- drop-in for the former inline type
+export type GetCalendarPromotionsParams = {
+  /** Начало периода, формат `YYYY-MM-DDTHH:MM:SSZ` */
+  startDateTime: string;
+  /** Конец периода, формат `YYYY-MM-DDTHH:MM:SSZ` */
+  endDateTime: string;
+  /** Показать акции: `false` — доступные для участия, `true` — все акции */
+  allPromo: boolean;
+  /** Количество запрашиваемых акций, от 1 до 1000 */
+  limit?: number;
+  /** После какого элемента выдавать данные, от 0 */
+  offset?: number;
+};
+
+/**
+ * Ответ `GET /api/v1/calendar/promotions` (ответ WB `PromotionsSuccessResponse`) — список акций
+ * ({@link PromotionModule.getCalendarPromotions}).
+ *
+ * Список лежит в `data.promotions`. В схеме WB нет списка `required`, поэтому `data`
+ * необязательно — как в {@link PromotionUploadResponse}.
+ *
+ * @since task-295
+ */
+export interface PromotionsListResponse {
+  /** Данные ответа */
+  data?: PromotionsListResponseData;
+}
+
+/**
+ * Данные ответа списка акций — содержимое поля `data` в {@link PromotionsListResponse}
  */
 export interface PromotionsListResponseData {
   /** Список акций */
@@ -2904,6 +2936,239 @@ export interface V2BudgetResponse {
   /** Данные кампаний; элементы могут быть `null` */
   adverts: (V2BudgetAdvert | null)[];
 }
+
+// ============================================================================
+// Finance Types (task-295)
+// ============================================================================
+// Source: wildberries_api_doc/08-promotion/finansy.yaml — GET /adv/v1/balance,
+// POST /adv/v1/budget/deposit, GET /adv/v1/upd, GET /adv/v1/payments.
+//
+// Именованные версии типов, которые до task-295 были объявлены анонимно прямо в сигнатурах
+// методов. Это type-алиасы, а не interface, намеренно: алиас объектного типа полностью
+// взаимозаменяем с прежним анонимным типом. У interface нет неявной индексной сигнатуры,
+// поэтому с ним результат метода перестал бы присваиваться в `Record<string, unknown>`,
+// а query-параметры нельзя было бы передать в `RequestOptions.params` без копирования объекта.
+
+/* eslint-disable @typescript-eslint/consistent-type-definitions -- drop-in aliases for the former inline types, see the note above */
+
+/**
+ * Промо-бонусы в ответе {@link AdvBalanceResponse}.
+ *
+ * @since task-295
+ */
+export type AdvBalanceCashback = {
+  /** Сумма промо-бонусов */
+  sum?: number;
+  /** Процент от суммы пополнения бюджета кампании, который можно оплатить промо-бонусами за один раз */
+  percent?: number;
+  /** Дата окончания действия промо-бонусов (ISO 8601) */
+  expiration_date?: string;
+};
+
+/**
+ * Ответ `GET /adv/v1/balance` — счёт, баланс и бонусы кабинета WB Продвижение
+ * ({@link PromotionModule.getAdvBalance}).
+ *
+ * @since task-295
+ */
+export type AdvBalanceResponse = {
+  /** Счёт */
+  balance?: number;
+  /** Баланс */
+  net?: number;
+  /** Бонусы */
+  bonus?: number;
+  /**
+   * Валюта кабинета продавца (ISO 4217, напр. 'RUB'). Поле добавлено в SDK в task-170;
+   * в схеме WB этого метода его нет.
+   */
+  currency?: string;
+  /** Промо-бонусы */
+  cashbacks?: AdvBalanceCashback[];
+};
+
+/**
+ * Тело запроса `POST /adv/v1/budget/deposit` — пополнение бюджета кампании
+ * ({@link PromotionModule.createBudgetDeposit}).
+ *
+ * @since task-295
+ */
+export type BudgetDepositRequest = {
+  /** Общая сумма пополнения бюджета */
+  sum?: number;
+  /**
+   * Сумма пополнения бюджета промо-бонусами. Пополнить можно только процент от общей суммы,
+   * указанный в поле `percent` ответа {@link PromotionModule.getAdvBalance}; остаток спишется
+   * с источника пополнения `type`. Промо-бонусы доступны только для источников `0` и `1`.
+   */
+  cashback_sum?: number;
+  /**
+   * Процент от суммы пополнения, который можно пополнить промо-бонусами — значение поля
+   * `percent` из ответа {@link PromotionModule.getAdvBalance}. Обязателен, если указан
+   * `cashback_sum`.
+   */
+  cashback_percent?: number;
+  /** Тип источника пополнения: `0` — счёт, `1` — баланс, `3` — бонусы */
+  type?: number;
+  /**
+   * Флаг возврата ответа: `true` — в ответе вернётся обновлённый размер бюджета кампании,
+   * `false` или не указан — не вернётся
+   */
+  return?: boolean;
+};
+
+/**
+ * Query-параметры `POST /adv/v1/budget/deposit` ({@link PromotionModule.createBudgetDeposit}).
+ *
+ * @since task-295
+ */
+export type BudgetDepositParams = {
+  /** ID кампании */
+  id: number;
+};
+
+/**
+ * Query-параметры `GET /adv/v1/upd` — история затрат ({@link PromotionModule.getAdvUpd}).
+ *
+ * @since task-295
+ */
+export type GetAdvUpdParams = {
+  /** Начало интервала, `YYYY-MM-DD` */
+  from: string;
+  /** Конец интервала, `YYYY-MM-DD`. Минимальный интервал — 1 день, максимальный — 31 */
+  to: string;
+};
+
+/**
+ * Элемент ответа `GET /adv/v1/upd` — одно списание ({@link PromotionModule.getAdvUpd}).
+ *
+ * @since task-295
+ */
+export type AdvUpdItem = {
+  /** Номер выставленного документа */
+  updNum?: number;
+  /** Время списания */
+  updTime?: string;
+  /** Выставленная сумма */
+  updSum?: number;
+  /** ID кампании */
+  advertId?: number;
+  /** Название кампании */
+  campName?: string;
+  /** Тип кампании */
+  advertType?: number;
+  /** Источник списания: `Баланс`, `Бонусы`, `Счёт`, `Кэшбэк` */
+  paymentType?: string;
+  /**
+   * Статус кампании: `-1` — удалена, `4` — готова к запуску, `7` — завершена, `8` — отменена,
+   * `9` — активна, `11` — на паузе
+   */
+  advertStatus?: number;
+};
+
+/**
+ * Query-параметры `GET /adv/v1/payments` — история пополнений счёта
+ * ({@link PromotionModule.getAdvPayments}).
+ *
+ * @since task-295
+ */
+export type GetAdvPaymentsParams = {
+  /** Начало интервала, `YYYY-MM-DD` */
+  from?: string;
+  /** Конец интервала, `YYYY-MM-DD`. Минимальный интервал — 1 день, максимальный — 31 */
+  to?: string;
+};
+
+/**
+ * Элемент ответа `GET /adv/v1/payments` — одно пополнение счёта
+ * ({@link PromotionModule.getAdvPayments}).
+ *
+ * @since task-295
+ */
+export type AdvPaymentItem = {
+  /** ID платежа */
+  id?: number;
+  /** Дата платежа */
+  date?: string;
+  /** Сумма платежа */
+  sum?: number;
+  /** Тип источника списания: `0` — счёт, `1` — баланс, `3` — картой */
+  type?: number;
+  /** Статус: `0` — ошибка, `1` — обработано */
+  statusId?: number;
+  /** Статус операции при оплате картой: `success`, `fail`, `pending`, `unknown` */
+  cardStatus?: string;
+  /**
+   * Валюта кабинета продавца (ISO 4217, напр. 'RUB'). Поле добавлено в SDK в task-170;
+   * в схеме WB этого метода его нет.
+   */
+  currency?: string;
+};
+
+// ============================================================================
+// Minimum Bids Types (task-295)
+// ============================================================================
+// Source: wildberries_api_doc/08-promotion/sozdanie-kampaniy.yaml — POST /api/advert/v1/bids/min.
+// Type-алиасы по той же причине, что и в разделе «Finance Types (task-295)».
+
+/**
+ * Тело запроса `POST /api/advert/v1/bids/min` — минимальные ставки для карточек товаров
+ * ({@link PromotionModule.getBidsMinV2}).
+ *
+ * @since task-295
+ */
+export type BidsMinRequest = {
+  /** ID кампании */
+  advert_id: number;
+  /** Список артикулов WB, от 1 до 100 */
+  nm_ids: number[];
+  /** Тип оплаты: `cpm` — за показы, `cpc` — за клик */
+  payment_type: 'cpm' | 'cpc';
+  /** Места размещения */
+  placement_types: PlacementType[];
+};
+
+/**
+ * Минимальная ставка для одного места размещения в {@link BidsMinItem}.
+ *
+ * @since task-295
+ */
+export type BidsMinPlacementBid = {
+  /** Место размещения */
+  type: PlacementType;
+  /** Минимальная ставка, копейки */
+  value: number;
+  /**
+   * Валюта кабинета продавца (ISO 4217, напр. 'RUB'). Поле добавлено в SDK в task-170;
+   * в схеме WB этого метода его нет.
+   */
+  currency?: string;
+};
+
+/**
+ * Карточка товара со ставками в {@link BidsMinResponse}.
+ *
+ * @since task-295
+ */
+export type BidsMinItem = {
+  /** Артикул WB */
+  nm_id: number;
+  /** Список ставок по местам размещения */
+  bids: BidsMinPlacementBid[];
+};
+
+/**
+ * Ответ `POST /api/advert/v1/bids/min` — минимальные ставки для карточек товаров
+ * ({@link PromotionModule.getBidsMinV2}).
+ *
+ * @since task-295
+ */
+export type BidsMinResponse = {
+  /** Список карточек товаров со ставками */
+  bids: BidsMinItem[];
+};
+
+/* eslint-enable @typescript-eslint/consistent-type-definitions */
 
 // ============================================================================
 // V0 Daily Limits Types (task-186)

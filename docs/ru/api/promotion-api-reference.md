@@ -18,6 +18,8 @@ const balance = await sdk.promotion.getAdvBalance();
 
 ::: tip Именованные типы
 Часть сигнатур ниже использует именованные типы SDK (`GetCampaignCountResponse`, `UpdateBidsRequest` и другие). Их состав приведён рядом с сигнатурой. Из корня пакета реэкспортируется только ограниченный список типов, поэтому в своём коде тип ответа удобно выводить из метода: `Awaited<ReturnType<typeof sdk.promotion.getCampaignCount>>`.
+
+В релизе после 7.0.0 формы запросов и ответов `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` и `getCalendarPromotions()` получили имена и импортируются из корня пакета: `AdvBalanceResponse`, `AdvBalanceCashback`, `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse`, `BidsMinItem`, `BidsMinPlacementBid`, `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`. Состав полей не изменился. В версии 7.0.0 те же формы объявлены прямо в сигнатурах методов, а из корня пакета эти имена не экспортируются.
 :::
 
 ---
@@ -1013,16 +1015,45 @@ async getAdvAdvert(options?: { id: number }): Promise<{
 
 ```typescript
 async getCalendarPromotions(options?: {
-  startDateTime: string;
-  endDateTime: string;
-  allPromo: boolean;
-  limit?: number;
-  offset?: number;
-}): Promise<unknown>
+  startDateTime: string;   // Начало периода, формат YYYY-MM-DDTHH:MM:SSZ
+  endDateTime: string;     // Конец периода, формат YYYY-MM-DDTHH:MM:SSZ
+  allPromo: boolean;       // false — только доступные для участия акции, true — все акции
+  limit?: number;          // Количество акций в ответе, от 1 до 1000
+  offset?: number;         // Сколько акций пропустить
+}): Promise<{
+  data?: {
+    promotions: {
+      id: number;                 // ID акции
+      name: string;               // Название акции
+      startDateTime: string;      // Начало акции
+      endDateTime: string;        // Конец акции
+      type: 'regular' | 'auto';   // Тип акции
+    }[];
+  };
+}>
 ```
+
+Типы SDK: `GetCalendarPromotionsParams` (параметры), `PromotionsListResponse` (ответ), `PromotionsListResponseData` (поле `data`) и `PromotionItem` (акция). В релизе после 7.0.0 они импортируются из корня пакета.
+
+::: warning Появится в релизе после 7.0.0
+Типизированный ответ появится в релизе после 7.0.0. В версии 7.0.0 `getCalendarPromotions()` возвращает `Promise<unknown>` — результат нужно сужать вручную.
+:::
 
 **Базовый URL**: `https://dp-calendar-api.wildberries.ru`
 **Лимит запросов**: 10 запр/6с (интервал 600мс)
+
+**Пример**:
+```typescript
+const list = await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2026-12-01T00:00:00Z',
+  endDateTime: '2026-12-31T23:59:59Z',
+  allPromo: false
+});
+
+for (const promo of list.data?.promotions ?? []) {
+  console.log(`${promo.id}: ${promo.name} (${promo.type}), ${promo.startDateTime} — ${promo.endDateTime}`);
+}
+```
 
 ---
 
@@ -1072,7 +1103,7 @@ async createPromotionsUpload(data: {
 }>
 ```
 
-Типы SDK: `PromotionSupplierTaskRequest` (тело) и `PromotionUploadResponse` (ответ). Из корня пакета они не реэкспортируются; тип тела можно вывести из метода: `Parameters<typeof sdk.promotion.createPromotionsUpload>[0]`.
+Типы SDK: `PromotionSupplierTaskRequest` (тело), `PromotionSupplierTaskRequestData` (поле `data` тела), `PromotionUploadResponse` (ответ) и `PromotionUploadResponseData` (поле `data` ответа). В релизе после 7.0.0 они импортируются из корня пакета: `import type { PromotionSupplierTaskRequest } from 'daytona-wildberries-typescript-sdk'`.
 
 ::: warning Появится в релизе после 7.0.0
 Параметр `data` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя.
