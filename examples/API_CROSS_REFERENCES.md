@@ -368,12 +368,16 @@ This document maps each example file to its corresponding API documentation refe
 
 **SDK Docs**:
 - ../docs/api/classes/PromotionModule.html - PromotionModule
-- ../docs/api/classes/PromotionModule.html#getCampaigns - getCampaigns()
+- ../docs/api/classes/PromotionModule.html#getAdvBalance - getAdvBalance()
+- ../docs/api/classes/PromotionModule.html#getAdvertsV3 - getAdvertsV3()
 - ../docs/api/classes/PromotionModule.html#createCampaign - createCampaign()
+- ../docs/api/classes/PromotionModule.html#getAdvV4Fullstats - getAdvV4Fullstats()
+- ../docs/api/classes/PromotionModule.html#postV2Budget - postV2Budget()
+- ../docs/api/classes/PromotionModule.html#createBudgetDeposit - createBudgetDeposit()
 - ../docs/api/classes/PromotionModule.html#updateBids - updateBids()
+- ../docs/api/classes/PromotionModule.html#startCampaign - startCampaign()
 - ../docs/api/classes/PromotionModule.html#pauseCampaign - pauseCampaign()
-- ../docs/api/classes/PromotionModule.html#resumeCampaign - resumeCampaign()
-- ../docs/api/interfaces/CampaignConfig.html - CampaignConfig
+- ../docs/api/classes/PromotionModule.html#getAdvStop - getAdvStop()
 
 **Related Examples**:
 - products-crud.ts - Products to promote

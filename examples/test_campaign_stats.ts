@@ -48,8 +48,10 @@ async function main() {
     console.log('\n📊 2. Full Stats (Last 7 days):');
     console.log('-'.repeat(40));
     try {
-      const fullStats = await sdk.promotion.getAdvFullstats({
-        ids: String(CAMPAIGN_ID),
+      // getAdvFullstats() is deprecated (WB disables it on 2027-02-08) — use the
+      // v4 endpoint: up to 50 campaign IDs, period of at most 31 days.
+      const fullStats = await sdk.promotion.getAdvV4Fullstats({
+        advertIds: [CAMPAIGN_ID],
         beginDate: formatDate(lastWeek),
         endDate: formatDate(today),
       });
@@ -60,31 +62,40 @@ async function main() {
 
     // 3. Daily stats breakdown (last 7 days)
     // NOTE: per-keyword stats (getStatsKeywords) were removed in v4.0.0 — the
-    // WB v0/v1 keyword-stats endpoint was disabled 2026-02-02. Use getAdvFullstats
-    // (kept) for the per-day campaign breakdown instead.
+    // WB v0/v1 keyword-stats endpoint was disabled 2026-02-02. Use
+    // getAdvV4Fullstats() for the per-day campaign breakdown, and
+    // getSearchClusterStats() for per-search-cluster statistics (section 4).
     console.log('\n🔑 3. Daily Stats Breakdown (Last 7 days):');
     console.log('-'.repeat(40));
     try {
-      // API limit: max 7 days range
       const sevenDaysAgo = new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000);
-      const dailyStats = await sdk.promotion.getAdvFullstats({
-        ids: String(CAMPAIGN_ID),
+      const { rows } = await sdk.promotion.getAdvV4Fullstats({
+        advertIds: [CAMPAIGN_ID],
         beginDate: formatDate(sevenDaysAgo),
         endDate: formatDate(today),
       });
 
-      const days = Array.isArray(dailyStats) ? dailyStats : [];
-      if (days.length > 0) {
-        days.forEach((day: any) => {
-          console.log(`\n   📅 ${day.begin ?? day.date ?? 'N/A'}:`);
-          if (Array.isArray(day.days) && day.days.length > 0) {
-            day.days.slice(0, 5).forEach((d: any) => {
-              console.log(
-                `      views=${d.views ?? 0}, clicks=${d.clicks ?? 0}, spend=${d.sum ?? 0}₽`
-              );
-            });
-          }
-        });
+      // v4 rows are flat (campaign × product × date × placement × conversion
+      // type), so the per-day totals are summed here.
+      const byDate = new Map<string, { views: number; clicks: number; sum: number }>();
+      for (const row of rows) {
+        const day = byDate.get(row.date) ?? { views: 0, clicks: 0, sum: 0 };
+        day.views += row.views;
+        day.clicks += row.clicks;
+        day.sum += row.sum;
+        byDate.set(row.date, day);
+      }
+
+      if (byDate.size > 0) {
+        const currency = rows[0]?.currency ?? '';
+        [...byDate.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .forEach(([date, day]) => {
+            console.log(`\n   📅 ${date}:`);
+            console.log(
+              `      views=${day.views}, clicks=${day.clicks}, spend=${day.sum.toFixed(2)} ${currency}`
+            );
+          });
       } else {
         console.log('   No daily stats available');
       }
@@ -96,13 +107,15 @@ async function main() {
     }
 
     // 4. Per-phrase stat words
-    // NOTE: getStatWords() was removed in v4.0.0 — the WB v0/v1 phrase-stats
-    // endpoint was disabled 2026-02-02 with no v2 replacement. For aggregate
-    // campaign stats, use getAdvFullstats() (covered in sections 2 and 3).
+    // NOTE: getStatWords() was removed in v3.0.0. Its successor is
+    // getSearchClusterStats({ from, to, items: [{ advert_id, nm_id }] }) —
+    // statistics per search cluster, see promotion-search-clusters.ts. For
+    // aggregate campaign stats, use getAdvV4Fullstats() (sections 2 and 3).
     console.log('\n📝 4. Per-Phrase Stat Words:');
     console.log('-'.repeat(40));
-    console.log('   (getStatWords was removed in v4.0.0 — no v2 replacement.)');
-    console.log('   Use getAdvFullstats() for aggregate campaign statistics.');
+    console.log('   (getStatWords was removed in v3.0.0.)');
+    console.log('   Use getSearchClusterStats() for per-search-cluster statistics');
+    console.log('   and getAdvV4Fullstats() for aggregate campaign statistics.');
 
     // 5. Get campaign budget
     console.log('\n💰 5. Campaign Budget:');

@@ -39,15 +39,14 @@
  * Campaign: Summer Electronics Promotion 2025
  * Initial Budget: 5000₽
  *
- * 📍 Step 1: Fetching campaign configuration...
- * ✅ Campaign Configuration:
- *    min_bid: 100₽
- *    max_products: 100
+ * 📍 Step 1: Account overview...
+ * ✅ Account balance:
+ *    Balance: 11083, Net: 0, Bonus: 15187
  *
  * 📍 Step 2: Checking existing campaigns...
- * ✅ Found 15 total campaigns:
- *    Type 8, Status 9: 10 campaigns
- *    Type 9, Status 4: 5 campaigns
+ * ✅ Found 2 total campaigns:
+ *    ID 12345678, payment cpm, Status 9: Summer Electronics
+ *    ID 23456789, payment cpc, Status 11: Autumn Accessories
  *
  * 📍 Step 3: Creating new campaign...
  * ✅ Campaign created successfully!
@@ -148,9 +147,9 @@ async function main() {
     // ============================================================================
     // Step 1: Account overview
     // ============================================================================
-    // NOTE: getAdvConfig() was removed in v4.0.0 (the WB v0 config endpoint was
-    // disabled). For per-product minimum bids use getBidsMinV2(); for the list
-    // of campaigns use getAdvertsV2() (Step 2).
+    // NOTE: getAdvConfig() was removed in v3.0.0. Use getV1Config() for the
+    // account currency and bid steps, getBidsMinV2() for per-product minimum
+    // bids, and getAdvertsV3() for the list of campaigns (Step 2).
 
     console.log('📍 Step 1: Account overview...\n');
 
@@ -164,13 +163,22 @@ async function main() {
 
     console.log('📍 Step 2: Checking existing campaigns...\n');
 
-    const advertsList = await sdk.promotion.getAdvertsV2();
+    // getAdvertsV3() is paginated: pass the `next` cursor back until it is empty.
+    // (getAdvertsV2() still exists but is deprecated — WB disables it on 2027-01-10.)
+    const adverts: Awaited<ReturnType<typeof sdk.promotion.getAdvertsV3>>['adverts'] = [];
+    let next = '';
 
-    if (advertsList.adverts && advertsList.adverts.length > 0) {
-      console.log(`✅ Found ${advertsList.adverts.length} total campaigns:`);
-      advertsList.adverts.forEach((advert) => {
+    do {
+      const page = await sdk.promotion.getAdvertsV3({ next, limit: 50 });
+      adverts.push(...page.adverts);
+      next = page.next;
+    } while (next !== '');
+
+    if (adverts.length > 0) {
+      console.log(`✅ Found ${adverts.length} total campaigns:`);
+      adverts.forEach((advert) => {
         console.log(
-          `   ID ${advert.id}, bid_type ${advert.bid_type}, Status ${advert.status}: ${advert.settings?.name ?? '(no name)'}`
+          `   ID ${advert.advertId}, payment ${advert.settings.paymentType}, Status ${advert.status}: ${advert.settings.name}`
         );
       });
       console.log('');
@@ -188,12 +196,15 @@ async function main() {
     console.log('   This example demonstrates the workflow without creating a real campaign\n');
 
     // UNCOMMENT TO CREATE REAL CAMPAIGN:
-    // NOTE: createAdvSaveAd() was removed in v4.0.0 — use the v2 createCampaign().
+    // NOTE: createAdvSaveAd() and createSeacatSaveAd() were removed in v3.0.0 —
+    // use createCampaign(), which returns the new campaign ID.
     /*
     campaignId = String(await sdk.promotion.createCampaign({
       name: exampleCampaign.name,
-      nms: exampleCampaign.productIds,
-      // ...v2 CreateCampaignRequest fields (payment type, bids, placements)
+      nms: exampleCampaign.productIds, // max 50 nmIDs
+      bid_type: 'manual',
+      payment_type: 'cpm',
+      placement_types: ['search', 'recommendation'], // manual-bid campaigns only
     }));
 
     console.log(`✅ Campaign created successfully!`);
@@ -223,20 +234,27 @@ async function main() {
     console.log('     - Budget remaining\n');
 
     // UNCOMMENT TO GET REAL STATISTICS:
-    // NOTE: createAdvFullstats() was removed in v4.0.0 — use getAdvFullstats() (GET).
+    // NOTE: createAdvFullstat() was removed in v3.0.0 and getAdvFullstats() is
+    // deprecated (WB disables it on 2027-02-08) — use getAdvV4Fullstats().
     /*
-    const stats = await sdk.promotion.getAdvFullstats({
-      ids: campaignId,
-      beginDate: '...',
-      endDate: '...',
+    const { rows } = await sdk.promotion.getAdvV4Fullstats({
+      advertIds: [parseInt(campaignId)],
+      beginDate: '2026-12-01', // YYYY-MM-DD, max 31 days per request
+      endDate: '2026-12-21',
     });
 
+    // Rows are flat: campaign × product × date × placement × conversion type.
+    const views = rows.reduce((total, row) => total + row.views, 0);
+    const clicks = rows.reduce((total, row) => total + row.clicks, 0);
+    const cost = rows.reduce((total, row) => total + row.sum, 0);
+    const currency = rows[0]?.currency ?? '';
+
     console.log('📊 Campaign Performance:');
-    console.log(`   Impressions: ${stats.views}`);
-    console.log(`   Clicks: ${stats.clicks}`);
-    console.log(`   CTR: ${((stats.clicks / stats.views) * 100).toFixed(2)}%`);
-    console.log(`   Total Cost: ${stats.cost}₽`);
-    console.log(`   Average CPC: ${(stats.cost / stats.clicks).toFixed(2)}₽\n`);
+    console.log(`   Impressions: ${views}`);
+    console.log(`   Clicks: ${clicks}`);
+    console.log(`   CTR: ${views > 0 ? ((clicks / views) * 100).toFixed(2) : '0.00'}%`);
+    console.log(`   Total Cost: ${cost.toFixed(2)} ${currency}`);
+    console.log(`   Average CPC: ${clicks > 0 ? (cost / clicks).toFixed(2) : '0.00'} ${currency}\n`);
     */
 
     // ============================================================================
@@ -255,16 +273,15 @@ async function main() {
 
     // UNCOMMENT TO MANAGE REAL BUDGET:
     /*
-    // Check current budget
+    // Check current budget. `adverts` has one slot per requested ID; a slot is
+    // `null` when the campaign is not in status 4 / 9 / 11.
     const budgets = await sdk.promotion.postV2Budget({ advertIds: [parseInt(campaignId)] });
     const budget = budgets.adverts[0];
     console.log(`💰 Current Budget:`);
-    console.log(`   Cash: ${budget?.cash}₽`);
-    console.log(`   Netting: ${budget?.netting}₽`);
-    console.log(`   Total: ${budget?.total}₽\n`);
+    console.log(`   Total: ${budget?.total} ${budget?.currency}\n`);
 
     // Add budget if running low
-    if (budget && budget.total && budget.total < 1000) {
+    if (budget && budget.total < 1000) {
       console.log('⚠️  Budget low, adding 2000₽...');
       await sdk.promotion.createBudgetDeposit(
         {
@@ -287,11 +304,14 @@ async function main() {
     console.log('⚠️  Campaign control requires an active campaign');
     console.log('   Available operations:\n');
     console.log('   Control:');
-    console.log('     - Adjust bids (sdk.promotion.updateBids) and budget\n');
-    console.log('   NOTE: the legacy pause/resume/stop lifecycle methods');
-    console.log('   (getAdvPause / getAdvStart / getAdvStop) were removed in v4.0.0');
-    console.log('   (the underlying WB v0/v1 advert endpoints were disabled).');
-    console.log('   See docs/guides/migration-v4.md for details.\n');
+    console.log('     - Start / resume: sdk.promotion.startCampaign(id)');
+    console.log('     - Pause:          sdk.promotion.pauseCampaign(id)');
+    console.log('     - Stop (finish):  sdk.promotion.getAdvStop({ id })');
+    console.log(
+      '     - Adjust bids:    sdk.promotion.updateBids({ bids }) — bid_kopecks, in kopecks\n'
+    );
+    console.log('   NOTE: the old names getAdvStart() / getAdvPause() were removed in v3.0.0;');
+    console.log('   startCampaign(id) / pauseCampaign(id) replace them.\n');
 
     // ============================================================================
     // Step 7: Optimization recommendations

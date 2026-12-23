@@ -100,7 +100,7 @@ export class CampaignNotFoundError extends WBAPIError {
  *
  * try {
  *   await sdk.promotion.updateBids({
- *     bids: [{ advert_id: 123, nm_bids: [{ nm_id: 456, bid: 50, placement: 'search' }] }]
+ *     bids: [{ advert_id: 123, nm_bids: [{ nm_id: 456, bid_kopecks: 50, placement: 'search' }] }]
  *   });
  * } catch (error) {
  *   if (error instanceof InvalidBidError) {
@@ -346,7 +346,7 @@ export class BudgetExceededError extends WBAPIError {
  * - Ready (4) → Active (9) via startCampaign()
  * - Active (9) → Paused (11) via pauseCampaign()
  * - Paused (11) → Active (9) via startCampaign()
- * - Active/Paused → Completed (7) via stopCampaign()
+ * - Active/Paused → Completed (7) via getAdvStop({ id })
  *
  * @example
  * ```typescript
@@ -426,7 +426,7 @@ export class InvalidCampaignStateError extends WBAPIError {
       '  - Ready (4) → Active (9): Use startCampaign()',
       '  - Active (9) → Paused (11): Use pauseCampaign()',
       '  - Paused (11) → Active (9): Use startCampaign()',
-      '  - Active/Paused → Completed (7): Use stopCampaign()',
+      '  - Active/Paused → Completed (7): Use getAdvStop({ id })',
       '\nTo resolve this issue:',
       '1. Check current campaign state using getAdvertsV2()',
       '2. Ensure campaign is in a valid state for this operation',

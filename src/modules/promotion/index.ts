@@ -117,8 +117,7 @@ export class PromotionModule {
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
-  const result = await sdk.promotion.getAdvDelete({});
-  console.log(result);
+  await sdk.promotion.getAdvDelete({ id: 12345 });
    */
   async getAdvDelete(options?: { id: number }): Promise<void> {
     const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/delete', {
@@ -141,8 +140,7 @@ export class PromotionModule {
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
-  const result = await sdk.promotion.createAdvRename({});
-  console.log(result);
+  await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое название' });
    */
   async createAdvRename(data?: { advertId: number; name: string }): Promise<void> {
     const result = await this.client.post('https://advert-api.wildberries.ru/adv/v0/rename', data, {
@@ -164,8 +162,7 @@ export class PromotionModule {
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
-  const result = await sdk.promotion.getAdvStop({});
-  console.log(result);
+  await sdk.promotion.getAdvStop({ id: 12345 });
    */
   async getAdvStop(options?: { id: number }): Promise<void> {
     const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/stop', {
@@ -188,7 +185,9 @@ export class PromotionModule {
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
    * @example
-  const result = await sdk.promotion.updateAuctionPlacement({});
+  await sdk.promotion.updateAuctionPlacement({
+    placements: [{ advert_id: 12345, placements: { search: true, recommendations: false } }],
+  });
    */
   async updateAuctionPlacement(data: {
     placements: { advert_id: number; placements: { search: boolean; recommendations: boolean } }[];
@@ -325,7 +324,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.getAdvUpd({});
+  const result = await sdk.promotion.getAdvUpd({ from: '2026-12-01', to: '2026-12-07' });
   console.log(result);
    */
   async getAdvUpd(options?: { from: string; to: string }): Promise<
@@ -411,7 +410,9 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.updateAuctionNm({});
+  const result = await sdk.promotion.updateAuctionNm({
+    nms: [{ advert_id: 12345, nms: { add: [11111111, 44444444], delete: [55555555] } }],
+  });
   console.log(result);
    */
   async updateAuctionNm(data: {
@@ -511,7 +512,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.getAdvAdvert({});
+  const result = await sdk.promotion.getAdvAdvert({ id: 12345 });
   console.log(result);
    */
   async getAdvAdvert(options?: { id: number }): Promise<{
@@ -741,7 +742,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.createAdvStat({});
+  const result = await sdk.promotion.createAdvStat([{ id: 12345 }]);
   console.log(result);
    */
   async createAdvStat(
@@ -927,7 +928,11 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.getCalendarPromotions({});
+  const result = await sdk.promotion.getCalendarPromotions({
+    startDateTime: '2026-12-01T00:00:00Z',
+    endDateTime: '2026-12-31T23:59:59Z',
+    allPromo: false,
+  });
   console.log(result);
    */
   async getCalendarPromotions(options?: {
@@ -955,7 +960,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.getPromotionsDetails({});
+  const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: '123' });
   console.log(result);
    */
   async getPromotionsDetails(options?: { promotionIDs: string }): Promise<unknown> {
@@ -977,7 +982,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.getPromotionsNomenclatures({});
+  const result = await sdk.promotion.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
   console.log(result);
    */
   async getPromotionsNomenclatures(options?: {

@@ -45,7 +45,7 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 
 🚀 **September 2026 WB API sync — 15 news items implemented** (v4.3.0 + v4.4.0):
 
-- ⚠️ **`getAdvBudget()` deprecated** — WB disables `GET /adv/v1/budget` on **2026-11-16**. Migrate to `postV2Budget()` (up to 50 campaigns per request). Removal in v5.
+- ⚠️ **`getAdvBudget()` deprecated** (removed in v7.0.0) — WB disabled `GET /adv/v1/budget` on **2026-11-16**. Migrate to `postV2Budget()` (up to 50 campaigns per request).
 - 🆕 **Real-time Order Feed** — `sdk.analytics.getOrderFeed()` replaces supplier orders/sales reports (unified orders+buyouts, statuses + cancel reasons, B2B flag, `snapshotTime`-cursor pagination).
 - 🆕 **Final prices** — `sdk.ordersDBS.getOrdersFinalPrice()` / `sdk.inStorePickup.getOrdersFinalPrice()`: buyer sums with all discounts and cashback (`originalFinalPrice` — use for calculations).
 - 🆕 **CPC daily limits**, **supply discrepancies + drafts CRUD** (FBW), **SPOT** (EAEU imports), **shipping methods** (mandatory from **2026-10-01** — deliver 409 without them), **card `documents` object** (8 register types + validation verdicts), **seller-warehouses stocks report**, **CPC bid recommendations**, typed **409 `CustomsDeclarationIsRequiredError`**.
@@ -157,7 +157,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 - `createAutoSetExcluded()` - Set/Remove Minus-Phrases (type 8 campaigns)
 - `getStatsKeywords()` / `updateAuctionBid()` - keyword stats & manual bidding (v0/v1)
 
-**Action Required:** Migrate to the v2 advert methods (e.g. `getAdvertsV2()`, `updateBids()`).
+**Action Required:** Migrate to the current advert methods (e.g. `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` is deprecated — WB disables it on 2027-01-10. `getAdvertsV3()` ships in the release after 7.0.0; on 7.0.0 use `getAdvertsV2()` until you upgrade.
 
 📖 **[v4.0.0 Migration Guide](./docs/guides/migration-v4.md)**
 
@@ -368,7 +368,7 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 
 🚀 **Синхронизация WB API сентября 2026 — внедрено 15 новостей** (v4.3.0 + v4.4.0):
 
-- ⚠️ **`getAdvBudget()` устарел** — WB отключает `GET /adv/v1/budget` **16.11.2026**. Мигрируйте на `postV2Budget()` (до 50 кампаний за запрос). Удаление в v5.
+- ⚠️ **`getAdvBudget()` устарел** (удалён в v7.0.0) — WB отключил `GET /adv/v1/budget` **16.11.2026**. Мигрируйте на `postV2Budget()` (до 50 кампаний за запрос).
 - 🆕 **Лента заказов в реальном времени** — `sdk.analytics.getOrderFeed()` заменяет отчёты supplier orders/sales (заказы+выкупы одним потоком, статусы и причины отмен, признак B2B, пагинация курсором `snapshotTime`).
 - 🆕 **Финальные цены** — `sdk.ordersDBS.getOrdersFinalPrice()` / `sdk.inStorePickup.getOrdersFinalPrice()`: суммы к оплате покупателем со всеми скидками и кэшбеком (`originalFinalPrice` — использовать для расчётов).
 - 🆕 **Дневные лимиты CPC**, **расхождения и черновики поставок** (FBW), **СПОТ** (импорт из ЕАЭС), **параметры отгрузки** (обязательны с **01.10.2026** — deliver вернёт 409), **объект `documents` в карточках** (8 типов + вердикты валидации), **отчёт остатков по складам продавца**, **CPC-рекомендации ставок**, типизированная **409 `CustomsDeclarationIsRequiredError`**.
@@ -480,7 +480,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 - `createAutoSetExcluded()` - Установка/удаление минус-фраз (кампании type 8)
 - `getStatsKeywords()` / `updateAuctionBid()` - статистика по ключевым словам и ручные ставки (v0/v1)
 
-**Требуется действие:** Перейдите на методы v2 (например, `getAdvertsV2()`, `updateBids()`).
+**Требуется действие:** Перейдите на актуальные методы (например, `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` устарел — WB отключает его 10.01.2027. `getAdvertsV3()` появится в релизе после 7.0.0; на 7.0.0 используйте `getAdvertsV2()` до обновления.
 
 📖 **[Руководство по миграции v4.0.0](./docs/guides/migration-v4.md)**
 

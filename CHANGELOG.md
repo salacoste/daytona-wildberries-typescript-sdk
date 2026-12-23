@@ -385,6 +385,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prose notes that name them as removed.
   `createPromotionsUpload()` carries the empty-body limitation warning. All 49 TypeScript blocks
   in the page were type-checked against `src/` (task-290).
+- **promotion (JSDoc, error hint, examples, README)**: remaining stale promotion method names
+  removed from source-side text. `src/index.ts` promotion example now calls `getCampaignCount()`,
+  `createCampaign()` and `getBidsMinV2()` instead of the removed `getPromotionCount()` /
+  `createSeacatSaveAd()` / `createBidsMin()`. 11 `@example` calls in the promotion module that
+  passed `{}` where required arguments are missing now pass valid arguments (`getAdvDelete`,
+  `createAdvRename`, `getAdvStop`, `updateAuctionPlacement`, `getAdvUpd`, `updateAuctionNm`,
+  `getAdvAdvert`, `createAdvStat`, `getCalendarPromotions`, `getPromotionsDetails`,
+  `getPromotionsNomenclatures`). `InvalidCampaignStateError.getUserMessage()` no longer tells
+  users to call `stopCampaign()`, which never existed — it names `getAdvStop({ id })` (the only
+  runtime-visible change: one line of message text); the `InvalidBidError` example uses
+  `bid_kopecks`. `examples/promotion-campaign-automation.ts` lists campaigns via paginated
+  `getAdvertsV3()` and its commented blocks use `createCampaign()`, `getAdvV4Fullstats()` and the
+  real `V2BudgetAdvert` fields; `examples/test_campaign_stats.ts` uses `getAdvV4Fullstats()`
+  instead of the deprecated `getAdvFullstats()`. README (EN + RU): `getAdvBudget()` is marked
+  removed in v7.0.0 and the migration pointer names `getAdvertsV3()` with a note that it ships
+  after 7.0.0. `src/config/operation-metadata.ts` keys were deliberately left unchanged — they
+  are runtime registry keys of a public export, not user-facing method names (task-291).
 - **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
   URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
   (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a

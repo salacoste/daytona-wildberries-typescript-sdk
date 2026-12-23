@@ -335,18 +335,19 @@ export class WildberriesSDK {
    * @example
    * ```typescript
    * // Get campaign count summary
-   * const summary = await sdk.promotion.getPromotionCount();
+   * const summary = await sdk.promotion.getCampaignCount();
    *
    * // Create a new campaign
-   * const campaignId = await sdk.promotion.createSeacatSaveAd({
+   * const campaignId = await sdk.promotion.createCampaign({
    *   name: 'Winter Sale Campaign',
    *   nms: [12345, 67890],
    *   bid_type: 'manual',
+   *   payment_type: 'cpm',
    *   placement_types: ['search', 'recommendation']
    * });
    *
    * // Get minimum bids for products
-   * const minBids = await sdk.promotion.createBidsMin({
+   * const minBids = await sdk.promotion.getBidsMinV2({
    *   advert_id: campaignId,
    *   nm_ids: [12345, 67890],
    *   payment_type: 'cpm',
