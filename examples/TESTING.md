@@ -536,18 +536,15 @@ Found X total products
 
 **Test Steps**:
 1. Run: `npx tsx examples/promotion-campaign-automation.ts`
-2. Verify campaign configuration retrieval
-3. Verify campaign listing
-4. Verify bid management (demo mode)
-5. Verify performance tracking
-6. Verify budget management
+2. Check the advertising account balance, net amount and bonus.
+3. Compare the campaign list with the account, including additional pages if present.
+4. Review the printed instructions for campaign creation, statistics, budgets and control. Leave the commented calls disabled.
 
 **Validation Checklist**:
-- [ ] Campaign config retrieved
-- [ ] Existing campaigns listed
-- [ ] Demo mode clearly indicated
-- [ ] Performance metrics explained
-- [ ] Budget tracking demonstrated
+- [ ] Account balance, net amount and bonus displayed
+- [ ] All campaigns listed or the empty list reported
+- [ ] Performance metrics and budget operations explained
+- [ ] Campaign creation, bid changes and deposits remain disabled
 
 **Issues Found**: (None / List issues)
 

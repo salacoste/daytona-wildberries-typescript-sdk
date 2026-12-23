@@ -1,478 +1,555 @@
 # API Cross-References for Examples
 
-## Overview
+Each section lists calls in the example and links to their public declarations in the [SDK source](../src/index.ts). The source links work even when generated API documentation lags behind the SDK. The promotion section also identifies operations shown only as instructions or commented code.
 
-This document maps each example file to its corresponding API documentation references. All examples should include `@see` JSDoc tags linking to:
-1. Official Wildberries API documentation
-2. SDK TypeDoc API reference
-3. Related example files
-
-## Cross-Reference Format Template
-
-```typescript
-/**
- * **API Documentation:**
- * @see {@link https://dev.wildberries.ru/openapi/[module]} - [Module] API Reference
- * @see {@link ../docs/api/classes/[ModuleName]Module.html} - [ModuleName]Module Class Reference
- * @see {@link ../docs/api/classes/[ModuleName]Module.html#methodName} - methodName() Method
- * @see {@link ../docs/api/interfaces/[TypeName].html} - [TypeName] Interface
- *
- * **Related Examples:**
- * - [example-file.ts] - [Description]
- */
-```
-
----
-
-## ✅ Completed Cross-References (4/24)
+## Getting Started
 
 ### 1. quickstart.ts
-- Official API: https://dev.wildberries.ru/openapi/
-- SDK Docs: WildberriesSDK, GeneralModule
-- Related: general.ts, products-categories.ts, products-crud.ts
+
+**Official API**
+
+- https://dev.wildberries.ru/openapi/
+
+**SDK methods**
+
+- [GeneralModule#ping](../src/modules/general/index.ts#L72)
+- [GeneralModule#sellerInfo](../src/modules/general/index.ts#L192)
+- [GeneralModule#news](../src/modules/general/index.ts#L108)
+
+**Related examples**
+
+[general.ts](./general.ts), [products-categories.ts](./products-categories.ts), [products-crud.ts](./products-crud.ts)
 
 ### 2. general.ts
-- Official API: https://dev.wildberries.ru/openapi/common
-- SDK Docs: GeneralModule, ping(), news(), sellerInfo()
-- Related: quickstart.ts
+
+**Official API**
+
+- https://dev.wildberries.ru/openapi/common
+
+**SDK methods**
+
+- [GeneralModule#ping](../src/modules/general/index.ts#L72)
+- [GeneralModule#news](../src/modules/general/index.ts#L108)
+- [GeneralModule#sellerInfo](../src/modules/general/index.ts#L192)
+
+**Related examples**
+
+[quickstart.ts](./quickstart.ts)
+
+## Products Module
 
 ### 3. products-categories.ts
-- Official API: https://dev.wildberries.ru/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki
-- SDK Docs: ProductsModule, getParentAll(), getSubjects(), getCharacteristics()
-- Related: products-crud.ts, complete-product-workflow.ts, quickstart.ts
+
+**Official API**
+
+- https://dev.wildberries.ru/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki
+
+**SDK methods**
+
+- [ProductsModule#getParentAll](../src/modules/products/index.ts#L110)
+- [ProductsModule#getObjectAll](../src/modules/products/index.ts#L145)
+- [ProductsModule#getObjectCharc](../src/modules/products/index.ts#L191)
+
+**Related examples**
+
+[products-crud.ts](./products-crud.ts), [complete-product-workflow.ts](./complete-product-workflow.ts), [quickstart.ts](./quickstart.ts)
 
 ### 4. products-crud.ts
-- Official API: https://dev.wildberries.ru/openapi/work-with-products#tag/Soderzhanie-kartochek
-- SDK Docs: ProductsModule, createProduct(), listProducts(), getProduct(), updateProduct(), deleteProduct(), CreateProductRequest
-- Related: products-categories.ts, products-media-pricing.ts, complete-product-workflow.ts
+
+**Official API**
+
+- https://dev.wildberries.ru/openapi/work-with-products#tag/Soderzhanie-kartochek
+
+**SDK methods**
+
+- [ProductsModule#getCardsList](../src/modules/products/index.ts#L743)
+- [ProductsModule#createCardsUpload](../src/modules/products/index.ts#L1261)
+- [ProductsModule#createCardsUpdate](../src/modules/products/index.ts#L870)
+- [ProductsModule#createDeleteTrash](../src/modules/products/index.ts#L935)
+
+**Related examples**
+
+[products-categories.ts](./products-categories.ts), [products-media-pricing.ts](./products-media-pricing.ts), [complete-product-workflow.ts](./complete-product-workflow.ts)
 
 ---
 
-## 📋 Remaining Cross-References (20/24)
+### 5. products-media-pricing.ts
 
-### Products Module (3 remaining)
+**Official API**
 
-#### 5. products-media-pricing.ts
-**Official API**:
 - https://dev.wildberries.ru/openapi/work-with-products#tag/Media - Media Upload API
 - https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny - Pricing API
 
-**SDK Docs**:
-- ../docs/api/classes/ProductsModule.html - ProductsModule
-- ../docs/api/classes/ProductsModule.html#uploadMedia - uploadMedia()
-- ../docs/api/classes/ProductsModule.html#updatePricing - updatePricing()
-- ../docs/api/classes/ProductsModule.html#getPricingTask - getPricingTask()
-- ../docs/api/interfaces/PricingUpdate.html - PricingUpdate Interface
+**SDK methods**
 
-**Related Examples**:
-- products-crud.ts - Create product first
-- complete-product-workflow.ts - Full workflow including media/pricing
+- [ProductsModule#getCardsList](../src/modules/products/index.ts#L743)
+- [ProductsModule#getMediaUploadStatus](../src/modules/products/index.ts#L1483)
+- [ProductsModule#getHistoryTasks](../src/modules/products/index.ts#L1655)
+- [ProductsModule#getGoodsTask](../src/modules/products/index.ts#L1685)
+- [ProductsModule#getGoodsFilter](../src/modules/products/index.ts#L1782)
+- [ProductsModule#createGoodsFilter](../src/modules/products/index.ts#L1815)
+- [ProductsModule#createMediaSave](../src/modules/products/index.ts#L1423)
+- [ProductsModule#createUploadTask](../src/modules/products/index.ts#L1515)
+
+**Related examples**
+
+- [products-crud.ts](./products-crud.ts) - Create product first
+- [complete-product-workflow.ts](./complete-product-workflow.ts) - Full workflow including media/pricing
 
 ---
 
-#### 6. products-warehouse-stock.ts
-**Official API**:
+### 6. products-warehouse-stock.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/work-with-products#tag/Marketplace - Warehouse API
 - https://dev.wildberries.ru/openapi/work-with-products#tag/Ostatki - Stock API
 
-**SDK Docs**:
-- ../docs/api/classes/ProductsModule.html - ProductsModule
-- ../docs/api/classes/ProductsModule.html#getWarehouses - getWarehouses()
-- ../docs/api/classes/ProductsModule.html#createWarehouse - createWarehouse()
-- ../docs/api/classes/ProductsModule.html#updateStock - updateStock()
-- ../docs/api/classes/ProductsModule.html#deleteStock - deleteStock()
-- ../docs/api/interfaces/WarehouseCreateRequest.html - WarehouseCreateRequest
-- ../docs/api/interfaces/StockUpdate.html - StockUpdate Interface
+**SDK methods**
 
-**Related Examples**:
-- products-crud.ts - Create products before managing stock
-- complete-product-workflow.ts - Full workflow with stock setup
+- [ProductsModule#offices](../src/modules/products/index.ts#L2005)
+- [ProductsModule#createWarehouse](../src/modules/products/index.ts#L2060)
+- [ProductsModule#warehouses](../src/modules/products/index.ts#L2030)
+- [ProductsModule#updateStock](../src/modules/products/index.ts#L1949)
+- [ProductsModule#getStocks](../src/modules/products/index.ts#L1917)
+- [ProductsModule#updateWarehouse](../src/modules/products/index.ts#L2091)
+- [ProductsModule#deleteStock](../src/modules/products/index.ts#L1978)
+
+**Related examples**
+
+- [products-crud.ts](./products-crud.ts) - Create products before managing stock
+- [complete-product-workflow.ts](./complete-product-workflow.ts) - Full workflow with stock setup
 
 ---
 
-#### 7. complete-product-workflow.ts
-**Official API**:
+### 7. complete-product-workflow.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/work-with-products - Complete Products API
 
-**SDK Docs**:
-- ../docs/api/classes/ProductsModule.html - ProductsModule (all methods)
+**SDK methods**
 
-**Related Examples**:
-- products-categories.ts - Step 1: Category navigation
-- products-crud.ts - Step 2: Product creation
-- products-media-pricing.ts - Steps 3-4: Media and pricing
-- products-warehouse-stock.ts - Step 5: Stock management
+- [ProductsModule#getParentAll](../src/modules/products/index.ts#L110)
+- [ProductsModule#getObjectAll](../src/modules/products/index.ts#L145)
+- [ProductsModule#getObjectCharc](../src/modules/products/index.ts#L191)
+- [ProductsModule#createCardsUpload](../src/modules/products/index.ts#L1261)
+- [ProductsModule#getCardsList](../src/modules/products/index.ts#L743)
+- [ProductsModule#createUploadTask](../src/modules/products/index.ts#L1515)
+- [ProductsModule#warehouses](../src/modules/products/index.ts#L2030)
+- [ProductsModule#updateStock](../src/modules/products/index.ts#L1949)
+
+**Related examples**
+
+- [products-categories.ts](./products-categories.ts) - Step 1: Category navigation
+- [products-crud.ts](./products-crud.ts) - Step 2: Product creation
+- [products-media-pricing.ts](./products-media-pricing.ts) - Steps 3-4: Media and pricing
+- [products-warehouse-stock.ts](./products-warehouse-stock.ts) - Step 5: Stock management
 
 ---
 
-### Orders Module (4 files)
+## Orders Module
 
-#### 8. orders-fbs-processing.ts
-**Official API**:
+### 8. orders-fbs-processing.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/marketplace-seller#tag/Sborka-zakazov - FBS Orders API
 
-**SDK Docs**:
-- ../docs/api/classes/OrdersFBSModule.html - OrdersFBSModule
-- ../docs/api/classes/OrdersFBSModule.html#getNewOrders - getNewOrders()
-- ../docs/api/classes/OrdersFBSModule.html#getOrders - getOrders()
-- ../docs/api/classes/OrdersFBSModule.html#getOrderStatuses - getOrderStatuses()
-- ../docs/api/interfaces/GetOrdersResponse.html - GetOrdersResponse
-- ../docs/api/interfaces/OrderFilters.html - OrderFilters Interface
+**SDK methods**
 
-**Related Examples**:
-- orders-fbs-fulfillment.ts - Complete FBS fulfillment workflow
+- [OrdersFbsModule#getOrdersNew](../src/modules/orders-fbs/index.ts#L236)
+- [OrdersFbsModule#orders](../src/modules/orders-fbs/index.ts#L267)
+- [OrdersFbsModule#getOrderStatuses](../src/modules/orders-fbs/index.ts#L1073)
+
+**Related examples**
+
+- [orders-fbs-fulfillment.ts](./orders-fbs-fulfillment.ts) - Complete FBS fulfillment workflow
 
 ---
 
-#### 9. orders-fbs-fulfillment.ts
-**Official API**:
+### 9. orders-fbs-fulfillment.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/marketplace-seller#tag/Postavki - FBS Supplies API
 - https://dev.wildberries.ru/openapi/marketplace-seller#tag/Etiketki - Stickers API
 
-**SDK Docs**:
-- ../docs/api/classes/OrdersFBSModule.html - OrdersFBSModule
-- ../docs/api/classes/OrdersFBSModule.html#createSupply - createSupply()
-- ../docs/api/classes/OrdersFBSModule.html#addOrdersToSupply - addOrdersToSupply()
-- ../docs/api/classes/OrdersFBSModule.html#getStickers - getStickers()
-- ../docs/api/classes/OrdersFBSModule.html#deliverSupply - deliverSupply()
-- ../docs/api/classes/OrdersFBSModule.html#getSupplyQRCode - getSupplyQRCode()
-- ../docs/api/interfaces/CreateSupplyRequest.html - CreateSupplyRequest
-- ../docs/api/interfaces/GetOrderStickersRequest.html - GetOrderStickersRequest
+**SDK methods**
 
-**Related Examples**:
-- orders-fbs-processing.ts - Get orders before fulfillment
-- integration-product-order-finance.ts - Full product-to-payout workflow
+- [OrdersFbsModule#getOrdersNew](../src/modules/orders-fbs/index.ts#L236)
+- [OrdersFbsModule#createSupply](../src/modules/orders-fbs/index.ts#L732)
+- [OrdersFbsModule#addOrdersToSupply](../src/modules/orders-fbs/index.ts#L1133)
+- [OrdersFbsModule#deleteSupply](../src/modules/orders-fbs/index.ts#L784)
+- [OrdersFbsModule#getOrderStatuses](../src/modules/orders-fbs/index.ts#L1073)
+- [OrdersFbsModule#createOrdersSticker](../src/modules/orders-fbs/index.ts#L358)
+- [OrdersFbsModule#updateSuppliesDeliver](../src/modules/orders-fbs/index.ts#L876)
+- [OrdersFbsModule#getSuppliesBarcode](../src/modules/orders-fbs/index.ts#L905)
+- [OrdersFbsModule#supplies](../src/modules/orders-fbs/index.ts#L681)
+
+**Related examples**
+
+- [orders-fbs-processing.ts](./orders-fbs-processing.ts) - Get orders before fulfillment
+- [integration-product-order-finance.ts](./integration-product-order-finance.ts) - Full product-to-payout workflow
 
 ---
 
-#### 10. orders-fbw-fulfillment.ts
-**Official API**:
+### 10. orders-fbw-fulfillment.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/wildberries-warehouse#tag/Postavki-FBW - FBW Supplies API
 - https://dev.wildberries.ru/openapi/wildberries-warehouse#tag/Koefficienty - Acceptance Coefficients API
 
-**SDK Docs**:
-- ../docs/api/classes/OrdersFBWModule.html - OrdersFBWModule
-- ../docs/api/classes/OrdersFBWModule.html#getWarehouses - getWarehouses()
-- ../docs/api/classes/TariffsModule.html#getAcceptanceCoefficients - getAcceptanceCoefficients()
-- ../docs/api/classes/OrdersFBWModule.html#validateAcceptance - validateAcceptance()
-- ../docs/api/classes/OrdersFBWModule.html#getTransitTariffs - getTransitTariffs()
-- ../docs/api/classes/OrdersFBWModule.html#getSupplies - getSupplies()
-- ../docs/api/interfaces/FBWWarehouse.html - FBWWarehouse Interface
-- ../docs/api/interfaces/FBWAcceptanceCoefficient.html - FBWAcceptanceCoefficient
+**SDK methods**
 
-**Related Examples**:
-- products-crud.ts - Create products before FBW supply
+- [OrdersFbwModule#warehouses](../src/modules/orders-fbw/index.ts#L87)
+- [TariffsModule#getAcceptanceCoefficients](../src/modules/tariffs/index.ts#L151)
+- [OrdersFbwModule#createAcceptanceOption](../src/modules/orders-fbw/index.ts#L62)
+- [OrdersFbwModule#transitTariffs](../src/modules/orders-fbw/index.ts#L108)
+- [OrdersFbwModule#listSupplies](../src/modules/orders-fbw/index.ts#L131)
+- [OrdersFbwModule#getSupply](../src/modules/orders-fbw/index.ts#L162)
+- [OrdersFbwModule#getSuppliesGood](../src/modules/orders-fbw/index.ts#L190)
+- [OrdersFbwModule#getSuppliesPackage](../src/modules/orders-fbw/index.ts#L223)
+
+**Related examples**
+
+- [products-crud.ts](./products-crud.ts) - Create products before FBW supply
 
 ---
 
-#### 11. in-store-pickup-workflow.ts
-**Official API**:
+### 11. in-store-pickup-workflow.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/pickup#tag/Sborka-zakazov - Pickup Orders API
 
-**SDK Docs**:
-- ../docs/api/classes/InStorePickupModule.html - InStorePickupModule
-- ../docs/api/classes/InStorePickupModule.html#getNewOrders - getNewOrders()
-- ../docs/api/classes/InStorePickupModule.html#confirmOrder - confirmOrder()
-- ../docs/api/classes/InStorePickupModule.html#prepareOrder - prepareOrder()
-- ../docs/api/classes/InStorePickupModule.html#completeOrder - completeOrder()
-- ../docs/api/classes/InStorePickupModule.html#checkIdentity - checkIdentity()
-- ../docs/api/classes/InStorePickupModule.html#setOrderMetadata - setOrderMetadata()
-- ../docs/api/interfaces/PickupOrder.html - PickupOrder Interface
-- ../docs/api/interfaces/CheckIdentityRequest.html - CheckIdentityRequest
+**SDK methods**
 
-**Related Examples**:
-- orders-fbs-processing.ts - Compare FBS vs pickup workflows
+- [InStorePickupModule#getOrdersNew](../src/modules/in-store-pickup/index.ts#L58)
+- [InStorePickupModule#confirmBulk](../src/modules/in-store-pickup/index.ts#L83)
+- [InStorePickupModule#setSgtinBulk](../src/modules/in-store-pickup/index.ts#L423)
+- [InStorePickupModule#setImeiBulk](../src/modules/in-store-pickup/index.ts#L479)
+- [InStorePickupModule#prepareBulk](../src/modules/in-store-pickup/index.ts#L116)
+- [InStorePickupModule#createClientIdentity](../src/modules/in-store-pickup/index.ts#L170)
+- [InStorePickupModule#receiveBulk](../src/modules/in-store-pickup/index.ts#L198)
+- [InStorePickupModule#createOrdersClient](../src/modules/in-store-pickup/index.ts#L146)
+- [InStorePickupModule#getMetaBulk](../src/modules/in-store-pickup/index.ts#L356)
+- [InStorePickupModule#setUinBulk](../src/modules/in-store-pickup/index.ts#L451)
+- [InStorePickupModule#setGtinBulk](../src/modules/in-store-pickup/index.ts#L507)
+- [InStorePickupModule#deleteMetaBulk](../src/modules/in-store-pickup/index.ts#L389)
+- [InStorePickupModule#getClickCollectOrders](../src/modules/in-store-pickup/index.ts#L294)
+- [InStorePickupModule#getStatusesBulk](../src/modules/in-store-pickup/index.ts#L264)
+- [InStorePickupModule#rejectBulk](../src/modules/in-store-pickup/index.ts#L232)
+- [InStorePickupModule#cancelBulk](../src/modules/in-store-pickup/index.ts#L324)
+
+**Related examples**
+
+- [orders-fbs-processing.ts](./orders-fbs-processing.ts) - Compare FBS vs pickup workflows
 
 ---
 
-### Finances Module (3 files)
+## Finances Module
 
-#### 12. finances-balance-transactions.ts
-**Official API**:
+### 12. finances-balance-transactions.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/financial-operation#tag/Balans - Balance API
 - https://dev.wildberries.ru/openapi/financial-operation#tag/Tranzakcii - Transactions API
 
-**SDK Docs**:
-- ../docs/api/classes/FinancesModule.html - FinancesModule
-- ../docs/api/classes/FinancesModule.html#getBalance - getBalance()
-- ../docs/api/classes/FinancesModule.html#getTransactions - getTransactions()
-- ../docs/api/interfaces/BalanceResponse.html - BalanceResponse
-- ../docs/api/interfaces/Transaction.html - Transaction Interface
-- ../docs/api/interfaces/TransactionFilters.html - TransactionFilters
+**SDK methods**
 
-**Related Examples**:
-- finances-reports-payouts.ts - Financial reporting
-- financial-reconciliation.ts - Transaction reconciliation
+- [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [FinancesModule#getDocumentsCategories](../src/modules/finances/index.ts#L73)
+- [FinancesModule#getDocumentsList](../src/modules/finances/index.ts#L103)
+
+**Related examples**
+
+- [finances-reports-payouts.ts](./finances-reports-payouts.ts) - Financial reporting
+- [financial-reconciliation.ts](./financial-reconciliation.ts) - Transaction reconciliation
 
 ---
 
-#### 13. finances-reports-payouts.ts
-**Official API**:
+### 13. finances-reports-payouts.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/financial-operation#tag/Otchety - Reports API
 - https://dev.wildberries.ru/openapi/financial-operation#tag/Vyplaty - Payouts API
 
-**SDK Docs**:
-- ../docs/api/classes/FinancesModule.html - FinancesModule
-- ../docs/api/classes/FinancesModule.html#generateReport - generateReport()
-- ../docs/api/classes/FinancesModule.html#getReportStatus - getReportStatus()
-- ../docs/api/classes/FinancesModule.html#downloadReport - downloadReport()
-- ../docs/api/classes/FinancesModule.html#getPayouts - getPayouts()
-- ../docs/api/interfaces/GenerateReportRequest.html - GenerateReportRequest
-- ../docs/api/interfaces/PayoutListResponse.html - PayoutListResponse
+**SDK methods**
 
-**Related Examples**:
-- finances-balance-transactions.ts - Balance and transactions
-- financial-reconciliation.ts - Reconcile reports with transactions
+- [ReportsModule#getPaidStorageTaskStatus](../src/modules/reports/index.ts#L385)
+- [ReportsModule#paidStorage](../src/modules/reports/index.ts#L365)
+- [ReportsModule#downloadPaidStorageReport](../src/modules/reports/index.ts#L405)
+- [FinancesModule#getDocumentsList](../src/modules/finances/index.ts#L103)
+- [FinancesModule#getDocumentsDownload](../src/modules/finances/index.ts#L141)
+- [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L211)
+- [FinancesModule#getSalesReportsDetailedByReportId](../src/modules/finances/index.ts#L295)
+- [FinancesModule#getAcquiringReportsList](../src/modules/finances/index.ts#L341)
+
+**Related examples**
+
+- [finances-balance-transactions.ts](./finances-balance-transactions.ts) - Balance and transactions
+- [financial-reconciliation.ts](./financial-reconciliation.ts) - Reconcile reports with transactions
 
 ---
 
-#### 14. financial-reconciliation.ts
-**Official API**:
+### 14. financial-reconciliation.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/financial-operation - Finance API
 - https://dev.wildberries.ru/openapi/statistics - Statistics API (sales data)
 
-**SDK Docs**:
-- ../docs/api/classes/FinancesModule.html - FinancesModule
-- ../docs/api/classes/ReportsModule.html - ReportsModule
-- ../docs/api/classes/FinancesModule.html#getTransactions - getTransactions()
-- ../docs/api/classes/ReportsModule.html#getSales - getSales()
+**SDK methods**
 
-**Related Examples**:
-- finances-balance-transactions.ts - Transaction retrieval
-- finances-reports-payouts.ts - Financial reports
-- business-dashboard.ts - Dashboard integration
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L124)
+
+**Related examples**
+
+- [finances-balance-transactions.ts](./finances-balance-transactions.ts) - Transaction retrieval
+- [finances-reports-payouts.ts](./finances-reports-payouts.ts) - Financial reports
+- [business-dashboard.ts](./business-dashboard.ts) - Dashboard integration
 
 ---
 
-### Analytics & Reports Module (2 files)
+## Analytics & Reports Module
 
-#### 15. analytics-dashboard.ts
-**Official API**:
+### 15. analytics-dashboard.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/analytics - Analytics API
 
-**SDK Docs**:
-- ../docs/api/classes/AnalyticsModule.html - AnalyticsModule
-- ../docs/api/classes/AnalyticsModule.html#getSalesFunnel - getSalesFunnel()
-- ../docs/api/classes/AnalyticsModule.html#getProductStatistics - getProductStatistics()
-- ../docs/api/classes/AnalyticsModule.html#getSearchQueries - getSearchQueries()
-- ../docs/api/classes/AnalyticsModule.html#getCategoryPerformance - getCategoryPerformance()
-- ../docs/api/classes/AnalyticsModule.html#getStockHistory - getStockHistory()
-- ../docs/api/classes/AnalyticsModule.html#exportCSV - exportCSV()
+**SDK methods**
 
-**Related Examples**:
-- reports-analytics.ts - Operational reports
-- business-dashboard.ts - Multi-module dashboard
-- export-to-bi.ts - BI export
+- [AnalyticsModule#getNmReportDownloads](../src/modules/analytics/index.ts#L78)
+- [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L534)
+- [AnalyticsModule#createTableGroup](../src/modules/analytics/index.ts#L249)
+- [AnalyticsModule#getSalesFunnelProductsHistory](../src/modules/analytics/index.ts#L569)
+- [AnalyticsModule#getSalesFunnelGroupedHistory](../src/modules/analytics/index.ts#L603)
+- [AnalyticsModule#createNmReportDownload](../src/modules/analytics/index.ts#L116)
+- [AnalyticsModule#getDownloadsFile](../src/modules/analytics/index.ts#L185)
+- [AnalyticsModule#getWbWarehousesStock](../src/modules/analytics/index.ts#L669)
+
+**Related examples**
+
+- [reports-analytics.ts](./reports-analytics.ts) - Operational reports
+- [business-dashboard.ts](./business-dashboard.ts) - Multi-module dashboard
+- [export-to-bi.ts](./export-to-bi.ts) - BI export
 
 ---
 
-#### 16. reports-analytics.ts
-**Official API**:
+### 16. reports-analytics.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/statistics - Statistics/Reports API
 
-**SDK Docs**:
-- ../docs/api/classes/ReportsModule.html - ReportsModule
-- ../docs/api/classes/ReportsModule.html#getIncomes - getIncomes()
-- ../docs/api/classes/ReportsModule.html#getStocks - getStocks()
-- ../docs/api/classes/ReportsModule.html#getOrders - getOrders()
-- ../docs/api/classes/ReportsModule.html#getSales - getSales()
-- ../docs/api/classes/ReportsModule.html#generateWarehouseRemains - generateWarehouseRemains()
-- ../docs/api/interfaces/IncomesItem.html - IncomesItem
-- ../docs/api/interfaces/StocksItem.html - StocksItem
+**SDK methods**
 
-**Related Examples**:
-- analytics-dashboard.ts - Analytics dashboard
-- financial-reconciliation.ts - Sales data for reconciliation
+- [ReportsModule#acceptanceReport](../src/modules/reports/index.ts#L300)
+- [ReportsModule#getAcceptanceReportTaskStatus](../src/modules/reports/index.ts#L323)
+- [ReportsModule#downloadAcceptanceReport](../src/modules/reports/index.ts#L343)
+- [ReportsModule#getSupplierStocks](../src/modules/reports/index.ts#L56)
+- [ReportsModule#getSupplierOrders](../src/modules/reports/index.ts#L90)
+- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L124)
+- [ReportsModule#createAnalyticsExciseReport](../src/modules/reports/index.ts#L150)
+- [ReportsModule#warehouseRemains](../src/modules/reports/index.ts#L176)
+- [ReportsModule#getWarehouseRemainsTaskStatus](../src/modules/reports/index.ts#L206)
+- [ReportsModule#downloadWarehouseRemainsReport](../src/modules/reports/index.ts#L226)
+
+**Related examples**
+
+- [analytics-dashboard.ts](./analytics-dashboard.ts) - Analytics dashboard
+- [financial-reconciliation.ts](./financial-reconciliation.ts) - Sales data for reconciliation
 
 ---
 
-### Communications Module (3 files)
+## Communications Module
 
-#### 17. customer-support.ts
-**Official API**:
+### 17. customer-support.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/communications#tag/Chaty - Chat API
 - https://dev.wildberries.ru/openapi/communications#tag/Voprosy - Questions API
 - https://dev.wildberries.ru/openapi/communications#tag/Otzyvy - Reviews API
 
-**SDK Docs**:
-- ../docs/api/classes/CommunicationsModule.html - CommunicationsModule
-- ../docs/api/classes/CommunicationsModule.html#getChats - getChats()
-- ../docs/api/classes/CommunicationsModule.html#getEvents - getEvents()
-- ../docs/api/classes/CommunicationsModule.html#sendMessage - sendMessage()
-- ../docs/api/classes/CommunicationsModule.html#getQuestions - getQuestions()
-- ../docs/api/classes/CommunicationsModule.html#answerQuestion - answerQuestion()
-- ../docs/api/classes/CommunicationsModule.html#getReviews - getReviews()
-- ../docs/api/classes/CommunicationsModule.html#respondToReview - respondToReview()
+**SDK methods**
 
-**Related Examples**:
-- customer-engagement.ts - Reviews and Q&A prioritization
-- communications-customer-engagement.ts - Complete communications workflow
+- [CommunicationsModule#getSellerChats](../src/modules/communications/index.ts#L561)
+- [CommunicationsModule#getSellerEvents](../src/modules/communications/index.ts#L589)
+- [CommunicationsModule#createSellerMessage](../src/modules/communications/index.ts#L633)
+- [CommunicationsModule#questions](../src/modules/communications/index.ts#L172)
+- [CommunicationsModule#updateQuestion](../src/modules/communications/index.ts#L205)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+- [CommunicationsModule#createFeedbacksAnswer](../src/modules/communications/index.ts#L348)
+- [CommunicationsModule#updateFeedbacksAnswer](../src/modules/communications/index.ts#L368)
+
+**Related examples**
+
+- [customer-engagement.ts](./customer-engagement.ts) - Reviews and Q&A prioritization
+- [communications-customer-engagement.ts](./communications-customer-engagement.ts) - Complete communications workflow
 
 ---
 
-#### 18. customer-engagement.ts
-**Official API**:
+### 18. customer-engagement.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/communications#tag/Otzyvy - Reviews API
 - https://dev.wildberries.ru/openapi/communications#tag/Voprosy - Questions API
 
-**SDK Docs**:
-- ../docs/api/classes/CommunicationsModule.html - CommunicationsModule
-- ../docs/api/classes/CommunicationsModule.html#getReviews - getReviews()
-- ../docs/api/classes/CommunicationsModule.html#getQuestions - getQuestions()
-- ../docs/api/interfaces/Review.html - Review Interface
-- ../docs/api/interfaces/Question.html - Question Interface
-- ../docs/api/interfaces/ReviewFilters.html - ReviewFilters
+**SDK methods**
 
-**Related Examples**:
-- customer-support.ts - Chat and Q&A management
-- communications-customer-engagement.ts - Complete workflow
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+- [CommunicationsModule#questions](../src/modules/communications/index.ts#L172)
+
+**Related examples**
+
+- [customer-support.ts](./customer-support.ts) - Chat and Q&A management
+- [communications-customer-engagement.ts](./communications-customer-engagement.ts) - Complete workflow
 
 ---
 
-#### 19. communications-customer-engagement.ts
-**Official API**:
+### 19. communications-customer-engagement.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/communications - Complete Communications API
 
-**SDK Docs**:
-- ../docs/api/classes/CommunicationsModule.html - CommunicationsModule (all methods)
+**SDK methods**
 
-**Related Examples**:
-- customer-support.ts - Individual channel management
-- customer-engagement.ts - Review/Q&A prioritization
+- [CommunicationsModule#getSellerChats](../src/modules/communications/index.ts#L561)
+- [CommunicationsModule#getSellerEvents](../src/modules/communications/index.ts#L589)
+- [CommunicationsModule#questions](../src/modules/communications/index.ts#L172)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+
+**Related examples**
+
+- [customer-support.ts](./customer-support.ts) - Individual channel management
+- [customer-engagement.ts](./customer-engagement.ts) - Review/Q&A prioritization
 
 ---
 
-### Other Modules (2 files)
+## Other Modules
 
-#### 20. tariffs-pricing-calculator.ts
-**Official API**:
+### 20. tariffs-pricing-calculator.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/tariffs - Tariffs API
 
-**SDK Docs**:
-- ../docs/api/classes/TariffsModule.html - TariffsModule
-- ../docs/api/classes/TariffsModule.html#getCommission - getCommission()
-- ../docs/api/classes/TariffsModule.html#getStorageTariffs - getStorageTariffs()
-- ../docs/api/classes/TariffsModule.html#getLogisticsTariffs - getLogisticsTariffs()
-- ../docs/api/interfaces/Commission.html - Commission Interface
-- ../docs/api/types/TariffType.html - TariffType
+**SDK methods**
 
-**Related Examples**:
-- products-crud.ts - Product pricing
-- finances-balance-transactions.ts - Fee verification
+- [TariffsModule#getTariffsCommission](../src/modules/tariffs/index.ts#L44)
+- [TariffsModule#getTariffsBox](../src/modules/tariffs/index.ts#L72)
+- [TariffsModule#getTariffsReturn](../src/modules/tariffs/index.ts#L116)
+
+**Related examples**
+
+- [products-crud.ts](./products-crud.ts) - Product pricing
+- [finances-balance-transactions.ts](./finances-balance-transactions.ts) - Fee verification
 
 ---
 
-#### 21. promotion-campaign-automation.ts
-**Official API**:
+### 21. promotion-campaign-automation.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/promotion - Promotion API
 
-**SDK Docs**:
-- ../docs/api/classes/PromotionModule.html - PromotionModule
-- ../docs/api/classes/PromotionModule.html#getAdvBalance - getAdvBalance()
-- ../docs/api/classes/PromotionModule.html#getAdvertsV3 - getAdvertsV3()
-- ../docs/api/classes/PromotionModule.html#createCampaign - createCampaign()
-- ../docs/api/classes/PromotionModule.html#getAdvV4Fullstats - getAdvV4Fullstats()
-- ../docs/api/classes/PromotionModule.html#postV2Budget - postV2Budget()
-- ../docs/api/classes/PromotionModule.html#createBudgetDeposit - createBudgetDeposit()
-- ../docs/api/classes/PromotionModule.html#updateBids - updateBids()
-- ../docs/api/classes/PromotionModule.html#startCampaign - startCampaign()
-- ../docs/api/classes/PromotionModule.html#pauseCampaign - pauseCampaign()
-- ../docs/api/classes/PromotionModule.html#getAdvStop - getAdvStop()
+**SDK methods**
 
-**Related Examples**:
-- products-crud.ts - Products to promote
-- analytics-dashboard.ts - Campaign performance tracking
+- [PromotionModule#getAdvBalance](../src/modules/promotion/index.ts#L229)
+- [PromotionModule#getAdvertsV3](../src/modules/promotion/index.ts#L1461)
+
+**Shown for reference only**
+
+- [PromotionModule#createCampaign](../src/modules/promotion/index.ts#L1692)
+- [PromotionModule#getAdvV4Fullstats](../src/modules/promotion/index.ts#L663)
+- [PromotionModule#postV2Budget](../src/modules/promotion/index.ts#L272)
+- [PromotionModule#createBudgetDeposit](../src/modules/promotion/index.ts#L298)
+- [PromotionModule#startCampaign](../src/modules/promotion/index.ts#L1791)
+- [PromotionModule#pauseCampaign](../src/modules/promotion/index.ts#L1823)
+- [PromotionModule#getAdvStop](../src/modules/promotion/index.ts#L179)
+- [PromotionModule#updateBids](../src/modules/promotion/index.ts#L2012)
+
+**Related examples**
+
+- [products-crud.ts](./products-crud.ts) - Products to promote
+- [analytics-dashboard.ts](./analytics-dashboard.ts) - Campaign performance tracking
 
 ---
 
-### Integration Examples (3 files)
+## Integration Examples
 
-#### 22. integration-product-order-finance.ts
-**Official API**:
+### 22. integration-product-order-finance.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/ - Multi-module integration
 
-**SDK Docs**:
-- ../docs/api/classes/WildberriesSDK.html - WildberriesSDK
-- ../docs/api/classes/ProductsModule.html - ProductsModule
-- ../docs/api/classes/OrdersFBSModule.html - OrdersFBSModule
-- ../docs/api/classes/FinancesModule.html - FinancesModule
+**SDK methods**
 
-**Related Examples**:
-- complete-product-workflow.ts - Product setup (Part 1)
-- orders-fbs-fulfillment.ts - Order fulfillment (Part 2)
-- financial-reconciliation.ts - Financial tracking (Part 3)
+- [ProductsModule#getParentAll](../src/modules/products/index.ts#L110)
+- [OrdersFbsModule#getOrdersNew](../src/modules/orders-fbs/index.ts#L236)
+- [OrdersFbsModule#orders](../src/modules/orders-fbs/index.ts#L267)
+- [OrdersFbsModule#getOrderStatuses](../src/modules/orders-fbs/index.ts#L1073)
+- [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L211)
+
+**Related examples**
+
+- [complete-product-workflow.ts](./complete-product-workflow.ts) - Product setup (Part 1)
+- [orders-fbs-fulfillment.ts](./orders-fbs-fulfillment.ts) - Order fulfillment (Part 2)
+- [financial-reconciliation.ts](./financial-reconciliation.ts) - Financial tracking (Part 3)
 
 ---
 
-#### 23. business-dashboard.ts
-**Official API**:
+### 23. business-dashboard.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/ - Multi-module dashboard
 
-**SDK Docs**:
-- ../docs/api/classes/WildberriesSDK.html - WildberriesSDK
-- ../docs/api/classes/FinancesModule.html - FinancesModule
-- ../docs/api/classes/AnalyticsModule.html - AnalyticsModule
-- ../docs/api/classes/CommunicationsModule.html - CommunicationsModule
+**SDK methods**
 
-**Related Examples**:
-- analytics-dashboard.ts - Analytics component
-- finances-balance-transactions.ts - Financial component
-- customer-engagement.ts - Customer sentiment component
-- export-to-bi.ts - Data export
+- [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L534)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+
+**Related examples**
+
+- [analytics-dashboard.ts](./analytics-dashboard.ts) - Analytics component
+- [finances-balance-transactions.ts](./finances-balance-transactions.ts) - Financial component
+- [customer-engagement.ts](./customer-engagement.ts) - Customer sentiment component
+- [export-to-bi.ts](./export-to-bi.ts) - Data export
 
 ---
 
-#### 24. export-to-bi.ts
-**Official API**:
+### 24. export-to-bi.ts
+
+**Official API**
+
 - https://dev.wildberries.ru/openapi/ - Multi-module data export
 
-**SDK Docs**:
-- ../docs/api/classes/WildberriesSDK.html - WildberriesSDK (all modules)
-- ../docs/api/classes/FinancesModule.html - FinancesModule
-- ../docs/api/classes/AnalyticsModule.html - AnalyticsModule
-- ../docs/api/classes/ReportsModule.html - ReportsModule
-- ../docs/api/classes/CommunicationsModule.html - CommunicationsModule
+**SDK methods**
 
-**Related Examples**:
-- business-dashboard.ts - Real-time dashboard
-- analytics-dashboard.ts - Analytics integration
-- financial-reconciliation.ts - Financial data integration
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L124)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+- [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
 
----
+**Related examples**
 
-## Implementation Status
-
-| Category | Total | Completed | Remaining |
-|----------|-------|-----------|-----------|
-| Getting Started | 2 | 2 | 0 |
-| Products | 5 | 2 | 3 |
-| Orders | 4 | 0 | 4 |
-| Finances | 3 | 0 | 3 |
-| Analytics & Reports | 2 | 0 | 2 |
-| Communications | 3 | 0 | 3 |
-| Other Modules | 2 | 0 | 2 |
-| Integration | 3 | 0 | 3 |
-| **TOTAL** | **24** | **4** | **20** |
-
----
-
-## Next Steps
-
-To complete Task 9, add the API Documentation sections listed above to each example file's JSDoc header, following the format:
-
-```typescript
-/**
- * **API Documentation:**
- * @see {@link [Official WB API URL]} - [Description]
- * @see {@link [SDK TypeDoc URL]} - [Description]
- * @see {@link [Interface TypeDoc URL]} - [Description]
- *
- * **Related Examples:**
- * - [filename.ts] - [Purpose]
- */
-```
-
-This ensures bidirectional cross-referencing between:
-1. Examples → Official API docs
-2. Examples → SDK TypeDoc reference
-3. Examples → Related examples
+- [business-dashboard.ts](./business-dashboard.ts) - Real-time dashboard
+- [analytics-dashboard.ts](./analytics-dashboard.ts) - Analytics integration
+- [financial-reconciliation.ts](./financial-reconciliation.ts) - Financial data integration

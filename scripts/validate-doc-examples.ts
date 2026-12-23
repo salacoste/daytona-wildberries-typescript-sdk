@@ -184,15 +184,6 @@ const KNOWN_WRONG_EXAMPLES = [
 
   // OrdersFBW module placeholders
   'sdk.ordersFBW.getAcceptanceCoefficients(',
-
-  // Promotion module placeholders
-  'sdk.promotion.getAdvConfig(',
-  'sdk.promotion.createAdvSaveAd(',
-  'sdk.promotion.createAdvFullstats(',
-  'sdk.promotion.getAdvBudget(',
-  'sdk.promotion.createBudgetDeposit(',
-  'sdk.promotion.getAdvPause(',
-  'sdk.promotion.getAdvStart(',
 ];
 
 /**
@@ -246,8 +237,6 @@ function validateResponseStructure(
 ): { errors: ValidationError[]; warnings: ValidationError[] } {
   const errors: ValidationError[] = [];
   const warnings: ValidationError[] = [];
-  const lines = code.split('\n');
-
   // Skip validation for known wrong examples
   if (isKnownWrongExample(code)) {
     return { errors, warnings };
@@ -277,7 +266,6 @@ function validateResponseStructure(
   }
 
   // Pattern 1: Await validation - SDK calls should be awaited
-  const unawaited = /(?<!await\s)sdk\.\w+\.\w+\(/g;
   const lines_array = code.split('\n');
 
   lines_array.forEach((line, index) => {

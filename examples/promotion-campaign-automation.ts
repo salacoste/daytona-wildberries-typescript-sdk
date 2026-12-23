@@ -122,7 +122,6 @@ interface CampaignConfig {
   productIds: number[]; // nmIDs of products to promote
   initialBudget: number; // in rubles
   bidAmount: number; // CPM (cost per thousand impressions)
-  type: number; // Campaign type (8 = single bid, 9 = manual bid)
 }
 
 const exampleCampaign: CampaignConfig = {
@@ -130,7 +129,6 @@ const exampleCampaign: CampaignConfig = {
   productIds: [], // Will be populated from available products
   initialBudget: 5000, // 5000₽
   bidAmount: 150, // 150₽ CPM
-  type: 8, // Single bid campaign
 };
 
 /**
