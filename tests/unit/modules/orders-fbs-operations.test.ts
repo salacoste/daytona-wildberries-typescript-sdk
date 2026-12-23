@@ -268,14 +268,15 @@ describe('OrdersFbsModule — Passes, Metadata & Stickers', () => {
     describe('deletePass()', () => {
       const passId = 42;
 
-      it('should call DELETE with the correct URL including passId', async () => {
+      it('should delete the pass without a body and pass the rate limit key as options', async () => {
         mockClient.delete.mockResolvedValue(undefined);
 
         await ordersFbs.deletePass(passId);
 
         expect(mockClient.delete).toHaveBeenCalledWith(
           `${BASE_URL}/api/v3/passes/${passId}`,
-          expect.objectContaining({ rateLimitKey: expect.any(String) })
+          undefined,
+          { rateLimitKey: 'orders-fbs.deletePasses' }
         );
       });
 
@@ -285,17 +286,6 @@ describe('OrdersFbsModule — Passes, Metadata & Stickers', () => {
         const result = await ordersFbs.deletePass(passId);
 
         expect(result).toBeUndefined();
-      });
-
-      it('should pass rateLimitKey in options', async () => {
-        mockClient.delete.mockResolvedValue(undefined);
-
-        await ordersFbs.deletePass(passId);
-
-        expect(mockClient.delete).toHaveBeenCalledWith(
-          expect.any(String),
-          expect.objectContaining({ rateLimitKey: 'orders-fbs.deletePasses' })
-        );
       });
     });
   });
@@ -312,17 +302,6 @@ describe('OrdersFbsModule — Passes, Metadata & Stickers', () => {
     // ========================================================================
 
     describe('deleteOrdersMeta()', () => {
-      it('should call DELETE with the correct URL including orderId', async () => {
-        mockClient.delete.mockResolvedValue(undefined);
-
-        await ordersFbs.deleteOrdersMeta(orderId);
-
-        expect(mockClient.delete).toHaveBeenCalledWith(
-          `${BASE_URL}/api/v3/orders/${orderId}/meta`,
-          expect.objectContaining({ rateLimitKey: expect.any(String) })
-        );
-      });
-
       it('should pass key as query param when provided', async () => {
         mockClient.delete.mockResolvedValue(undefined);
 
@@ -330,10 +309,8 @@ describe('OrdersFbsModule — Passes, Metadata & Stickers', () => {
 
         expect(mockClient.delete).toHaveBeenCalledWith(
           `${BASE_URL}/api/v3/orders/${orderId}/meta`,
-          expect.objectContaining({
-            params: { key: 'imei' },
-            rateLimitKey: expect.any(String),
-          })
+          undefined,
+          { params: { key: 'imei' }, rateLimitKey: 'orders-fbs.deleteOrdersMeta' }
         );
       });
 
@@ -344,9 +321,8 @@ describe('OrdersFbsModule — Passes, Metadata & Stickers', () => {
 
         expect(mockClient.delete).toHaveBeenCalledWith(
           `${BASE_URL}/api/v3/orders/${orderId}/meta`,
-          expect.objectContaining({
-            params: undefined,
-          })
+          undefined,
+          { params: undefined, rateLimitKey: 'orders-fbs.deleteOrdersMeta' }
         );
       });
 
@@ -356,17 +332,6 @@ describe('OrdersFbsModule — Passes, Metadata & Stickers', () => {
         const result = await ordersFbs.deleteOrdersMeta(orderId);
 
         expect(result).toBeUndefined();
-      });
-
-      it('should pass rateLimitKey in options', async () => {
-        mockClient.delete.mockResolvedValue(undefined);
-
-        await ordersFbs.deleteOrdersMeta(orderId);
-
-        expect(mockClient.delete).toHaveBeenCalledWith(
-          expect.any(String),
-          expect.objectContaining({ rateLimitKey: 'orders-fbs.deleteOrdersMeta' })
-        );
       });
     });
 

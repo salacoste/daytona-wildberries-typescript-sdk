@@ -202,9 +202,11 @@ export class OrdersFbsModule {
    * ```
    */
   async deletePass(passId: number): Promise<void> {
-    return this.client.delete(`https://marketplace-api.wildberries.ru/api/v3/passes/${passId}`, {
-      rateLimitKey: 'orders-fbs.deletePasses',
-    });
+    return this.client.delete(
+      `https://marketplace-api.wildberries.ru/api/v3/passes/${passId}`,
+      undefined,
+      { rateLimitKey: 'orders-fbs.deletePasses' }
+    );
   }
 
   /**
@@ -387,7 +389,11 @@ export class OrdersFbsModule {
   async deleteOrdersMeta(orderId: number, options?: DeleteMetaParams): Promise<void> {
     return this.client.delete(
       `https://marketplace-api.wildberries.ru/api/v3/orders/${orderId}/meta`,
-      { params: options, rateLimitKey: 'orders-fbs.deleteOrdersMeta' }
+      undefined,
+      {
+        params: options ? { key: options.key } : undefined,
+        rateLimitKey: 'orders-fbs.deleteOrdersMeta',
+      }
     );
   }
 
@@ -778,9 +784,8 @@ export class OrdersFbsModule {
   async deleteSupply(supplyId: string): Promise<void> {
     return this.client.delete(
       `https://marketplace-api.wildberries.ru/api/v3/supplies/${supplyId}`,
-      {
-        rateLimitKey: 'orders-fbs.deleteSupplies',
-      }
+      undefined,
+      { rateLimitKey: 'orders-fbs.deleteSupplies' }
     );
   }
 

@@ -236,11 +236,6 @@ const handlers = [
     });
   }),
 
-  // DELETE /api/v3/orders/:orderId/meta - Delete metadata
-  http.delete(`${TEST_API_URL}/api/v3/orders/:orderId/meta`, () => {
-    return new HttpResponse(null, { status: 204 });
-  }),
-
   // PUT /api/v3/orders/:orderId/meta/imei - Set IMEI
   http.put(`${TEST_API_URL}/api/v3/orders/:orderId/meta/imei`, () => {
     return new HttpResponse(null, { status: 204 });
@@ -466,8 +461,19 @@ describe('OrdersFbsModule Integration Tests', () => {
       );
     });
 
-    it('should delete metadata', async () => {
-      await expect(ordersFbs.deleteOrdersMeta(123456, { key: 'imei' })).resolves.not.toThrow();
+    it('should delete metadata with key in the query and no request body', async () => {
+      const url = `${TEST_API_URL}/api/v3/orders/1/meta`;
+      const requests: { url: string; body: string }[] = [];
+      server.use(
+        http.delete(url, async ({ request }) => {
+          requests.push({ url: request.url, body: await request.text() });
+          return new HttpResponse(null, { status: 204 });
+        })
+      );
+
+      await ordersFbs.deleteOrdersMeta(1, { key: 'imei' });
+
+      expect(requests).toEqual([{ url: `${url}?key=imei`, body: '' }]);
     });
 
     it('should set IMEI metadata', async () => {

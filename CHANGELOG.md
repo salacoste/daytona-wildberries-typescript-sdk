@@ -399,6 +399,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **orders-fbs** `deletePass()`, `deleteOrdersMeta()` and `deleteSupply()` now apply their
+  client-side rate limits and send DELETE requests without a body. `deleteOrdersMeta()` sends
+  the optional `key` in the query string.
 - **docs**: 14 dangling in-page anchor references on 6 pages fixed (16 fragment references at build
   time): `advertising-statistics-guide` (`getmediastats` → `getmedia-stats`, 4), `modules/promotion`
   (4), `orders-fbw-getting-started` EN + RU (`#deprecated-methods` → the real `#removed` /

@@ -180,7 +180,8 @@ describe('OrdersFbsModule — Supply Management & Specialized Operations', () =>
 
       expect(mockClient.delete).toHaveBeenCalledWith(
         'https://marketplace-api.wildberries.ru/api/v3/supplies/WB-GI-12345',
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
+        undefined,
+        { rateLimitKey: 'orders-fbs.deleteSupplies' }
       );
     });
   });
