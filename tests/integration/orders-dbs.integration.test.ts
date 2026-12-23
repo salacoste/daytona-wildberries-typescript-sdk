@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { BaseClient } from '../../src/client/base-client';
@@ -8,8 +8,64 @@ const server = setupServer();
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
 });
+afterEach(() => {
+  server.resetHandlers();
+});
 afterAll(() => {
   server.close();
+});
+
+function mockStatus(operation: string, response: object, status = 200) {
+  const bodies: unknown[] = [];
+  server.use(
+    http.post(
+      `https://marketplace-api.wildberries.ru/api/marketplace/v3/dbs/orders/status/${operation}`,
+      async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(response, { status });
+      }
+    )
+  );
+  const dbs = new OrdersDbsModule(new BaseClient({ apiKey: 'fixture' }));
+  return { dbs, bodies };
+}
+
+const deliveryError = {
+  code: 409,
+  detail: 'MetaValidationFail',
+  metaDetails: [{ orderId: 7, status: 'invalid' }],
+};
+
+it.each([
+  ['getStatusesBulk', 'info'],
+  ['confirmBulk', 'confirm'],
+  ['deliverBulk', 'deliver'],
+  ['cancelBulk', 'cancel'],
+] as const)('%s posts only ordersIds and preserves the response', async (method, operation) => {
+  const response =
+    operation === 'info'
+      ? { orders: [] }
+      : { results: operation === 'deliver' ? [{ orderId: 7, errors: [deliveryError] }] : [] };
+  const { dbs, bodies } = mockStatus(operation, response);
+  const result = await dbs[method]([7, 3]);
+  expect(bodies).toStrictEqual([{ ordersIds: [7, 3] }]);
+  expect(result).toEqual(response);
+});
+
+it.each([
+  ['receiveBulk', 'receive'],
+  ['rejectBulk', 'reject'],
+] as const)('%s posts order and code pairs under orders', async (method, operation) => {
+  const { dbs, bodies } = mockStatus(operation, { results: [] });
+  await dbs[method]([{ orderId: 7, code: '001234' }]);
+  expect(bodies).toStrictEqual([{ orders: [{ orderId: 7, code: '001234' }] }]);
+});
+
+it('preserves the delivery HTTP 409 error body without retrying', async () => {
+  const response = { errors: [deliveryError] };
+  const { dbs, bodies } = mockStatus('deliver', response, 409);
+  await expect(dbs.deliverBulk([7])).rejects.toMatchObject({ statusCode: 409, response });
+  expect(bodies).toStrictEqual([{ ordersIds: [7] }]);
 });
 
 it('posts the DBS details wire format and preserves nullable values, unknown decisions and order errors', async () => {

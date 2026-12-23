@@ -62,7 +62,7 @@ describe('OrdersDbsModule - Status Management', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/info`,
-        { orders: orderIds },
+        { ordersIds: orderIds },
         { rateLimitKey: 'orders-dbs.getStatusesBulk' }
       );
     });
@@ -152,7 +152,7 @@ describe('OrdersDbsModule - Status Management', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/confirm`,
-        { orders: orderIds },
+        { ordersIds: orderIds },
         { rateLimitKey: 'orders-dbs.confirmBulk' }
       );
     });
@@ -231,7 +231,7 @@ describe('OrdersDbsModule - Status Management', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/deliver`,
-        { orders: [123456] },
+        { ordersIds: [123456] },
         { rateLimitKey: 'orders-dbs.deliverBulk' }
       );
     });
@@ -482,7 +482,7 @@ describe('OrdersDbsModule - Status Management', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/cancel`,
-        { orders: [123456] },
+        { ordersIds: [123456] },
         { rateLimitKey: 'orders-dbs.cancelBulk' }
       );
     });

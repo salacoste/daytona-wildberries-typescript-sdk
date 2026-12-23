@@ -582,7 +582,7 @@ export class OrdersDbsModule {
     }
     return this.client.post<GetStatusInfoResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/status/info`,
-      { orders: orderIds },
+      { ordersIds: orderIds },
       { rateLimitKey: 'orders-dbs.getStatusesBulk' }
     );
   }
@@ -628,7 +628,7 @@ export class OrdersDbsModule {
     }
     return this.client.post<BulkStatusChangeResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/status/confirm`,
-      { orders: orderIds },
+      { ordersIds: orderIds },
       { rateLimitKey: 'orders-dbs.confirmBulk' }
     );
   }
@@ -682,7 +682,7 @@ export class OrdersDbsModule {
     }
     return this.client.post<BulkStatusChangeResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/status/deliver`,
-      { orders: orderIds },
+      { ordersIds: orderIds },
       { rateLimitKey: 'orders-dbs.deliverBulk' }
     );
   }
@@ -845,7 +845,7 @@ export class OrdersDbsModule {
     }
     return this.client.post<BulkStatusChangeResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/status/cancel`,
-      { orders: orderIds },
+      { ordersIds: orderIds },
       { rateLimitKey: 'orders-dbs.cancelBulk' }
     );
   }

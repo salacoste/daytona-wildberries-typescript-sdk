@@ -416,6 +416,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **DBS** now sends order IDs in `ordersIds` for `getStatusesBulk()`, `confirmBulk()`,
+  `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs.
+  `receiveBulk()` and `rejectBulk()` continue to send order and code pairs in `orders`.
 - **Reports** now treats `warehouseRemains()`, `acceptanceReport()` and `paidStorage()` as writes.
   Each GET starts a server-side report job. By default the SDK no longer repeats these requests
   after a timeout or 5xx response because the job may already have started. Status checks,

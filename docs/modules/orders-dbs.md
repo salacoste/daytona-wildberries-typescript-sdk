@@ -94,6 +94,10 @@ The official rendered schema allows the top-level `orders` value returned by `ge
 
 ### Bulk Status Operations (6 methods)
 
+Pass an array of IDs to `getStatusesBulk`, `confirmBulk`, `deliverBulk` and `cancelBulk`.
+The SDK sends this array in the JSON field `ordersIds`. For `receiveBulk` and `rejectBulk`,
+pass an array of `{ orderId, code }` objects. The SDK sends those objects in `orders`.
+
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getStatusesBulk(orderIds)` | POST | `/api/marketplace/v3/dbs/orders/status/info` | Get statuses (bulk) |

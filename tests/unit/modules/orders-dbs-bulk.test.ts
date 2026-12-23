@@ -64,7 +64,7 @@ describe('OrdersDbsModule - Bulk Status Methods', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/info`,
-        { orders: [123456, 234567] },
+        { ordersIds: [123456, 234567] },
         { rateLimitKey: 'orders-dbs.getStatusesBulk' }
       );
     });
@@ -134,7 +134,7 @@ describe('OrdersDbsModule - Bulk Status Methods', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/confirm`,
-        { orders: [123456, 234567] },
+        { ordersIds: [123456, 234567] },
         { rateLimitKey: 'orders-dbs.confirmBulk' }
       );
     });
@@ -195,7 +195,7 @@ describe('OrdersDbsModule - Bulk Status Methods', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/deliver`,
-        { orders: [123456, 234567] },
+        { ordersIds: [123456, 234567] },
         { rateLimitKey: 'orders-dbs.deliverBulk' }
       );
     });
@@ -421,7 +421,7 @@ describe('OrdersDbsModule - Bulk Status Methods', () => {
 
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/status/cancel`,
-        { orders: [123456, 234567] },
+        { ordersIds: [123456, 234567] },
         { rateLimitKey: 'orders-dbs.cancelBulk' }
       );
     });
