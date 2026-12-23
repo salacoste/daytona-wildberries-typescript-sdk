@@ -399,6 +399,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **docs (promotion)** — Corrected the Type 8 to Type 9 migration guides in English and Russian.
+  For 25 RUB, use `bid: 25` in `setNormqueryBids()` and `bid_kopecks: 2500` in `updateBids()`.
 - **docs (migration guides)** — Corrected historical method names, FBS request bodies, DBS
   error handling, sales funnel sorting and finance type imports. The English and Russian guides
   now distinguish SDK 7.0.0 promotion methods and exports from Unreleased additions and clarify

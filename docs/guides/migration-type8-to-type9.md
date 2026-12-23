@@ -35,7 +35,7 @@ Wildberries is migrating all advertising campaigns from **Type 8** (unified bid)
 |--------|-----------------|------------------|
 | **bid_type** | `'unified'` (SDK 7.0.0) | `'manual'` |
 | **nm_id** | `0` for campaign-wide settings | Actual WB article ID |
-| **Bid values** | Often in rubles (varies) | **Kopecks** (1 ruble = 100 kopecks) |
+| **Bid values** | Often in rubles (varies) | Kopecks for `updateBids()`, whole rubles for `setNormqueryBids()` (v0) |
 | **Bid granularity** | Campaign-level (same bid for all products) | Per-article (individual bid per product) |
 | **Search clusters** | Shared across campaign | Individual per article |
 | **Minus-phrases** | Campaign-wide (`nm_id=0`) | Per-article (`nm_id` = real article ID) |
@@ -43,7 +43,7 @@ Wildberries is migrating all advertising campaigns from **Type 8** (unified bid)
 
 ### What's Changing in the API?
 
-1. **New V2 endpoints** use `bid_kopecks` instead of `bid` (in rubles)
+1. **Article bids** use `bid_kopecks` in `updateBids()` (v1)
 2. **bid_type** in SDK 7.0.0 uses `'unified'` or `'manual'` for V2 campaigns
 3. **nm_id handling** requires real article IDs for Type 9 campaigns
 4. **Placement targeting** is more granular with manual bidding
@@ -77,7 +77,7 @@ for (const campaign of campaigns.adverts ?? []) {
 
 ### Critical Change
 
-The V1/V2 API uses **kopecks** (1/100 of a ruble) instead of rubles for all bid values.
+For article bids, `updateBids()` takes `bid_kopecks` in **kopecks** (100 per ruble). Keep v0 search cluster bids in whole rubles.
 
 ### Before (Rubles)
 
@@ -248,6 +248,8 @@ for (const item of stats.stats ?? []) {
 
 ### Setting Cluster Bids
 
+`setNormqueryBids()` (v0) takes the price per 1,000 impressions for each search cluster in **whole rubles**. For 25 RUB, pass `bid: 25`. For an article bid of 25 RUB, `updateBids()` (v1) takes `bid_kopecks: 2500` in **kopecks**.
+
 ```typescript
 // Set bids for specific search clusters (Type 9 only)
 await sdk.promotion.setNormqueryBids({
@@ -255,7 +257,7 @@ await sdk.promotion.setNormqueryBids({
     advert_id: 123456,
     nm_id: 789012,              // Real article ID (Type 9)
     norm_query: 'target phrase',
-    bid: 2500                   // Bid in kopecks (25.00 RUB)
+    bid: 25                     // 25 RUB per 1,000 impressions
   }]
 });
 ```
@@ -274,7 +276,7 @@ These methods are available in SDK 7.0.0. For the successor to `getAdvertsV2()`,
 | `getMinusPhrases()` | POST /adv/v0/normquery/get-minus | Get minus-phrases by article |
 | `setMinusPhrases()` | POST /adv/v0/normquery/set-minus | Set minus-phrases per article |
 | `getSearchClusterStats()` | POST /adv/v0/normquery/stats | Get cluster statistics per article |
-| `setNormqueryBids()` | POST /adv/v0/normquery/bids | Set cluster bids |
+| `setNormqueryBids()` | POST /adv/v0/normquery/bids | Set cluster bids in whole rubles |
 
 ### Usage Examples
 
@@ -368,14 +370,14 @@ Use this checklist when migrating your integration:
 ### Code Changes
 
 - [ ] For V2 in SDK 7.0.0, replace `'auto'` with `'unified'` in `bid_type` checks
-- [ ] Convert bid values from rubles to kopecks (multiply by 100)
+- [ ] Convert rubles to kopecks for `updateBids()` and keep `setNormqueryBids()` bids in whole rubles
 - [ ] Update `nm_id: 0` to actual WB article IDs
 - [ ] Replace deprecated methods with new equivalents
 - [ ] Update TypeScript imports for new type definitions
 
 ### Testing
 
-- [ ] Test bid updates with kopecks conversion
+- [ ] Verify that 25 RUB maps to `bid_kopecks: 2500` for `updateBids()` and `bid: 25` for `setNormqueryBids()`
 - [ ] Verify minus-phrases are set per article
 - [ ] Confirm search cluster stats return per-article data
 - [ ] Test adding/removing products from campaigns
