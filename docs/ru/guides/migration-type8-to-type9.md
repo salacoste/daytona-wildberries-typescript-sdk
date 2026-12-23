@@ -5,8 +5,14 @@ description: Руководство по переходу с Type 8 (unified bid
 
 # Миграция Type 8 → Type 9 кампаний
 
-::: warning Важный дедлайн
-Wildberries отключает Type 8 эндпоинты **2 февраля 2026 года**. Выполните миграцию до этой даты.
+::: warning Версии SDK
+Срок отключения старых эндпоинтов WB истёк 2 февраля 2026 года. В SDK v3.0.0 удалены `getAutoGetnmtoadd()`, `getAutoStatWords()` и `updateAdvBid()`. Метод `getAuctionAdverts()` удалили в v3.0.0, вернули в v3.1.0 и снова удалили в v4.0.0 вместе с `getPromotionAdverts()`, `createAutoUpdatenm()` и `createAutoSetExcluded()`.
+
+В **7.0.0** для просмотра кампаний доступен `getAdvertsV2()`, для статистики — `getAdvFullstats()`. В **Unreleased после 7.0.0** они помечены устаревшими. Для перехода используйте `getAdvertsV3()` и `getAdvV4Fullstats()` (`advertIds` массивом чисел, результат в `rows`). WB запланировал отключение старых версий на 10 января и 8 февраля 2027 года соответственно.
+
+При поиске кампаний по ID в `getAdvertsV3()` передавайте строку `advertIds` как единственный параметр запроса. Сочетание с `next`, `limit`, `statuses` или `paymentType` приведёт к ошибке HTTP 400 (`ConflictingModes`).
+
+Для постраничной выборки пропускайте `advertIds` во всех запросах. Передавайте курсор `next` из предыдущего ответа в следующий запрос, пока курсор не станет пустой строкой.
 :::
 
 ::: tip Английская версия
@@ -18,9 +24,9 @@ Wildberries отключает Type 8 эндпоинты **2 февраля 2026
 
 ### 1. Изменение bid_type
 
-| Тип кампании | Было | Стало |
+| Тип кампании | SDK v3.1.0 | SDK 7.0.0, `getAdvertsV2()` |
 |--------------|------|-------|
-| Type 8 (unified) | `'unified'` | `'auto'` |
+| Type 8 (unified) | `'auto'` | `'unified'` |
 | Type 9 (manual) | `'manual'` | `'manual'` |
 
 ### 2. Ставки в копейках
@@ -39,6 +45,14 @@ bid_kopecks: 1550  // = 15.50 RUB
 - `updateCampaignProducts()` - управление товарами в кампании
 - `getMinusPhrases()` / `setMinusPhrases()` - минус-фразы
 - `getSearchClusterStats()` - статистика кластеров
+
+Из корня пакета в 7.0.0 экспортируются три типа Promotion для NormQuery. В Unreleased добавлено ещё 20 типов. `UpdateBidsRequest`, `SetMinusPhrasesRequest` и `GetSearchClusterStatsRequest` в эти экспорты не входят. Тип запроса можно получить из сигнатуры метода.
+
+```typescript
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+type UpdateBidsRequest = Parameters<WildberriesSDK['promotion']['updateBids']>[0];
+```
 
 ## См. также
 

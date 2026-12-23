@@ -399,6 +399,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **docs (migration guides)** — Corrected historical method names, FBS request bodies, DBS
+  error handling, sales funnel sorting and finance type imports. The English and Russian guides
+  now distinguish SDK 7.0.0 promotion methods and exports from Unreleased additions and clarify
+  the DBS and pickup migration timelines (task-299).
 - **orders-fbs** `deletePass()`, `deleteOrdersMeta()` and `deleteSupply()` now apply their
   client-side rate limits and send DELETE requests without a body. `deleteOrdersMeta()` sends
   the optional `key` in the query string.

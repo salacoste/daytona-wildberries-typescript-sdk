@@ -107,7 +107,7 @@ const result = await sdk.analytics.getSalesFunnelProducts({
   subjectIds: [105],
   tagIds: [12],
   brandNames: ['MyBrand'],
-  orderBy: { field: 'openCount', mode: 'desc' },
+  orderBy: { field: 'openCard', mode: 'desc' },
   limit: 50,
   offset: 0,
 });
@@ -115,7 +115,7 @@ const result = await sdk.analytics.getSalesFunnelProducts({
 // Access data
 const products = result.products;
 products?.forEach(product => {
-  console.log(product.product.nmId, product.currentPeriod?.openCount);
+  console.log(product.product.nmId, product.statistic.selected.openCount);
 });
 ```
 
@@ -124,7 +124,7 @@ products?.forEach(product => {
 - `nmIDs` becomes `nmIds`, `objectIDs` becomes `subjectIds`, `tagIDs` becomes `tagIds`
 - `page: 1` becomes `limit: 50, offset: 0`
 - Response: `data.cards` becomes `products` at top level
-- Response field `openCardCount` becomes `openCount`
+- Sort by `openCard`. Read the selected period’s count from `statistic.selected.openCount`.
 
 ---
 

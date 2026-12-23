@@ -8,7 +8,7 @@ layout: doc
 
 This guide helps SDK users migrate from deprecated Type 8 campaigns (unified bidding) to the current Type 9 campaigns (manual bidding).
 
-> **Deadline**: Wildberries is deprecating Type 8 campaign endpoints on **February 2, 2026**. Migrate before this date.
+> The WB deadline for legacy Type 8 endpoints was **February 2, 2026**. The V2 campaign examples below target **SDK 7.0.0**. For **Unreleased after 7.0.0**, see [replacement methods](#6-deprecated-methods-and-replacements) for the V3 campaign and V4 statistics APIs.
 
 ## Table of Contents
 
@@ -33,7 +33,7 @@ Wildberries is migrating all advertising campaigns from **Type 8** (unified bid)
 
 | Aspect | Type 8 (Legacy) | Type 9 (Current) |
 |--------|-----------------|------------------|
-| **bid_type** | `'auto'` (formerly `'unified'`) | `'manual'` |
+| **bid_type** | `'unified'` (SDK 7.0.0) | `'manual'` |
 | **nm_id** | `0` for campaign-wide settings | Actual WB article ID |
 | **Bid values** | Often in rubles (varies) | **Kopecks** (1 ruble = 100 kopecks) |
 | **Bid granularity** | Campaign-level (same bid for all products) | Per-article (individual bid per product) |
@@ -44,7 +44,7 @@ Wildberries is migrating all advertising campaigns from **Type 8** (unified bid)
 ### What's Changing in the API?
 
 1. **New V2 endpoints** use `bid_kopecks` instead of `bid` (in rubles)
-2. **bid_type enum** changed from `'unified'` to `'auto'`
+2. **bid_type** in SDK 7.0.0 uses `'unified'` or `'manual'` for V2 campaigns
 3. **nm_id handling** requires real article IDs for Type 9 campaigns
 4. **Placement targeting** is more granular with manual bidding
 
@@ -52,35 +52,7 @@ Wildberries is migrating all advertising campaigns from **Type 8** (unified bid)
 
 ## 1. Campaign bid_type Enum Changes
 
-### Before (SDK v2.x with Type 8)
-
-```typescript
-// Old bid_type values
-type BidType = 'unified' | 'manual';
-
-// Campaign response
-const campaign = {
-  id: 123456,
-  bid_type: 'unified',  // OLD: Type 8 campaigns
-  // ...
-};
-```
-
-### After (SDK v3.x with Type 9)
-
-```typescript
-// New bid_type values
-type BidType = 'auto' | 'manual';
-
-// Campaign response from getAdvertsV2()
-const campaign: AdvertV2 = {
-  id: 123456,
-  bid_type: 'auto',     // NEW: corresponds to Type 8 (automatic/unified)
-  // OR
-  bid_type: 'manual',   // Type 9 (manual bidding)
-  // ...
-};
-```
+SDK v3.1.0 used `'auto'` for unified bidding. SDK v3.16.0 corrected the V2 type to `'unified' | 'manual'`. In SDK 7.0.0, inspect `bid_type` on the V2 response. The Unreleased V3 response uses `settings.placements` and `nms[].bids[]` and has no `bid_type` field.
 
 ### Migration Steps
 
@@ -89,7 +61,7 @@ const campaign: AdvertV2 = {
 const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
 
 for (const campaign of campaigns.adverts ?? []) {
-  if (campaign.bid_type === 'auto') {
+  if (campaign.bid_type === 'unified') {
     console.log(`Campaign ${campaign.id} uses automatic bidding (Type 8 style)`);
     // Consider migrating to manual bidding for more control
   } else if (campaign.bid_type === 'manual') {
@@ -110,19 +82,19 @@ The V1/V2 API uses **kopecks** (1/100 of a ruble) instead of rubles for all bid 
 ### Before (Rubles)
 
 ```typescript
-// OLD approach (deprecated endpoints)
+// SDK v2.7.0
 await sdk.promotion.updateAdvBid({
-  advertId: 123456,
-  bid: 15  // 15 rubles (unclear units)
+  bids: [{ advert_id: 123456, nm_bids: [{ nm: 789012, bid: 15 }] }]
 });
 ```
 
 ### After (Kopecks)
 
+SDK 7.0.0 exports three NormQuery types from the package root. Unreleased adds 20 promotion types for finance, minimum bids, calendar and uploads. Neither version exports `UpdateBidsRequest`, `SetMinusPhrasesRequest` or `GetSearchClusterStatsRequest` from the root. Derive these types from the methods.
+
 ```typescript
 import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-// The SDK does not re-export promotion request types — derive them from the method signature
 type UpdateBidsRequest = Parameters<WildberriesSDK['promotion']['updateBids']>[0];
 
 // NEW approach using PATCH /api/advert/v1/bids
@@ -247,7 +219,9 @@ for (const nmSetting of campaign.nm_settings ?? []) {
 ### Statistics Request
 
 ```typescript
-import { GetSearchClusterStatsRequest } from 'daytona-wildberries-typescript-sdk';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+type GetSearchClusterStatsRequest = Parameters<WildberriesSDK['promotion']['getSearchClusterStats']>[0];
 
 const request: GetSearchClusterStatsRequest = {
   from: '2025-10-07',
@@ -290,7 +264,7 @@ await sdk.promotion.setNormqueryBids({
 
 ## 5. New SDK Methods
 
-These methods are added or updated in SDK v3.x for Type 9 campaigns:
+These methods are available in SDK 7.0.0. For the successor to `getAdvertsV2()`, see [replacement methods](#6-deprecated-methods-and-replacements).
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -336,26 +310,39 @@ const minusPhrases = await sdk.promotion.getMinusPhrases({
 
 ## 6. Deprecated Methods and Replacements
 
-The following methods are **deprecated** and will be disabled on **February 2, 2026**:
+The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 migration path and the changes in **Unreleased after 7.0.0**.
 
-| Deprecated Method | Replacement | Notes |
-|-------------------|-------------|-------|
-| `getPromotionAdverts()` | `getAdvertsV2()` | V2 includes `bid_type` field |
-| `getAuctionAdverts()` | `getAdvertsV2()` | Unified method for all campaign types |
-| `getAutoGetnmtoadd()` | `getAdvertsV2()` + `updateCampaignProducts()` | Type 8 product list |
-| `createAutoUpdatenm()` | `updateCampaignProducts()` | Type 8 product management |
-| `getAutoStatWords()` | `getAdvFullstats()` | Type 8 phrase statistics |
-| `createAutoSetExcluded()` | `setMinusPhrases()` | Type 8 minus-phrases |
-| `updateAdvBid()` | `updateBids()` | Uses kopecks instead of rubles |
+| Legacy method | Removed in SDK | SDK 7.0.0 | Unreleased |
+|---|---|---|---|
+| `getPromotionAdverts()` | v4.0.0 | `getAdvertsV2()` | `getAdvertsV3()` |
+| `getAuctionAdverts()` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2()` | `getAdvertsV3()` |
+| `getAutoGetnmtoadd()` | v3.0.0 | `getAdvertsV2()` for assigned products | `getAdvertsV3()` |
+| `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` | Same |
+| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` for campaign totals | `getAdvV4Fullstats()` for campaign totals |
+| `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` | Same |
+| `updateAdvBid()` | v3.0.0 | `updateBids()` | Same |
+
+Unreleased deprecates `getAdvertsV2()` and `getAdvFullstats()`. WB scheduled their shutdowns for 2027-01-10 and 2027-02-08 respectively. Use `getSearchClusterStats()` for per-article search clusters.
+
+```typescript
+// Unreleased after 7.0.0
+const page = await sdk.promotion.getAdvertsV3({ advertIds: '123456' });
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [123456],
+  beginDate: '2026-01-01',
+  endDate: '2026-01-31',
+});
+```
+
+For `getAdvertsV3()`, send `advertIds` as the only query parameter when looking up campaigns by ID. Combining it with `next`, `limit`, `statuses` or `paymentType` returns HTTP 400 (`ConflictingModes`).
+
+To paginate, omit `advertIds` from every request. Pass the previous response’s `next` cursor to the next request until the cursor is empty. The separate `getAdvV4Fullstats()` method returns flat rows.
 
 ### Example Migration
 
 ```typescript
-// BEFORE (deprecated, Type 8)
-await sdk.promotion.createAutoSetExcluded({
-  advertId: 123456,
-  excluded: ['unwanted phrase']
-});
+// SDK v3.16.0
+await sdk.promotion.createAutoSetExcluded({ excluded: ['unwanted phrase'] }, { id: 123456 });
 
 // AFTER (Type 9)
 await sdk.promotion.setMinusPhrases({
@@ -373,14 +360,14 @@ Use this checklist when migrating your integration:
 
 ### Pre-Migration
 
-- [ ] Update SDK to v3.x: `npm install daytona-wildberries-typescript-sdk@latest`
+- [ ] Check which campaign and statistics APIs your installed SDK supports
 - [ ] Review current code for deprecated method usage
 - [ ] Identify all Type 8 campaigns that need migration
 - [ ] Export current campaign settings (bids, minus-phrases, clusters)
 
 ### Code Changes
 
-- [ ] Replace `'unified'` with `'auto'` in bid_type checks
+- [ ] For V2 in SDK 7.0.0, replace `'auto'` with `'unified'` in `bid_type` checks
 - [ ] Convert bid values from rubles to kopecks (multiply by 100)
 - [ ] Update `nm_id: 0` to actual WB article IDs
 - [ ] Replace deprecated methods with new equivalents
@@ -399,7 +386,7 @@ Use this checklist when migrating your integration:
 - [ ] Monitor campaign performance after changes
 - [ ] Remove deprecated method calls from codebase
 - [ ] Update documentation and internal guides
-- [ ] Set up alerts for migration deadline (February 2, 2026)
+- [ ] Track the V2 campaign and V3 statistics shutdown dates
 
 ---
 
@@ -410,7 +397,6 @@ Use this checklist when migrating your integration:
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-// The SDK does not re-export promotion request types — derive them from the method signatures
 type UpdateBidsRequest = Parameters<WildberriesSDK['promotion']['updateBids']>[0];
 type SetMinusPhrasesRequest = Parameters<WildberriesSDK['promotion']['setMinusPhrases']>[0];
 
@@ -488,7 +474,7 @@ async function analyzeCampaigns() {
 
   for (const campaign of campaigns.adverts ?? []) {
     console.log(`Campaign ${campaign.id}: ${campaign.settings.name}`);
-    console.log(`  Type: ${campaign.bid_type === 'auto' ? 'Automatic (Type 8)' : 'Manual (Type 9)'}`);
+    console.log(`  Type: ${campaign.bid_type === 'unified' ? 'Automatic (Type 8)' : 'Manual (Type 9)'}`);
     console.log(`  Payment: ${campaign.settings.payment_type}`);
     console.log(`  Placements: Search=${campaign.settings.placements.search}, Rec=${campaign.settings.placements.recommendations}`);
     console.log(`  Created: ${campaign.timestamps.created}`);
@@ -524,5 +510,5 @@ async function analyzeCampaigns() {
 ---
 
 **Document Version**: 1.0.0
-**Last Updated**: February 2026
-**SDK Version**: 3.x
+**Last Updated**: December 2026
+**SDK Version**: 7.0.0 with Unreleased migration notes

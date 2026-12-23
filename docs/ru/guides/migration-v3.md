@@ -13,14 +13,10 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 | Версия | Дата | Описание |
 |--------|------|----------|
 | v2.8.0 | Февраль 2026 | Добавлены предупреждения об устаревании |
-| v2.9.0 | Март 2026 | Финальные предупреждения об устаревании |
-| v3.0.0 | Апрель 2026 | Устаревшие методы удалены |
+| v2.9.0 | 7 февраля 2026 | Финальные предупреждения об устаревании |
+| v3.0.0 | 7 февраля 2026 | Устаревшие методы удалены |
 
-**Краткая статистика**:
-- **62 метода** помечены как устаревшие в 9 модулях
-- **14 типов** удалено
-- Большинство имеют прямые замены 1:1
-- Некоторые эндпоинты полностью удалены из API Wildberries
+Для некоторых удалённых методов прямой замены нет. Если замена появилась позже, в примерах указана версия SDK.
 
 ---
 
@@ -30,58 +26,65 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 
 Модуль promotion имеет наибольшее количество изменений из-за перехода Wildberries с кампаний "единой ставки" (тип 8) на кампании "ручной/единой ставки" (тип 9).
 
-::: warning Обновлено для v4.0.0
-Некоторые «альтернативы» ниже в v4.0.0 были переименованы или удалены повторно (Wildberries отключил v0/v1 advert API 2 февраля 2026 года). Имена времён v3.0.0 сохранены для истории; в текущем SDK используйте:
+::: warning Версии SDK
+В таблице приведены методы, удалённые в v3.0.0, и их замены в **7.0.0**. Методы управления кампаниями, включая `createCampaign()` и `getCampaignCount()`, появились в v3.1.0. Метод `getAuctionAdverts()` вернули в v3.1.0 и снова удалили в v4.0.0.
 
-| Альтернатива из v3.0.0 | Метод текущего SDK |
-|------------------------|--------------------|
-| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (депрекирован — WB отключает его 2027-01-10) или `getAdvertsV3()` (появится в релизе после 7.0.0) |
-| `getPromotionCount()` (список кампаний) | `getCampaignCount()` |
-| запуск / пауза кампании | `startCampaign(id)` / `pauseCampaign(id)` |
-| `createSeacatSaveAd()` | `createCampaign(data)` |
-| `getStatsKeywords()`, `createBidsMin()`, `updateAdvBid()` | `getAdvFullstats()`, `getBidsMinV2()`, `updateBids()` |
-
-Полная таблица: [руководство по миграции на v4.0.0](/guides/migration-v4).
+В **Unreleased после 7.0.0** добавлены `getAdvertsV3()` (данные кампаний) и `getAdvV4Fullstats()` (статистика кампаний). Методы `getAdvertsV2()` и `getAdvFullstats()` помечены устаревшими. WB запланировал их отключение на 10 января и 8 февраля 2027 года соответственно. См. [руководство по миграции на v4](/guides/migration-v4).
 :::
 
 #### Управление кампаниями
 
 | Удалённый метод | Альтернатива | Примечание |
 |-----------------|--------------|------------|
-| `getPromotionCount()` | `getAdvAdverts()` | GET /api/advert/v2/adverts |
-| `createPromotionAdvert()` | `getAdvAdverts()` | Для получения информации о кампаниях |
-| `getAuctionAdverts()` | Обновлённый API управления | Кампании типа 9 |
-| `getAdvConfig()` | Обновлённый API конфигурации | |
-| `getAdvStart()` | Обновлённый API управления | |
-| `getAdvPause()` | Обновлённый API управления | |
+| `getPromotionCount()` | `getCampaignCount()` | Количество по типу и статусу |
+| `createPromotionAdvert()` | `getAdvertsV2()` | Данные кампании |
+| `getAuctionAdverts()` | `getAdvertsV2()` | Данные кампании |
+| `getAdvConfig()` | `getV1Config()` | Конфигурация |
+| `getAdvStart()` | `startCampaign(id)` | Запуск |
+| `getAdvPause()` | `pauseCampaign(id)` | Пауза |
+| `createAdvSaveAd()`, `createSeacatSaveAd()` | `createCampaign(data)` | Создание кампании |
+| `getAutoGetnmtoadd()` | `getAdvertsV2()` + `updateCampaignProducts()` | Просмотр и изменение состава товаров |
+| `createAdvFullstat()` | `getAdvFullstats()` | В Unreleased доступен `getAdvV4Fullstats()` |
+| `getAutoStatWords()`, `getStatWords()` | `getSearchClusterStats(data)` | Статистика кластеров по кампании и артикулу с другой структурой ответа |
 
 #### Примеры миграции
 
 ```typescript
-// До (v2.x) - Получить количество кампаний
-const count = await sdk.promotion.getPromotionCount();
+// v2.7.0
+const oldCounts = await sdk.promotion.getPromotionCount();
 
-// После (v3.0.0) - Использовать список рекламных кампаний
-const adverts = await sdk.promotion.getAdvAdverts();
-
-// Текущий SDK (v4.0.0+)
+// Начиная с v3.1.0
 const counts = await sdk.promotion.getCampaignCount();
-const adverts = await sdk.promotion.getAdvertsV2();
 ```
 
 ```typescript
-// До (v2.x) - Получить статистику кампании
-const stats = await sdk.promotion.createAdvFullstat({
-  date_from: '2026-01-01',
-  date_to: '2026-01-31',
+// v2.7.0
+const oldStats = await sdk.promotion.createAdvFullstat({
+  id: 12345,
+  interval: { begin: '2026-01-01', end: '2026-01-31' },
 });
 
-// После (v3.0.0) - Использовать новый эндпоинт статистики
+// С v3.0.0 по 7.0.0
 const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345,67890',
+  ids: '12345',
   beginDate: '2026-01-01',
   endDate: '2026-01-31',
 });
+
+// Unreleased после 7.0.0
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345],
+  beginDate: '2026-01-01',
+  endDate: '2026-01-31',
+});
+```
+
+```typescript
+// v2.7.0
+await sdk.promotion.getAdvStart({ id: 12345 });
+
+// Начиная с v3.1.0
+await sdk.promotion.startCampaign(12345);
 ```
 
 ---
@@ -100,7 +103,7 @@ const stats = await sdk.promotion.getAdvFullstats({
 `checkMetaValidation()` сообщает, проходят ли метаданные заказа валидацию (`metaDetails[].status`), а не сами сохранённые значения — метода DBS, который их возвращает, в текущем SDK нет. Остальные массовые методы ниже не изменились. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
 :::
 
-#### Операции с метаданными (удалены 13 апреля 2026)
+#### Операции с метаданными (срок отключения WB — 13 апреля 2026)
 
 | Удалённый метод | Альтернатива | Примечание |
 |-----------------|--------------|------------|
@@ -111,7 +114,7 @@ const stats = await sdk.promotion.getAdvFullstats({
 | `setImei(orderId, imei)` | `setImeiBulk({ orders: [{ orderId, imei }] })` | Массовая установка IMEI |
 | `setGtin(orderId, gtin)` | `setGtinBulk({ orders: [{ orderId, gtin }] })` | Массовая установка GTIN |
 
-#### Операции со статусами (удалены 13 апреля 2026)
+#### Операции со статусами (срок отключения WB — 13 апреля 2026)
 
 | Удалённый метод | Альтернатива | Примечание |
 |-----------------|--------------|------------|
@@ -174,12 +177,24 @@ const status = await sdk.reports.getWarehouseRemainsTaskStatus('task-uuid');
 
 | Удалённый метод | Альтернатива | Примечание |
 |-----------------|--------------|------------|
-| `templates()` | Нет | Функция шаблонов прекращена |
+| `templates({ templateType: 1 })` | Нет | Функция шаблонов прекращена |
 | `createTemplate()` | Нет | Функция шаблонов прекращена |
 | `updateTemplate()` | Нет | Функция шаблонов прекращена |
 | `deleteTemplate()` | Нет | Функция шаблонов прекращена |
 
 > ⚠️ Функция шаблонов ответов прекращена Wildberries. Прямой замены в API нет. Рекомендуем хранить шаблоны в собственной базе данных.
+
+---
+
+### Модуль Orders FBS (5 методов удалено)
+
+| Удалённый метод | Замена в v3.0.0 |
+|---|---|
+| `createOrdersStatu({ orders: orderIds })` | `getOrderStatuses({ orders: orderIds })` |
+| `getOrdersMeta(orderId)` | `getOrdersMetaBulk({ orders: [orderId] })` |
+| `createOrdersExternalSticker({ orders: orderIds })` | `createStickersCrossBorder({ orders: orderIds })` |
+| `updateSuppliesOrder(supplyId, orderId)` | `addOrdersToSupply(supplyId, { orders: orderIds })` |
+| `getSuppliesOrder(supplyId)` | `getSupplyOrderIds(supplyId)` |
 
 ---
 
@@ -202,8 +217,10 @@ const status = await sdk.reports.getWarehouseRemainsTaskStatus('task-uuid');
 | Удалённый метод | Альтернатива | Примечание |
 |-----------------|--------------|------------|
 | `createNmReportDetail()` | `getSalesFunnelProducts()` | v2 → v3 |
-| `createNmReportDetailHistory()` | `getSalesFunnelProductsHistory()` | v2 → v3 |
-| `createNmReportGroupedHistory()` | `getSalesFunnelGroupedHistory()` | v2 → v3 |
+| `createDetailHistory()` | `getSalesFunnelProductsHistory()` | v2 → v3 |
+| `createGroupedHistory()` | `getSalesFunnelGroupedHistory()` | v2 → v3 |
+
+В `getSalesFunnelProducts()` передавайте `selectedPeriod` с полями `start` и `end`. Для постраничной выборки используйте `limit` и `offset`. См. [миграцию на Analytics v3](/ru/guides/migration-v2.7-analytics-v3).
 
 ---
 
@@ -238,7 +255,7 @@ const status = await sdk.reports.getWarehouseRemainsTaskStatus('task-uuid');
 
 ```bash
 # Поиск вызовов устаревших методов
-grep -rn "getPromotionCount\|createAdvStart\|createAdvPause\|getMeta\|setSgtin\|getTasksStatu" src/
+grep -rn "getPromotionCount\|getAdvStart\|getAdvPause\|getMeta\|setSgtin\|getTasksStatu" src/
 ```
 
 ---
@@ -274,8 +291,8 @@ grep -rn "getPromotionCount\|createAdvStart\|createAdvPause\|getMeta\|setSgtin\|
 // Пример: Массовый ответ статуса включает дополнительную информацию об ошибках
 const result = await sdk.ordersDBS.getStatusesBulk([123456]);
 for (const order of result.orders ?? []) {
-  if (order.errorCode) {
-    console.error(`Заказ ${order.orderId}: ${order.errorMessage}`);
+  for (const error of order.errors ?? []) {
+    console.error(`Заказ ${order.orderId}: ${error.code ?? '?'} ${error.detail ?? ''}`);
   }
 }
 ```
@@ -290,5 +307,5 @@ for (const order of result.orders ?? []) {
 
 ---
 
-**Последнее обновление:** 2026-02-07
+**Дата выхода v3.0.0:** 2026-02-07
 **Версия SDK:** 3.0.0

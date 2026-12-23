@@ -15,7 +15,7 @@ keywords:
 
 # Миграция API финансовых отчётов: snake_case → camelCase (WB API v5 → v1)
 
-> ⚠️ **Жёсткий дедлайн: 15.07.2026.** Эндпоинт v5 `GET /api/v5/supplier/reportDetailByPeriod` будет отключён Wildberries в эту дату. Любой код, всё ещё вызывающий `sdk.finances.getSupplierReportDetailByPeriod()` после этой даты, перестанет работать в продакшене с ошибками HTTP 4xx/5xx.
+> WB назначил отключение эндпоинта v5 на 15 июля 2026 года. В SDK v4.0.0 удалены `getSupplierReportDetailByPeriod()` и `DetailReportItem`. Примеры v5 ниже относятся к старым версиям SDK.
 
 **Аудитория**: Разработчики, использующие SDK v3.5 или новее и вызывающие `getSupplierReportDetailByPeriod()`.
 **Ориентировочное время миграции**: 30 минут на каждое место вызова.
@@ -249,31 +249,20 @@ const total = parseMoneyAmount(row.forPay) + parseMoneyAmount(row.acquiringFee);
 
 ## Поэтапная миграция с использованием объединённого типа
 
-Если в вашей кодовой базе метод отчёта вызывается во многих местах, можно мигрировать поэтапно, используя объединённый тип (union type) на время перехода:
+Для сохранённых строк v5 опишите только те поля, которые читает приложение. Тип v1 импортируйте из публичного подмодуля `/finances`. Оба поля выплаты необязательны, поэтому указывайте версию при загрузке строки.
 
 ```typescript
-import type {
-  DetailReportItem,         // v5 (устаревший)
-  SalesReportDetailedItem,  // v1
-} from 'daytona-wildberries-typescript-sdk/finances';
+import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
 
-// Объединённый тип для вспомогательных функций, которым нужно принимать любую форму
-type AnyDetailReport = DetailReportItem | SalesReportDetailedItem;
+type AnyDetailReport =
+  | { version: 'v5'; row: { ppvz_for_pay?: number } }
+  | { version: 'v1'; row: SalesReportDetailedItem };
 
-function logReport(row: AnyDetailReport): void {
-  // ВНИМАНИЕ: у этих типов почти НЕТ совпадающих имён свойств.
-  // Используйте дискриминантные проверки или мигрируйте каждое место вызова отдельно.
-  if ('forPay' in row) {
-    // форма v1
-    console.log(`Выплата: ${row.forPay}`);
-  } else {
-    // форма v5
-    console.log(`Выплата: ${row.ppvz_for_pay}`);
-  }
+function logReport(report: AnyDetailReport): void {
+  const payout = report.version === 'v1' ? report.row.forPay : report.row.ppvz_for_pay;
+  console.log(payout ?? '—');
 }
 ```
-
-**Ограничение**: поскольку v5 и v1 используют совершенно разные имена полей, объединённый тип мало полезен для доступа к свойствам. Он в основном служит миграционной заглушкой для сигнатур функций на время перехода. Предпочтительнее мигрировать каждое место вызова «чисто».
 
 ## Примеры миграции кода
 

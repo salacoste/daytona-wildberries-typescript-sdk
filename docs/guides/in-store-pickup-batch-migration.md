@@ -10,39 +10,20 @@ Wildberries shut down the single-order click-and-collect endpoints under
 replaced by **batch** `POST /api/marketplace/v3/click-collect/*` endpoints that
 operate on up to 1000 assembly orders per request.
 
-Starting with **v3.17.0**, the SDK ships **12 new `*Bulk` batch methods**. The
-12 old single-order methods are **kept as `@deprecated` compatibility shims** so
-existing code keeps working without any changes — each shim delegates to its
-batch counterpart with a single-element array. This is a **non-breaking** change.
-
-::: warning Updated for v4.0.0
-The 12 single-order compatibility shims described in this guide were removed in v4.0.0 — calling them is now a compile error. Everything below that says the legacy methods "still exist" or "still work" applies only to releases before v4.0.0; in the current SDK only the methods in the "New batch method" columns exist. See the [v4.0.0 Migration Guide](/guides/migration-v4).
-:::
+SDK **v3.17.0** introduced 12 batch methods and kept the single-order methods as deprecated compatibility shims. **v4.0.0 removed all 12 shims**. Use the “New batch method” column below, even for one order. See the [v4 migration guide](/guides/migration-v4).
 
 ## Why Migrate?
 
-1. **The old URLs are dead.** The shims keep your code running, but every call
-   now performs a batch `POST` under the hood — there is no real single-order
-   endpoint anymore.
+1. **The old URLs are dead.** Each batch method sends a `POST` request.
 2. **Better performance.** Process up to 1000 orders in one API call.
 3. **Reduced rate-limit pressure.** Fewer requests = fewer rate-limit hits.
 4. **Per-order results.** Batch status setters return
    `{requestId, results:[{orderId, isError, errors?}]}` so you can detect
    partial failures instead of guessing from a thrown error.
-5. **Future-proof.** The shims will be removed in a future major release.
 
 ## Backward Compatibility (Option C — compat shims)
 
-The 12 legacy methods **still exist** with their **exact original signatures and
-return types**. Each one:
-
-- Emits a one-time `console.warn` deprecation notice via `warnOnce` (keyed by
-  method, e.g. `InStorePickupModule.updateOrdersConfirm`).
-- Delegates to the matching `*Bulk` method with a single-element array.
-- For the two read methods (`getOrdersMeta`, `createOrdersStatus`), maps the
-  batch response back to the **legacy response shape** so callers are unaffected.
-
-> You can migrate at your own pace. Nothing breaks on upgrade to v3.17.0.
+In v3.17.0 and v3.18.0, each shim warned once per process. Eleven shims passed a single order to a batch method. `createOrdersStatus` forwarded the entire `data.orders` array to `getStatusesBulk`. The two read methods (`getOrdersMeta`, `createOrdersStatus`) mapped the result back to the original response shape.
 
 ## Method Mapping
 
@@ -92,7 +73,7 @@ response counts as **10 requests** (`penaltyMultiplier: 10`).
 
 ### Confirm order
 
-**Before (deprecated shim — still works):**
+**Before (v3.17.0–v3.18.0 shim):**
 ```typescript
 await sdk.inStorePickup.updateOrdersConfirm(orderId);
 ```
@@ -124,7 +105,7 @@ statuses.orders.forEach(o => {
 ```
 
 > Note the field rename in the batch response: `id` → `orderId`. The deprecated
-> `createOrdersStatus` shim maps `orderId` back to `id` for you.
+> `createOrdersStatus` shim mapped `orderId` back to `id` for you.
 
 ### Get metadata
 
@@ -143,7 +124,7 @@ if (m.imei) console.log(`Order ${m.orderId} IMEI: ${m.imei}`);
 
 > The batch `OrderMetaV2` returns **flat** fields (`gtin`, `imei`, `uin`,
 > `sgtin: string[]`, `customsDeclaration`) instead of the legacy
-> `{value}`-wrapped shape. The deprecated `getOrdersMeta` shim wraps each field
+> `{value}`-wrapped shape. The deprecated `getOrdersMeta` shim wrapped each field
 > back into `{value}` for you.
 
 ### Set SGTIN / UIN / IMEI / GTIN
@@ -178,7 +159,7 @@ await sdk.inStorePickup.deleteMetaBulk({ key: 'imei', ordersIds: [orderId] });
 
 > The `key` field is now typed as the enum
 > `'imei' | 'uin' | 'gtin' | 'sgtin' | 'customsDeclaration'` on the batch
-> method. The deprecated shim still accepts a plain `string` for backward
+> method. The deprecated shim accepted a plain `string` for backward
 > compatibility.
 
 ## B2B / Meta-Validation Callout
@@ -200,7 +181,7 @@ B2B customs declarations additionally require an `originCountryCode`; use
 
 ## Silencing Deprecation Warnings
 
-The shims emit a one-time `console.warn` per method per process. To reset the
+In v3.17.0 and v3.18.0 the shims emitted a one-time `console.warn` per method per process. To reset the
 warning registry in tests:
 
 ```typescript
@@ -217,7 +198,7 @@ beforeEach(() => resetDeprecationWarnings());
 - [ ] Replace `deleteOrdersMeta` → `deleteMetaBulk`
 - [ ] Replace `updateMeta{Sgtin,Uin,Imei,Gtin}` → `set{...}Bulk`
 - [ ] Update error handling to inspect `result.results[].isError`
-- [ ] Remove deprecated method calls before the next major release
+- [ ] Remove all single-order calls when upgrading to v4.0.0 or later
 
 ## See Also
 

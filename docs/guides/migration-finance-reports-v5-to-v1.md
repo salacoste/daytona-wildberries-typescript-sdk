@@ -15,7 +15,7 @@ keywords:
 
 # Finance Reports API Migration: snake_case to camelCase (WB API v5 to v1)
 
-> ⚠️ **Hard deadline: 2026-07-15.** The v5 endpoint `GET /api/v5/supplier/reportDetailByPeriod` will be disabled by Wildberries on this date. Any code still calling `sdk.finances.getSupplierReportDetailByPeriod()` after that will fail in production with HTTP 4xx/5xx errors.
+> WB scheduled the v5 endpoint shutdown for July 15, 2026. SDK v4.0.0 removed `getSupplierReportDetailByPeriod()` and `DetailReportItem`. The v5 examples below describe older SDKs.
 
 **Audience**: Developers using SDK v3.5 or later who call `getSupplierReportDetailByPeriod()`.
 **Estimated migration time**: 30 minutes per call site.
@@ -249,31 +249,20 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 
 ## Incremental migration with dual types
 
-If your codebase calls the report method in many places, you can migrate incrementally using a union type during the transition:
+For saved v5 rows, define only the fields your application reads. Import the v1 type from the public `/finances` subpath. Tag each row at the source because both payout fields are optional.
 
 ```typescript
-import type {
-  DetailReportItem,         // v5 (deprecated)
-  SalesReportDetailedItem,  // v1
-} from 'daytona-wildberries-typescript-sdk/finances';
+import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
 
-// Union type for helper functions that need to accept either shape
-type AnyDetailReport = DetailReportItem | SalesReportDetailedItem;
+type AnyDetailReport =
+  | { version: 'v5'; row: { ppvz_for_pay?: number } }
+  | { version: 'v1'; row: SalesReportDetailedItem };
 
-function logReport(row: AnyDetailReport): void {
-  // WARNING: these types share almost NO property names.
-  // Use discriminant checks, or migrate each call site separately.
-  if ('forPay' in row) {
-    // v1 shape
-    console.log(`Payout: ${row.forPay}`);
-  } else {
-    // v5 shape
-    console.log(`Payout: ${row.ppvz_for_pay}`);
-  }
+function logReport(report: AnyDetailReport): void {
+  const payout = report.version === 'v1' ? report.row.forPay : report.row.ppvz_for_pay;
+  console.log(payout ?? '—');
 }
 ```
-
-**Caveat**: because v5 and v1 use completely different field names, the union is of limited use for property access. It's mainly a migration scaffold for function signatures during transition. Prefer migrating each call site cleanly.
 
 ## Code migration examples
 

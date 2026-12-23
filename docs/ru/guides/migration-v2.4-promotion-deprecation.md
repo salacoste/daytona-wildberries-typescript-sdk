@@ -1,17 +1,17 @@
 # Руководство по миграции: Устаревание API рекламы (v2.4)
 
-**⚠️ ВАЖНО**: Wildberries прекращает поддержку методов кампаний со стандартными ставками (тип 8) **2 февраля 2026 года**.
+**Историческое руководство.** Срок отключения методов API типа 8 истёк 2 февраля 2026 года.
 
 ---
 
 ## Обзор
 
-Wildberries осуществляет переход от кампаний со стандартными ставками (тип 8) к кампаниям с настраиваемыми и стандартными ставками (тип 9). Четыре метода API будут **отключены 2 февраля 2026 года**.
+Ниже приведён порядок миграции для v2.4. Для кода на SDK 7.0.0 и новее сначала сверьтесь с таблицей версий.
 
 **Источник**: [Примечания к релизу Wildberries #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
-::: warning Метод замены `getAdvFullstats()` тоже депрекирован — WB отключает его 2027-02-08
-Это руководство отправляет пользователей `getAutoStatWords()` в `getAdvFullstats()` (`GET /adv/v3/fullstats`). Этот метод тоже депрекирован: Wildberries отключает его **2027-02-08**, а до этой даты каждый вызов выводит одно предупреждение о депрекации на процесс. Переходите на **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `ids: string` становится `advertIds: number[]`, плоские строки вместо вложенных `days[]`) — подробнее в [руководстве по рекламной статистике](./advertising-statistics-guide.md). Примеры с `getAdvFullstats()` ниже работают до указанной даты.
+::: warning Статистика кампаний по версиям SDK
+В SDK 7.0.0 доступен `getAdvFullstats()`. В **Unreleased после 7.0.0** он помечен устаревшим и добавлен `getAdvV4Fullstats()`. WB запланировал отключение эндпоинта v3 на 8 февраля 2027 года. Метод v4 принимает `advertIds: number[]` и возвращает массив `rows`. См. [руководство по рекламной статистике](./advertising-statistics-guide.md).
 :::
 
 ::: warning Обновлено для текущего SDK
@@ -20,10 +20,10 @@ Wildberries осуществляет переход от кампаний со �
 | Метод из этого руководства | Удалён в | Метод текущего SDK |
 |----------------------------|----------|--------------------|
 | `getPromotionCount()` | v3.0.0 | `getCampaignCount()` |
-| `getAuctionAdverts({ id: [campaignId] })` | v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (депрекирован — WB отключает его 2027-01-10). Его преемник `getAdvertsV3({ advertIds: String(campaignId) })` появится в релизе после 7.0.0 |
-| `getAutoGetnmtoadd()` | v3.0.0 | то же, что в строке выше — детали кампании содержат её товары |
+| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, вернули в v3.1.0 и снова удалили в v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (Unreleased). WB планирует отключить V2 10 января 2027 года. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Для просмотра товаров кампании используйте `getAdvertsV2()` (7.0.0) или `getAdvertsV3()` (Unreleased). Для изменения состава используйте `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` или `updateAuctionNm()` (как в этом руководстве) |
-| `getAutoStatWords()` | v3.0.0 | `getAdvV4Fullstats()` — см. примечание выше |
+| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
 
 Следующие шаги: [руководство по миграции на v3.0](/ru/guides/migration-v3), [руководство по миграции на v4.0.0](/guides/migration-v4) (на английском).
@@ -84,7 +84,7 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |------------------|--------|-------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 мин |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 мин |
-| `getAutoStatWords()` | `getAdvFullstats()` (депрекирован — переходите на `getAdvV4Fullstats()`) | 10 мин |
+| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) | 10 мин |
 | `createAutoSetExcluded()` | Создание кампании типа 9 | 15 мин |
 
 ### Шаг 3: Тестирование и деплой (15 минут)

@@ -13,14 +13,10 @@ v3.0.0 is a major release that removes all deprecated methods. This guide helps 
 | Version | Date | Description |
 |---------|------|-------------|
 | v2.8.0 | February 2026 | Deprecation warnings added |
-| v2.9.0 | March 2026 | Final deprecation warnings |
-| v3.0.0 | April 2026 | Deprecated methods removed |
+| v2.9.0 | February 7, 2026 | Final deprecation warnings |
+| v3.0.0 | February 7, 2026 | Deprecated methods removed |
 
-**Quick Stats**:
-- **62 methods** deprecated across 9 modules
-- **14 types** deprecated
-- Most have direct 1:1 replacements
-- Some endpoints removed entirely from Wildberries API
+Some removed endpoints have no direct replacement. The examples identify the SDK version when a replacement appeared later.
 
 ## Breaking Changes Summary
 
@@ -32,106 +28,98 @@ v3.0.0 is a major release that removes all deprecated methods. This guide helps 
 
 The promotion module has the most deprecations, primarily due to Wildberries transitioning from "unified bid" campaigns (type 8) to "manual/unified bid" campaigns (type 9).
 
-::: warning Updated for v4.0.0
-Several "alternatives" below were themselves renamed or removed again in v4.0.0 (WB disabled the v0/v1 advert API on 2026-02-02). The v3.0.0 names are kept for history; in the current SDK use:
+::: warning SDK versions
+The tables list methods removed in v3.0.0 and replacements available by **7.0.0**. Campaign management methods such as `createCampaign()` and `getCampaignCount()` arrived in v3.1.0. `getAuctionAdverts()` returned in v3.1.0 and was removed again in v4.0.0.
 
-| v3.0.0 alternative | Current SDK method |
-|--------------------|--------------------|
-| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (deprecated — WB disables it on 2027-01-10) or `getAdvertsV3()` (ships in the release after 7.0.0) |
-| `getPromotionCount()` (listing) | `getCampaignCount()` |
-| campaign start / pause | `startCampaign(id)` / `pauseCampaign(id)` |
-| `createSeacatSaveAd()` | `createCampaign(data)` |
-| `getStatsKeywords()`, `createBidsMin()`, `updateAdvBid()` | `getAdvFullstats()`, `getBidsMinV2()`, `updateBids()` |
-
-Full table: [v4.0.0 Migration Guide](/guides/migration-v4).
+**Unreleased after 7.0.0** adds `getAdvertsV3()` (campaign details) and `getAdvV4Fullstats()` (campaign statistics). It deprecates `getAdvertsV2()` and `getAdvFullstats()`, with WB shutdowns scheduled for 2027-01-10 and 2027-02-08 respectively. See the [v4 migration guide](/guides/migration-v4).
 :::
 
 ### Campaign Management
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `getPromotionCount()` | `getAdvAdverts()` | Use GET /api/advert/v2/adverts |
-| `createPromotionAdvert()` | `getAdvAdverts()` | For campaign info by type/status |
-| `getAuctionAdverts()` | Updated campaign management API | Type 9 campaigns |
-| `getAdvConfig()` | Updated configuration API | |
-| `getAdvStart()` | Updated campaign management API | |
-| `getAdvPause()` | Updated campaign management API | |
+| `getPromotionCount()` | `getCampaignCount()` | Counts by type and status |
+| `createPromotionAdvert()` | `getAdvertsV2()` | Campaign details |
+| `getAuctionAdverts()` | `getAdvertsV2()` | Campaign details |
+| `getAdvConfig()` | `getV1Config()` | Configuration |
+| `getAdvStart()` | `startCampaign(id)` | Start |
+| `getAdvPause()` | `pauseCampaign(id)` | Pause |
 
 ### Campaign Creation
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `createAdvSaveAd()` | `createSeacatSaveAd()` | POST /adv/v2/seacat/save-ad |
-| `createSeacatSaveAd()` | Current campaign creation API | For type 9 campaigns |
-| `createBidsMin()` | POST /api/advert/v1/bids/min | Minimum bids for product cards |
-| `updateAdvBid()` | PATCH /api/advert/v1/bids | Bid updates |
+| `createAdvSaveAd()` | `createCampaign(data)` | Campaign creation |
+| `createSeacatSaveAd()` | `createCampaign(data)` | Campaign creation |
+| `createBidsMin()` | `getBidsMinV2(data)` | Minimum bids for product cards |
+| `updateAdvBid()` | `updateBids(data)` | Bid updates in kopecks |
 
 ### Supplier Methods
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `getSupplierSubjects()` | Updated supplier API | Subjects for campaigns |
-| `createSupplierNm()` | Updated supplier API | Product cards for campaigns |
+| `getSupplierSubjects()` | `getSupplierSubjects()` | Reintroduced in v3.1.0 |
+| `createSupplierNm()` | `getSupplierNms(subjectIds)` | Product cards for campaigns |
 
 ### Fixed Phrases (Search)
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `getSearchSetPlus()` | Use type 9 campaign methods | Fixed phrase activity |
-| `createSearchSetPlu()` | Use type 9 campaign methods | Set/remove fixed phrases |
-| `createSearchSetExcluded()` | Use type 9 campaign methods | Minus phrases in search |
+| `getSearchSetPlus()` | No direct replacement | Fixed phrases |
+| `createSearchSetPlu()` | No direct replacement | Fixed phrases |
+| `createSearchSetExcluded()` | `setMinusPhrases(data)` | Minus phrases by article |
 
 ### Unified Bid Campaign Methods (Type 8 → Type 9)
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `getAutoGetnmtoadd()` | `getAuctionAdverts()` + `updateAuctionNm()` | Product cards for unified bid campaigns |
+| `getAutoGetnmtoadd()` | `getAdvertsV2()` + `updateCampaignProducts()` | Read assigned products and change membership |
 
 ### Statistics
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `createAdvFullstat()` | `getAdvFullstats()` | GET /adv/v3/fullstats |
-| `getAutoStatWords()` | `getAdvFullstats()` | Removed February 2, 2026 |
-| `getStatWords()` | `getStatsKeywords()` | GET /adv/v0/stats/keywords |
+| `createAdvFullstat()` | `getAdvFullstats()` | Campaign totals in 7.0.0, `getAdvV4Fullstats()` in Unreleased |
+| `getAutoStatWords()` | `getSearchClusterStats(data)` | Search clusters by campaign and article, with a different response shape |
+| `getStatWords()` | `getSearchClusterStats(data)` | Search clusters by campaign and article, with a different response shape |
 
 ### Migration Examples
 
 ```typescript
-// Before (v2.x) - Get campaign count
-const count = await sdk.promotion.getPromotionCount();
+// v2.7.0
+const oldCounts = await sdk.promotion.getPromotionCount();
 
-// After (v3.0.0) - Use adverts list
-const adverts = await sdk.promotion.getAdvAdverts();
-
-// Current SDK (v4.0.0+)
+// v3.1.0 and later
 const counts = await sdk.promotion.getCampaignCount();
-const adverts = await sdk.promotion.getAdvertsV2();
 ```
 
 ```typescript
-// Before (v2.x) - Get campaign statistics
-const stats = await sdk.promotion.createAdvFullstat({
-  date_from: '2026-01-01',
-  date_to: '2026-01-31',
+// v2.7.0
+const oldStats = await sdk.promotion.createAdvFullstat({
+  id: 12345,
+  interval: { begin: '2026-01-01', end: '2026-01-31' },
 });
 
-// After (v3.0.0) - Use new statistics endpoint
+// v3.0.0 through 7.0.0
 const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345,67890',
+  ids: '12345',
+  beginDate: '2026-01-01',
+  endDate: '2026-01-31',
+});
+
+// Unreleased after 7.0.0
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345],
   beginDate: '2026-01-01',
   endDate: '2026-01-31',
 });
 ```
 
 ```typescript
-// Before (v2.x) - Start campaign
+// v2.7.0
 await sdk.promotion.getAdvStart({ id: 12345 });
 
-// After (v3.0.0) - Use updated campaign management
-// Contact Wildberries for updated API endpoint
-
-// Current SDK (v4.0.0+)
+// v3.1.0 and later
 await sdk.promotion.startCampaign(12345);
 ```
 
@@ -151,7 +139,7 @@ DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk
 `checkMetaValidation()` reports whether each order's metadata passes validation (`metaDetails[].status`), not the stored values — the current SDK has no DBS method that returns them. The other bulk methods below are unchanged. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
 :::
 
-### Metadata Operations (Removed April 13, 2026)
+### Metadata Operations (WB cutoff April 13, 2026)
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
@@ -163,7 +151,7 @@ DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk
 | `setGtin(orderId, gtin)` | `setGtinBulk({ orders: [{ orderId, gtin }] })` | Bulk GTIN setting |
 | `setCustomsDeclaration(orderId, cd)` | `setCustomsDeclarationBulk({ orders: [{ orderId, customsDeclaration }] })` | Bulk customs declaration |
 
-### Status Operations (Removed April 13, 2026)
+### Status Operations (WB cutoff April 13, 2026)
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
@@ -235,7 +223,7 @@ await sdk.ordersDBS.receiveBulk([{ orderId: 123456, code: 'ABC123' }]);
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
 | `getSupplierIncomes()` | None | Deprecated March 11, 2026 |
-| `getAnalyticsWarehouseMeasurements()` | `getMeasurementPenalties()` or `getWarehouseMeasurementsV2()` | Split into two endpoints |
+| `getAnalyticsWarehouseMeasurements(options)` | `getMeasurementPenalties(options)` or `getWarehouseMeasurementsV2(options)` | Split into two endpoints |
 | `getAnalyticsIncorrectAttachments()` | `getDeductions()` | Combined with substitutions |
 | `getAnalyticsCharacteristicsChange()` | None | Endpoint removed from API |
 
@@ -289,7 +277,7 @@ All template-related endpoints have been removed from the Wildberries API.
 |----------------|-------------|-------|
 | `supplierValuations()` | None | Endpoint removed from API |
 | `createFeedbacksAction()` | None | Endpoint removed from API |
-| `templates()` | None | Template feature discontinued |
+| `templates({ templateType: 1 })` | None | Template feature discontinued |
 | `createTemplate()` | None | Template feature discontinued |
 | `updateTemplate()` | None | Template feature discontinued |
 | `deleteTemplate()` | None | Template feature discontinued |
@@ -313,25 +301,25 @@ const templates = await sdk.communications.templates({ templateType: 1 });
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `getOrdersStatu(orderIds)` | `getOrderStatuses(orderIds)` | Fixed typo in method name |
-| `getOrderMeta(orderId)` | `getOrdersMetaBulk({ orders: [orderId] })` | Use bulk endpoint |
-| `getFilesOrdersExternalStickers()` | `createStickersCrossBorder()` | Returns PDF format |
-| `addOrderToSupply(orderId, supplyId)` | `addOrdersToSupply(supplyId, orderIds)` | Bulk assignment |
-| `getSupplyOrders(supplyId)` | `getSupplyOrderIds(supplyId)` | Updated response format |
+| `createOrdersStatu({ orders: orderIds })` | `getOrderStatuses({ orders: orderIds })` | Fixed typo in method name |
+| `getOrdersMeta(orderId)` | `getOrdersMetaBulk({ orders: [orderId] })` | Use bulk endpoint |
+| `createOrdersExternalSticker({ orders: orderIds })` | `createStickersCrossBorder({ orders: orderIds })` | Read the base64 file when the sticker is ready |
+| `updateSuppliesOrder(supplyId, orderId)` | `addOrdersToSupply(supplyId, { orders: orderIds })` | Bulk assignment |
+| `getSuppliesOrder(supplyId)` | `getSupplyOrderIds(supplyId)` | Updated response format |
 
 ### Migration Examples
 
 ```typescript
 // Before (v2.x) - Get order statuses (typo in method name)
-const statuses = await sdk.ordersFBS.getOrdersStatu([123456, 789012]);
+const oldStatuses = await sdk.ordersFBS.createOrdersStatu({ orders: [123456, 789012] });
 
 // After (v3.0.0) - Use correctly named method
-const statuses = await sdk.ordersFBS.getOrderStatuses([123456, 789012]);
+const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: [123456, 789012] });
 ```
 
 ```typescript
 // Before (v2.x) - Get single order metadata
-const meta = await sdk.ordersFBS.getOrderMeta(123456);
+const oldMeta = await sdk.ordersFBS.getOrdersMeta(123456);
 
 // After (v3.0.0) - Use bulk method
 const result = await sdk.ordersFBS.getOrdersMetaBulk({ orders: [123456] });
@@ -340,10 +328,10 @@ const meta = result.orders?.[0];
 
 ```typescript
 // Before (v2.x) - Add order to supply
-await sdk.ordersFBS.addOrderToSupply(123456, 'WB-GI-12345');
+await sdk.ordersFBS.updateSuppliesOrder('WB-GI-12345', 123456);
 
 // After (v3.0.0) - Use bulk method
-await sdk.ordersFBS.addOrdersToSupply('WB-GI-12345', [123456]);
+await sdk.ordersFBS.addOrdersToSupply('WB-GI-12345', { orders: [123456] });
 ```
 
 ---
@@ -426,24 +414,25 @@ All v2 sales funnel endpoints are dead (return 404). Use v3 endpoints.
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
 | `createNmReportDetail()` | `getSalesFunnelProducts()` | v2 → v3 endpoint |
-| `createNmReportDetailHistory()` | `getSalesFunnelProductsHistory()` | v2 → v3 endpoint |
-| `createNmReportGroupedHistory()` | `getSalesFunnelGroupedHistory()` | v2 → v3 endpoint |
+| `createDetailHistory()` | `getSalesFunnelProductsHistory()` | v2 → v3 endpoint |
+| `createGroupedHistory()` | `getSalesFunnelGroupedHistory()` | v2 → v3 endpoint |
 
 ### Migration Examples
 
 ```typescript
 // Before (v2.x) - Get sales funnel products (dead endpoint)
-const data = await sdk.analytics.createNmReportDetail({
+const oldData = await sdk.analytics.createNmReportDetail({
   brandNames: ['MyBrand'],
-  // v2 parameters
+  period: { begin: '2026-01-01', end: '2026-01-31' },
+  page: 1,
 });
 
 // After (v3.0.0) - Use v3 endpoint
 const data = await sdk.analytics.getSalesFunnelProducts({
   brandNames: ['MyBrand'],
-  period: { begin: '2026-01-01', end: '2026-01-31' },
-  page: 1,
-  // v3 parameters
+  selectedPeriod: { start: '2026-01-01', end: '2026-01-31' },
+  limit: 50,
+  offset: 0,
 });
 ```
 
@@ -644,15 +633,15 @@ A: The bulk methods often return slightly different response structures. Check t
 const result = await sdk.ordersDBS.getStatusesBulk([123456]);
 // Check for errors per order
 for (const order of result.orders ?? []) {
-  if (order.errorCode) {
-    console.error(`Order ${order.orderId}: ${order.errorMessage}`);
+  for (const error of order.errors ?? []) {
+    console.error(`Order ${order.orderId}: ${error.code ?? '?'} ${error.detail ?? ''}`);
   }
 }
 ```
 
 ### Q: Will v2.x continue to receive updates?
 
-A: v2.x will receive security patches until v3.0.0 is released. New features will only be added to v3.x.
+A: v3.0.0 was released on February 7, 2026. Upgrade to a supported SDK version for new features.
 
 ---
 
@@ -671,18 +660,18 @@ A: v2.x will receive security patches until v3.0.0 is released. New features wil
 - [Type 8 → Type 9 Campaign Migration](/guides/migration-type8-to-type9) — migrate standard bid campaigns to custom/standard bid campaigns
 - [Migration v2.4 - Promotion Deprecation](/guides/migration-v2.4-promotion-deprecation) — original deprecation notice for Type 8 campaign removal
 - [Migration v2.3 - Promotion Required Parameters](/guides/migration-v2.3) — breaking changes in Promotion module method signatures
-- [Finance Reports v5 → v1 Migration](/guides/migration-finance-reports-v5-to-v1) — migrate `getSupplierReportDetailByPeriod()` before the 2026-07-15 deadline
+- [Finance Reports v5 → v1 Migration](/guides/migration-finance-reports-v5-to-v1) — replace `getSupplierReportDetailByPeriod()` with `getSalesReportsDetailed()`
 - [Migration DBS Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk) — migrate from deprecated single-order DBS methods to bulk APIs
 
 ## Changelog
 
-### v3.0.0 (April 2026)
-- Removed all deprecated methods (62 methods across 9 modules)
-- Removed deprecated types (14 types)
+### v3.0.0 (February 7, 2026)
+- Removed deprecated methods across the modules listed above
+- Removed deprecated types
 - Breaking: Minimum Node.js version is now 18
 - Breaking: ES2020 target (was ES2018)
 
-### v2.9.0 (March 2026)
+### v2.9.0 (February 7, 2026)
 - Final deprecation warnings
 - Added migration helpers
 

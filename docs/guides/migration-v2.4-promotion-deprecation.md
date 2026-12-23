@@ -1,17 +1,17 @@
 # Migration Guide: Promotion API Deprecation (v2.4)
 
-**⚠️ CRITICAL**: Wildberries is deprecating standard bid campaign methods (type 8) on **February 2, 2026**.
+**Historical guide.** The Type 8 API deadline was February 2, 2026.
 
 ---
 
 ## Overview
 
-Wildberries is transitioning from standard bid campaigns (type 8) to campaigns with custom and standard bids (type 9). Four API methods will be **disabled on February 2, 2026**.
+The steps below describe the v2.4 migration. For code targeting 7.0.0 or later, use the version tables first.
 
 **Source**: [Wildberries Release Notes #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
-::: warning The replacement `getAdvFullstats()` is deprecated too — WB disables it on 2027-02-08
-This guide sends `getAutoStatWords()` users to `getAdvFullstats()` (`GET /adv/v3/fullstats`). That method is deprecated as well: Wildberries disables it on **2027-02-08**, and until then every call logs a once-per-process deprecation warning. Migrate to **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `ids: string` becomes `advertIds: number[]`, flat rows instead of the nested `days[]`) — see the [Advertising Statistics Guide](./advertising-statistics-guide.md) (written in Russian). The `getAdvFullstats()` examples below keep working until the deadline.
+::: warning Campaign statistics by SDK version
+SDK 7.0.0 provides `getAdvFullstats()`. **Unreleased after 7.0.0** deprecates it and adds `getAdvV4Fullstats()`. WB scheduled the v3 endpoint shutdown for 2027-02-08. The v4 method accepts `advertIds: number[]` and returns flat `rows`. See the [Advertising Statistics Guide](./advertising-statistics-guide.md).
 :::
 
 ::: warning Updated for the current SDK
@@ -20,10 +20,10 @@ This guide describes the v2.4 surface and is kept as migration history. The four
 | Method in this guide | Removed in | Current SDK method |
 |----------------------|------------|--------------------|
 | `getPromotionCount()` | v3.0.0 | `getCampaignCount()` |
-| `getAuctionAdverts({ id: [campaignId] })` | v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (deprecated — WB disables it on 2027-01-10). Its successor `getAdvertsV3({ advertIds: String(campaignId) })` ships in the release after 7.0.0 |
-| `getAutoGetnmtoadd()` | v3.0.0 | same as the row above — campaign details include the campaign's products |
+| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (Unreleased). WB plans to retire V2 on 2027-01-10. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0) or `getAdvertsV3()` (Unreleased). Change them with `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` or `updateAuctionNm()` (as in this guide) |
-| `getAutoStatWords()` | v3.0.0 | `getAdvV4Fullstats()` — see the note above |
+| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
 
 Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Guide](/guides/migration-v4).
@@ -84,7 +84,7 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |-------------------|--------------|---------------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 min |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 min |
-| `getAutoStatWords()` | `getAdvFullstats()` (deprecated — migrate to `getAdvV4Fullstats()`) | 10 min |
+| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) | 10 min |
 | `createAutoSetExcluded()` | Type 9 campaign creation | 15 min |
 
 ### Step 3: Test and Deploy (15 minutes)

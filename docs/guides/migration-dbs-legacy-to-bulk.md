@@ -1,17 +1,17 @@
 # Migration Guide: DBS Legacy to Bulk Methods
 
-**Deadline:** April 13, 2026
+**WB cutoff:** April 13, 2026
 **Affected Module:** Orders DBS (`sdk.ordersDBS`)
 
 ## Overview
 
-Wildberries is deprecating single-order DBS status **and metadata** methods in favor of bulk operations. All 13 legacy methods will be **disabled on April 13, 2026**. This guide helps you migrate your code to the new bulk API.
+SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set April 13, 2026 as the API cutoff. Use bulk calls even for a single order.
 
 ## Why Migrate?
 
 1. **Better Performance**: Process multiple orders in one API call
 2. **Reduced Rate Limiting**: Fewer requests means fewer rate limit issues
-3. **Future-Proof**: Legacy methods will stop working after April 13, 2026
+3. **SDK compatibility** — Single-order methods were removed in v3.0.0
 4. **Consistent Error Handling**: Bulk methods return detailed per-order results
 
 ## Method Mapping
@@ -381,17 +381,17 @@ interface GetStatusInfoResponse {
 ### Verification
 - [ ] Update error handling to check per-order results
 - [ ] Update response parsing for new field names (`orderId` vs `id`)
-- [ ] Test with production-like data before deadline
-- [ ] Remove deprecated method calls before April 13, 2026
+- [ ] Test with production-like data
+- [ ] Remove deprecated method calls
 
 ## Timeline
 
 | Date | Action |
 |------|--------|
 | January 14, 2026 | Bulk methods available |
-| Now | Start migration |
+| February 7, 2026 | SDK v3.0.0 removed single-order calls |
 | April 1, 2026 | Recommended completion date |
-| **April 13, 2026** | **Legacy methods disabled** |
+| **April 13, 2026** | **WB cutoff for legacy endpoints** |
 
 ## Support
 
@@ -410,6 +410,6 @@ If you encounter issues during migration:
 ## Related Migration Guides
 
 - [Migration v3.0 - Complete Guide](/guides/migration-v3) — all breaking changes in v3.0.0
-- [Finance Reports v5 → v1 Migration](/guides/migration-finance-reports-v5-to-v1) — migrate Finance Reports before July 15, 2026
+- [Finance Reports v5 → v1 Migration](/guides/migration-finance-reports-v5-to-v1) — migrate from the retired v5 API
 - [Type 8 → Type 9 Campaign Migration](/guides/migration-type8-to-type9) — Promotion module campaign migration
 - [Migration v2.7 - Analytics v3 Sales Funnel](/guides/migration-v2.7-analytics-v3) — Analytics module v3 endpoint migration

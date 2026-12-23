@@ -22,6 +22,10 @@ SDK v2.7.0 добавляет поддержку нового Analytics v3 API �
 | `getSalesFunnelProductsHistory()` | История по товарам за период |
 | `getSalesFunnelGroupedHistory()` | Сгруппированная история |
 
+### Сортировка по переходам в карточку
+
+В `getSalesFunnelProducts()` для сортировки укажите `orderBy: { field: 'openCard', mode: 'desc' }`. Число переходов за выбранный период возвращается в `products[].statistic.selected.openCount`.
+
 ### Пример использования
 
 ```typescript
