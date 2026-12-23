@@ -19,7 +19,9 @@ const balance = await sdk.promotion.getAdvBalance();
 ::: tip Именованные типы
 Часть сигнатур ниже использует именованные типы SDK (`GetCampaignCountResponse`, `UpdateBidsRequest` и другие). Их состав приведён рядом с сигнатурой. Из корня пакета реэкспортируется только ограниченный список типов, поэтому в своём коде тип ответа удобно выводить из метода: `Awaited<ReturnType<typeof sdk.promotion.getCampaignCount>>`.
 
-В релизе после 7.0.0 формы запросов и ответов `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` и `getCalendarPromotions()` получили имена и импортируются из корня пакета: `AdvBalanceResponse`, `AdvBalanceCashback`, `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse`, `BidsMinItem`, `BidsMinPlacementBid`, `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`. Состав полей не изменился. В версии 7.0.0 те же формы объявлены прямо в сигнатурах методов, а из корня пакета эти имена не экспортируются.
+В релизе после 7.0.0 формы запросов и ответов `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` и `getCalendarPromotions()` получили имена и импортируются из корня пакета: `AdvBalanceResponse`, `AdvBalanceCashback`, `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse`, `BidsMinItem`, `BidsMinPlacementBid`, `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`. В версии 7.0.0 эти имена из корня пакета не экспортируются.
+
+В том же релизе из корня доступны типы управления кампаниями (`AdvIdParams`, `AdvRenameRequest`, `UpdateAuctionPlacementRequest`, `UpdateAuctionNmRequest`, `UpdateAuctionNmResponse`), медиакампаний (`AdvCountResponse`, `GetAdvAdvertsParams`, `AdvAdvertItem`, `AdvAdvertResponse`), статистики (`GetAdvFullstatsParams`, `ResponseFullStats`) и V2 (`GetAdvertsV2Params`, `GetAdvertsV2Response`).
 :::
 
 ---
@@ -226,11 +228,13 @@ Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Ис
 Возвращает информацию о кампаниях с единой или ручной ставкой по их статусам, типам оплаты и ID.
 
 ```typescript
-async getAdvertsV2(options?: {
+async getAdvertsV2(options?: GetAdvertsV2Params): Promise<GetAdvertsV2Response>
+
+type GetAdvertsV2Params = {
   ids?: string;                  // ID кампаний через запятую (макс. 50)
   statuses?: string;             // -1, 4, 7, 8, 9, 11
   payment_type?: 'cpm' | 'cpc';
-}): Promise<GetAdvertsV2Response>
+};
 
 interface GetAdvertsV2Response {
   adverts: {
@@ -402,7 +406,7 @@ await sdk.promotion.pauseCampaign(32129132);
 Останавливает/завершает кампанию. Работает для статусов 4, 9 или 11.
 
 ```typescript
-async getAdvStop(options?: { id: number }): Promise<void>
+async getAdvStop(options?: AdvIdParams): Promise<void>
 ```
 
 **Эндпоинт**: `GET /adv/v0/stop`
@@ -423,7 +427,7 @@ await sdk.promotion.getAdvStop({ id: 32129132 });
 Удаляет кампанию. Работает только для статуса 4 (готова).
 
 ```typescript
-async getAdvDelete(options?: { id: number }): Promise<void>
+async getAdvDelete(options?: AdvIdParams): Promise<void>
 ```
 
 **Эндпоинт**: `GET /adv/v0/delete`
@@ -445,10 +449,9 @@ await sdk.promotion.getAdvDelete({ id: 32129132 });
 Переименовывает кампанию. Можно выполнить в любой момент.
 
 ```typescript
-async createAdvRename(data?: {
-  advertId: number;
-  name: string;
-}): Promise<void>
+async createAdvRename(data?: AdvRenameRequest): Promise<void>
+
+type AdvRenameRequest = { advertId: number; name: string };
 ```
 
 **Эндпоинт**: `POST /adv/v0/rename`
@@ -840,11 +843,16 @@ Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Испо�
 Возвращает полную статистику кампаний.
 
 ```typescript
-async getAdvFullstats(options?: {
+async getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats>
+
+type GetAdvFullstatsParams = {
   ids: string;           // ID кампаний через запятую
   beginDate: string;     // YYYY-MM-DD
   endDate: string;       // YYYY-MM-DD
-}): Promise<{
+};
+
+// Сокращённая форма результата
+type ResponseFullStats = {
   advertId: number;
   views: number;
   clicks: number;
@@ -859,7 +867,7 @@ async getAdvFullstats(options?: {
   canceled: number;
   currency?: string;
   // ...а также days (статистика по дням) и boosterStats
-}[]>
+}[];
 ```
 
 **Лимит запросов**: 3 запр/мин (интервал 20с)
@@ -935,14 +943,16 @@ for (const item of clusters.stats) {
 Возвращает количество медиакампаний.
 
 ```typescript
-async getAdvCount(): Promise<{
+async getAdvCount(): Promise<AdvCountResponse>
+
+type AdvCountResponse = {
   all?: number;
   adverts?: {
     type?: number;
     status?: number;
     count?: number;
   };
-}>
+};
 ```
 
 **Базовый URL**: `https://advert-media-api.wildberries.ru`
@@ -955,14 +965,18 @@ async getAdvCount(): Promise<{
 Возвращает список медиакампаний.
 
 ```typescript
-async getAdvAdverts(options?: {
+async getAdvAdverts(options?: GetAdvAdvertsParams): Promise<AdvAdvertItem[]>
+
+type GetAdvAdvertsParams = {
   status?: number;
   type?: number;
   limit?: number;
   offset?: number;
   order?: string;
   direction?: string;
-}): Promise<{
+};
+
+type AdvAdvertItem = {
   advertId?: number;
   name?: string;
   brand?: string;
@@ -970,7 +984,7 @@ async getAdvAdverts(options?: {
   status?: number;
   createTime?: string;
   endTime?: string;
-}[]>
+};
 ```
 
 ---
@@ -980,7 +994,10 @@ async getAdvAdverts(options?: {
 Возвращает детальную информацию о медиакампании.
 
 ```typescript
-async getAdvAdvert(options?: { id: number }): Promise<{
+async getAdvAdvert(options?: AdvIdParams): Promise<AdvAdvertResponse>
+
+type AdvIdParams = { id: number };
+type AdvAdvertResponse = {
   advertId?: number;
   name?: string;
   brand?: string;
@@ -1000,7 +1017,7 @@ async getAdvAdvert(options?: { id: number }): Promise<{
     cpm?: number;
     // ...и другие поля
   }[];
-}>
+};
 ```
 
 Тип ответа приведён сокращённо; полный состав полей `extended` и `items` — в [сгенерированном справочнике](/api/classes/PromotionModule).
@@ -1059,28 +1076,52 @@ for (const promo of list.data?.promotions ?? []) {
 
 ### getPromotionsDetails()
 
-Возвращает детальную информацию об акции.
+Возвращает подробности акций. Передавайте `promotionIDs` одной строкой. SDK отправляет её как один параметр запроса.
 
 ```typescript
-async getPromotionsDetails(options?: {
-  promotionIDs: string;   // ID акций через запятую
-}): Promise<unknown>
+async getPromotionsDetails(options?: GetPromotionsDetailsParams): Promise<PromotionsDetailsResponse>
+
+type GetPromotionsDetailsParams = { promotionIDs: string };
+interface PromotionsDetailsResponse { data?: PromotionsDetailsResponseData }
+interface PromotionsDetailsResponseData { promotions?: PromotionDetailItem[] }
+
+const details = await sdk.promotion.getPromotionsDetails({ promotionIDs: '1854,1852' });
+const ranking = details.data?.promotions?.[0]?.ranging?.[0];
 ```
+
+В `PromotionDetailItem` все поля необязательны. Поле `type` принимает `regular` или `auto`. Элементы `ranging` имеют тип `PromotionRangingItem` с необязательными полями `condition` (строка), `participationRate` и `boost` (числа).
 
 ---
 
 ### getPromotionsNomenclatures()
 
-Возвращает товары, подходящие для участия в акции.
+Возвращает товары для обычной акции. Передайте `inAction: true` для участвующих товаров или `false` для доступных к добавлению.
 
 ```typescript
-async getPromotionsNomenclatures(options?: {
+async getPromotionsNomenclatures(
+  options?: GetPromotionsNomenclaturesParams
+): Promise<PromotionsNomenclaturesResponse>
+
+type GetPromotionsNomenclaturesParams = {
   promotionID: number;
   inAction: boolean;
   limit?: number;
   offset?: number;
-}): Promise<unknown>
+};
+interface PromotionsNomenclaturesResponse { data?: PromotionsNomenclaturesResponseData }
+interface PromotionsNomenclaturesResponseData { nomenclatures?: PromotionsGoodsList[] }
+interface PromotionsGoodsList {
+  id?: number;             // Артикул WB
+  inAction?: boolean;
+  price?: number;
+  currencyCode?: string;
+  planPrice?: number;
+  discount?: number;
+  planDiscount?: number;
+}
 ```
+
+В версии 7.0.0 оба метода возвращают `Promise<unknown>`. В релизе после 7.0.0 все типы из этих двух разделов импортируются из корня пакета. При обновлении удалите приведения к локальным типам ответов. Несовместимое приведение может вызвать TS2352.
 
 ---
 

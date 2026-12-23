@@ -32,8 +32,13 @@ import type { PromotionClusterKey } from '../../errors/promotion-mutation-error'
 import { assertNoMutationFailures } from './mutation-response';
 import { decodeNormqueryBids, validateNormqueryBids } from './normquery-contract';
 import type {
+  AdvAdvertItem,
+  AdvAdvertResponse,
   AdvBalanceResponse,
+  AdvCountResponse,
+  AdvIdParams,
   AdvPaymentItem,
+  AdvRenameRequest,
   AdvUpdItem,
   BidsMinRequest,
   BidsMinResponse,
@@ -42,15 +47,20 @@ import type {
   BudgetDepositRequest,
   CampaignProductsUpdate,
   CreateCampaignRequest,
+  GetAdvAdvertsParams,
+  GetAdvFullstatsParams,
   GetAdvertsV2Response,
   GetAdvPaymentsParams,
   GetAdvUpdParams,
+  GetAdvertsV2Params,
   GetCalendarPromotionsParams,
   GetV3AdvertsParams,
   GetBidsRecommendationsParams,
   GetCampaignCountResponse,
   GetMinusPhrasesRequest,
   GetMinusPhrasesResponse,
+  GetPromotionsDetailsParams,
+  GetPromotionsNomenclaturesParams,
   GetSearchClusterStatsRequest,
   GetSearchClusterStatsResponse,
   GetSupplierSubjectsParams,
@@ -65,8 +75,10 @@ import type {
   MediaGroupsStatsResponse,
   MediaStatsParams,
   PromotionsListResponse,
+  PromotionsNomenclaturesResponse,
   PromotionSupplierTaskRequest,
   PromotionUploadResponse,
+  PromotionsDetailsResponse,
   RequestWithCampaignID,
   RequestWithDate,
   RequestWithInterval,
@@ -80,6 +92,9 @@ import type {
   StatInterval,
   SupplierNmItem,
   SupplierSubject,
+  UpdateAuctionNmRequest,
+  UpdateAuctionNmResponse,
+  UpdateAuctionPlacementRequest,
   V3GetAdvertsResponse,
   V4FullStatsResponse,
   UpdateBidsRequest,
@@ -131,7 +146,7 @@ export class PromotionModule {
    * @example
   await sdk.promotion.getAdvDelete({ id: 12345 });
    */
-  async getAdvDelete(options?: { id: number }): Promise<void> {
+  async getAdvDelete(options?: AdvIdParams): Promise<void> {
     const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/delete', {
       params: options,
       rateLimitKey: 'promotion.advDelete',
@@ -154,7 +169,7 @@ export class PromotionModule {
    * @example
   await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое название' });
    */
-  async createAdvRename(data?: { advertId: number; name: string }): Promise<void> {
+  async createAdvRename(data?: AdvRenameRequest): Promise<void> {
     const result = await this.client.post('https://advert-api.wildberries.ru/adv/v0/rename', data, {
       rateLimitKey: 'promotion.postAdvRename',
     });
@@ -176,7 +191,7 @@ export class PromotionModule {
    * @example
   await sdk.promotion.getAdvStop({ id: 12345 });
    */
-  async getAdvStop(options?: { id: number }): Promise<void> {
+  async getAdvStop(options?: AdvIdParams): Promise<void> {
     const result = await this.client.get('https://advert-api.wildberries.ru/adv/v0/stop', {
       params: options,
       rateLimitKey: 'promotion.advStop',
@@ -201,9 +216,7 @@ export class PromotionModule {
     placements: [{ advert_id: 12345, placements: { search: true, recommendations: false } }],
   });
    */
-  async updateAuctionPlacement(data: {
-    placements: { advert_id: number; placements: { search: boolean; recommendations: boolean } }[];
-  }): Promise<void> {
+  async updateAuctionPlacement(data: UpdateAuctionPlacementRequest): Promise<void> {
     const result = await this.client.put(
       'https://advert-api.wildberries.ru/adv/v0/auction/placements',
       data,
@@ -367,14 +380,14 @@ export class PromotionModule {
   });
   console.log(result);
    */
-  async updateAuctionNm(data: {
-    nms: { advert_id: number; nms: { add?: unknown; delete?: number[] } }[];
-  }): Promise<{ nms: { advert_id: number; nms: { added: number[]; deleted: number[] } }[] }> {
-    return this.client.patch<{
-      nms: { advert_id: number; nms: { added: number[]; deleted: number[] } }[];
-    }>('https://advert-api.wildberries.ru/adv/v0/auction/nms', data, {
-      rateLimitKey: 'promotion.patchAdvAuctionNms',
-    });
+  async updateAuctionNm(data: UpdateAuctionNmRequest): Promise<UpdateAuctionNmResponse> {
+    return this.client.patch<UpdateAuctionNmResponse>(
+      'https://advert-api.wildberries.ru/adv/v0/auction/nms',
+      data,
+      {
+        rateLimitKey: 'promotion.patchAdvAuctionNms',
+      }
+    );
   }
 
   /**
@@ -391,16 +404,13 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvCount();
   console.log(result);
    */
-  async getAdvCount(): Promise<{
-    all?: number;
-    adverts?: { type?: number; status?: number; count?: number };
-  }> {
-    return this.client.get<{
-      all?: number;
-      adverts?: { type?: number; status?: number; count?: number };
-    }>('https://advert-media-api.wildberries.ru/adv/v1/count', {
-      rateLimitKey: 'promotion.advCount',
-    });
+  async getAdvCount(): Promise<AdvCountResponse> {
+    return this.client.get<AdvCountResponse>(
+      'https://advert-media-api.wildberries.ru/adv/v1/count',
+      {
+        rateLimitKey: 'promotion.advCount',
+      }
+    );
   }
 
   /**
@@ -418,38 +428,14 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvAdverts({});
   console.log(result);
    */
-  async getAdvAdverts(options?: {
-    status?: number;
-    type?: number;
-    limit?: number;
-    offset?: number;
-    order?: string;
-    direction?: string;
-  }): Promise<
-    {
-      advertId?: number;
-      name?: string;
-      brand?: string;
-      type?: number;
-      status?: number;
-      createTime?: string;
-      endTime?: string;
-    }[]
-  > {
-    return this.client.get<
+  async getAdvAdverts(options?: GetAdvAdvertsParams): Promise<AdvAdvertItem[]> {
+    return this.client.get<AdvAdvertItem[]>(
+      'https://advert-media-api.wildberries.ru/adv/v1/adverts',
       {
-        advertId?: number;
-        name?: string;
-        brand?: string;
-        type?: number;
-        status?: number;
-        createTime?: string;
-        endTime?: string;
-      }[]
-    >('https://advert-media-api.wildberries.ru/adv/v1/adverts', {
-      params: options,
-      rateLimitKey: 'promotion.advAdverts',
-    });
+        params: options,
+        rateLimitKey: 'promotion.advAdverts',
+      }
+    );
   }
 
   /**
@@ -467,101 +453,14 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvAdvert({ id: 12345 });
   console.log(result);
    */
-  async getAdvAdvert(options?: { id: number }): Promise<{
-    advertId?: number;
-    name?: string;
-    brand?: string;
-    type?: number;
-    status?: number;
-    createTime?: string;
-    extended?: {
-      reason?: string;
-      expenses?: number;
-      from?: string;
-      to?: string;
-      updated_at?: string;
-      price?: number;
-      budget?: number;
-      operation?: number;
-      contract_id?: number;
-    };
-    items?: {
-      id?: number;
-      name?: string;
-      status?: number;
-      place?: number;
-      budget?: number;
-      daily_limit?: number;
-      category_name?: string;
-      cpm?: number;
-      url?: string;
-      advert_type?: number;
-      created_at?: string;
-      updated_at?: string;
-      date_from?: string;
-      date_to?: string;
-      nms?: number[];
-      bottomText1?: string;
-      bottomText2?: string;
-      message?: string;
-      additionalSettings?: number;
-      receiversCount?: number;
-      subject_id?: number;
-      subject_name?: string;
-      action_name?: string;
-      show_hours?: { From?: number; To?: number }[];
-      Erid?: string;
-    }[];
-  }> {
-    return this.client.get<{
-      advertId?: number;
-      name?: string;
-      brand?: string;
-      type?: number;
-      status?: number;
-      createTime?: string;
-      extended?: {
-        reason?: string;
-        expenses?: number;
-        from?: string;
-        to?: string;
-        updated_at?: string;
-        price?: number;
-        budget?: number;
-        operation?: number;
-        contract_id?: number;
-      };
-      items?: {
-        id?: number;
-        name?: string;
-        status?: number;
-        place?: number;
-        budget?: number;
-        daily_limit?: number;
-        category_name?: string;
-        cpm?: number;
-        url?: string;
-        advert_type?: number;
-        created_at?: string;
-        updated_at?: string;
-        date_from?: string;
-        date_to?: string;
-        nms?: number[];
-        bottomText1?: string;
-        bottomText2?: string;
-        message?: string;
-        additionalSettings?: number;
-        receiversCount?: number;
-        subject_id?: number;
-        subject_name?: string;
-        action_name?: string;
-        show_hours?: { From?: number; To?: number }[];
-        Erid?: string;
-      }[];
-    }>('https://advert-media-api.wildberries.ru/adv/v1/advert', {
-      params: options,
-      rateLimitKey: 'promotion.advAdvert',
-    });
+  async getAdvAdvert(options?: AdvIdParams): Promise<AdvAdvertResponse> {
+    return this.client.get<AdvAdvertResponse>(
+      'https://advert-media-api.wildberries.ru/adv/v1/advert',
+      {
+        params: options,
+        rateLimitKey: 'promotion.advAdvert',
+      }
+    );
   }
 
   /**
@@ -594,11 +493,7 @@ export class PromotionModule {
    * ```
    * @see {@link PromotionModule.getAdvV4Fullstats}
    */
-  async getAdvFullstats(options?: {
-    ids: string;
-    beginDate: string;
-    endDate: string;
-  }): Promise<ResponseFullStats> {
+  async getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats> {
     warnOnce(
       'promotion.getAdvFullstats:deprecated',
       'promotion.getAdvFullstats (GET /adv/v3/fullstats) is deprecated — WB disables the ' +
@@ -919,8 +814,10 @@ export class PromotionModule {
   const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: '123' });
   console.log(result);
    */
-  async getPromotionsDetails(options?: { promotionIDs: string }): Promise<unknown> {
-    return this.client.get<unknown>(
+  async getPromotionsDetails(
+    options?: GetPromotionsDetailsParams
+  ): Promise<PromotionsDetailsResponse> {
+    return this.client.get<PromotionsDetailsResponse>(
       'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/details',
       { params: options, rateLimitKey: 'promotion.calendarPromotionsDetails' }
     );
@@ -941,13 +838,10 @@ export class PromotionModule {
   const result = await sdk.promotion.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
   console.log(result);
    */
-  async getPromotionsNomenclatures(options?: {
-    promotionID: number;
-    inAction: boolean;
-    limit?: number;
-    offset?: number;
-  }): Promise<unknown> {
-    return this.client.get<unknown>(
+  async getPromotionsNomenclatures(
+    options?: GetPromotionsNomenclaturesParams
+  ): Promise<PromotionsNomenclaturesResponse> {
+    return this.client.get<PromotionsNomenclaturesResponse>(
       'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/nomenclatures',
       { params: options, rateLimitKey: 'promotion.calendarPromotionsNomenclatures' }
     );
@@ -1512,11 +1406,7 @@ export class PromotionModule {
    * }
    * ```
    */
-  async getAdvertsV2(options?: {
-    ids?: string;
-    statuses?: string;
-    payment_type?: 'cpm' | 'cpc';
-  }): Promise<GetAdvertsV2Response> {
+  async getAdvertsV2(options?: GetAdvertsV2Params): Promise<GetAdvertsV2Response> {
     warnOnce(
       'promotion.getAdvertsV2:deprecated',
       'promotion.getAdvertsV2 (GET /api/advert/v2/adverts) is deprecated — WB disables the ' +

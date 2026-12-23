@@ -1,5 +1,5 @@
 /**
- * TDD RED-PHASE Tests for EPIC 33: Promotion Type Expansion
+ * Regression tests for EPIC 33: Promotion Type Expansion
  *
  * Tests verify: All 62 Swagger schemas have corresponding TypeScript types,
  * no inline anonymous types in method signatures, and type exports are complete.
@@ -29,6 +29,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PromotionModule } from '../../src/modules/promotion';
 import type { BaseClient } from '../../src/client/base-client';
@@ -522,8 +523,26 @@ describe('EPIC 33: Promotion Type Expansion', () => {
       );
     });
 
-    // Still open after task-295: other promotion methods keep inline option / response types
-    // (for example getPromotionsDetails and getPromotionsNomenclatures, which return `unknown`).
-    it.todo('all method return types use named interfaces verified by type checker');
+    it('uses named object types and concrete results on every promotion method', () => {
+      const source = ts.createSourceFile(MODULE_PATH, moduleSource, ts.ScriptTarget.Latest);
+      const promotion = source.statements
+        .filter(ts.isClassDeclaration)
+        .find((declaration) => declaration.name?.text === 'PromotionModule');
+      const methods = promotion!.members.filter(ts.isMethodDeclaration);
+      expect(methods.length).toBeGreaterThan(0);
+      for (const method of methods) {
+        const name = method.name.getText(source);
+        function checkType(node: ts.Node) {
+          expect(ts.isTypeLiteralNode(node), name).toBe(false);
+          expect(node.kind, name).not.toBe(ts.SyntaxKind.UnknownKeyword);
+          expect(node.kind, name).not.toBe(ts.SyntaxKind.AnyKeyword);
+          ts.forEachChild(node, checkType);
+        }
+        method.parameters.forEach((parameter) => {
+          checkType(parameter.type!);
+        });
+        checkType(method.type!);
+      }
+    });
   });
 });

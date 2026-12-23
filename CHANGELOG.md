@@ -242,6 +242,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **promotion** now exports named types for the remaining 12 inline method signatures from the
+  package root. `getPromotionsDetails()` returns `Promise<PromotionsDetailsResponse>` and
+  `getPromotionsNomenclatures()` returns `Promise<PromotionsNomenclaturesResponse>`. Read
+  `data?.promotions` and `data?.nomenclatures` respectively. Both arrays and their item fields
+  are optional. Replacing `unknown` can cause TS2352 for casts to unrelated types (`as X`).
+  Remove those casts and use the inferred types. Request shapes and runtime behavior are unchanged.
+
 - **Breaking type correction for orders-dbs** — Keep calling
   `checkMetaValidation({ orders: ids })` with 1–1000 IDs. The SDK now sends
   `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`.

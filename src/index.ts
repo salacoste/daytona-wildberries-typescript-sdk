@@ -756,6 +756,31 @@ export type {
   /** `data` of the sdk.promotion.createPromotionsUpload() response */
   PromotionUploadResponseData,
 } from './types/promotion.types';
+// Promotion campaign management, media, statistics and calendar queries
+export type {
+  AdvAdvertItem,
+  AdvAdvertResponse,
+  AdvCountResponse,
+  AdvIdParams,
+  AdvRenameRequest,
+  GetAdvAdvertsParams,
+  GetAdvFullstatsParams,
+  GetAdvertsV2Params,
+  GetAdvertsV2Response,
+  GetPromotionsDetailsParams,
+  GetPromotionsNomenclaturesParams,
+  PromotionDetailItem,
+  PromotionRangingItem,
+  PromotionsDetailsResponse,
+  PromotionsDetailsResponseData,
+  PromotionsGoodsList,
+  PromotionsNomenclaturesResponse,
+  PromotionsNomenclaturesResponseData,
+  ResponseFullStats,
+  UpdateAuctionNmRequest,
+  UpdateAuctionNmResponse,
+  UpdateAuctionPlacementRequest,
+} from './types/promotion.types';
 export { TariffsModule } from './modules/tariffs';
 export { InStorePickupModule } from './modules/in-store-pickup';
 export { OrdersDbsModule } from './modules/orders-dbs';

@@ -1837,6 +1837,110 @@ export interface MediaCreativesStatsResponse {
   next: string;
 }
 
+// Campaign management, media advertising and legacy queries
+
+// Preserve the implicit index signatures of the former inline types for Record<string, unknown>.
+/* eslint-disable @typescript-eslint/consistent-type-definitions -- preserve caller and query assignability */
+export type AdvIdParams = { id: number };
+
+export type AdvRenameRequest = { advertId: number; name: string };
+
+export type UpdateAuctionPlacementRequest = {
+  placements: { advert_id: number; placements: { search: boolean; recommendations: boolean } }[];
+};
+
+export type UpdateAuctionNmRequest = {
+  nms: { advert_id: number; nms: { add?: unknown; delete?: number[] } }[];
+};
+
+export type UpdateAuctionNmResponse = {
+  nms: { advert_id: number; nms: { added: number[]; deleted: number[] } }[];
+};
+
+export type AdvCountResponse = {
+  all?: number;
+  adverts?: { type?: number; status?: number; count?: number };
+};
+
+export type GetAdvAdvertsParams = {
+  status?: number;
+  type?: number;
+  limit?: number;
+  offset?: number;
+  order?: string;
+  direction?: string;
+};
+
+export type AdvAdvertItem = {
+  advertId?: number;
+  name?: string;
+  brand?: string;
+  type?: number;
+  status?: number;
+  createTime?: string;
+  endTime?: string;
+};
+
+export type AdvAdvertResponse = {
+  advertId?: number;
+  name?: string;
+  brand?: string;
+  type?: number;
+  status?: number;
+  createTime?: string;
+  extended?: {
+    reason?: string;
+    expenses?: number;
+    from?: string;
+    to?: string;
+    updated_at?: string;
+    price?: number;
+    budget?: number;
+    operation?: number;
+    contract_id?: number;
+  };
+  items?: {
+    id?: number;
+    name?: string;
+    status?: number;
+    place?: number;
+    budget?: number;
+    daily_limit?: number;
+    category_name?: string;
+    cpm?: number;
+    url?: string;
+    advert_type?: number;
+    created_at?: string;
+    updated_at?: string;
+    date_from?: string;
+    date_to?: string;
+    nms?: number[];
+    bottomText1?: string;
+    bottomText2?: string;
+    message?: string;
+    additionalSettings?: number;
+    receiversCount?: number;
+    subject_id?: number;
+    subject_name?: string;
+    action_name?: string;
+    show_hours?: { From?: number; To?: number }[];
+    Erid?: string;
+  }[];
+};
+
+export type GetAdvFullstatsParams = {
+  ids: string;
+  beginDate: string;
+  endDate: string;
+};
+
+export type GetAdvertsV2Params = {
+  ids?: string;
+  statuses?: string;
+  payment_type?: 'cpm' | 'cpc';
+};
+/* eslint-enable @typescript-eslint/consistent-type-definitions */
+
 // ============================================================================
 // Promotion Calendar Types
 // ============================================================================
@@ -1902,22 +2006,53 @@ export interface PromotionItem {
   type: 'regular' | 'auto';
 }
 
+/** Query for getPromotionsDetails. Send the IDs as one string. */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- preserve RequestOptions.params assignability
+export type GetPromotionsDetailsParams = { promotionIDs: string };
+
+/** WB PromotionsGetByIDSuccessResponse. No fields are marked required. */
+export interface PromotionsDetailsResponse {
+  data?: PromotionsDetailsResponseData;
+}
+
+export interface PromotionsDetailsResponseData {
+  promotions?: PromotionDetailItem[];
+}
+
+/** Query for getPromotionsNomenclatures (regular promotions only). */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- preserve RequestOptions.params assignability
+export type GetPromotionsNomenclaturesParams = {
+  promotionID: number;
+  inAction: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+/** WB ResponsePromotionsGoodsLists. Each entry describes one product. */
+export interface PromotionsNomenclaturesResponse {
+  data?: PromotionsNomenclaturesResponseData;
+}
+
+export interface PromotionsNomenclaturesResponseData {
+  nomenclatures?: PromotionsGoodsList[];
+}
+
 /**
  * Детальная информация об акции
  */
 export interface PromotionDetailItem {
   /** ID акции */
-  id: number;
+  id?: number;
   /** Название акции */
-  name: string;
+  name?: string;
   /** Описание акции */
   description?: string;
   /** Преимущества акции */
   advantages?: string[];
   /** Начало акции */
-  startDateTime: string;
+  startDateTime?: string;
   /** Конец акции */
-  endDateTime: string;
+  endDateTime?: string;
   /** Количество товаров с остатками, участвующих в акции */
   inPromoActionLeftovers?: number;
   /** Общее количество товаров, участвующих в акции */
@@ -1929,7 +2064,7 @@ export interface PromotionDetailItem {
   /** Уже участвующие в акции товары, % */
   participationPercentage?: number;
   /** Тип акции: regular — акция, auto — автоакция */
-  type: 'regular' | 'auto';
+  type?: 'regular' | 'auto';
   /** Количество товаров, исключенных из автоакции до её старта */
   exceptionProductsCount?: number;
   /** Ранжирование (если подключено) */
@@ -1940,12 +2075,12 @@ export interface PromotionDetailItem {
  * Элемент ранжирования
  */
 export interface PromotionRangingItem {
-  /** Тип ранжирования */
-  condition: 'productsInPromotion' | 'calculateProducts' | 'allProducts';
+  /** Тип ранжирования, например productsInPromotion, calculateProducts или allProducts */
+  condition?: string;
   /** Количество товаров продавца для перехода на следующий уровень ранжирования, % */
-  participationRate: number;
+  participationRate?: number;
   /** Текущий уровень поднятия в поиске, % */
-  boost: number;
+  boost?: number;
 }
 
 /**

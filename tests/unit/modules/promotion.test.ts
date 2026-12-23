@@ -35,9 +35,14 @@ import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 // task-295: imported from the package root on purpose — the root re-exports types through an
 // allowlist, so this import stops compiling if one of the names is dropped from it.
 import type {
+  AdvAdvertItem,
+  AdvAdvertResponse,
   AdvBalanceCashback,
   AdvBalanceResponse,
+  AdvCountResponse,
+  AdvIdParams,
   AdvPaymentItem,
+  AdvRenameRequest,
   AdvUpdItem,
   BidsMinItem,
   BidsMinPlacementBid,
@@ -45,16 +50,33 @@ import type {
   BidsMinResponse,
   BudgetDepositParams,
   BudgetDepositRequest,
+  GetAdvAdvertsParams,
+  GetAdvFullstatsParams,
   GetAdvPaymentsParams,
   GetAdvUpdParams,
+  GetAdvertsV2Params,
+  GetAdvertsV2Response,
   GetCalendarPromotionsParams,
+  GetPromotionsDetailsParams,
+  GetPromotionsNomenclaturesParams,
+  PromotionDetailItem,
   PromotionItem,
+  PromotionRangingItem,
   PromotionsListResponse,
   PromotionsListResponseData,
+  PromotionsNomenclaturesResponse,
+  PromotionsNomenclaturesResponseData,
+  ResponseFullStats,
+  UpdateAuctionNmRequest,
+  UpdateAuctionNmResponse,
+  UpdateAuctionPlacementRequest,
   PromotionSupplierTaskRequest as RootPromotionSupplierTaskRequest,
   PromotionSupplierTaskRequestData,
   PromotionUploadResponse as RootPromotionUploadResponse,
   PromotionUploadResponseData,
+  PromotionsDetailsResponse,
+  PromotionsDetailsResponseData,
+  PromotionsGoodsList,
 } from '../../../src';
 import type {
   MediaCampaignStats,
@@ -367,8 +389,80 @@ describe('PromotionModule', () => {
       expectTypeOf<PromotionsListResponseData['promotions']>().toEqualTypeOf<PromotionItem[]>();
     });
 
+    it('exposes the named promotion signatures from the package root', () => {
+      expectTypeOf<PromotionModule['getAdvDelete']>().toEqualTypeOf<
+        (options?: AdvIdParams) => Promise<void>
+      >();
+      expectTypeOf<PromotionModule['createAdvRename']>().toEqualTypeOf<
+        (data?: AdvRenameRequest) => Promise<void>
+      >();
+      expectTypeOf<PromotionModule['getAdvStop']>().toEqualTypeOf<
+        (options?: AdvIdParams) => Promise<void>
+      >();
+      expectTypeOf<PromotionModule['updateAuctionPlacement']>().toEqualTypeOf<
+        (data: UpdateAuctionPlacementRequest) => Promise<void>
+      >();
+      expectTypeOf<PromotionModule['updateAuctionNm']>().toEqualTypeOf<
+        (data: UpdateAuctionNmRequest) => Promise<UpdateAuctionNmResponse>
+      >();
+      expectTypeOf<PromotionModule['getAdvCount']>().toEqualTypeOf<
+        () => Promise<AdvCountResponse>
+      >();
+      expectTypeOf<PromotionModule['getAdvAdverts']>().toEqualTypeOf<
+        (options?: GetAdvAdvertsParams) => Promise<AdvAdvertItem[]>
+      >();
+      expectTypeOf<PromotionModule['getAdvAdvert']>().toEqualTypeOf<
+        (options?: AdvIdParams) => Promise<AdvAdvertResponse>
+      >();
+      expectTypeOf<PromotionModule['getAdvFullstats']>().toEqualTypeOf<
+        (options?: GetAdvFullstatsParams) => Promise<ResponseFullStats>
+      >();
+      expectTypeOf<PromotionModule['getPromotionsDetails']>().toEqualTypeOf<
+        (options?: GetPromotionsDetailsParams) => Promise<PromotionsDetailsResponse>
+      >();
+      expectTypeOf<PromotionModule['getPromotionsNomenclatures']>().toEqualTypeOf<
+        (options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>
+      >();
+      expectTypeOf<PromotionModule['getAdvertsV2']>().toEqualTypeOf<
+        (options?: GetAdvertsV2Params) => Promise<GetAdvertsV2Response>
+      >();
+    });
+
     it('getPromotionsDetails - should get promotion details', async () => {
-      await module.getPromotionsDetails({ promotionIDs: '123,456' });
+      const response: PromotionsDetailsResponse = {
+        data: { promotions: [{ type: 'auto', ranging: [{ condition: 'allProducts', boost: 7 }] }] },
+      };
+      mockClient.get.mockResolvedValueOnce(response);
+      const result = await module.getPromotionsDetails({ promotionIDs: '123,456' });
+      expect(result).toBe(response);
+      expect(result.data?.promotions?.[0].ranging?.[0].boost).toBe(7);
+      expectTypeOf<PromotionsDetailsResponse>().toEqualTypeOf<{
+        data?: PromotionsDetailsResponseData;
+      }>();
+      expectTypeOf<PromotionsDetailsResponseData>().toEqualTypeOf<{
+        promotions?: PromotionDetailItem[];
+      }>();
+      expectTypeOf<PromotionDetailItem>().toEqualTypeOf<{
+        id?: number;
+        name?: string;
+        description?: string;
+        advantages?: string[];
+        startDateTime?: string;
+        endDateTime?: string;
+        inPromoActionLeftovers?: number;
+        inPromoActionTotal?: number;
+        notInPromoActionLeftovers?: number;
+        notInPromoActionTotal?: number;
+        participationPercentage?: number;
+        type?: 'auto' | 'regular';
+        exceptionProductsCount?: number;
+        ranging?: PromotionRangingItem[];
+      }>();
+      expectTypeOf<PromotionRangingItem>().toEqualTypeOf<{
+        condition?: string;
+        participationRate?: number;
+        boost?: number;
+      }>();
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/details',
         expect.objectContaining({
@@ -379,7 +473,28 @@ describe('PromotionModule', () => {
     });
 
     it('getPromotionsNomenclatures - should get promotion products', async () => {
-      await module.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
+      const response: PromotionsNomenclaturesResponse = {
+        data: { nomenclatures: [{ id: 42, inAction: true, planPrice: 1000, currencyCode: 'RUB' }] },
+      };
+      mockClient.get.mockResolvedValueOnce(response);
+      const result = await module.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
+      expect(result).toBe(response);
+      expect(result.data?.nomenclatures?.[0].id).toBe(42);
+      expectTypeOf<PromotionsNomenclaturesResponse>().toEqualTypeOf<{
+        data?: PromotionsNomenclaturesResponseData;
+      }>();
+      expectTypeOf<PromotionsNomenclaturesResponseData>().toEqualTypeOf<{
+        nomenclatures?: PromotionsGoodsList[];
+      }>();
+      expectTypeOf<PromotionsGoodsList>().toEqualTypeOf<{
+        id?: number;
+        inAction?: boolean;
+        price?: number;
+        currencyCode?: string;
+        planPrice?: number;
+        discount?: number;
+        planDiscount?: number;
+      }>();
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/nomenclatures',
         expect.objectContaining({

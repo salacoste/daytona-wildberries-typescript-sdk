@@ -938,19 +938,19 @@ They are different from **Advertising Campaigns** that you create and manage.
 | Cost | Usually free participation | Paid per click/impression |
 :::
 
+The examples below use the release after 7.0.0. In 7.0.0 all three reads return `Promise<unknown>` and require manual narrowing.
+
 ### Get Available Promotions
 
 ```typescript
 // Get promotions for a date range
-// On 7.0.0 the method returns `unknown` — narrow it with a local shape (see "Calendar API Response Types").
-// The release after 7.0.0 returns the typed `PromotionsListResponse`, so the cast is no longer needed there.
-const promotions = (await sdk.promotion.getCalendarPromotions({
+const promotions = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Required - ISO 8601 format
   endDateTime: '2024-12-31T23:59:59Z',    // Required - ISO 8601 format
   allPromo: true,                          // Required - include all promotion types
   limit: 100,                              // Optional - max results
   offset: 0                                // Optional - pagination offset
-})) as CalendarPromotionsResponse;
+});
 
 promotions.data?.promotions?.forEach(promo => {
   console.log(`Promotion: ${promo.name}`);
@@ -963,9 +963,9 @@ promotions.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Get detailed information about specific promotions
-const details = (await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '1854,1852,1851'  // Required - comma-separated IDs
-})) as PromotionsDetailsResponse;
+const details = await sdk.promotion.getPromotionsDetails({
+  promotionIDs: '1854,1852,1851'  // One string with the promotion IDs
+});
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -979,15 +979,15 @@ details.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Get products eligible for a specific promotion
-const products = (await sdk.promotion.getPromotionsNomenclatures({
+const products = await sdk.promotion.getPromotionsNomenclatures({
   promotionID: 1854,     // Required - promotion ID
   inAction: false,       // Required - true=already added, false=can be added
   limit: 100,            // Optional
   offset: 0              // Optional
-})) as PromotionsNomenclaturesResponse;
+});
 
 products.data?.nomenclatures?.forEach(nm => {
-  console.log(`NM ${nm.nmID}: ${nm.vendorCode}, in promotion: ${nm.inAction}`);
+  console.log(`NM ${nm.id}: ${nm.planPrice} ${nm.currencyCode}, in promotion: ${nm.inAction}`);
 });
 ```
 
@@ -1026,69 +1026,20 @@ if (uploadID !== undefined) {
 
 ### Calendar API Response Types
 
-`getPromotionsDetails` and `getPromotionsNomenclatures` return `Promise<unknown>`. `getCalendarPromotions` returns `Promise<unknown>` on 7.0.0 and the typed `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`) in the release after 7.0.0. The interfaces below are **local shapes for narrowing** — they are not SDK types and are not exported from the package root.
+The release after 7.0.0 exports these types from the package root. Both detail and product responses can omit `data`, the array or individual fields. Use `id` for the WB article number and `planPrice` for the promotional price.
 
-`createPromotionsUpload()` is typed in the release after 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`) and needs no local shape.
-
-In the release after 7.0.0 the Calendar API types can be imported from the package root: `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`, `PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`. On 7.0.0 none of them is exported from the package root.
-
-```typescript
-// Release after 7.0.0 — typed result, no local shape and no cast
-import type { PromotionItem } from 'daytona-wildberries-typescript-sdk';
-
-const list = await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01T00:00:00Z',
-  endDateTime: '2024-12-31T23:59:59Z',
-  allPromo: true
-});
-
-const promotions: PromotionItem[] = list.data?.promotions ?? [];
-promotions.forEach(promo => {
-  console.log(promo.id, promo.name, promo.type);  // type: 'regular' | 'auto'
-});
-```
+| Method | Parameters or body | Response | Nested types |
+|---|---|---|---|
+| `getCalendarPromotions` | `GetCalendarPromotionsParams` | `PromotionsListResponse` | `PromotionsListResponseData`, `PromotionItem` |
+| `getPromotionsDetails` | `GetPromotionsDetailsParams` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
+| `getPromotionsNomenclatures` | `GetPromotionsNomenclaturesParams` | `PromotionsNomenclaturesResponse` | `PromotionsNomenclaturesResponseData`, `PromotionsGoodsList` |
+| `createPromotionsUpload` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
 
 ```typescript
-// Local shape for the getCalendarPromotions response (needed on 7.0.0 only)
-interface CalendarPromotionsResponse {
-  data?: {
-    promotions?: Array<{
-      id?: number;
-      name?: string;
-      type?: 'regular' | 'auto';
-      startDateTime?: string;  // ISO 8601
-      endDateTime?: string;    // ISO 8601
-    }>;
-  };
-}
+import type { PromotionDetailItem, PromotionsGoodsList } from 'daytona-wildberries-typescript-sdk';
 
-// Local shape for the getPromotionsDetails response
-interface PromotionsDetailsResponse {
-  data?: {
-    promotions?: Array<{
-      id?: number;
-      name?: string;
-      description?: string;
-      startDateTime?: string;
-      endDateTime?: string;
-      inPromoActionLeftovers?: number;     // Products in promo with stock
-      inPromoActionTotal?: number;          // Total products in promo
-      notInPromoActionLeftovers?: number;   // Products not in promo with stock
-      notInPromoActionTotal?: number;       // Total products not in promo
-    }>;
-  };
-}
-
-// Local shape for the getPromotionsNomenclatures response
-interface PromotionsNomenclaturesResponse {
-  data?: {
-    nomenclatures?: Array<{
-      nmID?: number;
-      vendorCode?: string;
-      inAction?: boolean;
-    }>;
-  };
-}
+const events: PromotionDetailItem[] = details.data?.promotions ?? [];
+const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 ```
 
 ## Complete API Reference
@@ -1099,9 +1050,9 @@ interface PromotionsNomenclaturesResponse {
 |--------|-----------|-------------|
 | `startCampaign` | `(id: number) => Promise<void>` | Start campaign |
 | `pauseCampaign` | `(id: number) => Promise<void>` | Pause campaign |
-| `getAdvStop` | `(options?: { id: number }) => Promise<void>` | Stop campaign |
-| `getAdvDelete` | `(options?: { id: number }) => Promise<void>` | Delete campaign |
-| `createAdvRename` | `(data?: { advertId: number; name: string }) => Promise<void>` | Rename campaign |
+| `getAdvStop` | `(options?: AdvIdParams) => Promise<void>` | Stop campaign |
+| `getAdvDelete` | `(options?: AdvIdParams) => Promise<void>` | Delete campaign |
+| `createAdvRename` | `(data?: AdvRenameRequest) => Promise<void>` | Rename campaign |
 
 ### Budget Methods
 
@@ -1128,8 +1079,8 @@ interface PromotionsNomenclaturesResponse {
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Get WB promotions. The named types and the typed result ship in the release after 7.0.0; on 7.0.0 the signature is `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
-| `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Get promotion details |
-| `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Get products for promotion |
+| `getPromotionsDetails` | `(options?: GetPromotionsDetailsParams) => Promise<PromotionsDetailsResponse>` | Get promotion details |
+| `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Get products for promotion |
 | `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Add products to a promotion (creates an upload task). The body and the typed response ship in the release after 7.0.0; on 7.0.0 the signature is `() => Promise<unknown>` and the body is empty |
 
 ## Breaking Changes (v2.2.3)
@@ -1177,21 +1128,11 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'New name' });
 
 ### Calendar API - Typed Responses
 
-v2.2.3 introduced typed Calendar API responses. On 7.0.0 the three Calendar API read methods return `Promise<unknown>` again, so narrow the result with a local shape to get autocomplete. From the release after 7.0.0 `getCalendarPromotions()` returns the typed `PromotionsListResponse` and no longer needs the cast; `getPromotionsDetails()` and `getPromotionsNomenclatures()` still return `Promise<unknown>`:
+When upgrading from 7.0.0, remove local response interfaces and casts from all three calendar reads. An assertion to an unrelated type can now cause TS2352. Use the inferred result and check optional fields.
 
 ```typescript
-// Local shape — not an SDK type
-interface CalendarPromotionsResponse {
-  data?: { promotions?: Array<{ id?: number; name?: string; type?: string }> };
-}
-
-const promotions = (await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01T00:00:00Z',
-  endDateTime: '2024-12-31T23:59:59Z',
-  allPromo: true
-})) as CalendarPromotionsResponse;
-
-promotions.data?.promotions?.forEach(p => p.name);
+const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: '1854' });
+const boost = result.data?.promotions?.[0]?.ranging?.[0]?.boost;
 ```
 
 ### Version History

@@ -876,19 +876,19 @@ try {
 | Стоимость | Обычно бесплатное участие | Оплата за клики/показы |
 :::
 
+Примеры ниже рассчитаны на релиз после 7.0.0. В версии 7.0.0 все три метода чтения возвращают `Promise<unknown>`, тип результата нужно сузить вручную.
+
 ### Получение доступных акций
 
 ```typescript
 // Получить акции за период
-// В версии 7.0.0 метод возвращает `unknown` — сузьте тип локальной формой (см. «Типы ответов Calendar API»).
-// В релизе после 7.0.0 метод возвращает типизированный `PromotionsListResponse`, приведение типа там не нужно.
-const promotions = (await sdk.promotion.getCalendarPromotions({
+const promotions = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Обязательно - формат ISO 8601
   endDateTime: '2024-12-31T23:59:59Z',    // Обязательно - формат ISO 8601
   allPromo: true,                          // Обязательно - включить все типы
   limit: 100,                              // Опционально - макс. результатов
   offset: 0                                // Опционально - смещение пагинации
-})) as CalendarPromotionsResponse;
+});
 
 promotions.data?.promotions?.forEach(promo => {
   console.log(`Акция: ${promo.name}`);
@@ -901,9 +901,9 @@ promotions.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Получить подробную информацию об акциях
-const details = (await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '1854,1852,1851'  // Обязательно - ID через запятую
-})) as PromotionsDetailsResponse;
+const details = await sdk.promotion.getPromotionsDetails({
+  promotionIDs: '1854,1852,1851'  // Одна строка с ID акций
+});
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -917,15 +917,15 @@ details.data?.promotions?.forEach(promo => {
 
 ```typescript
 // Получить товары, подходящие для акции
-const products = (await sdk.promotion.getPromotionsNomenclatures({
+const products = await sdk.promotion.getPromotionsNomenclatures({
   promotionID: 1854,     // Обязательно - ID акции
   inAction: false,       // Обязательно - true=уже добавлены, false=можно добавить
   limit: 100,            // Опционально
   offset: 0              // Опционально
-})) as PromotionsNomenclaturesResponse;
+});
 
 products.data?.nomenclatures?.forEach(nm => {
-  console.log(`Арт. ${nm.nmID}: ${nm.vendorCode}, в акции: ${nm.inAction}`);
+  console.log(`Арт. ${nm.id}: ${nm.planPrice} ${nm.currencyCode}, в акции: ${nm.inAction}`);
 });
 ```
 
@@ -964,69 +964,20 @@ if (uploadID !== undefined) {
 
 ### Типы ответов Calendar API
 
-`getPromotionsDetails` и `getPromotionsNomenclatures` возвращают `Promise<unknown>`. `getCalendarPromotions` в версии 7.0.0 возвращает `Promise<unknown>`, а в релизе после 7.0.0 — типизированный `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`). Интерфейсы ниже — **локальные формы для сужения типа**: это не типы SDK, и они не реэкспортируются из корня пакета.
+В релизе после 7.0.0 эти типы экспортируются из корня пакета. В ответах с деталями акций и товарами могут отсутствовать `data`, сам массив или отдельные поля. Артикул WB указан в `id`, цена во время акции — в `planPrice`.
 
-`createPromotionsUpload()` типизирован в релизе после 7.0.0 (`PromotionSupplierTaskRequest` → `PromotionUploadResponse`), локальная форма ему не нужна.
-
-В релизе после 7.0.0 типы Calendar API можно импортировать из корня пакета: `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`, `PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`. В версии 7.0.0 ни один из них из корня пакета не экспортируется.
-
-```typescript
-// Релиз после 7.0.0 — типизированный результат, локальная форма и приведение типа не нужны
-import type { PromotionItem } from 'daytona-wildberries-typescript-sdk';
-
-const list = await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01T00:00:00Z',
-  endDateTime: '2024-12-31T23:59:59Z',
-  allPromo: true
-});
-
-const promotions: PromotionItem[] = list.data?.promotions ?? [];
-promotions.forEach(promo => {
-  console.log(promo.id, promo.name, promo.type);  // type: 'regular' | 'auto'
-});
-```
+| Метод | Параметры или тело | Ответ | Вложенные типы |
+|---|---|---|---|
+| `getCalendarPromotions` | `GetCalendarPromotionsParams` | `PromotionsListResponse` | `PromotionsListResponseData`, `PromotionItem` |
+| `getPromotionsDetails` | `GetPromotionsDetailsParams` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
+| `getPromotionsNomenclatures` | `GetPromotionsNomenclaturesParams` | `PromotionsNomenclaturesResponse` | `PromotionsNomenclaturesResponseData`, `PromotionsGoodsList` |
+| `createPromotionsUpload` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
 
 ```typescript
-// Локальная форма ответа getCalendarPromotions (нужна только в версии 7.0.0)
-interface CalendarPromotionsResponse {
-  data?: {
-    promotions?: Array<{
-      id?: number;
-      name?: string;
-      type?: 'regular' | 'auto';
-      startDateTime?: string;  // ISO 8601
-      endDateTime?: string;    // ISO 8601
-    }>;
-  };
-}
+import type { PromotionDetailItem, PromotionsGoodsList } from 'daytona-wildberries-typescript-sdk';
 
-// Локальная форма ответа getPromotionsDetails
-interface PromotionsDetailsResponse {
-  data?: {
-    promotions?: Array<{
-      id?: number;
-      name?: string;
-      description?: string;
-      startDateTime?: string;
-      endDateTime?: string;
-      inPromoActionLeftovers?: number;     // Товары в акции с остатками
-      inPromoActionTotal?: number;          // Всего товаров в акции
-      notInPromoActionLeftovers?: number;   // Товары не в акции с остатками
-      notInPromoActionTotal?: number;       // Всего товаров не в акции
-    }>;
-  };
-}
-
-// Локальная форма ответа getPromotionsNomenclatures
-interface PromotionsNomenclaturesResponse {
-  data?: {
-    nomenclatures?: Array<{
-      nmID?: number;
-      vendorCode?: string;
-      inAction?: boolean;
-    }>;
-  };
-}
+const events: PromotionDetailItem[] = details.data?.promotions ?? [];
+const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 ```
 
 ## Полный справочник API
@@ -1038,9 +989,9 @@ interface PromotionsNomenclaturesResponse {
 | `createCampaign` | `(data: CreateCampaignRequest) => Promise<number>` | Создать кампанию (возвращает ID кампании) |
 | `startCampaign` | `(id: number) => Promise<void>` | Запустить кампанию |
 | `pauseCampaign` | `(id: number) => Promise<void>` | Поставить кампанию на паузу |
-| `getAdvStop` | `(options?: { id: number }) => Promise<void>` | Остановить кампанию |
-| `getAdvDelete` | `(options?: { id: number }) => Promise<void>` | Удалить кампанию |
-| `createAdvRename` | `(data?: { advertId: number; name: string }) => Promise<void>` | Переименовать кампанию |
+| `getAdvStop` | `(options?: AdvIdParams) => Promise<void>` | Остановить кампанию |
+| `getAdvDelete` | `(options?: AdvIdParams) => Promise<void>` | Удалить кампанию |
+| `createAdvRename` | `(data?: AdvRenameRequest) => Promise<void>` | Переименовать кампанию |
 
 ### Методы работы с бюджетом
 
@@ -1067,8 +1018,8 @@ interface PromotionsNomenclaturesResponse {
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
 | `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Получить акции WB. Именованные типы и типизированный результат появятся в релизе после 7.0.0; в версии 7.0.0 сигнатура — `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
-| `getPromotionsDetails` | `(options?: { promotionIDs: string }) => Promise<unknown>` | Детали акций |
-| `getPromotionsNomenclatures` | `(options?: { promotionID: number; inAction: boolean; limit?: number; offset?: number }) => Promise<unknown>` | Товары для акции |
+| `getPromotionsDetails` | `(options?: GetPromotionsDetailsParams) => Promise<PromotionsDetailsResponse>` | Детали акций |
+| `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Товары для акции |
 | `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавить товары в акцию (создаёт задание на загрузку). Тело и типизированный ответ появятся в релизе после 7.0.0; в 7.0.0 сигнатура — `() => Promise<unknown>`, тело пустое |
 
 ## Критические изменения (v2.2.3)
@@ -1116,21 +1067,11 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое наз�
 
 ### Calendar API - Типизированные ответы
 
-В v2.2.3 появились типизированные ответы Calendar API. В версии 7.0.0 три метода чтения Calendar API снова возвращают `Promise<unknown>`, поэтому сузьте тип локальной формой, чтобы получить автодополнение. Начиная с релиза после 7.0.0 `getCalendarPromotions()` возвращает типизированный `PromotionsListResponse`, и приведение типа ему больше не нужно; `getPromotionsDetails()` и `getPromotionsNomenclatures()` по-прежнему возвращают `Promise<unknown>`:
+При обновлении с 7.0.0 удалите локальные интерфейсы ответов и приведения типов для всех трёх методов чтения календаря. Приведение к несовместимому типу может вызвать TS2352. Используйте тип, который выводит TypeScript, и проверяйте необязательные поля.
 
 ```typescript
-// Локальная форма — не тип SDK
-interface CalendarPromotionsResponse {
-  data?: { promotions?: Array<{ id?: number; name?: string; type?: string }> };
-}
-
-const promotions = (await sdk.promotion.getCalendarPromotions({
-  startDateTime: '2024-01-01T00:00:00Z',
-  endDateTime: '2024-12-31T23:59:59Z',
-  allPromo: true
-})) as CalendarPromotionsResponse;
-
-promotions.data?.promotions?.forEach(p => p.name);
+const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: '1854' });
+const boost = result.data?.promotions?.[0]?.ranging?.[0]?.boost;
 ```
 
 ### История версий
