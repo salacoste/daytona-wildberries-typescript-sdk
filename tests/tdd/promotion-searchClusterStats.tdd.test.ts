@@ -13,10 +13,37 @@
  * Run with: npx vitest run tests/tdd/promotion-searchClusterStats.tdd.test.ts --config /dev/null --reporter verbose
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PromotionModule } from '../../src/modules/promotion';
 import type { BaseClient } from '../../src/client/base-client';
-import * as PromotionTypes from '../../src/types/promotion.types';
+import type {
+  GetSearchClusterStatsItem,
+  GetSearchClusterStatsRequest,
+  GetSearchClusterStatsRequestItem,
+  GetSearchClusterStatsResponse,
+  SearchClusterStatEntry,
+} from '../../src/types/promotion.types';
+
+const TYPES_PATH = resolve(__dirname, '../../src/types/promotion.types.ts');
+const typesSource = readFileSync(TYPES_PATH, 'utf8');
+
+/**
+ * Top-level field names of `export interface <name> { ... }`, read from the source text of
+ * src/types/promotion.types.ts. TypeScript interfaces are erased at runtime, so
+ * `import * as PromotionTypes` is an empty object and can never prove that a type exists —
+ * the declaration itself is the only thing a runtime test can pin (task-294).
+ */
+function interfaceFields(name: string): string[] {
+  const start = typesSource.search(new RegExp(`^export interface ${name}\\b[^{]*\\{$`, 'm'));
+  if (start === -1) {
+    throw new Error(`Interface ${name} is not declared in src/types/promotion.types.ts`);
+  }
+  const rest = typesSource.slice(start);
+  const body = rest.slice(0, rest.search(/^\}/m));
+  return Array.from(body.matchAll(/^ {2}(\w+)\??:/gm), (match) => match[1]);
+}
 
 describe('Task-55: Search Cluster Statistics Method (EPIC: Statistics)', () => {
   let mockClient: {
@@ -548,25 +575,86 @@ describe('Task-55: Search Cluster Statistics Method (EPIC: Statistics)', () => {
   });
 
   describe('Type exports for Search Cluster Statistics', () => {
+    // Structural checks (task-294): the interface must be declared in promotion.types.ts with
+    // the documented fields, and a typed literal of that interface must carry them.
     it('should export GetSearchClusterStatsRequest type', () => {
-      expect(PromotionTypes).toHaveProperty('GetSearchClusterStatsRequest');
+      expect(interfaceFields('GetSearchClusterStatsRequest')).toEqual(
+        expect.arrayContaining(['from', 'to', 'items'])
+      );
+
+      const request: GetSearchClusterStatsRequest = {
+        from: '2026-02-01',
+        to: '2026-02-09',
+        items: [{ advert_id: 123456, nm_id: 789012 }],
+      };
+      expect(request.from).toBe('2026-02-01');
+      expect(request.to).toBe('2026-02-09');
+      expect(request.items).toEqual([{ advert_id: 123456, nm_id: 789012 }]);
     });
 
     it('should export GetSearchClusterStatsRequestItem type', () => {
-      expect(PromotionTypes).toHaveProperty('GetSearchClusterStatsRequestItem');
+      expect(interfaceFields('GetSearchClusterStatsRequestItem')).toEqual(
+        expect.arrayContaining(['advert_id', 'nm_id'])
+      );
+
+      const item: GetSearchClusterStatsRequestItem = { advert_id: 123456, nm_id: 0 };
+      expect(item.advert_id).toBe(123456);
+      expect(item.nm_id).toBe(0);
     });
 
     it('should export GetSearchClusterStatsResponse type', () => {
-      expect(PromotionTypes).toHaveProperty('GetSearchClusterStatsResponse');
+      expect(interfaceFields('GetSearchClusterStatsResponse')).toEqual(
+        expect.arrayContaining(['stats'])
+      );
+
+      const response: GetSearchClusterStatsResponse = {
+        stats: [{ advert_id: 123456, nm_id: 789012, stats: [] }],
+      };
+      expect(response.stats).toHaveLength(1);
+      expect(response.stats[0].advert_id).toBe(123456);
     });
 
     it('should export GetSearchClusterStatsItem type', () => {
-      expect(PromotionTypes).toHaveProperty('GetSearchClusterStatsItem');
+      expect(interfaceFields('GetSearchClusterStatsItem')).toEqual(
+        expect.arrayContaining(['advert_id', 'nm_id', 'stats'])
+      );
+
+      const item: GetSearchClusterStatsItem = { advert_id: 123456, nm_id: 789012, stats: [] };
+      expect(item.advert_id).toBe(123456);
+      expect(item.nm_id).toBe(789012);
+      expect(item.stats).toEqual([]);
     });
 
     it('should export SearchClusterStatEntry type', () => {
       // The nested stats entry type
-      expect(PromotionTypes).toHaveProperty('SearchClusterStatEntry');
+      expect(interfaceFields('SearchClusterStatEntry')).toEqual(
+        expect.arrayContaining([
+          'norm_query',
+          'views',
+          'clicks',
+          'atbs',
+          'orders',
+          'ctr',
+          'cpc',
+          'cpm',
+          'avg_pos',
+        ])
+      );
+
+      const entry: SearchClusterStatEntry = {
+        norm_query: 'кошелек женский',
+        views: 1000,
+        clicks: 50,
+        atbs: 10,
+        orders: 5,
+        ctr: 5,
+        cpc: 12.5,
+        cpm: 625,
+        avg_pos: 3.2,
+      };
+      expect(entry.norm_query).toBe('кошелек женский');
+      expect(entry.views).toBe(1000);
+      expect(entry.avg_pos).toBe(3.2);
     });
   });
 });

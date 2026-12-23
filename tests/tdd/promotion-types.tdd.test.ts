@@ -1,61 +1,132 @@
 /**
  * TDD RED-PHASE Tests for Task-50: Promotion Types Update
  *
- * Tests verify changes to promotion.types.ts:
- * - bid_type enum changed from ["unified", "manual"] to ["auto", "manual"]
+ * Tests verify the V2 (kopeck-based) types in promotion.types.ts:
+ * - bid_type enum is ["unified", "manual"]
  * - BidsKopecks interface with search and recommendations fields
- * - bid field replaced with bid_kopecks in NmSettingV2, BidUpdateRequest
+ * - bid field replaced with bids_kopecks in NmSettingV2
  * - JSDoc comment for kopecks conversion
- * - placement enum: 'search' | 'recommendations' | 'combined'
+ * - placement enum: 'search' | 'recommendation' | 'combined'
  *
- * Expected: Some tests FAIL in RED phase until types are updated
+ * Re-aligned to the current surface (task-294). Two task-50 expectations were wrong about the
+ * WB API and were reverted in src by task-146 — the tests asserted them only on local arrays,
+ * so they passed while contradicting the shipped types:
+ * - BidType is 'manual' | 'unified'. task-50 renamed 'unified' to 'auto'; WB's spec and the live
+ *   API use 'unified' and never 'auto' (see the BidType JSDoc in promotion.types.ts).
+ * - PlacementType is 'combined' | 'search' | 'recommendation' (singular, per the WB OpenAPI
+ *   `PlacementType` component). The plural 'recommendations' is the `AdvertPlacements` field name
+ *   and the `UpdateBidsArticle.placement` value — not a PlacementType member.
  *
- * Current Issues Found:
- * - BidType exports 'unified' | 'manual' but should be 'auto' | 'manual'
- * - PlacementType exports 'recommendation' (singular) but API uses 'recommendations' (plural)
- * - V2 response item bid_type is typed as string, should use BidType
- * - Missing AdvertV2, NmSettingV2, BidsKopecks, GetAdvertsV2Response named exports
+ * TypeScript types are erased at runtime (a namespace import of promotion.types is an empty
+ * object), so "type X is exported" is verified against the declarations in the source text plus
+ * a typed object literal of that type.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import * as PromotionTypes from '../../src/types/promotion.types';
+import type {
+  AdvertSettings,
+  AdvertV2,
+  BidsKopecks,
+  BidType,
+  GetAdvertsV2Response,
+  NmSettingV2,
+  PlacementType,
+  UpdateBidsArticle,
+} from '../../src/types/promotion.types';
+
+const TYPES_PATH = resolve(__dirname, '../../src/types/promotion.types.ts');
+const typesSource = readFileSync(TYPES_PATH, 'utf8');
+
+/** Names of every `export interface` / `export type` declared in promotion.types.ts. */
+const declaredTypeNames: string[] = Array.from(
+  typesSource.matchAll(/^export (?:interface|type) (\w+)/gm),
+  (match) => match[1]
+);
+
+/** Top-level field names of `export interface <name> { ... }`, read from the source text. */
+function interfaceFields(name: string): string[] {
+  const start = typesSource.search(new RegExp(`^export interface ${name}\\b[^{]*\\{$`, 'm'));
+  if (start === -1) {
+    throw new Error(`Interface ${name} is not declared in src/types/promotion.types.ts`);
+  }
+  const rest = typesSource.slice(start);
+  const body = rest.slice(0, rest.search(/^\}/m));
+  return Array.from(body.matchAll(/^ {2}(\w+)\??:/gm), (match) => match[1]);
+}
+
+/** String-literal members of `export type <name> = 'a' | 'b';`, read from the source text. */
+function unionMembers(name: string): string[] {
+  const declaration = typesSource.match(new RegExp(`^export type ${name} =([^;]+);`, 'm'));
+  if (!declaration) {
+    throw new Error(`Type alias ${name} is not declared in src/types/promotion.types.ts`);
+  }
+  return Array.from(declaration[1].matchAll(/'([^']+)'/g), (match) => match[1]);
+}
 
 describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => {
-  describe('AC #1: bid_type enum changed from ["unified", "manual"] to ["auto", "manual"]', () => {
-    it('BidType should export "auto" as valid value (currently exports "unified" - MUST CHANGE)', () => {
-      // Currently: export type BidType = 'manual' | 'unified';
-      // Required: export type BidType = 'manual' | 'auto';
-      // This test verifies the enum has been updated
-      const validBidTypes = ['auto', 'manual'];
+  describe('AC #1: bid_type enum is ["unified", "manual"]', () => {
+    it('BidType should be "manual" | "unified" (never "auto")', () => {
+      expect(unionMembers('BidType').sort()).toEqual(['manual', 'unified']);
+      // 'auto' was the task-50 value; WB never sends it (reverted by task-146)
+      expect(unionMembers('BidType')).not.toContain('auto');
 
-      // We can't directly inspect the type at runtime, but we can create test data
-      // that should be valid after the fix
-      const testBidType = 'auto';
-      expect(validBidTypes).toContain(testBidType);
-
-      // Verify 'unified' is NOT in the valid values (this is the semantic check)
-      expect(validBidTypes).not.toContain('unified');
+      const bidTypes: BidType[] = ['manual', 'unified'];
+      expect(bidTypes).toEqual(['manual', 'unified']);
     });
 
     it('should export AdvertV2 interface for V2 API responses', () => {
-      // Check if AdvertV2 is exported (new interface for V2 API)
-      expect(PromotionTypes).toHaveProperty('AdvertV2');
+      // AdvertV2 is the campaign item of the V2 adverts response
+      expect(interfaceFields('AdvertV2')).toEqual(
+        expect.arrayContaining([
+          'bid_type',
+          'id',
+          'nm_settings',
+          'settings',
+          'status',
+          'timestamps',
+        ])
+      );
+
+      const advert: AdvertV2 = {
+        bid_type: 'manual',
+        id: 567456457,
+        nm_settings: [],
+        settings: {
+          name: 'Кампания от 01.02.2024',
+          payment_type: 'cpm',
+          placements: { search: true, recommendations: false },
+        },
+        status: 9,
+        timestamps: {
+          created: '2024-02-01T09:57:38.500606+03:00',
+          updated: '2024-02-05T14:29:32.633968+03:00',
+          started: null,
+          deleted: '2100-01-01T00:00:00+03:00',
+        },
+      };
+      expect(advert.id).toBe(567456457);
+      expect(advert.bid_type).toBe('manual');
+      expect(advert.status).toBe(9);
     });
 
     it('should export GetAdvertsV2Response for typed method returns', () => {
-      // Check if GetAdvertsV2Response is exported
-      expect(PromotionTypes).toHaveProperty('GetAdvertsV2Response');
+      expect(interfaceFields('GetAdvertsV2Response')).toEqual(['adverts']);
+
+      const response: GetAdvertsV2Response = { adverts: [] };
+      expect(response.adverts).toEqual([]);
     });
   });
 
   describe('AC #2: BidsKopecks interface with search and recommendations fields', () => {
     it('should export BidsKopecks interface', () => {
-      expect(PromotionTypes).toHaveProperty('BidsKopecks');
+      expect(interfaceFields('BidsKopecks')).toEqual(['search', 'recommendations']);
     });
 
     it('BidsKopecks should have search field of type number', () => {
       // Validate structure by creating a conformant object
-      const bidsKopecks: PromotionTypes.BidsKopecks = {
+      const bidsKopecks: BidsKopecks = {
         search: 1100,
         recommendations: 2500,
       };
@@ -64,7 +135,7 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
     });
 
     it('BidsKopecks should have recommendations field of type number', () => {
-      const bidsKopecks: PromotionTypes.BidsKopecks = {
+      const bidsKopecks: BidsKopecks = {
         search: 1100,
         recommendations: 2500,
       };
@@ -74,7 +145,7 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
 
     it('BidsKopecks values represent kopecks (100 = 1 RUB)', () => {
       // Example: 1100 kopecks = 11.00 RUB
-      const bidsKopecks: PromotionTypes.BidsKopecks = {
+      const bidsKopecks: BidsKopecks = {
         search: 1100,
         recommendations: 11200,
       };
@@ -85,12 +156,16 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
 
   describe('AC #3: bid field replaced with bid_kopecks in NmSettingV2', () => {
     it('should export NmSettingV2 interface', () => {
-      expect(PromotionTypes).toHaveProperty('NmSettingV2');
+      const fields = interfaceFields('NmSettingV2');
+      expect(fields).toEqual(expect.arrayContaining(['bids_kopecks', 'nm_id', 'subject']));
+      // the legacy ruble fields are gone
+      expect(fields).not.toContain('bid');
+      expect(fields).not.toContain('bids');
     });
 
     it('NmSettingV2 should have bids_kopecks field (not bid or bids)', () => {
       // Create a conformant object to validate structure
-      const nmSetting: PromotionTypes.NmSettingV2 = {
+      const nmSetting: NmSettingV2 = {
         bids_kopecks: { search: 1100, recommendations: 0 },
         nm_id: 123456789,
         subject: { id: 52, name: 'кошельки' },
@@ -101,7 +176,7 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
     });
 
     it('NmSettingV2 should have nm_id field of type number', () => {
-      const nmSetting: PromotionTypes.NmSettingV2 = {
+      const nmSetting: NmSettingV2 = {
         bids_kopecks: { search: 0, recommendations: 0 },
         nm_id: 987654321,
         subject: { id: 54, name: 'ювелирные кольца' },
@@ -110,7 +185,7 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
     });
 
     it('NmSettingV2 should have subject field with id and name', () => {
-      const nmSetting: PromotionTypes.NmSettingV2 = {
+      const nmSetting: NmSettingV2 = {
         bids_kopecks: { search: 0, recommendations: 0 },
         nm_id: 123,
         subject: { id: 52, name: 'кошельки' },
@@ -126,41 +201,51 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
     // or via documentation generation tools
   });
 
-  describe('AC #5: placement enum: search | recommendations | combined', () => {
-    it('PlacementType should include "recommendations" (plural), not "recommendation" (singular)', () => {
-      // Current issue: export type PlacementType = 'combined' | 'search' | 'recommendation';
-      // Required: export type PlacementType = 'combined' | 'search' | 'recommendations';
-      // The API documentation uses 'recommendations' (plural)
+  describe('AC #5: placement enum: search | recommendation | combined', () => {
+    it('PlacementType should use "recommendation" (singular), not "recommendations" (plural)', () => {
+      // WB OpenAPI `PlacementType` component: 'combined' | 'search' | 'recommendation'
+      expect(unionMembers('PlacementType').sort()).toEqual([
+        'combined',
+        'recommendation',
+        'search',
+      ]);
+      expect(unionMembers('PlacementType')).not.toContain('recommendations');
 
-      // Valid placement values per API docs
-      const validPlacements = ['search', 'recommendations', 'combined'];
+      const placements: PlacementType[] = ['combined', 'search', 'recommendation'];
+      expect(placements).toHaveLength(3);
+    });
 
-      // 'recommendation' (singular) is deprecated
-      const deprecatedPlacements = ['recommendation'];
+    it('the plural "recommendations" is the bid placement of updateBids, not a PlacementType', () => {
+      expect(interfaceFields('UpdateBidsArticle')).toEqual(
+        expect.arrayContaining(['nm_id', 'bid_kopecks', 'placement'])
+      );
 
-      expect(validPlacements).toContain('recommendations');
-      expect(deprecatedPlacements).not.toContain('recommendations');
+      const article: UpdateBidsArticle = {
+        nm_id: 123456789,
+        bid_kopecks: 250,
+        placement: 'recommendations',
+      };
+      expect(article.placement).toBe('recommendations');
     });
 
     it('PlacementType should accept "search" as valid value', () => {
-      // 'search' should be valid in both old and new definitions
-      const placement = 'search';
-      expect(['search', 'recommendations', 'combined']).toContain(placement);
+      const placement: PlacementType = 'search';
+      expect(unionMembers('PlacementType')).toContain(placement);
     });
 
     it('PlacementType should accept "combined" as valid value', () => {
-      const placement = 'combined';
-      expect(['search', 'recommendations', 'combined']).toContain(placement);
+      const placement: PlacementType = 'combined';
+      expect(unionMembers('PlacementType')).toContain(placement);
     });
 
     it('AdvertSettings.placements should use correct field names', () => {
       // Verify placements object structure
-      const settings: PromotionTypes.AdvertSettings = {
+      const settings: AdvertSettings = {
         payment_type: 'cpm',
         name: 'Test Campaign',
         placements: {
           search: true,
-          recommendations: false, // This field name should match the enum
+          recommendations: false, // AdvertPlacements field name (plural)
         },
       };
 
@@ -169,21 +254,23 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
     });
   });
 
-  describe('AC #6: All new types exported in index.ts', () => {
+  describe('AC #6: All new types exported from promotion.types', () => {
+    // The root src/index.ts re-exports only a curated allowlist of promotion types, so these
+    // are checked where they are declared: src/types/promotion.types.ts.
     it('BidType should be importable from promotion.types', () => {
-      expect(PromotionTypes.BidType).toBeDefined;
+      expect(declaredTypeNames).toContain('BidType');
     });
 
     it('BidsKopecks should be importable from promotion.types', () => {
-      expect(PromotionTypes.BidsKopecks).toBeDefined;
+      expect(declaredTypeNames).toContain('BidsKopecks');
     });
 
     it('NmSettingV2 should be importable from promotion.types', () => {
-      expect(PromotionTypes.NmSettingV2).toBeDefined;
+      expect(declaredTypeNames).toContain('NmSettingV2');
     });
 
     it('AdvertV2 should be importable from promotion.types', () => {
-      expect(PromotionTypes.AdvertV2).toBeDefined;
+      expect(declaredTypeNames).toContain('AdvertV2');
     });
   });
 
@@ -234,21 +321,21 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
       };
 
       // Type assertion - if this compiles, the type matches
-      const typedResponse: PromotionTypes.GetAdvertsV2Response = apiResponse;
+      const typedResponse: GetAdvertsV2Response = apiResponse;
       expect(typedResponse.adverts).toHaveLength(1);
       expect(typedResponse.adverts[0].bid_type).toBe('manual');
       expect(typedResponse.adverts[0].nm_settings[0].bids_kopecks.search).toBe(0);
     });
 
-    it('should handle auto bid_type campaigns', () => {
-      const autoCampaign = {
+    it('should handle unified bid_type campaigns', () => {
+      const unifiedCampaign = {
         adverts: [
           {
-            bid_type: 'auto' as const,
+            bid_type: 'unified' as const,
             id: 12345,
             nm_settings: [],
             settings: {
-              name: 'Auto Campaign',
+              name: 'Unified Campaign',
               payment_type: 'cpm' as const,
               placements: { search: true, recommendations: true },
             },
@@ -263,8 +350,8 @@ describe('Task-50: Promotion Types Update (bid_type enum & bid_kopecks)', () => 
         ],
       };
 
-      const typedResponse: PromotionTypes.GetAdvertsV2Response = autoCampaign;
-      expect(typedResponse.adverts[0].bid_type).toBe('auto');
+      const typedResponse: GetAdvertsV2Response = unifiedCampaign;
+      expect(typedResponse.adverts[0].bid_type).toBe('unified');
     });
   });
 });

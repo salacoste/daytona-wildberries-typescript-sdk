@@ -1,12 +1,14 @@
 /**
  * TDD RED-PHASE Tests for EPIC 34: Promotion New Endpoints
  *
- * Tests verify: New endpoints like getSearchClusters are implemented,
+ * Tests verify: the search cluster ("Поисковые кластеры") endpoints are implemented,
  * statistics endpoints from split YAML files are consolidated,
  * and all new Swagger paths have corresponding SDK methods.
  *
- * Expected: ALL tests FAIL in RED phase (new endpoints not yet implemented,
- * split YAML files not consolidated)
+ * Re-aligned to the current surface (task-294): the RED phase guessed a single
+ * `getSearchClusters()` on `/adv/v2/search-clusters`. That method and URL never existed —
+ * EPIC 34 shipped the search cluster endpoints as six `/adv/v0/normquery/*` methods
+ * (docs/epics/EPIC_34_PROMOTION_NEW_ENDPOINTS.md), which AC #1 now pins.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -34,24 +36,88 @@ describe('EPIC 34: Promotion New Endpoints', () => {
     module = new PromotionModule(mockClient as unknown as BaseClient);
   });
 
-  describe('AC #1: getSearchClusters method', () => {
-    it('should have getSearchClusters method', () => {
-      const moduleRecord = module as unknown as Record<string, unknown>;
-      expect(moduleRecord).toHaveProperty('getSearchClusters');
-      expect(typeof moduleRecord.getSearchClusters).toBe('function');
-    });
+  describe('AC #1: Search cluster (normquery) methods', () => {
+    const cluster = { advert_id: 1825035, nm_id: 983512347, norm_query: 'Фраза 1' };
+    const item = { advert_id: 1825035, nm_id: 983512347 };
 
-    it('should call correct URL for search clusters', async () => {
-      mockClient.get.mockResolvedValue({});
-      const moduleRecord = module as unknown as Record<string, () => Promise<unknown>>;
-      if (typeof moduleRecord.getSearchClusters === 'function') {
-        await moduleRecord.getSearchClusters();
-        expect(mockClient.get).toHaveBeenCalledWith(
-          expect.stringContaining('/adv/v2/search-clusters'),
-          expect.anything()
-        );
+    /** method, HTTP verb, URL path, rateLimitKey, argument, request body the client must receive */
+    const searchClusterEndpoints = [
+      {
+        method: 'getNormqueryStats',
+        verb: 'post',
+        path: '/adv/v0/normquery/stats',
+        rateLimitKey: 'promotion.normqueryStats',
+        input: { from: '2026-02-01', to: '2026-02-09', items: [item] },
+        body: { from: '2026-02-01', to: '2026-02-09', items: [item] },
+      },
+      {
+        method: 'getNormqueryBids',
+        verb: 'post',
+        path: '/adv/v0/normquery/get-bids',
+        rateLimitKey: 'promotion.normqueryGetBids',
+        input: { items: [item] },
+        body: { items: [item] },
+      },
+      {
+        method: 'setNormqueryBids',
+        verb: 'post',
+        path: '/adv/v0/normquery/bids',
+        rateLimitKey: 'promotion.normquerySetBids',
+        input: { bids: [{ ...cluster, bid: 700 }] },
+        body: { bids: [{ ...cluster, bid: 700 }] },
+      },
+      {
+        method: 'deleteNormqueryBids',
+        verb: 'delete',
+        path: '/adv/v0/normquery/bids',
+        rateLimitKey: 'promotion.normqueryDeleteBids',
+        // a `bid` carried over from a set-bids payload is dropped: delete identifies clusters only
+        input: { bids: [{ ...cluster, bid: 700 }] },
+        body: { bids: [cluster] },
+      },
+      {
+        method: 'getNormqueryMinus',
+        verb: 'post',
+        path: '/adv/v0/normquery/get-minus',
+        rateLimitKey: 'promotion.normqueryGetMinus',
+        input: { items: [item] },
+        body: { items: [item] },
+      },
+      {
+        method: 'setNormqueryMinus',
+        verb: 'post',
+        path: '/adv/v0/normquery/set-minus',
+        rateLimitKey: 'promotion.normquerySetMinus',
+        input: { advert_id: 1825035, nm_id: 983512347, norm_queries: ['Фраза 1', 'Фраза 2'] },
+        body: { advert_id: 1825035, nm_id: 983512347, norm_queries: ['Фраза 1', 'Фраза 2'] },
+      },
+    ] as const;
+
+    it('should have the six search cluster (normquery) methods', () => {
+      const moduleRecord = module as unknown as Record<string, unknown>;
+      for (const { method } of searchClusterEndpoints) {
+        expect(typeof moduleRecord[method], method).toBe('function');
       }
     });
+
+    it.each(searchClusterEndpoints)(
+      'should call correct URL for search clusters: $method -> $verb $path',
+      async ({ method, verb, path, rateLimitKey, input, body }) => {
+        const moduleRecord = module as unknown as Record<
+          string,
+          (data: unknown) => Promise<unknown>
+        >;
+
+        await moduleRecord[method](input);
+
+        expect(mockClient[verb]).toHaveBeenCalledTimes(1);
+        expect(mockClient[verb]).toHaveBeenCalledWith(
+          `https://advert-api.wildberries.ru${path}`,
+          body,
+          { rateLimitKey }
+        );
+      }
+    );
   });
 
   describe('AC #2: New statistics endpoints consolidated', () => {

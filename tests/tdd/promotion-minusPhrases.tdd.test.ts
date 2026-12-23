@@ -13,10 +13,37 @@
  * Run with: npx vitest run tests/tdd/promotion-minusPhrases.tdd.test.ts --config /dev/null --reporter verbose
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PromotionModule } from '../../src/modules/promotion';
 import type { BaseClient } from '../../src/client/base-client';
-import * as PromotionTypes from '../../src/types/promotion.types';
+import type {
+  GetMinusPhrasesRequest,
+  GetMinusPhrasesRequestItem,
+  GetMinusPhrasesResponse,
+  GetMinusPhrasesResponseItem,
+  SetMinusPhrasesRequest,
+} from '../../src/types/promotion.types';
+
+const TYPES_PATH = resolve(__dirname, '../../src/types/promotion.types.ts');
+const typesSource = readFileSync(TYPES_PATH, 'utf8');
+
+/**
+ * Top-level field names of `export interface <name> { ... }`, read from the source text of
+ * src/types/promotion.types.ts. TypeScript interfaces are erased at runtime, so
+ * `import * as PromotionTypes` is an empty object and can never prove that a type exists —
+ * the declaration itself is the only thing a runtime test can pin (task-294).
+ */
+function interfaceFields(name: string): string[] {
+  const start = typesSource.search(new RegExp(`^export interface ${name}\\b[^{]*\\{$`, 'm'));
+  if (start === -1) {
+    throw new Error(`Interface ${name} is not declared in src/types/promotion.types.ts`);
+  }
+  const rest = typesSource.slice(start);
+  const body = rest.slice(0, rest.search(/^\}/m));
+  return Array.from(body.matchAll(/^ {2}(\w+)\??:/gm), (match) => match[1]);
+}
 
 describe('Task-54: Minus Phrases Methods (EPIC: Search Clusters)', () => {
   let mockClient: {
@@ -174,27 +201,70 @@ describe('Task-54: Minus Phrases Methods (EPIC: Search Clusters)', () => {
   });
 
   describe('AC #3: Request types: GetMinusPhrasesRequest, SetMinusPhrasesRequest', () => {
+    // Structural checks (task-294): the interface must be declared in promotion.types.ts with
+    // the documented fields, and a typed literal of that interface must carry them.
     it('should export GetMinusPhrasesRequest type with items array', () => {
       // Type should have items array with max 100 items
-      expect(PromotionTypes).toHaveProperty('GetMinusPhrasesRequest');
+      expect(interfaceFields('GetMinusPhrasesRequest')).toEqual(expect.arrayContaining(['items']));
+
+      const request: GetMinusPhrasesRequest = {
+        items: [{ advert_id: 123456, nm_id: 789012 }],
+      };
+      expect(Array.isArray(request.items)).toBe(true);
+      expect(request.items).toEqual([{ advert_id: 123456, nm_id: 789012 }]);
     });
 
     it('should export GetMinusPhrasesRequestItem type', () => {
       // Each item should have advert_id and nm_id
-      expect(PromotionTypes).toHaveProperty('GetMinusPhrasesRequestItem');
+      expect(interfaceFields('GetMinusPhrasesRequestItem')).toEqual(
+        expect.arrayContaining(['advert_id', 'nm_id'])
+      );
+
+      const item: GetMinusPhrasesRequestItem = { advert_id: 123456, nm_id: 0 };
+      expect(item.advert_id).toBe(123456);
+      expect(item.nm_id).toBe(0);
     });
 
     it('should export GetMinusPhrasesResponse type', () => {
-      expect(PromotionTypes).toHaveProperty('GetMinusPhrasesResponse');
+      expect(interfaceFields('GetMinusPhrasesResponse')).toEqual(expect.arrayContaining(['items']));
+
+      const response: GetMinusPhrasesResponse = {
+        items: [{ advert_id: 123456, nm_id: 789012, norm_queries: ['дешево'] }],
+      };
+      expect(response.items).toHaveLength(1);
+      expect(response.items[0].norm_queries).toEqual(['дешево']);
     });
 
     it('should export GetMinusPhrasesResponseItem type', () => {
-      expect(PromotionTypes).toHaveProperty('GetMinusPhrasesResponseItem');
+      expect(interfaceFields('GetMinusPhrasesResponseItem')).toEqual(
+        expect.arrayContaining(['advert_id', 'nm_id', 'norm_queries'])
+      );
+
+      // norm_queries is optional: a campaign without minus phrases may omit it
+      const withoutPhrases: GetMinusPhrasesResponseItem = { advert_id: 123456, nm_id: 789012 };
+      const withPhrases: GetMinusPhrasesResponseItem = {
+        advert_id: 123456,
+        nm_id: 789012,
+        norm_queries: ['дешево', 'бесплатно'],
+      };
+      expect(withoutPhrases.norm_queries).toBeUndefined();
+      expect(withPhrases.norm_queries).toEqual(['дешево', 'бесплатно']);
     });
 
     it('should export SetMinusPhrasesRequest type with advert_id, nm_id, norm_queries', () => {
       // Request type should have: advert_id (number), nm_id (number), norm_queries (string[], max 1000)
-      expect(PromotionTypes).toHaveProperty('SetMinusPhrasesRequest');
+      expect(interfaceFields('SetMinusPhrasesRequest')).toEqual(
+        expect.arrayContaining(['advert_id', 'nm_id', 'norm_queries'])
+      );
+
+      const request: SetMinusPhrasesRequest = {
+        advert_id: 123456,
+        nm_id: 789012,
+        norm_queries: ['дешево'],
+      };
+      expect(typeof request.advert_id).toBe('number');
+      expect(typeof request.nm_id).toBe('number');
+      expect(request.norm_queries).toEqual(['дешево']);
     });
   });
 
