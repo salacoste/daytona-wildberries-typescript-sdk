@@ -402,6 +402,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removed in v7.0.0 and the migration pointer names `getAdvertsV3()` with a note that it ships
   after 7.0.0. `src/config/operation-metadata.ts` keys were deliberately left unchanged — they
   are runtime registry keys of a public export, not user-facing method names (task-291).
+- **docs (migration guides)**: migration guides no longer leave readers on method names that were
+  removed after the guide's target version. `migration-v4.md` named two methods that never
+  existed (`createOrdersStatusBulk`, `setMeta…Bulk`) — it now lists the real in-store-pickup
+  batch methods (`getStatusesBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` /
+  `setGtinBulk`) and says that DBS `checkMetaValidation()` returns validation status, not the
+  stored values. The older guides keep their original "After" names as history and gain a marked
+  "Updated for …" box with the current method: `migration-v3` (EN + RU) for DBS `getMetaBulk()` →
+  `checkMetaValidation()`, in-store-pickup `createOrdersStatus()` → `getStatusesBulk()` and
+  finances `getSupplierReportDetailByPeriod()` → `getSalesReportsDetailed()`, with "Current SDK
+  (v4.0.0+)" lines in the snippets; `migration-dbs-legacy-to-bulk` (EN + RU);
+  `in-store-pickup-batch-migration` (the 12 single-order shims were removed in v4.0.0);
+  `migration-v2.7-analytics-v3` (the three v2 wrappers were removed in v3.0.0); `migration-v2.3`
+  and `migration-v2.4-promotion-deprecation` (EN + RU) with a "method in this guide / removed in /
+  current SDK method" table. Removal versions were checked against the release tags. The added
+  snippet lines and inline calls were type-checked against `src/`; the guides' pre-existing
+  snippets were not (task-292).
 - **products**: `createMediaFile()` / `createMediaSave()` re-pointed to the `/api`-prefixed media
   URLs (`/api/content/v3/media/file`, `/api/content/v3/media/save`). A live probe with a valid key
   (2026-12-22) showed WB's gateway routes ONLY the `/api` form — the `/api`-less form answers a

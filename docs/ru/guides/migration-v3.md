@@ -35,7 +35,7 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 
 | Альтернатива из v3.0.0 | Метод текущего SDK |
 |------------------------|--------------------|
-| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (депрекирован — WB отключает его 2027-01-10) или `getAdvertsV3()` |
+| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (депрекирован — WB отключает его 2027-01-10) или `getAdvertsV3()` (появится в релизе после 7.0.0) |
 | `getPromotionCount()` (список кампаний) | `getCampaignCount()` |
 | запуск / пауза кампании | `startCampaign(id)` / `pauseCampaign(id)` |
 | `createSeacatSaveAd()` | `createCampaign(data)` |
@@ -89,6 +89,16 @@ const stats = await sdk.promotion.getAdvFullstats({
 ### Модуль Orders DBS (13 методов удалено)
 
 Модуль DBS (Доставка Продавцом) перешёл с эндпоинтов для одного заказа на массовые операции.
+
+::: warning Обновлено для v4.0.0
+`getMetaBulk()` — альтернатива `getMeta()` из v3.0.0 — в v4.0.0 сам был удалён. Имя времён v3.0.0 сохранено ниже для истории; в текущем SDK используйте:
+
+| Альтернатива из v3.0.0 | Метод текущего SDK |
+|------------------------|--------------------|
+| `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
+
+`checkMetaValidation()` сообщает, проходят ли метаданные заказа валидацию (`metaDetails[].status`), а не сами сохранённые значения — метода DBS, который их возвращает, в текущем SDK нет. Остальные массовые методы ниже не изменились. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
+:::
 
 #### Операции с метаданными (удалены 13 апреля 2026)
 

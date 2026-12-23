@@ -15,6 +15,10 @@ Starting with **v3.17.0**, the SDK ships **12 new `*Bulk` batch methods**. The
 existing code keeps working without any changes — each shim delegates to its
 batch counterpart with a single-element array. This is a **non-breaking** change.
 
+::: warning Updated for v4.0.0
+The 12 single-order compatibility shims described in this guide were removed in v4.0.0 — calling them is now a compile error. Everything below that says the legacy methods "still exist" or "still work" applies only to releases before v4.0.0; in the current SDK only the methods in the "New batch method" columns exist. See the [v4.0.0 Migration Guide](/guides/migration-v4).
+:::
+
 ## Why Migrate?
 
 1. **The old URLs are dead.** The shims keep your code running, but every call

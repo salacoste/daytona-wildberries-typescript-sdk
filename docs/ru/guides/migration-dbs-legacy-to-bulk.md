@@ -29,6 +29,10 @@ Wildberries объявляет устаревшими методы DBS для р
 
 ### Методы метаданных
 
+::: warning Обновлено для v4.0.0
+`getMetaBulk()` в v4.0.0 сам был удалён. В этом руководстве он сохранён для истории (в v3.x это была массовая замена `getMeta()`); в текущем SDK везде, где здесь показан `getMetaBulk()`, используйте `checkMetaValidation({ orders: [orderId] })`. `checkMetaValidation()` сообщает, проходят ли метаданные заказа валидацию (`metaDetails[].status`), а не сами сохранённые значения — метода DBS, который их возвращает, в текущем SDK нет. Его лимит — 300 запросов в минуту (интервал 200мс), как у уровня T1 ниже. Остальные массовые методы в этом руководстве не изменились.
+:::
+
 | Устаревший метод | Массовая замена | Примечание |
 |------------------|-----------------|------------|
 | `getMeta(orderId)` | `getMetaBulk({ orders: [orderId] })` | Формат объекта запроса |
@@ -169,6 +173,12 @@ for (const orderMeta of meta.orders ?? []) {
     console.log(`Заказ ${orderMeta.orderId} IMEI: ${orderMeta.imei}`);
   }
 }
+
+// Текущий SDK (v4.0.0+) - getMetaBulk() удалён; вместо него проверяйте статус валидации
+const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+for (const detail of validation.metaDetails) {
+  console.log(`Заказ ${detail.orderId}, метаданные: ${detail.status}`); // 'valid' | 'invalid'
+}
 ```
 
 ### Установка IMEI
@@ -285,6 +295,13 @@ if (needsImei.length > 0) {
     orders: needsImei.map(id => ({ orderId: id, imei: lookupImei(id) }))
   });
 }
+
+// Текущий SDK (v4.0.0+) - getMetaBulk() удалён. checkMetaValidation() сообщает, у каких
+// заказов метаданные не проходят валидацию (один вызов — до 1000 заказов), а не сами значения.
+const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const invalidIds = validation.metaDetails
+  .filter(d => d.status === 'invalid')
+  .map(d => d.orderId);
 ```
 
 ## Изменения в обработке ошибок
@@ -353,7 +370,7 @@ interface GetStatusInfoResponse {
 - [ ] Найти все использования `cancel()` -> Заменить на `cancelBulk()`
 
 ### Методы метаданных
-- [ ] Найти все использования `getMeta()` -> Заменить на `getMetaBulk()`
+- [ ] Найти все использования `getMeta()` -> Заменить на `getMetaBulk()` (текущий SDK, v4.0.0+: `checkMetaValidation()`)
 - [ ] Найти все использования `deleteMeta()` -> Заменить на `deleteMetaBulk()`
 - [ ] Найти все использования `setSgtin()` -> Заменить на `setSgtinBulk()`
 - [ ] Найти все использования `setUin()` -> Заменить на `setUinBulk()`

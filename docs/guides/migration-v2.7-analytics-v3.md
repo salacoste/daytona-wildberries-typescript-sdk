@@ -15,6 +15,10 @@ Wildberries migrated the Sales Funnel analytics endpoints from v2 to v3. The old
 - v3 endpoints (`/api/analytics/v3/sales-funnel/*`) are active and return data
 - The deprecated v2 wrapper methods internally delegate to v3, so existing code still works but returns v3 response shapes
 
+::: warning Updated for v3.0.0
+The deprecated v2 wrappers (`createNmReportDetail()`, `createDetailHistory()`, `createGroupedHistory()`) were removed in v3.0.0. Everything below that describes them as still working applies only to the v2.x releases; in the current SDK only the v3 methods exist: `getSalesFunnelProducts()`, `getSalesFunnelProductsHistory()`, `getSalesFunnelGroupedHistory()`.
+:::
+
 ---
 
 ## Quick Start: How to Migrate in 3 Steps

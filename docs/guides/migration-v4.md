@@ -14,11 +14,11 @@ pointing at the replacement. Fix each call site (usually a one-line rename or fi
 | Module | Removed method | Replacement |
 |---|---|---|
 | finances | `getSupplierReportDetailByPeriod` | `getSalesReportsList` / `getSalesReportsDetailed` / `getSalesReportsDetailedByReportId` (v1 sales-reports; see `migration-finance-reports-v5-to-v1`) |
-| orders-dbs | `getMetaBulk` | `checkMetaValidation` (POST `…/meta/details` — also returns marking-metadata validation status) |
+| orders-dbs | `getMetaBulk` | `checkMetaValidation` (POST `…/meta/details` — returns per-order marking-metadata validation status, not the stored values) |
 | general | `getJamSubscriptionStatus` | `getJamSubscription` (direct `GET /api/common/v1/subscriptions`) |
 | promotion | `updateBidsV2` | `updateBids` (kopeck-based) |
 | promotion | `createAutoSetExcluded`, `createAutoUpdatenm`, `getAuctionAdverts`, `getPromotionAdverts`, `getStatsKeywords`, `updateAuctionBid` | v0/v1 advert API (WB-disabled 2026-02-02). Use the v2 methods, e.g. `getAdvertsV2` |
-| in-store-pickup | `updateOrdersConfirm` / `Prepare` / `Receive` / `Reject` / `Cancel`, `createOrdersStatus`, `getOrdersMeta`, `deleteOrdersMeta`, `updateMetaSgtin` / `Uin` / `Imei` / `Gtin` (12 single-order shims) | the batch methods: `confirmBulk` / `prepareBulk` / `receiveBulk` / `rejectBulk` / `cancelBulk`, `createOrdersStatusBulk`, `getMetaBulk`, `deleteMetaBulk`, `setMeta…Bulk` |
+| in-store-pickup | `updateOrdersConfirm` / `Prepare` / `Receive` / `Reject` / `Cancel`, `createOrdersStatus`, `getOrdersMeta`, `deleteOrdersMeta`, `updateMetaSgtin` / `Uin` / `Imei` / `Gtin` (12 single-order shims) | the batch methods: `confirmBulk` / `prepareBulk` / `receiveBulk` / `rejectBulk` / `cancelBulk`, `getStatusesBulk`, `getMetaBulk`, `deleteMetaBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` / `setGtinBulk` |
 
 > Note: `in-store-pickup.getMetaBulk` is **kept** — it is the live batch-API method (the
 > replacement), not the deprecated orders-dbs one of the same name.

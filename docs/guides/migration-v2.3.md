@@ -15,6 +15,23 @@ Version 2.3.0 includes:
 This release contains breaking changes that may cause TypeScript compilation errors in existing code. Read this guide carefully before upgrading.
 :::
 
+::: warning Updated for the current SDK
+This guide describes the v2.3.0 surface and is kept as migration history. Several methods it names were removed in later releases, so its "After" examples that call them do not compile against the current SDK. The v2.3.0 names are kept for history; in the current SDK use:
+
+| Method in this guide | Removed in | Current SDK method |
+|----------------------|------------|--------------------|
+| `getAdvStart({ id })` / `getAdvPause({ id })` | v3.0.0 | `startCampaign(id)` / `pauseCampaign(id)` |
+| `getAdvBudget({ id })` | v7.0.0 | `postV2Budget({ advertIds: [id] })` |
+| `getPromotionCount()` | v3.0.0 | `getCampaignCount()` |
+| `getSearchSetPlus()`, `createSearchSetPlu()` | v3.0.0 | no replacement |
+| `createSearchSetExcluded()` | v3.0.0 | `setMinusPhrases()` |
+| `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
+| `getAutoGetnmtoadd()` | v3.0.0 | no direct replacement; campaign products are changed with `updateCampaignProducts()` |
+| `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` |
+
+The other methods listed under [Affected Methods](#affected-methods) still exist. Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Guide](/guides/migration-v4).
+:::
+
 ## Quick Migration
 
 ### Step 1: Update Package

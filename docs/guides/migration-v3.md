@@ -37,7 +37,7 @@ Several "alternatives" below were themselves renamed or removed again in v4.0.0 
 
 | v3.0.0 alternative | Current SDK method |
 |--------------------|--------------------|
-| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (deprecated — WB disables it on 2027-01-10) or `getAdvertsV3()` |
+| `getAdvAdverts()`, `getAuctionAdverts()` | `getAdvertsV2()` (deprecated — WB disables it on 2027-01-10) or `getAdvertsV3()` (ships in the release after 7.0.0) |
 | `getPromotionCount()` (listing) | `getCampaignCount()` |
 | campaign start / pause | `startCampaign(id)` / `pauseCampaign(id)` |
 | `createSeacatSaveAd()` | `createCampaign(data)` |
@@ -141,6 +141,16 @@ await sdk.promotion.startCampaign(12345);
 
 DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk operations.
 
+::: warning Updated for v4.0.0
+`getMetaBulk()` — the v3.0.0 alternative to `getMeta()` — was itself removed in v4.0.0. The v3.0.0 name is kept below for history; in the current SDK use:
+
+| v3.0.0 alternative | Current SDK method |
+|--------------------|--------------------|
+| `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
+
+`checkMetaValidation()` reports whether each order's metadata passes validation (`metaDetails[].status`), not the stored values — the current SDK has no DBS method that returns them. The other bulk methods below are unchanged. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
+:::
+
 ### Metadata Operations (Removed April 13, 2026)
 
 | Removed Method | Alternative | Notes |
@@ -183,6 +193,10 @@ const meta = await sdk.ordersDBS.getMeta(123456);
 // After (v3.0.0) - Use bulk method
 const result = await sdk.ordersDBS.getMetaBulk({ orders: [123456] });
 const meta = result.orders?.[0];
+
+// Current SDK (v4.0.0+) - getMetaBulk() was removed; check the validation status instead
+const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [123456] });
+const metaStatus = validation.metaDetails[0]?.status; // 'valid' | 'invalid'
 ```
 
 ```typescript
@@ -441,6 +455,10 @@ const data = await sdk.analytics.getSalesFunnelProducts({
 |----------------|-------------|-------|
 | `createOrdersStatu()` | `createOrdersStatus()` | Fixed typo in method name |
 
+::: warning Updated for v4.0.0
+`createOrdersStatus()` was itself removed in v4.0.0 together with the other single-order click-collect methods. The v3.0.0 name is kept for history; in the current SDK use `getStatusesBulk(orderIds)`. Details: [In-Store Pickup: Batch Migration](/guides/in-store-pickup-batch-migration).
+:::
+
 ### Migration Example
 
 ```typescript
@@ -453,6 +471,9 @@ const status = await sdk.inStorePickup.createOrdersStatu({
 const status = await sdk.inStorePickup.createOrdersStatus({
   orders: [123456]
 });
+
+// Current SDK (v4.0.0+)
+const statuses = await sdk.inStorePickup.getStatusesBulk([123456]);
 ```
 
 ---
@@ -482,6 +503,10 @@ const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 |----------------|-------------|-------|
 | `getSupplierReportdetailbyperiod()` | `getSupplierReportDetailByPeriod()` | Fixed casing |
 
+::: warning Updated for v4.0.0
+`getSupplierReportDetailByPeriod()` was itself removed in v4.0.0. The v3.0.0 name is kept for history; in the current SDK use `getSalesReportsDetailed()`. The response shape differs (camelCase field names, monetary amounts as strings) — see [Finance Reports: v5 to v1](/guides/migration-finance-reports-v5-to-v1).
+:::
+
 ### Migration Example
 
 ```typescript
@@ -493,6 +518,12 @@ const report = await sdk.finances.getSupplierReportdetailbyperiod({
 
 // After (v3.0.0) - Correct casing
 const report = await sdk.finances.getSupplierReportDetailByPeriod({
+  dateFrom: '2026-01-01',
+  dateTo: '2026-01-31'
+});
+
+// Current SDK (v4.0.0+)
+const rows = await sdk.finances.getSalesReportsDetailed({
   dateFrom: '2026-01-01',
   dateTo: '2026-01-31'
 });
