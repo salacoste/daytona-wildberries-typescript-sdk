@@ -8,147 +8,64 @@ This directory contains utility scripts for maintaining code quality, documentat
 
 #### `validate-doc-examples.ts`
 
-**Purpose**: Validates code examples across all documentation files against actual SDK implementation.
+`npm run validate:examples` runs the existing blocking check. Its curated
+`docsToValidate` list combines selected guides, getting-started pages and standalone
+TypeScript examples. The script started as a troubleshooting guide check. Its
+directory scan warns about unlisted guides without adding them to the check.
 
-**What it checks:**
-- ✅ Module names are valid (e.g., `sdk.products`, `sdk.ordersFBS`)
-- ✅ Method names exist in the actual SDK
-- ✅ TypeScript code blocks are syntactically correct
-- ✅ Examples match current SDK API (prevents documentation drift)
-- ✅ Response structure usage is correct (accessing `.data` property)
-- ✅ SDK method calls are properly awaited
-- ✅ Promise handling patterns are correct (.then(), Promise.all(), etc.)
+It uses regular expressions, a fixed module list, methods from SDK instance
+prototypes and an `await` heuristic. A known wrong example can suppress an entire
+block. A pass gives no assurance about types, response properties or argument
+shapes. Adding every guide to this list would also apply those heuristics to
+fragments and historical examples.
 
-**Validated Files**:
-- Troubleshooting guide
-- Best practices guide
-- Quickstart guide
-- All tutorial files (product-catalog-sync, order-fulfillment, analytics-dashboard, multi-module-integration)
+#### `validate-doc-calls.ts`
 
-**Usage:**
-```bash
-# Run validation
-npm run validate:examples
+Run `npm run validate:doc-calls` from the repository root to check current method
+names offline. The script recursively discovers Markdown files in `docs/guides`,
+`docs/ru/guides` and `docs/modules`. It reads the public instance types of
+`WildberriesSDK` in `src/index.ts` with the TypeScript compiler. Neither SDK code
+nor snippets execute. No build, credentials or snippet prelude are needed.
 
-# Or directly
-tsx scripts/validate-doc-examples.ts
+- The checker parses fenced `typescript`, `ts`, `javascript`, `js`, `tsx` and `jsx`
+  examples. It counts direct `sdk.module.method(...)` calls, including optional
+  chaining and calls inside template substitutions. Comments, literal text,
+  method references and inline Markdown code do not count.
+- A finding gives the repository-relative file, the one-based line where the
+  call starts, its name and the reason. Check that the module exists and that the
+  method is public and callable on an instance. The command exits with 1 for
+  findings and 0 for a clean scan. Missing roots, a missing SDK class or an entirely
+  unresolved SDK surface also fail the command.
+- Only a receiver spelled `sdk` is recognized. Aliases, bracket access and
+  destructured calls are outside scope. A different object named `sdk` can
+  produce false positives. Malformed fragments rely on parser recovery. This
+  check cannot prove syntax, signatures, return shapes or runtime behavior.
+
+For an intentionally historical example, put the exact comment
+`// sdk-call-check: historical` on the first line inside its fence. It skips only
+that fence. Keep the current example in a separate, unmarked fence.
+
+````markdown
+```ts
+// sdk-call-check: historical
+await sdk.general.getJamSubscriptionStatus();
 ```
 
-**Output:**
+```ts
+await sdk.general.getJamSubscription();
 ```
-═══════════════════════════════════════════════════════
-  Documentation Examples Validator
-═══════════════════════════════════════════════════════
+````
 
-Validating: docs/guides/troubleshooting.md
-Total code examples: 48
-✓ All examples are valid!
+**Initial baseline (2026-12-23)**
 
-Validating: docs/guides/best-practices.md
-Total code examples: 28
-✓ All examples are valid!
+| Check                | Measured result                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `validate:examples`  | 50 selected files, 380 examples, 11 warnings, 96 guides outside the list                                      |
+| `validate:doc-calls` | 131 Markdown files, 2,078 JS/TS fences, 0 historical skips, 2,563 calls checked                               |
+| Findings             | 400 occurrences across 47 files, including 180 in English guides, 213 in Russian guides and 7 in module pages |
 
-Validating: docs/getting-started/quickstart.md
-Total code examples: 2
-✓ All examples are valid!
-
-[... additional files ...]
-
-═══════════════════════════════════════════════════════
-  Validation Summary
-═══════════════════════════════════════════════════════
-Files validated: 7/7
-Total code examples: 115
-✓ All examples are valid across all documentation!
-═══════════════════════════════════════════════════════
-✓ Validation passed! All examples are accurate.
-```
-
-**Exit codes:**
-- `0` - All validations passed
-- `1` - Validation errors found
-
-**Integration:**
-- ✅ Runs automatically in CI/CD (GitHub Actions)
-- ✅ Validates before every commit/PR
-- ✅ Prevents merging outdated documentation
-
-**Maintaining the validator:**
-
-When adding new SDK methods:
-1. Add method name to `VALID_METHODS` object in `validate-doc-examples.ts`
-2. Run `npm run validate:examples` to ensure it passes
-3. Commit both the SDK changes and validator updates
-
-When adding intentional wrong examples:
-1. Add pattern to `KNOWN_WRONG_EXAMPLES` array
-2. Include a comment explaining why it's intentionally wrong
-3. Ensure the documentation clearly marks it as ❌ WRONG
-
-**Example validation error:**
-```
-Error 1:
-  Line 1404: Invalid method: "sdk.products.creatProduct()" does not exist
-  Code: await sdk.products.creatProduct(data);  // Missing 'e'
-  Suggestion: Did you mean: sdk.products.createProduct()?
-```
-
-**Example validation warning:**
-```
-Warning 1:
-  Line 946: Response property access should use .data: products.cursor
-  Code: expect(products.cursor.total).toBeGreaterThan(0);
-  Suggestion: SDK responses have structure { data, error, errorText }. Use: products.data.cursor
-```
-
-### Response Type Validation
-
-The validator performs advanced checks on response structure usage:
-
-**All SDK methods return this structure:**
-```typescript
-Promise<{
-  data?: T;              // Actual response data
-  error?: boolean;       // Error flag
-  errorText?: string;    // Error message
-  additionalErrors?: any;// Additional error details
-}>
-```
-
-**Common Mistakes Caught:**
-1. **Missing `.data` access:**
-   ```typescript
-   // ❌ WRONG
-   const products = await sdk.products.listProducts();
-   console.log(products.cursor.total);  // Validator warning!
-
-   // ✅ CORRECT
-   const products = await sdk.products.listProducts();
-   console.log(products.data.cursor.total);
-   ```
-
-2. **Missing `await`:**
-   ```typescript
-   // ❌ WRONG
-   const result = sdk.products.createProduct(data);  // Validator warning!
-
-   // ✅ CORRECT
-   const result = await sdk.products.createProduct(data);
-   ```
-
-3. **Allowed patterns:**
-   ```typescript
-   // ✅ CORRECT - Promise.all() pattern
-   const updates = products.map(p =>
-     sdk.products.updatePricing({ id: p.id, price: p.price })
-   );
-   await Promise.all(updates);  // No warning
-
-   // ✅ CORRECT - .then() pattern
-   sdk.products.createProduct(data).then(result => {
-     console.log(result.data);
-   });  // No warning
-   ```
+The counts include repeated calls, historical examples and deliberate mistakes.
+Review each in context. The baseline is descriptive and suppresses no findings.
 
 ---
 
@@ -260,118 +177,23 @@ tsx scripts/benchmark-memory.ts
 
 ## 🔄 CI/CD Integration
 
-GitHub Actions runs the offline link check and example validation.
+GitHub Actions runs the offline link and existing example checks as blocking
+steps. The additional `validate:doc-calls` step runs on Node 20 with
+`continue-on-error: true` while the initial findings are reviewed. It runs
+separately from `validate:all`.
 
-```yaml
-# .github/workflows/main.yml
-- name: Validate documentation links
-  run: npm run validate:links
+### Verifying SDK documentation changes
 
-- name: Validate documentation examples
-  run: npm run validate:examples
-```
-
-**Workflow:**
-1. Code pushed to GitHub
-2. CI triggers validation scripts
-3. If validation fails → Build fails → Can't merge
-4. If validation passes → Proceeds with tests
-
----
-
-## 🛠️ Development Workflow
-
-### Before Committing
+Update the relevant documentation alongside the source. Both example checks
+derive method names automatically. Run the focused regression tests and inspect
+the call report for affected pages.
 
 ```bash
-# Validate everything locally
-npm run validate:all
-
-# Individual validations
+npm test -- tests/unit/scripts/validate-doc-calls.test.ts
 npm run validate:links
 npm run validate:examples
+npm run validate:doc-calls
 ```
-
-### When Adding SDK Methods
-
-1. **Update SDK code** (`src/modules/*/index.ts`)
-2. **Update validator** (`scripts/validate-doc-examples.ts`):
-   ```typescript
-   const VALID_METHODS: Record<string, string[]> = {
-     products: [
-       'existingMethod1',
-       'existingMethod2',
-       'newMethodName',  // ← Add here
-     ],
-   };
-   ```
-3. **Update documentation** (`docs/guides/troubleshooting.md`)
-4. **Run validation**: `npm run validate:examples`
-5. **Commit all changes together**
-
-### When SDK API Changes
-
-If SDK method names/signatures change:
-1. Update SDK implementation
-2. Update `VALID_METHODS` in validator
-3. Update all documentation examples
-4. Run `npm run validate:examples`
-5. Fix any errors reported
-6. Update version badge in troubleshooting guide
-
----
-
-## 📊 Validation Statistics
-
-Current coverage:
-- **Documentation files validated**: 7 files
-  - `docs/guides/troubleshooting.md` (48 examples)
-  - `docs/guides/best-practices.md` (28 examples)
-  - `docs/getting-started/quickstart.md` (2 examples)
-  - `docs/getting-started/tutorials/product-catalog-sync.md` (9 examples)
-  - `docs/getting-started/tutorials/order-fulfillment.md` (13 examples)
-  - `docs/getting-started/tutorials/analytics-dashboard.md` (7 examples)
-  - `docs/getting-started/tutorials/multi-module-integration.md` (8 examples)
-- **Example TypeScript files validated**: 24 files
-  - All `.ts` files in `examples/` directory covering all SDK modules
-- **Total files validated**: 31 files
-- **Total code examples**: 139 validated
-- **SDK modules validated**: 14 modules, 76+ methods
-- **Known wrong examples**: 30+ (educational anti-patterns + placeholder methods)
-- **Response type checks**: Property access validation, await validation, promise pattern detection
-- **Validation types**: Method name validation, response structure validation, async pattern validation
-- **Multi-line comment handling**: Commented code blocks are automatically skipped during validation
-
----
-
-## 🐛 Troubleshooting
-
-### "Validation failed" in CI
-
-**Cause**: Documentation examples don't match current SDK API.
-
-**Fix:**
-1. Run locally: `npm run validate:examples`
-2. Review errors reported
-3. Update documentation to match SDK
-4. Or update validator if new methods added
-
-### "Method not found" but it exists
-
-**Cause**: Validator's `VALID_METHODS` is outdated.
-
-**Fix:**
-1. Add method to `VALID_METHODS` in `scripts/validate-doc-examples.ts`
-2. Commit validator update with SDK changes
-
-### "False positive" on intentional wrong example
-
-**Cause**: Educational wrong example not in `KNOWN_WRONG_EXAMPLES`.
-
-**Fix:**
-1. Add pattern to `KNOWN_WRONG_EXAMPLES` array
-2. Add comment explaining it's intentional
-3. Ensure docs mark it as ❌ WRONG
 
 ---
 

@@ -92,6 +92,7 @@
     "validate:links": "node scripts/validate-links.js",
     "validate:links:external": "node scripts/validate-links.js --external",
     "validate:examples": "tsx scripts/validate-doc-examples.ts",
+    "validate:doc-calls": "tsx scripts/validate-doc-calls.ts",
     "validate:shards": "node scripts/validate_shards.cjs",
     "validate:package": "node scripts/validate-package-exports.mjs",
     "validate:all": "npm run validate:links && npm run validate:examples",
