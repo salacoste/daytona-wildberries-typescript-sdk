@@ -1297,3 +1297,54 @@ paths:
                   $ref: "#/components/examples/Response403TokenType"
         "429":
           $ref: "#/components/responses/429"
+  /adv/v1/normquery/stats:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    post:
+      operationId: postV1NormqueryStats
+      x-readonly-method: true
+      x-category: advert
+      tags:
+        - Статистика
+      summary: Статистика по поисковым кластерам с детализацией по дням
+      description: |
+        Метод формирует статистику по поисковым кластерам за указанный период с детализацией по дням.
+        Можно использовать для кампаний с моделями оплаты `cpm` — за показы и `cpc` — за клики.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 мин | 10 запросов | 6 сек | 20 запросов |
+        | Сервисный | 1 мин | 10 запросов | 6 сек | 20 запросов |
+        | Базовый с секретом | 1 мин | 10 запросов | 6 сек | 20 запросов |
+        | Базовый | 1 ч | 2 запроса | 30 мин | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1GetNormQueryStatsRequest"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1GetNormQueryStatsResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: statistics

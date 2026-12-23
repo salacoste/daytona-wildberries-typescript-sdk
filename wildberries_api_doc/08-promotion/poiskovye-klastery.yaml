@@ -335,3 +335,125 @@ paths:
           $ref: "#/components/responses/AccessDenied"
         "429":
           $ref: "#/components/responses/429"
+  /adv/v0/normquery/list:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    post:
+      operationId: postV0NormqueryList
+      x-readonly-method: true
+      x-category: advert
+      tags:
+        - Поисковые кластеры
+      summary: Списки активных и неактивных поисковых кластеров
+      description: |
+        Метод возвращает списки активных и неактивных поисковых кластеров, по которым было не меньше 100 показов.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 сек | 5 запросов | 200 мс | 10 запросов |
+        | Сервисный | 1 сек | 5 запросов | 200 мс | 10 запросов |
+        | Базовый с секретом | 1 сек | 5 запросов | 200 мс | 10 запросов |
+        | Базовый | 1 ч | 5 запросов | 12 мин | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V0GetNormQueryListRequest"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V0GetNormQueryListResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: searchClusters
+  /api/advert/v1/normquery/bids:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    post:
+      operationId: postV1NormqueryBids
+      x-readonly-method: false
+      x-category: advert
+      x-token-types:
+        - personal
+        - service
+      tags:
+        - Поисковые кластеры
+      summary: Установить ставки для поисковых кластеров в валюте профиля продавца
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену,
+                <strong>Сервисному</strong> токену
+        </div>
+
+        Метод устанавливает ставки на поисковые кластеры в валюте [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+        Можно использовать только для кампаний c ручной ставкой и моделью оплаты `cpm` — за показы.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 сек | 2 запроса | 500 мс | 4 запроса |
+        | Сервисный | 1 сек | 2 запроса | 500 мс | 4 запроса |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1SetNormQueryBidsRequest"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1SetNormQueryBidsResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response4XX"
+                required:
+                  - title
+                  - detail
+                  - requestId
+                  - origin
+                  - status
+                  - statusText
+                  - timestamp
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: searchClusters

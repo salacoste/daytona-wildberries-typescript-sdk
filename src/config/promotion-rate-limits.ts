@@ -39,6 +39,7 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 12,
     burstLimit: 5,
   },
+  // Historical key retained for compatibility. getSupplierSubjects uses promotion.getSupplierSubjects.
   'promotion.advSupplierSubjects': {
     requestsPerMinute: 5,
     intervalSeconds: 12,

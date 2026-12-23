@@ -5911,6 +5911,241 @@ paths:
           $ref: '#/components/responses/AccessDenied'
         '429':
           $ref: '#/components/responses/429'
+  /adv/v0/normquery/list:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    post:
+      operationId: postV0NormqueryList
+      x-readonly-method: true
+      x-category: advert
+      tags:
+        - Поисковые кластеры
+      summary: Списки активных и неактивных поисковых кластеров
+      description: |
+        Метод возвращает списки активных и неактивных поисковых кластеров, по которым было не меньше 100 показов.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 сек | 5 запросов | 200 мс | 10 запросов |
+        | Сервисный | 1 сек | 5 запросов | 200 мс | 10 запросов |
+        | Базовый с секретом | 1 сек | 5 запросов | 200 мс | 10 запросов |
+        | Базовый | 1 ч | 5 запросов | 12 мин | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V0GetNormQueryListRequest"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V0GetNormQueryListResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: searchClusters
+  /adv/v1/normquery/stats:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    post:
+      operationId: postV1NormqueryStats
+      x-readonly-method: true
+      x-category: advert
+      tags:
+        - Статистика
+      summary: Статистика по поисковым кластерам с детализацией по дням
+      description: |
+        Метод формирует статистику по поисковым кластерам за указанный период с детализацией по дням.
+        Можно использовать для кампаний с моделями оплаты `cpm` — за показы и `cpc` — за клики.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 мин | 10 запросов | 6 сек | 20 запросов |
+        | Сервисный | 1 мин | 10 запросов | 6 сек | 20 запросов |
+        | Базовый с секретом | 1 мин | 10 запросов | 6 сек | 20 запросов |
+        | Базовый | 1 ч | 2 запроса | 30 мин | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1GetNormQueryStatsRequest"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1GetNormQueryStatsResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: statistics
+  /api/advert/v0/bids/recommendations:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    get:
+      operationId: getV0BidsRecommendations
+      x-readonly-method: true
+      x-category: advert
+      tags:
+        - Управление кампаниями
+      summary: Рекомендуемые ставки для карточек товаров и поисковых кластеров
+      description: |
+        Метод возвращает рекомендуемые ставки для карточек товаров и поисковых кластеров кампании.
+        Можно использовать для кампаний с типами оплаты `cpm` — за показы и `cpc` — за клики.
+
+         <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 мин | 5 запросов | 12 сек | 5 запросов |
+        | Сервисный | 1 мин | 5 запросов | 12 сек | 5 запросов |
+        | Базовый с секретом | 1 мин | 5 запросов | 12 сек | 5 запросов |
+        | Базовый | 1 ч | 20 запросов | 3 мин | 1 запрос |
+        </div>
+      parameters:
+        - name: nmId
+          in: query
+          required: true
+          description: Артикул WB
+          schema:
+            type: integer
+            format: int64
+        - name: advertId
+          in: query
+          required: true
+          description: ID кампании
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: "#/components/schemas/V0BidsRecommendationsCpmResponse1"
+                  - $ref: "#/components/schemas/V0BidsRecommendationsCpcResponse2"
+        "400":
+          description: Неправильный запрос
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: campaignManagement
+  /api/advert/v1/normquery/bids:
+    servers:
+      - url: https://advert-api.wildberries.ru
+    post:
+      operationId: postV1NormqueryBids
+      x-readonly-method: false
+      x-category: advert
+      x-token-types:
+        - personal
+        - service
+      tags:
+        - Поисковые кластеры
+      summary: Установить ставки для поисковых кластеров в валюте профиля продавца
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену,
+                <strong>Сервисному</strong> токену
+        </div>
+
+        Метод устанавливает ставки на поисковые кластеры в валюте [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+        Можно использовать только для кампаний c ручной ставкой и моделью оплаты `cpm` — за показы.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 сек | 2 запроса | 500 мс | 4 запроса |
+        | Сервисный | 1 сек | 2 запроса | 500 мс | 4 запроса |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/V1SetNormQueryBidsRequest"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/V1SetNormQueryBidsResponse"
+        "400":
+          description: Неправильный запрос
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/response400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Response4XX"
+                required:
+                  - title
+                  - detail
+                  - requestId
+                  - origin
+                  - status
+                  - statusText
+                  - timestamp
+        "429":
+          $ref: "#/components/responses/429"
+      x-tagKey: searchClusters
 components:
   schemas:
     RecommendationError:
@@ -8941,6 +9176,469 @@ components:
             $ref: '#/components/schemas/V0PositionsRow'
 
 
+    V0GetNormQueryListRequest:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/V0GetNormQueryListRequestItem"
+    V0GetNormQueryListRequestItem:
+      type: object
+      required:
+        - advertId
+        - nmId
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: ID кампании
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+    V0GetNormQueryListResponse:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/V0GetNormQueryListResponseItem"
+    V0GetNormQueryListResponseItem:
+      type: object
+      required:
+        - advertId
+        - nmId
+        - normQueries
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: ID кампании
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+        normQueries:
+          $ref: "#/components/schemas/V0GetNormQueryListResponseItemNormQueries"
+    V0GetNormQueryListResponseItemNormQueries:
+      type: object
+      description: Поисковые кластеры
+      required:
+        - active
+        - excluded
+        - archived
+      properties:
+        active:
+          type: array
+          description: Активные поисковые кластеры
+          nullable: true
+          items:
+            type: string
+        excluded:
+          type: array
+          description: Неактивные поисковые кластеры
+          nullable: false
+          items:
+            type: string
+        archived:
+          type: array
+          description: Архивные поисковые кластеры
+          nullable: false
+          items:
+            type: string
+    V1GetNormQueryStatsRequest:
+      type: object
+      required:
+        - from
+        - to
+        - items
+      properties:
+        from:
+          type: string
+          format: date
+          description: Дата начала периода
+        to:
+          type: string
+          format: date
+          description: Дата окончания периода периода
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required:
+              - advertId
+              - nmId
+            properties:
+              advertId:
+                type: integer
+                format: int64
+                description: ID кампании
+              nmId:
+                type: integer
+                format: int64
+                description: Артикул WB
+    V1GetNormQueryStatsResponse:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1GetNormQueryStatsResponseItem"
+    V1GetNormQueryStatsResponseItem:
+      type: object
+      required:
+        - advertId
+        - nmId
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: ID кампании
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+        dailyStats:
+          type: array
+          description: Статистика с детализацией по дням
+          items:
+            $ref: "#/components/schemas/V1GetNormQueryStatsResponseItemDailyStat"
+    V1GetNormQueryStatsResponseItemDailyStat:
+      type: object
+      required:
+        - date
+      properties:
+        date:
+          type: string
+          format: date
+          description: Дата
+        stat:
+          $ref: "#/components/schemas/V1GetNormQueryStatsResponseItemStat"
+    V1GetNormQueryStatsResponseItemStat:
+      type: object
+      required:
+        - normQuery
+        - clicks
+        - atbs
+        - orders
+        - cpc
+        - avgPos
+        - shks
+        - spend
+      properties:
+        normQuery:
+          type: string
+          description: Поисковый кластер
+        views:
+          type: integer
+          description: |
+            Количество просмотров.
+
+            Для кампаний с типом оплаты `cpc` — за клики — значение будет `null`
+          nullable: true
+        clicks:
+          type: integer
+          description: Количество кликов
+        atbs:
+          type: integer
+          description: Сколько раз товар добавили в корзину
+        orders:
+          type: integer
+          description: Количество заказов
+        ctr:
+          type: number
+          format: float
+          nullable: true
+          description: |
+            Кликабельность — отношение числа кликов к количеству показов, %.
+
+            Для кампаний с типом оплаты `cpc` — за клики — значение будет `null`
+        cpc:
+          type: number
+          format: float
+          description: Средняя стоимость клика в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+        cpm:
+          type: number
+          format: float
+          nullable: true
+          description: |
+            Средняя стоимость за тысячу показов в базовых единицах валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+
+            Для кампаний с типом оплаты `cpc` — за клики — значение будет `null`
+        avgPos:
+          type: number
+          format: float
+          description: Средняя позиция товара на страницах поисковой выдачи
+        shks:
+          type: integer
+          description: Количество заказанных товаров, шт.
+        spend:
+          type: number
+          format: double
+          description: |
+            Затраты на продвижение товаров в конкретном поисковом кластере кампании
+    V0BidsRecommendationsCpmResponse1:
+      type: object
+      required:
+        - advertId
+        - nmId
+        - paymentType
+        - normQueries
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: ID кампании
+        base:
+          $ref: "#/components/schemas/V0BidRecommendationBase"
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+        normQueries:
+          type: array
+          description: Рекомендуемые ставки для поисковых кластеров
+          items:
+            $ref: "#/components/schemas/V0BidRecommendationNormQuery"
+        paymentType:
+          type: string
+          enum:
+            - cpm
+          description: |
+            Тип оплаты:
+              - `cpm` — за показы
+    V0BidRecommendationBase:
+      type: object
+      description: Рекомендуемые ставки для карточек товаров
+      properties:
+        competitiveBid:
+          $ref: "#/components/schemas/V0BidRecommendationBaseBidCompetitiveBid"
+        leadersBid:
+          $ref: "#/components/schemas/V0BidRecommendationBaseBidLeadersBid"
+        top2:
+          $ref: "#/components/schemas/V0BidRecommendationBaseBidTop2"
+    V0BidRecommendationBaseBidCompetitiveBid:
+      type: object
+      description: |
+        Конкурентная ставка — расчётная средняя ставка других продавцов, продающих аналогичные товары по похожей цене.
+        У половины продавцов из расчёта ставка выше конкурентной, а другой половины — ниже
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+    V0BidRecommendationBaseBidLeadersBid:
+      type: object
+      description: |
+        Лидерская ставка — средняя ставка с которой товары занимают лидирующие позиции в вашей категории товаров
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+    V0BidRecommendationBaseBidTop2:
+      type: object
+      description: |
+        Топ-ставка
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances). Если `0`, для данного предмета топ-ставка не используется
+    V0BidRecommendationNormQuery:
+      type: object
+      required:
+        - normQuery
+      properties:
+        normQuery:
+          type: string
+          description: Поисковый кластер
+        reachMax:
+          $ref: "#/components/schemas/V0BidRecommendationReachMax"
+        reachMedium:
+          $ref: "#/components/schemas/V0BidRecommendationReachMedium"
+        reachMin:
+          $ref: "#/components/schemas/V0BidRecommendationReachMin"
+    V0BidRecommendationReachMax:
+      type: object
+      description: |
+        Максимальный охват: 76-100%
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+        bidKopecksMin:
+          type: integer
+          description: Минимальная ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+    V0BidRecommendationReachMedium:
+      type: object
+      description: |
+        Средний охват: 61-75%
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+        bidKopecksMin:
+          type: integer
+          description: Минимальная ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+    V0BidRecommendationReachMin:
+      type: object
+      description: |
+        Минимальный охват: 50-60%
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+        bidKopecksMin:
+          type: integer
+          description: Минимальная ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+    V0BidsRecommendationsCpcResponse2:
+      type: object
+      required:
+        - advertId
+        - nmId
+        - paymentType
+        - levels
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: ID кампании
+        levels:
+          type: array
+          description: Рекомендуемые ставки для карточек товаров
+          items:
+            $ref: "#/components/schemas/V0BidRecommendationCPCLevels"
+        nmId:
+          type: integer
+          format: int64
+          description: Артикул WB
+        paymentType:
+          type: string
+          enum:
+            - cpc
+          description: |
+            Тип оплаты:
+              - `cpc` — за клики
+    V0BidRecommendationCPCLevels:
+      type: object
+      required:
+        - range1To2
+        - range3To10
+        - range11To34
+      properties:
+        range1To2:
+          allOf:
+            - $ref: "#/components/schemas/V0BidRecommendationBaseBid"
+          description: Ставка для попадания в позиции 1-2
+        range3To10:
+          allOf:
+            - $ref: "#/components/schemas/V0BidRecommendationBaseBid"
+          description: Ставка для попадания в позиции 3-10
+        range11To34:
+          allOf:
+            - $ref: "#/components/schemas/V0BidRecommendationBaseBid"
+          description: Ставка для попадания в позиции 11-34
+    V0BidRecommendationBaseBid:
+      type: object
+      properties:
+        bidKopecks:
+          type: integer
+          description: Рекомендуемая ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+    V1SetNormQueryBidsRequest:
+      type: object
+      required:
+        - bids
+      properties:
+        bids:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/V1SetNormQueryBidsRequestItem"
+    V1SetNormQueryBidsRequestItem:
+      type: object
+      required:
+        - advertId
+        - nmId
+        - normQuery
+        - bidMinorUnits
+      properties:
+        advertId:
+          type: integer
+          description: ID кампании
+        nmId:
+          type: integer
+          description: Артикул WB
+        normQuery:
+          type: string
+          description: Поисковый кластер
+        bidMinorUnits:
+          type: integer
+          description: |
+            Ставка в разменных единицах — 0,01 от базовой валюты [профиля продавца](https://cmp.wildberries.ru/campaigns/finances).
+            Допустимый шаг ставки указан в ответе метода получения [конфигурационных значений продвижения](./promotion#tag/campaignManagement/operation/getV1Config)
+    V1SetNormQueryBidsResponse:
+      type: object
+      required:
+        - success
+        - failed
+      properties:
+        success:
+          type: array
+          items:
+            $ref: "#/components/schemas/V1SetNormQueryBidsSuccessResponseItem"
+        failed:
+          type: array
+          items:
+            $ref: "#/components/schemas/NormQueryBidFailResponseItem"
+    V1SetNormQueryBidsSuccessResponseItem:
+      type: object
+      required:
+        - advertId
+        - nmId
+        - normQuery
+        - currency
+      properties:
+        advertId:
+          type: integer
+          description: ID кампании
+        nmId:
+          type: integer
+          description: Артикул WB
+        normQuery:
+          type: string
+          description: Поисковый кластер — это группа похожих поисковых запросов, по которым покупатели находят товары
+        currency:
+          type: string
+          format: ISO 4217
+          description: Валюта [профиля продавца](https://cmp.wildberries.ru/campaigns/finances)
+    NormQueryBidFailResponseItem:
+      type: object
+      required:
+        - advertId
+        - nmId
+        - normQuery
+        - reason
+      properties:
+        advertId:
+          type: integer
+          description: ID кампании
+        nmId:
+          type: integer
+          description: Артикул WB
+        normQuery:
+          type: string
+          description: Поисковый кластер — это группа похожих поисковых запросов, по которым покупатели находят товары
+        reason:
+          type: string
+          description: Описание причины ошибки
   parameters:
     inAction:
       in: query

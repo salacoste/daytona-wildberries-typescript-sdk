@@ -19,6 +19,7 @@ import {
 } from '../../../src/client/operation-effect';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import { isOperationReadonly, operationMetadata } from '../../../src/config/operation-metadata';
+import { promotionRateLimits } from '../../../src/config/promotion-rate-limits';
 import { PromotionModule } from '../../../src/modules/promotion';
 
 interface Row {
@@ -281,7 +282,7 @@ const STATE_CHANGING = [
 ];
 
 /**
- * Registry keys whose SDK method was removed in 3.0.0. They stay in the public registry
+ * Registry keys for methods removed before v3.1.0. They stay in the public registry
  * with the values they had, so `operationMetadata['promotion.<old>']` keeps answering.
  */
 const HISTORICAL: Record<string, { readonly: boolean; rateLimitKey: string }> = {
@@ -482,6 +483,17 @@ describe('Promotion retry classification (task-297)', () => {
       const expected = new Set([...METHODS.map((r) => r.registryKey), ...Object.keys(HISTORICAL)]);
 
       expect(sorted(registryKeys)).toEqual(sorted(expected));
+    });
+
+    it('retains the old supplier quota while the method uses its own key', () => {
+      expect(promotionRateLimits['promotion.advSupplierSubjects']).toEqual({
+        requestsPerMinute: 5,
+        intervalSeconds: 12,
+        burstLimit: 5,
+      });
+      expect(operationMetadata['promotion.getSupplierSubjects'].rateLimitKey).toBe(
+        'promotion.getSupplierSubjects'
+      );
     });
 
     it('historical keys keep their values and share no rateLimitKey with a current method', () => {

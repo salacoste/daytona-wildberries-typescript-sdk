@@ -2146,6 +2146,9 @@ export class PromotionModule {
    * **Предусловие**: автобиддер должен быть активирован для продавца на портале
    * (WB включает его для каждого продавца отдельно) — иначе метод вернёт `403`.
    *
+   * Для проверки операции чтения через `isOperationReadonly()` используйте ключ
+   * `promotion.getV0Autobid`. Имя метода `promotion.getAutobidSettings` в реестре отсутствует.
+   *
    * Rate limit: 5 requests per second, 200ms interval, burst 1 (Personal/Service/Base-with-secret tokens)
    *
    * @param advertIds - ID кампаний через запятую, одной строкой (макс. 100),
@@ -2206,6 +2209,9 @@ export class PromotionModule {
    *
    * **Предусловие**: автобиддер должен быть активирован для продавца на портале
    * (WB включает его для каждого продавца отдельно) — иначе метод вернёт `403`.
+   *
+   * Для проверки операции записи через `isOperationReadonly()` используйте ключ
+   * `promotion.putV0Autobid`. Имя метода `promotion.manageAutobidder` в реестре отсутствует.
    *
    * Rate limit: 1 request per second, 1s interval, burst 1 (Personal/Service/Base-with-secret tokens)
    *

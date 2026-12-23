@@ -24,6 +24,7 @@ const MUTATING_GET_PATHS = new Set([
   '/adv/v0/start',
   '/adv/v0/pause',
   '/adv/v0/stop',
+  // Direct client calls can still mutate search settings after getSearchSetPlus was removed.
   '/adv/v1/search/set-plus',
   // These GETs start report jobs despite x-readonly-method: true. Status and
   // download requests under /tasks/{task_id}/ remain safe to retry.

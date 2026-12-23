@@ -368,11 +368,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list the new keys (the two recommendations keys are in category `content`, as in the WB
   spec); and `getOperationRateLimitKey('promotion.getSupplierSubjects')` returns
   `'promotion.getSupplierSubjects'` — the key the method really passes — instead of
-  `'promotion.advSupplierSubjects'`. The 17 `promotion.*` keys of methods removed in 3.0.0
-  (`promotion.getPromotionCount`, `promotion.createSeacatSaveAd`, `promotion.getAdvStart` and
-  the like) stay in the registry with unchanged values and are marked as historical in the
-  source. `getAutobidSettings()` / `manageAutobidder()` keep their entries under
-  `promotion.getV0Autobid` / `promotion.putV0Autobid` (task-297).
+  `'promotion.advSupplierSubjects'`. Commit `3f4f7463be` removed 17 methods in the changes
+  recorded under 3.0.0. The first 3.x release listed on npm is 3.1.0 (2026-02-09).
+  All 17 `promotion.*` keys, including `promotion.getPromotionCount`,
+  `promotion.createSeacatSaveAd` and `promotion.getAdvStart`, retain their values and are
+  marked as historical in the source. `getAutobidSettings()` / `manageAutobidder()` keep their
+  entries under `promotion.getV0Autobid` / `promotion.putV0Autobid` (task-297).
 
 ### Deprecated
 
@@ -601,6 +602,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **promotion and DBW** — The local OpenAPI mirror now covers search cluster lists,
+  daily statistics, bid recommendations and setting cluster bids in the seller’s currency.
+  It also marks the DBW buyer lookup as read-only. The autobidder JSDoc identifies the
+  existing registry keys. SDK behavior and rate limits are unchanged (task-306).
 - **promotion** — Corrected removal versions in the English and Russian advertising guides,
   clarified which methods returned by v3.1.0, and updated campaign listing examples to use
   `getAdvertsV3()`. The calendar example now requests promotions once and shows the two
@@ -1989,6 +1994,9 @@ See [Release Notes](https://dev.wildberries.ru/release-notes?id=388) for details
 ---
 
 ## [3.0.0] - 2026-02-07
+
+> **Publication history.** This section records the changes in Git. The npm registry
+> lists 3.1.0 (2026-02-09) as the first available 3.x version.
 
 ### Breaking Changes
 

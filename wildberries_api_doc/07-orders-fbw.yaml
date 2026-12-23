@@ -1132,7 +1132,7 @@ paths:
     servers:
       - url: https://marketplace-api.wildberries.ru
     post:
-      x-readonly-method: false
+      x-readonly-method: true
       x-category: marketplace
       security:
         - HeaderApiKey: []

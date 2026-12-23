@@ -14,16 +14,16 @@ _shards:
     description: Campaign creation and bid minimums
   - file: upravlenie-kampaniyami.yaml
     domain: Управление кампаниями
-    endpoints: 14
-    description: Campaign management (start/stop/delete/rename/bids, daily limits, autobidder, config)
+    endpoints: 15
+    description: Campaign management (start/stop/delete/rename/bids, recommendations, daily limits, autobidder, config)
   - file: parametry-kampaniy.yaml
     domain: Параметры кампаний
     endpoints: 7
     description: Campaign parameters (subjects, nms, auction settings)
   - file: poiskovye-klastery.yaml
     domain: Поисковые кластеры
-    endpoints: 5
-    description: Search cluster stats, bids, minus phrases (NEW in Feb 2026)
+    endpoints: 7
+    description: Search cluster lists, bids, minus phrases
   - file: finansy.yaml
     domain: Финансы
     endpoints: 6
@@ -34,14 +34,14 @@ _shards:
     description: Media campaign count, list, details; WB Media stats by campaigns, groups, creatives
   - file: statistika.yaml
     domain: Статистика
-    endpoints: 8
-    description: Campaign statistics (full stats, keyword stats, media stats, search positions)
+    endpoints: 9
+    description: Campaign statistics (full stats, keyword stats, daily search cluster stats, media stats, search positions)
   - file: kalendar-aktsiy.yaml
     domain: Календарь акций
     endpoints: 4
     description: Promotions calendar (list, details, nomenclatures, upload)
 _shared_schemas: _schemas.yaml
-_total_endpoints: 61
+_total_endpoints: 65
 _deprecated_endpoints: 20
 _new_endpoints_feb_2026: 9
 _base_urls:
