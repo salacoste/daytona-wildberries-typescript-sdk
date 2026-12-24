@@ -82,23 +82,27 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-// Infer 7.x method results. PickupMetaDetailsResponse describes WB's documented body.
+// The release after 7.0.0 adds PickupMetaDetailsResponse for WB's documented body.
 
 // ============================================================================
 // SETUP
 // ============================================================================
 
+const apiKey = process.env.WB_API_KEY;
+if (!apiKey) throw new Error('Set WB_API_KEY before running the pickup example');
+
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
+  apiKey,
   timeout: 30000,
-  logLevel: 'info',
+  // Retry warnings can echo a marking from the API error detail.
+  logLevel: 'error',
 });
 
 // ============================================================================
 // EXAMPLE 1: Complete Order Processing Workflow
 // ============================================================================
 
-async function completeOrderWorkflow() {
+async function completeOrderWorkflow(): Promise<void> {
   console.log('\n=== Example 1: Complete Order Processing Workflow ===\n');
 
   try {
@@ -113,8 +117,8 @@ async function completeOrderWorkflow() {
 
     const order = newOrders[0];
     // `id` is optional in the generated type; WB always assigns one to a returned order
-    const orderId = order?.id;
-    if (!order || orderId === undefined) {
+    const orderId = order.id;
+    if (orderId === undefined) {
       console.log('First order has no ID, skipping');
       return;
     }
@@ -175,8 +179,8 @@ async function completeOrderWorkflow() {
     } else {
       console.log('✗ Customer verification failed');
     }
-  } catch (error) {
-    console.error('Error in order workflow:', error);
+  } catch {
+    console.error('Error in order workflow. Check order status before retrying.');
   }
 }
 
@@ -184,7 +188,7 @@ async function completeOrderWorkflow() {
 // EXAMPLE 2: Customer Search and Identity Verification
 // ============================================================================
 
-async function customerVerificationWorkflow() {
+async function customerVerificationWorkflow(): Promise<void> {
   console.log('\n=== Example 2: Customer Search and Identity Verification ===\n');
 
   try {
@@ -223,28 +227,35 @@ async function customerVerificationWorkflow() {
 // EXAMPLE 3: Product Metadata Management
 // ============================================================================
 
-async function metadataManagementWorkflow() {
+async function metadataManagementWorkflow(): Promise<void> {
   console.log('\n=== Example 3: Product Metadata Management ===\n');
 
   const orderId = 12345;
 
   try {
     // Step 1: Read nested markings. getMetaBulk has a legacy flat type in 7.x.
-    async function showDecisions() {
+    async function readDecisions() {
       const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
       const order = orders.find((item) => item.orderId === orderId);
       if (!order || order.isError) {
-        console.error('Cannot read markings', order?.errors?.map((error) => error.code) ?? []);
-        return false;
+        const codes = order?.errors?.map((error) => error.code).join(', ');
+        return {
+          ok: false,
+          summary: codes ? `Cannot read markings (${codes})` : 'Cannot read markings',
+        };
       }
-      for (const { key, value, decision } of order.metaDetails) {
-        console.log(key, decision, value == null ? 'no value' : 'value supplied');
-      }
-      return true;
+      const summary = order.metaDetails
+        .map(
+          ({ key, value, decision }) =>
+            `${key}: ${decision} (${value == null ? 'no value' : 'value supplied'})`
+        )
+        .join('\n');
+      return { ok: true, summary };
     }
 
-    console.log('→ Fetching order metadata...');
-    if (!(await showDecisions())) return;
+    const before = await readDecisions();
+    console.log('Initial decisions:', before.summary);
+    if (!before.ok) return;
 
     // Step 2: Set SGTIN codes (Честный знак) for regulated products
     console.log('\n→ Setting SGTIN codes...');
@@ -273,17 +284,19 @@ async function metadataManagementWorkflow() {
     console.log('\n→ Setting GTIN code...');
     const gtin = '12345678901234'; // 14-digit GTIN
     await sdk.inStorePickup.setGtinBulk({ orders: [{ orderId, gtin }] });
-    console.log('✓ GTIN code set');
 
     // Step 6: Review each decision. A supplied value alone does not imply approval.
-    if (!(await showDecisions())) return;
+    const after = await readDecisions();
+    console.log('Decisions after updates:', after.summary);
+    if (!after.ok) return;
 
     // Step 7: Delete metadata if needed (before assembly completion)
     console.log('\n→ Deleting SGTIN codes...');
     await sdk.inStorePickup.deleteMetaBulk({ ordersIds: [orderId], key: 'sgtin' });
     console.log('✓ SGTIN codes deleted');
-  } catch (error) {
-    console.error('Error managing metadata:', error);
+  } catch {
+    // Error messages and response details can contain the submitted marking.
+    console.error('Error managing metadata. Check marking decisions before retrying.');
   }
 }
 
@@ -291,7 +304,7 @@ async function metadataManagementWorkflow() {
 // EXAMPLE 4: Order Status Tracking and Querying
 // ============================================================================
 
-async function orderStatusTracking() {
+async function orderStatusTracking(): Promise<void> {
   console.log('\n=== Example 4: Order Status Tracking and Querying ===\n');
 
   try {
@@ -349,7 +362,7 @@ async function orderStatusTracking() {
 // EXAMPLE 5: Order Rejection and Cancellation
 // ============================================================================
 
-async function orderRejectionWorkflow() {
+async function orderRejectionWorkflow(): Promise<void> {
   console.log('\n=== Example 5: Order Rejection and Cancellation ===\n');
 
   try {
@@ -374,7 +387,7 @@ async function orderRejectionWorkflow() {
 // EXAMPLE 6: Error Handling Best Practices
 // ============================================================================
 
-async function errorHandlingExamples() {
+async function errorHandlingExamples(): Promise<void> {
   console.log('\n=== Example 6: Error Handling Best Practices ===\n');
 
   // RateLimitError is already imported statically at the top of the file
@@ -449,7 +462,7 @@ async function errorHandlingExamples() {
         const newOrders = await sdk.inStorePickup.getOrdersNew();
         const order = newOrders.orders?.find((o) => o.id === 12345);
         if (order) {
-          console.log(`\n→ Required metadata: ${order.requiredMeta}`);
+          console.log(`\n→ Required metadata: ${(order.requiredMeta ?? []).join(', ')}`);
           // getOrdersNew() only returns orders in the "new" status
           console.log('→ Current status: new');
         }
@@ -517,8 +530,8 @@ async function main() {
 
 // Run if executed directly
 if (require.main === module) {
-  main().catch((error) => {
-    console.error('Fatal error:', error);
+  main().catch(() => {
+    console.error('Fatal error in pickup workflow');
     process.exit(1);
   });
 }
