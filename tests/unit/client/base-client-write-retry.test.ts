@@ -6,6 +6,7 @@ import { getOperationEffect } from '../../../src/client/operation-effect';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
 import { NetworkError } from '../../../src/errors';
+import { Type100Module } from '../../../src/modules/1_0_0';
 import { PromotionModule } from '../../../src/modules/promotion';
 import { ReportsModule } from '../../../src/modules/reports';
 import { RetryHandler } from '../../../src/client/retry-handler';
@@ -136,6 +137,25 @@ describe('SDK-01 state-changing request retries', () => {
     ).rejects.toMatchObject({ statusCode: 503 });
     expect(mock.history.post).toHaveLength(1);
   });
+
+  it.each(['503', 'timeout', '429'])(
+    'keeps write protection for the legacy v2 fullstats POST after %s',
+    async (failure) => {
+      const { client, mock } = setup();
+      const url = 'https://api.wildberries.ru/adv/v2/fullstats';
+      const first = mock.onPost(url);
+      if (failure === 'timeout') first.timeoutOnce();
+      else if (failure === '429') first.replyOnce(429, {}, { 'Retry-After': '0' });
+      else first.replyOnce(503);
+      mock.onPost(url).reply(200, []);
+
+      const result = new Type100Module(client).createAdvFullstat([]);
+      if (failure === '429') await expect(result).resolves.toEqual([]);
+      else if (failure === 'timeout') await expect(result).rejects.toBeInstanceOf(NetworkError);
+      else await expect(result).rejects.toMatchObject({ statusCode: 503 });
+      expect(mock.history.post).toHaveLength(failure === '429' ? 2 : 1);
+    }
+  );
 
   it('retries a registered write after 429', async () => {
     const { client, mock } = setup();

@@ -3,7 +3,9 @@
  * OpenAPI reference: wildberries_api_doc/99-supplemental.yaml
  * Protected from SDK generator writes.
  *
- * This file contains rate limit configurations extracted from OpenAPI operation descriptions.
+ * Only GET /adv/v3/fullstats has a quota in the supplemental spec. The other four
+ * buckets keep SDK defaults pending evidence for api.wildberries.ru. See the
+ * Type100 rate limits section in docs/architecture.md (task-326).
  * Rate limits are enforced by the RateLimiter (Story 1.4) using the token bucket algorithm.
  *
  * @see {@link ../../src/client/rate-limiter!RateLimiter RateLimiter Documentation}

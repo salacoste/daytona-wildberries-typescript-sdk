@@ -153,6 +153,28 @@ describe('Type100Module', () => {
   });
 
   describe('other supplemental methods', () => {
+    it.each([
+      '1_0_0.contentTags',
+      '1_0_0.advAdvert',
+      '1_0_0.postAdvFullstats',
+      '1_0_0.calendarPromotions',
+    ])('keeps %s on its own SDK fallback pending same-host quota evidence', (key) => {
+      expect(RATE_LIMIT_ALIASES.has(key)).toBe(false);
+      expect(ALL_RATE_LIMITS[key]).toEqual({
+        requestsPerMinute: 10,
+        intervalSeconds: 6,
+        burstLimit: 5,
+      });
+      expect(basicRateLimits.has(key)).toBe(false);
+      for (const tokenType of ['basic', 'test'] as const) {
+        expect(getTokenRateLimits({ tokenType } as SDKConfig)[key]).toEqual({
+          requestsPerMinute: 1,
+          intervalSeconds: 6,
+          burstLimit: 1,
+        });
+      }
+    });
+
     it('pass their limiter keys without a deprecation warning', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {

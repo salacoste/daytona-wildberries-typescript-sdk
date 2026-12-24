@@ -531,7 +531,7 @@ class RetryHandler {
 
 **Total: 283 public methods across the 14 modules.**
 
-**Supplemental (not a public `sdk.*` property):** `src/modules/1_0_0/` holds 5 legacy methods (`getContentTags`, `getAdvAdvert`, `createAdvFullstat`, `getAdvFullstats`, `getCalendarPromotions`) retained for backward compatibility. `Type100Module.getAdvFullstats()` (`GET /adv/v3/fullstats`) is `@deprecated` — WB disables the endpoint on 2027-02-08; it warns once per process, is throttled on its own `1_0_0.advFullstats` bucket (3 req/min, 20 s interval, burst 1; Base token class 1 req/hour — the same WB per-seller quota as `promotion.advFullstats`), and the migration target is `sdk.promotion.getAdvV4Fullstats()`. Its `@deprecated` JSDoc and `warnOnce()` call are hand-maintained (the generator does not emit them).
+**Supplemental module.** `src/modules/1_0_0/` retains five legacy methods for compatibility. `Type100Module` is internal and has no public `sdk.*` property. See [Type100 rate limits](#type100-rate-limits).
 
 **Module responsibilities:**
 1. GeneralModule — Ping, server time, news, seller info
@@ -550,6 +550,37 @@ class RetryHandler {
 14. ReturnsModule — Aggregates FBO + FBS + finance returns with partial-failure tolerance
 
 **Location:** `src/modules/[module]/index.ts`
+
+#### Type100 rate limits
+
+The release after 7.0.0 applies a separate SDK bucket to each of the four calls below
+on `api.wildberries.ru`. The [supplemental spec](../wildberries_api_doc/99-supplemental.yaml)
+gives no server or quota for these calls. Their WB limits and availability on that host
+remain unverified. Keep the [SDK defaults](../src/config/1_0_0-rate-limits.ts) of
+**10 requests/minute, 6 s refill, burst 5** per key. Basic and Test use the SDK estimate
+of 1 request/minute, burst 1. Neither setting guarantees compliance with WB limits.
+
+The [Products](../wildberries_api_doc/02-products.yaml) and [Promotion](../wildberries_api_doc/08-promotion.yaml)
+mirrors describe the same verbs and paths on other hosts. The table records what those
+mirrors document. Matching paths alone do not justify copying quotas or sharing SDK buckets.
+
+| Legacy method and key | Request | Host in mirror | Per-seller limit, interval, burst | Lifecycle and scope in mirror |
+| --- | --- | --- | --- | --- |
+| `getContentTags` · `1_0_0.contentTags` | `GET /content/v2/tags` | `content-api.wildberries.ru` | 100/min, 600 ms, 5 | No deprecation flag. Shared Content budget with listed exceptions. |
+| `getAdvAdvert` · `1_0_0.advAdvert` | `GET /adv/v1/advert` | `advert-media-api.wildberries.ru` | 10/s, 100 ms, 10 | No deprecation flag. Media campaign lookup requires `id`. |
+| `createAdvFullstat` · `1_0_0.postAdvFullstats` | `POST /adv/v2/fullstats` | `advert-api.wildberries.ru` | Historical 1/min, 60 s, 5 | Deprecated. Shutdown notice says 30 September without a year. |
+| `getCalendarPromotions` · `1_0_0.calendarPromotions` | `GET /api/v1/calendar/promotions` | `dp-calendar-api.wildberries.ru` | 10 per 6 s, 600 ms, 5 | No deprecation flag. Shared calendar budget. Requires `startDateTime`, `endDateTime` and `allPromo`, which the legacy call omits. |
+
+The 2026-12-24 public snapshot of `dev.wildberries.ru/api/swagger/yaml/ru/08-promotion.yaml`
+omits the v2 POST. That omission establishes neither shutdown nor a current quota.
+Despite the historical mirror's read-only flag, the SDK keeps write protection for the
+legacy POST. By default it can retry HTTP 429 but does not replay a timeout or 5xx.
+
+The fifth method, `getAdvFullstats` (`GET /adv/v3/fullstats`), has an explicit supplemental
+quota. The release after 7.0.0 keeps `1_0_0.advFullstats` separate from `promotion.advFullstats`
+even though both consume one WB seller quota (3/min, 20 s, burst 1, Basic without secret
+1/hour). The hand-maintained `@deprecated` annotation and once-per-process warning
+direct callers to `sdk.promotion.getAdvV4Fullstats()` before WB disables v3 on 2027-02-08.
 
 ### Tariffs & Supply-Logistics — Extended Architecture
 

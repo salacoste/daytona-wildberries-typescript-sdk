@@ -479,8 +479,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   operation keys remain available. The helpers now identify 13 previously mislabelled reads in
   Analytics, Reports, Products and In-Store Pickup. The six POSTs with conservative write
   protection retain it despite their read-only specification flags.
-  The supplemental `Type100Module` now applies its existing rate limits to `getContentTags()`,
-  `getAdvAdvert()`, `createAdvFullstat()` and `getCalendarPromotions()` (task-305).
+  The supplemental `Type100Module` now applies its [SDK defaults](docs/architecture.md#type100-rate-limits)
+  to `getContentTags()`, `getAdvAdvert()`, `createAdvFullstat()` and `getCalendarPromotions()`.
+  WB quotas for these calls on `api.wildberries.ru` remain unverified (task-305, task-326).
 - **docs (promotion)** — Corrected the Type 8 to Type 9 migration guides in English and Russian.
   For 25 RUB, use `bid: 25` in `setNormqueryBids()` and `bid_kopecks: 2500` in `updateBids()`.
 - **docs (migration guides)** — Corrected historical method names, FBS request bodies, DBS
