@@ -96,9 +96,9 @@ async function testMigration() {
 
   // ✅ Тест: Получение информации о кампании (замена getAutoGetnmtoadd)
   const campaigns = await sdk.promotion.getAuctionAdverts({
-    id: [your_campaign_id]
+    ids: String(your_campaign_id)
   });
-  console.log('✅ Получение кампании работает:', campaigns.adverts?.[0]?.name);
+  console.log('✅ Получение кампании работает:', campaigns.adverts.settings.name);
 
   // ✅ Тест: Обновление товаров (замена createAutoUpdatenm)
   await sdk.promotion.updateAuctionNm({
@@ -138,11 +138,11 @@ const cards = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
 
 // ✅ РЕКОМЕНДУЕМЫЙ: Используйте кампании типа 9
 // 1. Получаем информацию о кампании
-const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
+const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
 
 // 2. Просматриваем товары в кампании (включены в детали кампании)
-const campaign = campaigns.adverts?.[0];
-console.log('Товары:', campaign.nms);
+const campaign = campaigns.adverts;
+console.log('Товары:', campaign.nm_settings.map(item => item.nm_id));
 ```
 
 ---
@@ -332,13 +332,13 @@ async function getCampaignProducts(campaignId: number) {
 
 // ✅ НОВЫЙ КОД (Тип 9)
 async function getCampaignProducts(campaignId: number) {
-  const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-  const campaign = campaigns.adverts?.[0];
-  return campaign?.nms || []; // Возвращает массив ID товаров
+  const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+  const campaign = campaigns.adverts;
+  return campaign.nm_settings.map(item => item.nm_id); // Возвращает массив ID товаров
 }
 ```
 
-**Ключевое отличие**: Тип 9 возвращает полную информацию о кампании, включая товары в поле `nms`.
+**Ключевое отличие**: В SDK v2.4.0 метод `getAuctionAdverts()` возвращает одну кампанию в поле `adverts`. Каждый элемент `adverts.nm_settings` содержит артикул WB в поле `nm_id`.
 
 ---
 
@@ -480,8 +480,8 @@ async function getProducts(campaignId: number): Promise<number[]> {
     return await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
   } else if (campaign.type === 9) {
     // Используем современный метод типа 9
-    const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-    return campaigns.adverts?.[0]?.nms || [];
+    const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+    return campaigns.adverts.nm_settings.map(item => item.nm_id);
   } else {
     throw new Error(`Неизвестный тип кампании: ${campaign.type}`);
   }
@@ -502,11 +502,11 @@ async function manageCampaignProducts() {
   const campaignId = 12345;
 
   // 1. Получаем текущее состояние кампании
-  const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-  const campaign = campaigns.adverts?.[0];
+  const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+  const campaign = campaigns.adverts;
 
-  console.log(`Кампания: ${campaign.name}`);
-  console.log(`Текущее количество товаров: ${campaign.nms?.length || 0}`);
+  console.log(`Кампания: ${campaign.settings.name}`);
+  console.log(`Текущее количество товаров: ${campaign.nm_settings.length}`);
 
   // 2. Добавляем новые товары
   const newProducts = [111111, 222222, 333333];
@@ -541,8 +541,8 @@ async function manageCampaignProducts() {
   }
 
   // 4. Проверяем итоговое состояние
-  const updated = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-  console.log(`Итоговое количество товаров: ${updated.adverts?.[0]?.nms?.length || 0}`);
+  const updated = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+  console.log(`Итоговое количество товаров: ${updated.adverts.nm_settings.length}`);
 }
 ```
 
@@ -592,9 +592,9 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 const campaignId = 12345;
 
 // Получаем информацию о кампании (включает товары)
-const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-const campaign = campaigns.adverts?.[0];
-console.log('Товары кампании:', campaign.nms);
+const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+const campaign = campaigns.adverts;
+console.log('Товары кампании:', campaign.nm_settings.map(item => item.nm_id));
 
 // Обновляем товары в кампании
 await sdk.promotion.updateAuctionNm({

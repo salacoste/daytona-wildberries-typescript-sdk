@@ -96,9 +96,9 @@ async function testMigration() {
 
   // ✅ Test: Fetch campaign info (replaces getAutoGetnmtoadd)
   const campaigns = await sdk.promotion.getAuctionAdverts({
-    id: [your_campaign_id]
+    ids: String(your_campaign_id)
   });
-  console.log('✅ Campaign fetch works:', campaigns.adverts?.[0]?.name);
+  console.log('✅ Campaign fetch works:', campaigns.adverts.settings.name);
 
   // ✅ Test: Update products (replaces createAutoUpdatenm)
   await sdk.promotion.updateAuctionNm({
@@ -138,11 +138,11 @@ const cards = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
 
 // ✅ RECOMMENDED: Use type 9 campaigns
 // 1. Get campaign information
-const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
+const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
 
 // 2. View products in campaign (included in campaign details)
-const campaign = campaigns.adverts?.[0];
-console.log('Products:', campaign.nms);
+const campaign = campaigns.adverts;
+console.log('Products:', campaign.nm_settings.map(item => item.nm_id));
 ```
 
 ---
@@ -332,13 +332,13 @@ async function getCampaignProducts(campaignId: number) {
 
 // ✅ NEW CODE (Type 9)
 async function getCampaignProducts(campaignId: number) {
-  const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-  const campaign = campaigns.adverts?.[0];
-  return campaign?.nms || []; // Returns array of product IDs
+  const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+  const campaign = campaigns.adverts;
+  return campaign.nm_settings.map(item => item.nm_id); // Returns array of product IDs
 }
 ```
 
-**Key difference**: Type 9 returns complete campaign info, including products in `nms` field.
+**Key difference**: In SDK v2.4.0, `getAuctionAdverts()` returns one campaign in `adverts`. Each entry in `adverts.nm_settings` contains a product ID in `nm_id`.
 
 ---
 
@@ -480,8 +480,8 @@ async function getProducts(campaignId: number): Promise<number[]> {
     return await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
   } else if (campaign.type === 9) {
     // Use modern type 9 method
-    const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-    return campaigns.adverts?.[0]?.nms || [];
+    const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+    return campaigns.adverts.nm_settings.map(item => item.nm_id);
   } else {
     throw new Error(`Unknown campaign type: ${campaign.type}`);
   }
@@ -502,11 +502,11 @@ async function manageCampaignProducts() {
   const campaignId = 12345;
 
   // 1. Get current campaign state
-  const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-  const campaign = campaigns.adverts?.[0];
+  const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+  const campaign = campaigns.adverts;
 
-  console.log(`Campaign: ${campaign.name}`);
-  console.log(`Current products: ${campaign.nms?.length || 0}`);
+  console.log(`Campaign: ${campaign.settings.name}`);
+  console.log(`Current products: ${campaign.nm_settings.length}`);
 
   // 2. Add new products
   const newProducts = [111111, 222222, 333333];
@@ -541,8 +541,8 @@ async function manageCampaignProducts() {
   }
 
   // 4. Verify final state
-  const updated = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-  console.log(`Final product count: ${updated.adverts?.[0]?.nms?.length || 0}`);
+  const updated = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+  console.log(`Final product count: ${updated.adverts.nm_settings.length}`);
 }
 ```
 
@@ -592,9 +592,9 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 const campaignId = 12345;
 
 // Get campaign information (includes products)
-const campaigns = await sdk.promotion.getAuctionAdverts({ id: [campaignId] });
-const campaign = campaigns.adverts?.[0];
-console.log('Campaign products:', campaign.nms);
+const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
+const campaign = campaigns.adverts;
+console.log('Campaign products:', campaign.nm_settings.map(item => item.nm_id));
 
 // Update products in campaign
 await sdk.promotion.updateAuctionNm({
