@@ -899,10 +899,18 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Получение деталей акции
 
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+
+Передайте от 1 до 100 уникальных целых ID. SDK выдаёт `ValidationError` до отправки запроса, если массив пуст, содержит больше 100 элементов, повторы или значения, для которых `Number.isSafeInteger` возвращает `false`. Например, массив `[1854, 1852]` даёт запрос `?promotionIDs=1854&promotionIDs=1852`.
+
+В спецификациях WB ([RU](https://dev.wildberries.ru/api/swagger/yaml/ru/08-promotion.yaml), [EN](https://dev.wildberries.ru/api/swagger/yaml/en/08-promotion.yaml), проверены 24.12.2026) метод `GET /api/v1/calendar/promotions/details` ссылается на `components.parameters.promotionIDs`. Это обязательный массив. По [правилам OpenAPI](https://spec.openapis.org/oas/v3.0.3#parameter-object) для параметра запроса по умолчанию действуют `style: form` и `explode: true`, поэтому ключ повторяется для каждого ID.
+
+В старой копии спецификации в SDK тип `string` сочетается с ограничениями массива. Новый тип `GetPromotionsDetailsQuery` принимает оба варианта. Тип `GetPromotionsDetailsParams` описывает строковый вариант. SDK сохраняет возможность вызова без аргументов. Строку `'1854,1852'` SDK передаёт одним значением. Локальные тесты подтверждают только кодирование запроса. Обработку запроса сервером WB, включая разбор строки по запятым, не проверяли.
+
 ```typescript
 // Получить подробную информацию об акциях
 const details = await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '1854,1852,1851'  // Одна строка с ID акций
+  promotionIDs: [1854, 1852, 1851]
 });
 
 details.data?.promotions?.forEach(promo => {
@@ -969,7 +977,7 @@ if (uploadID !== undefined) {
 | Метод | Параметры или тело | Ответ | Вложенные типы |
 |---|---|---|---|
 | `getCalendarPromotions` | `GetCalendarPromotionsParams` | `PromotionsListResponse` | `PromotionsListResponseData`, `PromotionItem` |
-| `getPromotionsDetails` | `GetPromotionsDetailsParams` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
+| `getPromotionsDetails` | `GetPromotionsDetailsQuery` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
 | `getPromotionsNomenclatures` | `GetPromotionsNomenclaturesParams` | `PromotionsNomenclaturesResponse` | `PromotionsNomenclaturesResponseData`, `PromotionsGoodsList` |
 | `createPromotionsUpload` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
 
@@ -1018,7 +1026,7 @@ const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
 | `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Получить акции WB. Именованные типы и типизированный результат появятся в релизе после 7.0.0; в версии 7.0.0 сигнатура — `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
-| `getPromotionsDetails` | `(options?: GetPromotionsDetailsParams) => Promise<PromotionsDetailsResponse>` | Детали акций |
+| `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Массив ID и типизированный ответ появятся в релизе после 7.0.0. Сигнатура в 7.0.0 `(options?: { promotionIDs: string }) => Promise<unknown>` |
 | `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Товары для акции |
 | `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавить товары в акцию (создаёт задание на загрузку). Тело и типизированный ответ появятся в релизе после 7.0.0; в 7.0.0 сигнатура — `() => Promise<unknown>`, тело пустое |
 

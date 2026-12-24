@@ -773,6 +773,7 @@ export type {
   GetAdvertsV2Params,
   GetAdvertsV2Response,
   GetPromotionsDetailsParams,
+  GetPromotionsDetailsQuery,
   GetPromotionsNomenclaturesParams,
   PromotionDetailItem,
   PromotionRangingItem,

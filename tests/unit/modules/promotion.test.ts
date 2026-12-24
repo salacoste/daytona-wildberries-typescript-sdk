@@ -16,9 +16,11 @@
  *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
  */
 
+import axios from 'axios';
 import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { PromotionModule } from '../../../src/modules/promotion';
 import type { BaseClient } from '../../../src/client/base-client';
+import type { RequestOptions } from '../../../src/config/sdk-config';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
@@ -58,6 +60,7 @@ import type {
   GetAdvertsV2Response,
   GetCalendarPromotionsParams,
   GetPromotionsDetailsParams,
+  GetPromotionsDetailsQuery,
   GetPromotionsNomenclaturesParams,
   PromotionDetailItem,
   PromotionItem,
@@ -425,8 +428,9 @@ describe('PromotionModule', () => {
       expectTypeOf<PromotionModule['getAdvFullstats']>().toEqualTypeOf<
         (options?: GetAdvFullstatsParams) => Promise<ResponseFullStats>
       >();
+      expectTypeOf<GetPromotionsDetailsParams>().toEqualTypeOf<{ promotionIDs: string }>();
       expectTypeOf<PromotionModule['getPromotionsDetails']>().toEqualTypeOf<
-        (options?: GetPromotionsDetailsParams) => Promise<PromotionsDetailsResponse>
+        (options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>
       >();
       expectTypeOf<PromotionModule['getPromotionsNomenclatures']>().toEqualTypeOf<
         (options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>
@@ -434,6 +438,54 @@ describe('PromotionModule', () => {
       expectTypeOf<PromotionModule['getAdvertsV2']>().toEqualTypeOf<
         (options?: GetAdvertsV2Params) => Promise<GetAdvertsV2Response>
       >();
+    });
+
+    it.each([
+      { input: [3, 1, 64], expected: ['3', '1', '64'] },
+      { input: [42], expected: ['42'] },
+      { input: '1,3,64', expected: ['1,3,64'] },
+      { input: '001', expected: ['001'] },
+    ])(
+      'getPromotionsDetails serializes $input without bracket keys',
+      async ({ input, expected }) => {
+        await module.getPromotionsDetails({ promotionIDs: input });
+        const [url, options] = mockClient.get.mock.calls[0] as [string, RequestOptions];
+        const uri = new URL(axios.getUri({ url, params: options.params }));
+        expect(uri.origin + uri.pathname).toBe(
+          'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/details'
+        );
+        expect([...uri.searchParams]).toEqual(expected.map((id) => ['promotionIDs', id]));
+        expect(options.rateLimitKey).toBe('promotion.calendarPromotionsDetails');
+      }
+    );
+
+    it('getPromotionsDetails accepts 100 distinct IDs without mutating the input', async () => {
+      const promotionIDs = Object.freeze(Array.from({ length: 100 }, (_, i) => i + 1));
+      await module.getPromotionsDetails({ promotionIDs });
+      const [url, options] = mockClient.get.mock.calls[0] as [string, RequestOptions];
+      const uri = new URL(axios.getUri({ url, params: options.params }));
+      expect(uri.searchParams.getAll('promotionIDs')).toEqual(promotionIDs.map(String));
+    });
+
+    it.each([
+      { ids: [] },
+      { ids: Array.from({ length: 101 }, (_, i) => i + 1) },
+      { ids: [1, 1] },
+      { ids: [1.5] },
+      { ids: [Number.MAX_SAFE_INTEGER + 1] },
+    ])('getPromotionsDetails rejects invalid ID arrays before dispatch ($#)', async ({ ids }) => {
+      await expect(module.getPromotionsDetails({ promotionIDs: ids })).rejects.toBeInstanceOf(
+        ValidationError
+      );
+      expect(mockClient.get).not.toHaveBeenCalled();
+    });
+
+    it('getPromotionsDetails preserves calls without options', async () => {
+      await module.getPromotionsDetails();
+      expect(mockClient.get).toHaveBeenCalledWith(
+        'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/details',
+        { params: undefined, rateLimitKey: 'promotion.calendarPromotionsDetails' }
+      );
     });
 
     it('getPromotionsDetails - should get promotion details', async () => {

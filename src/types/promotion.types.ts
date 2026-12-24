@@ -2054,9 +2054,16 @@ export interface PromotionItem {
   type: 'regular' | 'auto';
 }
 
-/** Query for getPromotionsDetails. Send the IDs as one string. */
+/** Legacy string query. A comma-separated string remains one parameter. */
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- preserve RequestOptions.params assignability
 export type GetPromotionsDetailsParams = { promotionIDs: string };
+
+/**
+ * WB requires 1–100 distinct integer IDs. Arrays use one promotionIDs key per ID.
+ * @since task-329
+ */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- preserve RequestOptions.params assignability
+export type GetPromotionsDetailsQuery = { promotionIDs: string | readonly number[] };
 
 /** WB PromotionsGetByIDSuccessResponse. No fields are marked required. */
 export interface PromotionsDetailsResponse {

@@ -1080,16 +1080,19 @@ for (const promo of list.data?.promotions ?? []) {
 
 ### getPromotionsDetails()
 
-Возвращает подробности акций. Передавайте `promotionIDs` одной строкой. SDK отправляет её как один параметр запроса.
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+
+Возвращает подробности акций. WB требует от 1 до 100 уникальных целых ID. Передавайте массив, чтобы SDK повторил ключ `promotionIDs` для каждого ID. Для совместимости сохранены вызовы без аргументов и со строкой. Строка уходит одним значением, разбор по запятым на стороне WB не подтверждён. См. [правила кодирования и ограничения](../guides/promotion-advertising.md#получение-деталей-акции).
 
 ```typescript
-async getPromotionsDetails(options?: GetPromotionsDetailsParams): Promise<PromotionsDetailsResponse>
+async getPromotionsDetails(options?: GetPromotionsDetailsQuery): Promise<PromotionsDetailsResponse>
 
+type GetPromotionsDetailsQuery = { promotionIDs: string | readonly number[] };
 type GetPromotionsDetailsParams = { promotionIDs: string };
 interface PromotionsDetailsResponse { data?: PromotionsDetailsResponseData }
 interface PromotionsDetailsResponseData { promotions?: PromotionDetailItem[] }
 
-const details = await sdk.promotion.getPromotionsDetails({ promotionIDs: '1854,1852' });
+const details = await sdk.promotion.getPromotionsDetails({ promotionIDs: [1854, 1852] });
 const ranking = details.data?.promotions?.[0]?.ranging?.[0];
 ```
 

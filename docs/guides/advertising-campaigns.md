@@ -528,9 +528,11 @@ console.log('=== Акции WB ===');
 
 ### Детали акции
 
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '12345' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+
 ```typescript
 const details = await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '12345,23456'
+  promotionIDs: [12345, 23456]
 });
 
 // Обработка деталей акции
@@ -570,7 +572,7 @@ if (uploadID !== undefined) {
 ```
 
 ::: warning Появится в релизе после 7.0.0
-Тело запроса `{ data: { promotionID, uploadNow, nomenclatures } }` и типизированный ответ `{ data?: { alreadyExists?, uploadID? } }` появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` не принимает аргументов, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. Три метода чтения Calendar API по-прежнему возвращают `unknown`: сужайте тип через локальную декларацию.
+Тело запроса `{ data: { promotionID, uploadNow, nomenclatures } }` и типизированный ответ `{ data?: { alreadyExists?, uploadID? } }` появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` не принимает аргументов, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе после 7.0.0 у всех трёх методов будут типизированные ответы.
 :::
 
 ::: warning Вызов меняет цены

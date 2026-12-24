@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion** accepts 1–100 distinct safe integer IDs in `getPromotionsDetails()`
+  and exports `GetPromotionsDetailsQuery`. Arrays use a repeated `promotionIDs` key
+  for each ID. Invalid arrays throw `ValidationError` before dispatch.
+  In 7.0.0, `promotionIDs` accepts only a string. The release after 7.0.0 adds
+  array support and retains the string shape as `GetPromotionsDetailsParams`.
+  See the [query examples](docs/guides/promotion-advertising.md#get-promotion-details).
+
 - **promotion** adds the type-only export `V0BidsRecommendationsWireResponse`
   for optional CPM reach levels and missing CPM or CPC bid amounts.
   The 7.x signature and behavior of `getBidsRecommendations()` are unchanged.
@@ -272,7 +279,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `getPromotionsNomenclatures()` returns `Promise<PromotionsNomenclaturesResponse>`. Read
   `data?.promotions` and `data?.nomenclatures` respectively. Both arrays and their item fields
   are optional. Replacing `unknown` can cause TS2352 for casts to unrelated types (`as X`).
-  Remove those casts and use the inferred types. Request shapes and runtime behavior are unchanged.
+  Remove those casts and use the inferred types. Existing string calls to `getPromotionsDetails()`
+  still send a single query value. See the array option under Added.
 
 - **Breaking type correction for orders-dbs** — Keep calling
   `checkMetaValidation({ orders: ids })` with 1–1000 IDs. The SDK now sends

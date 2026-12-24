@@ -642,15 +642,12 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Детали акции
 
-```typescript
-// Локальная форма — не тип SDK
-interface PromotionsDetailsResponse {
-  data?: { promotions?: Array<{ name?: string; inPromoActionTotal?: number; notInPromoActionTotal?: number }> };
-}
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
 
-const details = (await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '1854,1852,1851'
-})) as PromotionsDetailsResponse;
+```typescript
+const details = await sdk.promotion.getPromotionsDetails({
+  promotionIDs: [1854, 1852, 1851]
+});
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -697,7 +694,7 @@ if (nmIDs.length > 0) {
 ```
 
 ::: warning Появится в релизе после 7.0.0
-Тело запроса `createPromotionsUpload()` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 метод **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. Три метода чтения Calendar API по-прежнему возвращают `unknown`; сужайте тип локальной формой, как показано выше.
+Тело запроса `createPromotionsUpload()` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 метод **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе после 7.0.0 у всех трёх методов будут типизированные ответы.
 :::
 
 ::: warning Вызов меняет цены

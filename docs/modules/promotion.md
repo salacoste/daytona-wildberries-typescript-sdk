@@ -1430,9 +1430,10 @@ const promos = await sdk.promotion.getCalendarPromotions({
   limit: 100
 });
 
-// Get promotion details
+// getPromotionsDetails accepts arrays in the release after 7.0.0.
+// In 7.0.0, promotionIDs is string-only. Pass { promotionIDs: '12345' }.
 const details = await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '12345,23456'
+  promotionIDs: [12345, 23456]
 });
 
 // Get eligible products for a promotion

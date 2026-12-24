@@ -961,10 +961,18 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Get Promotion Details
 
+In 7.0.0, `promotionIDs` accepts only a string (for example, `{ promotionIDs: '1854' }`) and the method returns `Promise<unknown>`. Array support and the typed response shown below ship in the release after 7.0.0.
+
+Pass 1–100 distinct integer IDs. For example, `[1854, 1852]` produces `?promotionIDs=1854&promotionIDs=1852`. The SDK throws `ValidationError` before dispatch if the array is empty, exceeds 100 entries, contains duplicates or includes a value that fails `Number.isSafeInteger`.
+
+The WB OpenAPI files ([EN](https://dev.wildberries.ru/api/swagger/yaml/en/08-promotion.yaml), [RU](https://dev.wildberries.ru/api/swagger/yaml/ru/08-promotion.yaml), checked 2026-12-24) reference `components.parameters.promotionIDs` for `GET /api/v1/calendar/promotions/details`. The required array uses the [OpenAPI query defaults](https://spec.openapis.org/oas/v3.0.3#parameter-object) of `style: form` and `explode: true`, which repeat the key for each ID.
+
+The older SDK mirror combines `type: string` with array constraints. The new `GetPromotionsDetailsQuery` type accepts both forms. `GetPromotionsDetailsParams` describes the string form. The SDK sends `'1854,1852'` as one value and still allows omitted options for compatibility. Offline checks confirm the query encoding only. WB's handling of these requests, including whether it splits a string on commas, has not been verified live.
+
 ```typescript
 // Get detailed information about specific promotions
 const details = await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '1854,1852,1851'  // One string with the promotion IDs
+  promotionIDs: [1854, 1852, 1851]
 });
 
 details.data?.promotions?.forEach(promo => {
@@ -1031,7 +1039,7 @@ The release after 7.0.0 exports these types from the package root. Both detail a
 | Method | Parameters or body | Response | Nested types |
 |---|---|---|---|
 | `getCalendarPromotions` | `GetCalendarPromotionsParams` | `PromotionsListResponse` | `PromotionsListResponseData`, `PromotionItem` |
-| `getPromotionsDetails` | `GetPromotionsDetailsParams` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
+| `getPromotionsDetails` | `GetPromotionsDetailsQuery` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
 | `getPromotionsNomenclatures` | `GetPromotionsNomenclaturesParams` | `PromotionsNomenclaturesResponse` | `PromotionsNomenclaturesResponseData`, `PromotionsGoodsList` |
 | `createPromotionsUpload` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
 
@@ -1079,7 +1087,7 @@ const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Get WB promotions. The named types and the typed result ship in the release after 7.0.0; on 7.0.0 the signature is `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
-| `getPromotionsDetails` | `(options?: GetPromotionsDetailsParams) => Promise<PromotionsDetailsResponse>` | Get promotion details |
+| `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Arrays and the typed response ship in the release after 7.0.0. The 7.0.0 signature is `(options?: { promotionIDs: string }) => Promise<unknown>` |
 | `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Get products for promotion |
 | `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Add products to a promotion (creates an upload task). The body and the typed response ship in the release after 7.0.0; on 7.0.0 the signature is `() => Promise<unknown>` and the body is empty |
 

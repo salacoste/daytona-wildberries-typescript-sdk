@@ -27,6 +27,7 @@ function minusClusterKeys(request: {
  */
 
 import { BaseClient } from '../../client/base-client';
+import { ValidationError } from '../../errors/validation-error';
 import { warnOnce } from '../../utils/deprecation';
 import type { PromotionClusterKey } from '../../errors/promotion-mutation-error';
 import { assertNoMutationFailures } from './mutation-response';
@@ -59,7 +60,7 @@ import type {
   GetCampaignCountResponse,
   GetMinusPhrasesRequest,
   GetMinusPhrasesResponse,
-  GetPromotionsDetailsParams,
+  GetPromotionsDetailsQuery,
   GetPromotionsNomenclaturesParams,
   GetSearchClusterStatsRequest,
   GetSearchClusterStatsResponse,
@@ -804,23 +805,42 @@ export class PromotionModule {
    *
    * Метод возвращает подробную информацию об [акции](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get) по ID. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
    *
-   * @param [options] - Query parameters
+   * @param [options] - WB requires 1–100 unique promotion IDs. Arrays use repeated query keys.
+   * Legacy strings are sent as a single value without splitting on commas.
    * @returns Response data
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
+   * @throws {ValidationError} For invalid ID arrays before dispatch or WB errors (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: '123' });
+  const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: [123, 456] });
   console.log(result);
    */
   async getPromotionsDetails(
-    options?: GetPromotionsDetailsParams
+    options?: GetPromotionsDetailsQuery
   ): Promise<PromotionsDetailsResponse> {
-    return this.client.get<PromotionsDetailsResponse>(
-      'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/details',
-      { params: options, rateLimitKey: 'promotion.calendarPromotionsDetails' }
-    );
+    let url = 'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/details';
+    let params = options;
+    const ids = options?.promotionIDs;
+    if (Array.isArray(ids)) {
+      if (ids.length < 1 || ids.length > 100 || new Set(ids).size !== ids.length) {
+        throw new ValidationError('promotionIDs must contain 1–100 distinct IDs');
+      }
+      // OpenAPI form + explode uses bare repeated keys. Axios defaults to promotionIDs[].
+      const query = new URLSearchParams();
+      for (const id of ids) {
+        if (!Number.isSafeInteger(id)) {
+          throw new ValidationError('promotionIDs must contain only safe integers');
+        }
+        query.append('promotionIDs', String(id));
+      }
+      url += `?${query.toString()}`;
+      params = undefined;
+    }
+    return this.client.get<PromotionsDetailsResponse>(url, {
+      params,
+      rateLimitKey: 'promotion.calendarPromotionsDetails',
+    });
   }
 
   /**

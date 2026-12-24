@@ -638,15 +638,12 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Get Promotion Details
 
-```typescript
-// Local shape — not an SDK type
-interface PromotionsDetailsResponse {
-  data?: { promotions?: Array<{ name?: string; inPromoActionTotal?: number; notInPromoActionTotal?: number }> };
-}
+In 7.0.0, `promotionIDs` accepts only a string (for example, `{ promotionIDs: '1854' }`) and the method returns `Promise<unknown>`. Array support and the typed response shown below ship in the release after 7.0.0.
 
-const details = (await sdk.promotion.getPromotionsDetails({
-  promotionIDs: '1854,1852,1851'
-})) as PromotionsDetailsResponse;
+```typescript
+const details = await sdk.promotion.getPromotionsDetails({
+  promotionIDs: [1854, 1852, 1851]
+});
 
 details.data?.promotions?.forEach(promo => {
   console.log(`${promo.name}:`);
@@ -693,7 +690,7 @@ if (nmIDs.length > 0) {
 ```
 
 ::: warning Ships in the release after 7.0.0
-The request body of `createPromotionsUpload()` and its typed response ship in the release after 7.0.0. On 7.0.0 the method takes **no arguments**, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion. The three read methods of the Calendar API still return `unknown`; narrow them with a local shape as shown above.
+The request body of `createPromotionsUpload()` and its typed response ship in the release after 7.0.0. On 7.0.0 the method takes **no arguments**, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion. In 7.0.0, all three Calendar API reads return `Promise<unknown>`. The release after 7.0.0 provides typed responses for all three.
 :::
 
 ::: warning This call changes prices
