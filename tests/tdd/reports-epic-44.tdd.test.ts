@@ -1,99 +1,132 @@
-/**
- * TDD RED-PHASE Tests for EPIC 44: Reports New/Removed Endpoints
- *
- * These tests define the expected behavior for new endpoints from updated
- * swagger and deprecated removed endpoints. They are EXPECTED TO FAIL
- * until the implementation is complete.
- *
- * Acceptance Criteria verified:
- *  1. New endpoints from updated swagger are implemented
- *  2. Removed endpoints are marked @deprecated with migration guidance
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ReportsModule } from '../../src/modules/reports';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BaseClient } from '../../src/client/base-client';
+import { operationMetadata } from '../../src/config/operation-metadata';
+import { ReportsModule } from '../../src/modules/reports';
 
-describe('EPIC 44: Reports New/Removed Endpoints', () => {
-  let mockClient: {
-    get: ReturnType<typeof vi.fn>;
-    post: ReturnType<typeof vi.fn>;
-    put: ReturnType<typeof vi.fn>;
-    patch: ReturnType<typeof vi.fn>;
-    delete: ReturnType<typeof vi.fn>;
-  };
-  let module: ReportsModule;
+const statistics = 'https://statistics-api.wildberries.ru/api/v1/supplier';
+const seller = 'https://seller-analytics-api.wildberries.ru/api';
+const analytics = `${seller}/v1/analytics`;
+const reportsV1 = `${seller}/analytics/v1`;
+const period = { dateFrom: '2026-01-01', dateTo: '2026-01-07' };
+const page = { ...period, limit: 10, offset: 20 };
+const brand = { ...period, brand: 'Brand' };
+
+type GetMethod = Exclude<keyof ReportsModule, 'createAnalyticsExciseReport'>;
+const routes: {
+  [K in GetMethod]: [url: string, ...args: Parameters<ReportsModule[K]>];
+} = {
+  getSupplierStocks: [`${statistics}/stocks`, { dateFrom: period.dateFrom }],
+  getSupplierOrders: [`${statistics}/orders`, { dateFrom: period.dateFrom, flag: 1 }],
+  getSupplierSales: [`${statistics}/sales`, { dateFrom: period.dateFrom, flag: 1 }],
+  warehouseRemains: [`${seller}/v1/warehouse_remains`, { groupByNm: true }],
+  getWarehouseRemainsTaskStatus: [`${seller}/v1/warehouse_remains/tasks/w1/status`, 'w1'],
+  downloadWarehouseRemainsReport: [`${seller}/v1/warehouse_remains/tasks/w1/download`, 'w1'],
+  acceptanceReport: [`${seller}/v1/acceptance_report`, period],
+  getAcceptanceReportTaskStatus: [`${seller}/v1/acceptance_report/tasks/a2/status`, 'a2'],
+  downloadAcceptanceReport: [`${seller}/v1/acceptance_report/tasks/a2/download`, 'a2'],
+  paidStorage: [`${seller}/v1/paid_storage`, period],
+  getPaidStorageTaskStatus: [`${seller}/v1/paid_storage/tasks/p3/status`, 'p3'],
+  downloadPaidStorageReport: [`${seller}/v1/paid_storage/tasks/p3/download`, 'p3'],
+  getAnalyticsAntifraudDetails: [`${analytics}/antifraud-details`, { date: period.dateFrom }],
+  getAnalyticsGoodsLabeling: [`${analytics}/goods-labeling`, period],
+  getBrandShareBrands: [`${analytics}/brand-share/brands`],
+  getBrandShareParentSubjects: [`${analytics}/brand-share/parent-subjects`, brand],
+  getAnalyticsBrandShare: [`${analytics}/brand-share`, { ...brand, parentId: 1 }],
+  getBannedProductsBlocked: [
+    `${analytics}/banned-products/blocked`,
+    { sort: 'reason', order: 'asc' },
+  ],
+  getBannedProductsShadowed: [
+    `${analytics}/banned-products/shadowed`,
+    { sort: 'nmRating', order: 'desc' },
+  ],
+  getAnalyticsV1GoodsReturn: [`${reportsV1}/item-returns`, { ...page, status: 'active' }],
+  getMeasurementPenalties: [`${reportsV1}/measurement-penalties`, page],
+  getWarehouseMeasurementsV2: [`${reportsV1}/warehouse-measurements`, page],
+  getDeductions: [`${reportsV1}/deductions`, { ...page, sort: 'dtBonus', order: 'desc' }],
+};
+
+describe('EPIC 44: Reports endpoints in 8.x', () => {
+  const get = vi.fn<BaseClient['get']>();
+  const post = vi.fn<BaseClient['post']>();
+  const reports = new ReportsModule({ get, post } as unknown as BaseClient);
 
   beforeEach(() => {
-    mockClient = {
-      get: vi.fn().mockResolvedValue({}),
-      post: vi.fn().mockResolvedValue({}),
-      put: vi.fn().mockResolvedValue({}),
-      patch: vi.fn().mockResolvedValue({}),
-      delete: vi.fn().mockResolvedValue({}),
-    };
-    module = new ReportsModule(mockClient as unknown as BaseClient);
+    get.mockReset();
+    post.mockReset();
   });
 
-  describe('AC #1: New report endpoints implemented', () => {
-    it('should have all existing core statistics endpoints', () => {
-      // Verify core endpoints from statistics-api still exist
-      expect(module).toHaveProperty('getSupplierIncomes');
-      expect(module).toHaveProperty('getSupplierStocks');
-      expect(module).toHaveProperty('getSupplierOrders');
-      expect(module).toHaveProperty('getSupplierSales');
-    });
+  it.each(Object.keys(routes) as GetMethod[])(
+    'routes %s to the correct GET endpoint',
+    async (name) => {
+      const [url, ...args] = routes[name];
+      const query = typeof args[0] === 'object' ? { ...args[0] } : undefined;
+      await Reflect.apply(reports[name], reports, args);
+      expect(post).not.toHaveBeenCalled();
+      expect(get).toHaveBeenCalledTimes(1);
+      const [target, options] = get.mock.calls[0];
+      expect(target).toBe(url);
+      expect(options?.params).toStrictEqual(query);
+    }
+  );
 
-    it('should have warehouse remains endpoints', () => {
-      expect(module).toHaveProperty('warehouseRemains');
-      expect(module).toHaveProperty('getTasksStatu');
-      expect(module).toHaveProperty('getTasksDownload');
-    });
-
-    it('should have paid storage endpoints', () => {
-      expect(module).toHaveProperty('paidStorage');
-      expect(module).toHaveProperty('getTasksStatu3');
-      expect(module).toHaveProperty('getTasksDownload3');
-    });
-
-    it('should have acceptance report endpoints', () => {
-      expect(module).toHaveProperty('acceptanceReport');
-      expect(module).toHaveProperty('getTasksStatu2');
-      expect(module).toHaveProperty('getTasksDownload2');
-    });
-
-    it('should have penalty and measurement report endpoints', () => {
-      expect(module).toHaveProperty('getAnalyticsWarehouseMeasurements');
-    });
-
-    it('should have brand share endpoints', () => {
-      expect(module).toHaveProperty('getBrandShareBrands');
-      expect(module).toHaveProperty('getBrandShareParentSubjects');
-      expect(module).toHaveProperty('getAnalyticsBrandShare');
-    });
-
-    it('should have banned/hidden products endpoints', () => {
-      expect(module).toHaveProperty('getBannedProductsBlocked');
-      expect(module).toHaveProperty('getBannedProductsShadowed');
-    });
-
-    it('should have goods return endpoint', () => {
-      expect(module).toHaveProperty('getAnalyticsGoodsReturn');
-    });
-
-    it('should have excise report endpoint', () => {
-      expect(module).toHaveProperty('createAnalyticsExciseReport');
-    });
-
-    it.todo('new endpoints from updated 12-reports.yaml swagger are implemented');
-    it.todo('new endpoints call correct URLs from the updated swagger specification');
-    it.todo('new endpoints use correct HTTP methods from the updated swagger');
+  it('posts excise countries in the body and dates in the query', async () => {
+    await reports.createAnalyticsExciseReport({ ...period }, { countries: ['AM', 'RU'] });
+    expect(get).not.toHaveBeenCalled();
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      `${analytics}/excise-report`,
+      { countries: ['AM', 'RU'] },
+      expect.objectContaining({ params: period })
+    );
   });
 
-  describe('AC #2: Removed endpoints deprecated', () => {
-    it.todo('removed endpoints are still present but marked with @deprecated JSDoc');
-    it.todo('@deprecated tag includes migration guidance to replacement endpoint');
-    it.todo('deprecated methods log deprecation warnings when called');
-    it.todo('deprecated method signatures are preserved for backward compatibility');
+  it.each([
+    'getSupplierIncomes',
+    'getTasksStatu',
+    'getTasksDownload',
+    'getTasksStatu2',
+    'getTasksDownload2',
+    'getTasksStatu3',
+    'getTasksDownload3',
+    'getWarehouseMeasurements',
+    'getSubstitution',
+    'getIncorrectAttachment',
+    'getAnalyticsWarehouseMeasurements',
+    'getAnalyticsIncorrectAttachments',
+    'getAnalyticsCharacteristicsChange',
+    'getAnalyticsGoodsReturn',
+    'getAnalyticsRegionSale',
+  ])('does not expose the retired %s method', (name) => {
+    expect(reports).not.toHaveProperty(name);
+  });
+
+  it('preserves regional sales metadata after removal of the method', () => {
+    expect(operationMetadata['reports.getAnalyticsRegionSale']).toMatchObject({
+      readonly: true,
+      category: 'contentanalytics',
+      rateLimitKey: 'reports.analyticsRegionSale',
+    });
+  });
+
+  it('documents the item rating replacement for the deprecated shadowed report', () => {
+    const path = 'src/modules/reports/index.ts';
+    const source = ts.createSourceFile(
+      path,
+      readFileSync(path, 'utf8'),
+      ts.ScriptTarget.Latest,
+      true
+    );
+    const method = source.statements
+      .filter(ts.isClassDeclaration)
+      .find((declaration) => declaration.name?.text === 'ReportsModule')
+      ?.members.filter(ts.isMethodDeclaration)
+      .find((member) => member.name.getText(source) === 'getBannedProductsShadowed');
+    if (!method) throw new Error('Missing ReportsModule.getBannedProductsShadowed');
+    const guidance = ts.getJSDocDeprecatedTag(method)?.getText(source);
+    expect(guidance).toContain('sdk.analytics.getItemRatingV2(');
+    expect(guidance).toMatch(/onlyShadowedNms:\s*true/);
+    expect(guidance).toContain('data.items[].isShadowed');
   });
 });
