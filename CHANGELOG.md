@@ -416,6 +416,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **General and User Management** now share a separate quota for each of `createInvite()`,
+  `getUsers()`, `updateUserAccess()` and `deleteUser()` on the same SDK instance.
+  Switching modules no longer gives a method a second burst or bypasses its cooldown.
 - **DBS** now sends order IDs in `ordersIds` for `getStatusesBulk()`, `confirmBulk()`,
   `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs.
   `receiveBulk()` and `rejectBulk()` continue to send order and code pairs in `orders`.

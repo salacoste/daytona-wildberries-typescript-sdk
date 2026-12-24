@@ -516,7 +516,15 @@ async function ensureUserExists(userId: number): Promise<boolean> {
 
 ## Rate Limits
 
-The User Management API has the following rate limits:
+On one SDK instance, `sdk.general` and `sdk.userManagement` share a quota for each
+method below. For example, after five immediate calls to `sdk.general.getUsers()`
+with a Personal token, `sdk.userManagement.getUsers()` waits for the next slot.
+A server cooldown for that method also applies to both modules. The other three
+methods keep their own budgets.
+
+The SDK uses these limits by default and for Personal and Service tokens.
+For Basic tokens (with or without a secret) and Test tokens, the SDK estimates
+one request per minute per method with a burst of one.
 
 | Method | Requests/Sec | Interval | Burst |
 |--------|-------------|----------|-------|

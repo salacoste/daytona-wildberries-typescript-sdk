@@ -6,10 +6,12 @@ import { BaseClient } from '../../../src/client/base-client';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
 import { MetaValidationFailError } from '../../../src/errors/meta-validation-fail-error';
+import { GeneralModule } from '../../../src/modules/general';
 import { OrdersFbwModule } from '../../../src/modules/orders-fbw';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import { ProductsModule } from '../../../src/modules/products';
 import { PromotionModule } from '../../../src/modules/promotion';
+import { UserManagementModule } from '../../../src/modules/user-management';
 
 function setup(config: Partial<SDKConfig> = {}) {
   const client = new BaseClient({
@@ -43,6 +45,116 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe.each(['general', 'userManagement'] as const)('user quotas starting with %s', (first) => {
+  function setupPair(config: Partial<SDKConfig> = {}) {
+    const { client, mock, limiter } = setup(config);
+    const general = new GeneralModule(client);
+    const users = new UserManagementModule(client);
+    const [consume, next] = first === 'general' ? [general, users] : [users, general];
+    return { mock, limiter, consume, next };
+  }
+
+  const routes = [
+    {
+      verb: 'post',
+      path: 'invite',
+      burst: 5,
+      call: (m) => m.createInvite({ invite: { phoneNumber: 'synthetic' } }),
+    },
+    { verb: 'get', path: 'users', burst: 5, call: (m) => m.getUsers() },
+    {
+      verb: 'put',
+      path: 'users/access',
+      burst: 5,
+      call: (m) => m.updateUserAccess({ usersAccesses: [] }),
+    },
+    { verb: 'delete', path: 'user', burst: 10, call: (m) => m.deleteUser(1) },
+  ] satisfies {
+    verb: 'post' | 'get' | 'put' | 'delete';
+    path: string;
+    burst: number;
+    call: (module: GeneralModule | UserManagementModule) => Promise<unknown>;
+  }[];
+
+  it.each([
+    { config: {}, reduced: false },
+    { config: { tokenType: 'personal' }, reduced: false },
+    { config: { tokenType: 'service' }, reduced: false },
+    { config: { tokenType: 'basic' }, reduced: true },
+    { config: { tokenType: 'basic', basicTokenHasSecret: true }, reduced: true },
+    { config: { tokenType: 'test' }, reduced: true },
+  ] as const)(
+    'shares each burst independently until refill for %j',
+    async ({ config, reduced }) => {
+      const { mock, consume, next } = setupPair(config);
+      mock.onAny().reply(200, {});
+      const requests = routes.flatMap(({ burst, call }) =>
+        Array.from({ length: reduced ? 1 : burst }, () => call(consume))
+      );
+      function checkDispatches(extra: number) {
+        for (const { verb, path, burst } of routes) {
+          const url = 'https://user-management-api.wildberries.ru/api/v1/' + path;
+          expect(mock.history[verb].map((request) => request.url)).toEqual(
+            Array((reduced ? 1 : burst) + extra).fill(url)
+          );
+        }
+      }
+
+      await vi.advanceTimersByTimeAsync(0);
+      checkDispatches(0);
+      requests.push(...routes.map(({ call }) => call(next)));
+      await vi.advanceTimersByTimeAsync((reduced ? 60_000 : 1000) - 1);
+      checkDispatches(0);
+      await vi.advanceTimersByTimeAsync(1);
+      checkDispatches(1);
+      await Promise.all(requests);
+    }
+  );
+
+  it('shares a 429 cooldown without blocking a different route', async () => {
+    const { mock, consume, next } = setupPair();
+    mock.onGet().replyOnce(429, {}, { 'Retry-After': '2' }).onAny().reply(200, {});
+    await expect(consume.getUsers()).rejects.toMatchObject({ statusCode: 429 });
+    const pending = next.getUsers();
+    await next.deleteUser(1);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(mock.history.get).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(mock.history.get).toHaveLength(2);
+  });
+
+  it('shares an override and its conflict penalty across both access keys', async () => {
+    const { mock, limiter, consume, next } = setupPair();
+    const key = first === 'general' ? 'general.updateUserAccess' : 'userManagement.updateAccess';
+    limiter.configure(key, { requestsPerMinute: 120, burstLimit: 2, penaltyMultiplier: 2 });
+    mock.onPut().replyOnce(409, {}).onPut().reply(200, {});
+    await expect(consume.updateUserAccess({ usersAccesses: [] })).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    const pending = next.updateUserAccess({ usersAccesses: [] });
+    await vi.advanceTimersByTimeAsync(499);
+    expect(mock.history.put).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(mock.history.put).toHaveLength(2);
+  });
+
+  it.each(routes)('retries only reads on 503 for $verb $path', async ({ verb, call }) => {
+    const { mock, consume } = setupPair({ retryConfig: { maxRetries: 1, retryDelay: 10 } });
+    mock.onAny().replyOnce(503, {}).onAny().reply(200, {});
+    const result = call(consume);
+    if (verb === 'get') {
+      await vi.advanceTimersByTimeAsync(20);
+      await result;
+      expect(mock.history.get).toHaveLength(2);
+    } else {
+      await expect(result).rejects.toMatchObject({ statusCode: 503 });
+      expect(mock.history[verb]).toHaveLength(1);
+    }
+  });
 });
 
 describe('SDK-06 Promotion quota aliases', () => {

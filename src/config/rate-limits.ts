@@ -107,8 +107,12 @@ export const ALL_RATE_LIMITS = {
  */
 export type EndpointKey = keyof typeof ALL_RATE_LIMITS;
 
-/** @internal Promotion keys that share an HTTP operation or a published group quota. */
+/** @internal Keys that share an HTTP operation or a published group quota. */
 export const RATE_LIMIT_ALIASES: ReadonlyMap<string, string> = new Map([
+  ['userManagement.createInvite', 'general.createInvite'],
+  ['userManagement.getUsers', 'general.getUsers'],
+  ['userManagement.updateAccess', 'general.updateUserAccess'],
+  ['userManagement.deleteUser', 'general.deleteUser'],
   ['promotion.getMinusPhrases', 'promotion.normqueryGetMinus'],
   ['promotion.setMinusPhrases', 'promotion.normquerySetMinus'],
   ['promotion.getSearchClusterStats', 'promotion.normqueryStats'],
