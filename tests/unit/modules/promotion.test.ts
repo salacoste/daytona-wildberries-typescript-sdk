@@ -240,9 +240,14 @@ describe('PromotionModule', () => {
       );
     });
 
-    it('getAdvPayments - should get payment history', async () => {
-      mockClient.get.mockResolvedValue([{ id: 1, sum: 500 }]);
-      await module.getAdvPayments({ from: '2025-01-01', to: '2025-01-31' });
+    it('getAdvPayments - preserves payment items with and without currency', async () => {
+      mockClient.get.mockResolvedValue([
+        { id: 1, sum: 500, currency: 'UZS' },
+        { id: 2, sum: 100 },
+      ]);
+      const payments = await module.getAdvPayments({ from: '2025-01-01', to: '2025-01-31' });
+      expect(payments[0].currency).toBe('UZS');
+      expect(payments[1]).not.toHaveProperty('currency');
       expect(mockClient.get).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v1/payments',
         expect.objectContaining({
@@ -1018,14 +1023,17 @@ describe('PromotionModule', () => {
       warnSpy.mockRestore();
     });
 
-    it('getBidsMinV2 - should get minimum bids with V1 API', async () => {
-      mockClient.post.mockResolvedValue({ bids: [] });
-      await module.getBidsMinV2({
+    it('getBidsMinV2 - preserves the currency on each placement bid', async () => {
+      mockClient.post.mockResolvedValue({
+        bids: [{ nm_id: 456, bids: [{ type: 'search', value: 250, currency: 'UZS' }] }],
+      });
+      const result = await module.getBidsMinV2({
         advert_id: 123,
         nm_ids: [456, 789],
         payment_type: 'cpm',
         placement_types: ['combined', 'search'],
       });
+      expect(result.bids[0].bids[0].currency).toBe('UZS');
       expect(mockClient.post).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/api/advert/v1/bids/min',
         {

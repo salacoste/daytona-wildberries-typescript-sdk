@@ -648,6 +648,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **promotion** — Clarified the WB response schemas for ISO 4217 currency codes.
+  Payment history items may omit `currency`. Each minimum bid in `bids[].bids[]`
+  requires it. Both SDK fields remain optional in 7.x for compatibility.
 - **promotion and DBW** — The local OpenAPI mirror now covers search cluster lists,
   daily statistics, bid recommendations and setting cluster bids in the seller’s currency.
   It also marks the DBW buyer lookup as read-only. The autobidder JSDoc identifies the
