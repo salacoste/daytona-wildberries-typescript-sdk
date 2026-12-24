@@ -27,6 +27,7 @@ import type {
   GetStatusInfoResponse,
   OrdersFinalPriceRequest,
   OrdersFinalPriceResponse,
+  PickupPrepareResponse,
   SetCustomsDeclarationBulkRequest,
   SetGtinBulkRequest,
   SetImeiBulkRequest,
@@ -98,12 +99,13 @@ export class InStorePickupModule {
    * Сообщить, что сборочное задание готово к выдаче (batch)
    *
    * Moves up to 1000 assembly orders to `prepare` status (ready for pickup).
-   * Replaces the dead single-order PATCH `.../orders/{id}/prepare` path.
+   * HTTP 200 can include failed orders. The release after 7.0.0 types
+   * `results[].errors[].metaDetails` for per-order marking failures.
    *
    * @param orderIds - Array of assembly order IDs (1-1000 items)
    * @returns Per-order results
    * @throws {ValidationError} When orderIds array is empty or exceeds 1000
-   * @throws {MetaValidationFailError} When B2B marking validation fails (409 — Chestny ZNAK; use checkMetaValidation for pre-flight)
+   * @throws {MetaValidationFailError} For HTTP 409 with a top-level metaDetails array
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
@@ -113,14 +115,14 @@ export class InStorePickupModule {
    * const result = await sdk.inStorePickup.prepareBulk([123456, 234567]);
    * ```
    */
-  async prepareBulk(orderIds: number[]): Promise<BulkStatusChangeResponse> {
+  async prepareBulk(orderIds: number[]): Promise<PickupPrepareResponse> {
     if (orderIds.length === 0) {
       throw new ValidationError('orderIds array cannot be empty');
     }
     if (orderIds.length > 1000) {
       throw new ValidationError('orderIds array cannot exceed 1000 items');
     }
-    return this.client.post<BulkStatusChangeResponse>(
+    return this.client.post<PickupPrepareResponse>(
       `${BASE_URL}/api/marketplace/v3/click-collect/orders/status/prepare`,
       { ordersIds: orderIds },
       { rateLimitKey: 'in-store-pickup.prepareBulk' }

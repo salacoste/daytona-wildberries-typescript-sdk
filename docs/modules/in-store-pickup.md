@@ -101,6 +101,35 @@ async function handOver(passcode: string) {
 
 ---
 
+## Marking errors in prepareBulk
+
+The release after 7.0.0 exports `PickupPrepareResponse` from the package root
+and types the marking errors that `prepareBulk()` already returns.
+
+**HTTP 200** can include both prepared and failed orders. Match each requested
+`orderId` to a result and proceed only when `isError === false`. An error with
+`code: 409` and `detail: 'MetaValidationFail'` belongs to that order. The promise
+resolves, so inspect `errors[]` even if your request did not throw.
+
+```typescript
+const { results } = await sdk.inStorePickup.prepareBulk(orderIds);
+const pendingChecks = results.filter(
+  result => result.isError && result.errors?.some(
+    error => error.detail === 'MetaValidationFail' &&
+      error.metaDetails?.some(item => item.decision === 'pending')
+  )
+);
+```
+
+For pending checks, wait for validation to finish before retrying those orders.
+Other errors such as `NotFound` may omit `metaDetails`. Each entry can omit
+`key`, `value` or `decision`, and `value` can also be `null`. Keep marking
+values and raw responses out of logs.
+
+**HTTP errors** reject the promise. For example, if the server responds with
+HTTP 409 and a top-level `metaDetails` array, the SDK throws
+`MetaValidationFailError`. Handle that case in `catch`.
+
 ## Final-Price Guidance (WB news 2026-09)
 
 `getOrdersFinalPrice()` (twin of the DBS method) returns seller prices

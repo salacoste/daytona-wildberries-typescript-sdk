@@ -1,6 +1,11 @@
 // Compile only with the strict project tsconfig. No requests are executed.
-import type { InStorePickupModule, PickupMetaDetailsResponse } from '../../src';
 import type {
+  InStorePickupModule,
+  PickupMetaDetailsResponse,
+  PickupPrepareResponse,
+} from '../../src';
+import type {
+  BulkStatusChangeResponse,
   CheckMetaValidationResponse,
   GetOrderMetaBulkResponse,
 } from '../../src/types/in-store-pickup.types';
@@ -37,3 +42,22 @@ void omitted;
 expectTypeOf(checked).not.toExtend<PickupMetaDetailsResponse>();
 expectTypeOf(bulk).not.toExtend<PickupMetaDetailsResponse>();
 expectTypeOf<PickupMetaDetailsResponse>().toExtend<CheckMetaValidationResponse>();
+
+const prepared = await pickup.prepareBulk([1, 2]);
+expectTypeOf(prepared).toEqualTypeOf<PickupPrepareResponse>();
+expectTypeOf(prepared).toExtend<BulkStatusChangeResponse>();
+expectTypeOf<BulkStatusChangeResponse>().toExtend<PickupPrepareResponse>();
+
+for (const result of prepared.results) {
+  for (const error of result.errors ?? []) {
+    expectTypeOf(error.code).toEqualTypeOf<number>();
+    expectTypeOf(error.detail).toEqualTypeOf<string>();
+    expectTypeOf(error.metaDetails).toEqualTypeOf<
+      { key?: string; value?: string | null; decision?: string }[] | undefined
+    >();
+  }
+}
+
+const confirmed = await pickup.confirmBulk([1]);
+// @ts-expect-error Only prepare errors document nested marking failures.
+void confirmed.results[0].errors?.[0].metaDetails;

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **inStorePickup** exposes optional per-order marking errors in `prepareBulk()`
+  and exports `PickupPrepareResponse` from the package root in the release after
+  7.0.0. See [how to distinguish mixed HTTP 200 results from HTTP errors](docs/modules/in-store-pickup.md#marking-errors-in-preparebulk).
+
 - **ordersDBS** exports `DBSBulkMetaWireResponse` from the package root in the
   release after 7.0.0. For deletion and all five bulk marking setters, check
   `results[].isError` for every requested order. The 7.x signatures and response

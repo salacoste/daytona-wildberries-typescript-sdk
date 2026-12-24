@@ -311,6 +311,26 @@ export interface BulkStatusChangeResponse {
   results: StatusSetResponse[];
 }
 
+/** @since task-356 */
+interface PickupPrepareError extends BatchError {
+  /** Marking failures for this order when detail is `MetaValidationFail`. */
+  metaDetails?: { key?: string; value?: string | null; decision?: string }[];
+}
+
+/** @since task-356 */
+interface PickupPrepareResult extends StatusSetResponse {
+  errors?: PickupPrepareError[];
+}
+
+/**
+ * HTTP 200 response from prepareBulk (api.MetaDetailsResponse).
+ * Check each result even when the request succeeds.
+ * @since task-356
+ */
+export interface PickupPrepareResponse extends BulkStatusChangeResponse {
+  results: PickupPrepareResult[];
+}
+
 /** Per-order status in the batch status-info response. */
 export interface PickupOrderStatusBulk {
   /** Assembly order ID. */

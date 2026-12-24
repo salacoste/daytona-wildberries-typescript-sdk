@@ -14,9 +14,11 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import MockAdapter from 'axios-mock-adapter';
 import { InStorePickupModule } from '../../../src/modules/in-store-pickup';
-import type { PickupMetaDetailsResponse } from '../../../src';
-import type { BaseClient } from '../../../src/client/base-client';
+import type { PickupMetaDetailsResponse, PickupPrepareResponse } from '../../../src';
+import { BaseClient } from '../../../src/client/base-client';
+import { MetaValidationFailError } from '../../../src/errors/meta-validation-fail-error';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { NetworkError } from '../../../src/errors/network-error';
@@ -46,6 +48,61 @@ const details: PickupMetaDetailsResponse = {
     },
   ],
 };
+
+describe('prepareBulk HTTP responses', () => {
+  const url = `${BATCH}/orders/status/prepare`;
+  let mock: MockAdapter;
+  let pickup: InStorePickupModule;
+
+  beforeEach(() => {
+    const client = new BaseClient({ apiKey: 'offline', logLevel: 'error' });
+    // eslint-disable-next-line @typescript-eslint/dot-notation -- Attach the mock to the private transport.
+    mock = new MockAdapter(client['axios'], { onNoMatch: 'throwException' });
+    pickup = new InStorePickupModule(client);
+  });
+
+  afterEach(() => {
+    mock.restore();
+  });
+
+  it('resolves HTTP 200 with success, NotFound and a per-order 409 marking failure', async () => {
+    const body: PickupPrepareResponse = {
+      requestId: 'pickup-prepare',
+      results: [
+        { orderId: 1, isError: false },
+        { orderId: 2, isError: true, errors: [{ code: 404, detail: 'NotFound' }] },
+        {
+          orderId: 3,
+          isError: true,
+          errors: [
+            {
+              code: 409,
+              detail: 'MetaValidationFail',
+              metaDetails: [
+                { key: 'imei', value: null, decision: 'required' },
+                { key: 'sgtin', value: 'sample', decision: 'pending' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    mock.onPost(url, { ordersIds: [1, 2, 3] }).reply(200, body);
+    const response = await pickup.prepareBulk([1, 2, 3]);
+    expect(response).toEqual(body);
+    expect(response.results[2].errors?.[0].metaDetails?.[0].decision).toBe('required');
+    expect(mock.history.post).toHaveLength(1);
+  });
+
+  it('rejects HTTP 409 with top-level marking details', async () => {
+    mock.onPost(url).reply(409, {
+      code: 'MetaValidationFail',
+      metaDetails: [{ key: 'imei', value: null, decision: 'required' }],
+    });
+    await expect(pickup.prepareBulk([3])).rejects.toBeInstanceOf(MetaValidationFailError);
+    expect(mock.history.post).toHaveLength(1);
+  });
+});
 
 describe('InStorePickupModule', () => {
   let mockClient: {
