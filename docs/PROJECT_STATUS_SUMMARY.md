@@ -45,6 +45,38 @@ Module, Analytics v3 migration, etc.) and is preserved for reference, but it is
 current status from epic percentages — they reflect a past planning cycle, not
 present reality.
 
+### Historical tracker links
+
+If a link in **Related Documents** or **Related Documentation** fails, use
+these destinations. The two Epic 10 references point to resources
+outside the published docs site.
+
+- **Epic 10, OpenAPI specifications** (`../wildberries_api_doc/README.md`).
+  The specification directory has no README. Browse the [OpenAPI YAML files](https://github.com/salacoste/daytona-wildberries-typescript-sdk/tree/main/wildberries_api_doc)
+  at the repository root.
+- **Epic 10, SDK architecture** (`../docs/architecture.md`).
+  The archived link repeats `docs/`. The [architecture document](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/docs/architecture.md)
+  describes SDK 4.1.0.
+- **Story 8.2, delivery method** (`/api/interfaces/DetailReportItem`).
+  SDK 4.0.0 removed `DetailReportItem`. See the [v5 to v1 migration guide](./guides/migration-finance-reports-v5-to-v1.md)
+  and use [SalesReportDetailedItem.deliveryMethod](./api/-internal-/interfaces/SalesReportDetailedItem.md#deliverymethod)
+  for the old `delivery_method` field.
+- **Story 8.3, campaign statistics** (`/docs/guides/campaign-statistics.md`).
+  The [advertising statistics guide](./guides/advertising-statistics-guide.md#getadvfullstats)
+  covers `getAdvFullstats()` in SDK 7.0.0. Its replacement, `getAdvV4Fullstats()`,
+  ships in the release after 7.0.0.
+
+The offline check counts each distinct URL once per source file. Of 77
+historical references, **35 have missing targets**. The four above are
+navigation links. The other **31** are examples in the templates below.
+
+| Source     | Missing | Example context                                                             |
+| ---------- | ------: | --------------------------------------------------------------------------- |
+| Epic 6 PRD |       1 | Markdown syntax placeholder `./file.md`                                     |
+| Story 2.9  |       7 | Examples and project README templates                                       |
+| Story 2.10 |      16 | Product guide and README templates for modules, examples and reference docs |
+| Story 4.7  |       7 | README template for examples, API docs and contributing                     |
+
 ---
 
 ## Module Implementation Status

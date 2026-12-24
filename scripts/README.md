@@ -93,7 +93,7 @@ Each distinct URL per source file counts once. The validator strips the query an
 - The site rewrites source files, example scripts and project documents to GitHub. The validator checks their repository paths locally. Use `/examples/use-cases/financial-reports.md` for the site example since `../examples/…` points into the repository's `examples/` directory. The site redirects `/openapi/…` links to the external WB developer portal.
 - Outside the site, a relative `.html` link requires the actual HTML file. A Markdown file with the same name only satisfies a site route.
 - Discovery skips hidden entries, `node_modules/`, `dist/`, local planning drafts under `_bmad-output/planning-artifacts/` and the repository's `backlog/`. Links into that backlog, template placeholders such as `{{BASEURL}}` and `...`, and empty paths are outside the local count. The site anchor check still covers fragment-only links.
-- The [historical tracker](../docs/PROJECT_STATUS_SUMMARY.md) in `docs/epics/` and `docs/stories/` contains old example templates. When excluded from the site by `srcExclude`, these sources have separate advisory diagnostics. Other repository sources, including other pages excluded from the site, still fail on missing targets.
+- Files in `docs/epics/` and `docs/stories/` excluded by `srcExclude` produce separate advisory diagnostics. See [historical tracker links](../docs/PROJECT_STATUS_SUMMARY.md#historical-tracker-links) for the template counts and replacements for stale navigation. Missing targets in other repository sources, including other pages excluded from the site, still fail validation.
 
 **Anchor rules** (the same ones the docs site applies at build time, see `docs/.vitepress/config.ts`):
 
