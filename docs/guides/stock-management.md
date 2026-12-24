@@ -1,14 +1,13 @@
 # Stock Management Guide
 
-Руководство по управлению остатками товаров через Wildberries SDK.
+Use the Wildberries SDK to manage stock at seller warehouses and track stock at WB warehouses.
 
 ## Overview
 
-SDK предоставляет методы для:
-- Управления остатками на складах продавца (FBS)
-- Получения отчётов об остатках на складах WB (FBW)
-- Управления складами продавца
-- Синхронизации остатков с внешними системами
+- List, create, update or delete seller warehouses.
+- Read and update stock by size ID at a seller warehouse.
+- Request a report on stock at WB warehouses.
+- Compare stock levels with an external system before applying changes.
 
 ---
 
@@ -42,62 +41,53 @@ async function checkStock(
 
 ---
 
-## Архитектура складов WB
+## Fulfillment models and stock management
 
-### Типы складов
+| Model | Where products are stored | Who manages stock |
+|-------|---------------------------|-------------------|
+| **FBW** | WB warehouse | WB tracks stock automatically |
+| **FBS** | Seller warehouse | The seller updates stock through the API |
+| **DBS** | Seller warehouse | The seller updates stock through the API and delivers orders |
 
-| Тип | Описание | Управление остатками |
-|-----|----------|---------------------|
-| **FBW** (Склад WB) | Товары хранятся на складах WB | WB управляет автоматически |
-| **FBS** (Маркетплейс) | Товары хранятся у продавца | Продавец управляет через API |
-| **DBS** (Витрина) | Продавец хранит и доставляет | Продавец управляет через API |
+### SDK modules
 
-### Связь модулей SDK
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Остатки товаров                       │
-├─────────────────────┬───────────────────────────────────┤
-│   FBS (Продавец)    │         FBW (Склад WB)            │
-├─────────────────────┼───────────────────────────────────┤
-│ sdk.products.*      │ sdk.reports.*                     │
-│ - warehouses()      │ - warehouseRemains() (async)      │
-│ - getStocks()       │ - getSupplierStocks() (sync)      │
-│ - updateStock()     │                                   │
-│ - deleteStock()     │                                   │
-└─────────────────────┴───────────────────────────────────┘
-```
+| Task | Module | Methods |
+|------|--------|---------|
+| Find a seller warehouse | `sdk.products` | `warehouses()` |
+| Manage seller stock by size | `sdk.products` | `getStocks()`, `updateStock()`, `deleteStock()` |
+| Request a grouped WB warehouse report | `sdk.reports` | `warehouseRemains()` starts a report task |
+| Read the legacy WB stock feed | `sdk.reports` | `getSupplierStocks()` returns a page of records |
 
 ---
 
-## Управление складами продавца (FBS)
+## Seller warehouses (FBS)
 
-### Список складов
+### List seller warehouses
 
 ```typescript
 /**
- * Получить все склады продавца
+ * List all seller warehouses and print their details.
  */
 async function getSellerWarehouses(sdk: WildberriesSDK) {
   const warehouses = await sdk.products.warehouses();
 
   for (const wh of warehouses) {
     console.log(`ID: ${wh.id}`);
-    console.log(`  Название: ${wh.name}`);
-    console.log(`  Офис: ${wh.officeId}`);
-    console.log(`  Cargo Type: ${wh.cargoType}`);
-    console.log(`  Delivery Type: ${wh.deliveryType}`);
+    console.log(`  Name: ${wh.name}`);
+    console.log(`  WB office ID: ${wh.officeId}`);
+    console.log(`  Cargo type: ${wh.cargoType}`);
+    console.log(`  Delivery type: ${wh.deliveryType}`);
   }
 
   return warehouses;
 }
 ```
 
-### Создание склада
+### Create a seller warehouse
 
 ```typescript
 /**
- * Создать новый склад продавца
+ * Create a seller warehouse and return its ID.
  */
 async function createWarehouse(
   sdk: WildberriesSDK,
@@ -109,18 +99,18 @@ async function createWarehouse(
     officeId
   });
 
-  console.log(`Создан склад с ID: ${result.id}`);
+  console.log(`Created warehouse with ID: ${result.id}`);
   return result.id;
 }
 ```
 
-### Обновление и удаление склада
+### Update or delete a seller warehouse
 
-Оба примера только объявляют функции. Выберите одну операцию и передайте ей
-`warehouseId` из списка складов продавца. Для обновления вызывать удаление не нужно.
+The examples define two independent functions. Choose the operation you need
+and pass the `warehouseId` from the seller warehouse list.
 
-**Обновление.** Вызов `updateSellerWarehouse` изменяет название склада и привязку
-к офису WB. Проверьте `warehouseId` и `officeId` перед вызовом.
+**Update.** Call `updateSellerWarehouse` to change the warehouse name and its
+associated WB office. Verify both `warehouseId` and `officeId` before calling it.
 
 ```typescript
 async function updateSellerWarehouse(
@@ -130,19 +120,19 @@ async function updateSellerWarehouse(
   officeId: number
 ) {
   if (!Number.isSafeInteger(warehouseId) || warehouseId <= 0) {
-    throw new RangeError('Укажите ID склада продавца');
+    throw new RangeError('Enter the seller warehouse ID as a positive integer');
   }
   await sdk.products.updateWarehouse(warehouseId, { name, officeId });
 }
 ```
 
-**Удаление.** Вызов `deleteSellerWarehouse` удаляет сам склад продавца.
-Перед удалением ещё раз сверьте название и ID склада в выбранном кабинете.
+**Delete.** Calling `deleteSellerWarehouse` removes the warehouse itself.
+Check the warehouse name and ID in the selected seller account before you call it.
 
 ```typescript
 async function deleteSellerWarehouse(sdk: WildberriesSDK, warehouseId: number) {
   if (!Number.isSafeInteger(warehouseId) || warehouseId <= 0) {
-    throw new RangeError('Укажите ID склада продавца');
+    throw new RangeError('Enter the seller warehouse ID as a positive integer');
   }
   await sdk.products.deleteWarehouse(warehouseId);
 }
@@ -150,7 +140,7 @@ async function deleteSellerWarehouse(sdk: WildberriesSDK, warehouseId: number) {
 
 ---
 
-## Управление остатками на складе продавца
+## Stock at a seller warehouse
 
 ### Read stock by size ID
 
@@ -175,7 +165,7 @@ async function getStocksBySize(
 }
 ```
 
-### Обновить остатки
+### Update stock in batches
 
 ```typescript
 interface StockUpdate {
@@ -184,7 +174,7 @@ interface StockUpdate {
 }
 
 /**
- * Массовое обновление остатков
+ * Update stock for up to 1,000 sizes per request.
  */
 async function updateStocks(
   sdk: WildberriesSDK,
@@ -200,9 +190,9 @@ async function updateStocks(
       stocks: batch
     });
 
-    console.log(`Обновлено ${Math.min(i + BATCH_SIZE, updates.length)} / ${updates.length}`);
+    console.log(`Updated ${Math.min(i + BATCH_SIZE, updates.length)} / ${updates.length}`);
 
-    // Пауза между батчами для rate limit
+    // Wait one second between batches.
     if (i + BATCH_SIZE < updates.length) {
       await new Promise(r => setTimeout(r, 1000));
     }
@@ -230,15 +220,18 @@ async function deleteStocks(
 
 ---
 
-## Отчёты об остатках на складах WB (FBW)
+## Stock reports for WB warehouses (FBW)
 
-### Синхронный метод: getSupplierStocks
+### Stock records with `getSupplierStocks`
 
-Быстрый метод для получения остатков. Данные обновляются каждые 30 минут.
+For current WB warehouse stock, use `sdk.analytics.getWbWarehousesStock()`.
+The examples that call `getWBStocks` illustrate the legacy statistics feed
+and its 30-minute refresh interval. The helper passes the last row's full
+`lastChangeDate` as `dateFrom` for the next page and stops on an empty response.
 
 ```typescript
 /**
- * Получить остатки на складах WB
+ * Fetch all pages of WB warehouse stock records.
  */
 async function getWBStocks(
   sdk: WildberriesSDK,
@@ -261,43 +254,50 @@ async function getWBStocks(
 }
 ```
 
-### Структура StocksItem
+### `StocksItem` fields
 
 ```typescript
 interface StocksItem {
-  lastChangeDate?: string;    // Дата последнего изменения
-  warehouseName?: string;     // Название склада WB
-  supplierArticle?: string;   // Артикул продавца
-  nmId?: number;              // Артикул WB
-  barcode?: string;           // Баркод
-  quantity?: number;          // Количество
-  inWayToClient?: number;     // В пути к клиенту
-  inWayFromClient?: number;   // В пути от клиента
-  quantityFull?: number;      // Полное количество
-  category?: string;          // Категория
-  subject?: string;           // Предмет
-  brand?: string;             // Бренд
-  techSize?: string;          // Размер
-  Price?: number;             // Цена
-  Discount?: number;          // Скидка
-  isSupply?: boolean;         // Доступен для поставки
-  isRealization?: boolean;    // Доступен для реализации
-  SCCode?: string;            // Код SC
+  lastChangeDate?: string;    // Last update timestamp
+  warehouseName?: string;     // WB warehouse name
+  supplierArticle?: string;   // Seller article number
+  nmId?: number;              // WB product ID
+  barcode?: string;           // Barcode
+  quantity?: number;          // Units available for sale
+  inWayToClient?: number;     // Units in transit to customers
+  inWayFromClient?: number;   // Units in transit from customers
+  quantityFull?: number;      // Total unsold units, including those in transit
+  category?: string;          // Category
+  subject?: string;           // Product type
+  brand?: string;             // Brand
+  techSize?: string;          // Size
+  Price?: number;             // Price
+  Discount?: number;          // Discount
+  isSupply?: boolean;         // Supply contract flag (internal)
+  isRealization?: boolean;    // Sales contract flag (internal)
+  SCCode?: string;            // Contract code (internal)
 }
 ```
 
-### Асинхронный метод: warehouseRemains
+### Grouped reports with `warehouseRemains`
 
-Детализированный отчёт об остатках с возможностью группировки. В 7.0.0 проверяйте строку статуса. Тип `ReportTaskStatus` появится в релизе после 7.0.0. Скачивайте отчёт только при `done`. При `purged` или `canceled` завершите опрос.
+Create a report task and poll its status every five seconds. This example
+requests Russian report labels with `locale: 'ru'` and groups stock by brand,
+product type, WB product ID, barcode and size.
+
+In 7.0.0, check the status string. The release after 7.0.0 adds the
+`ReportTaskStatus` type. Keep polling while the status is `new` or `processing`.
+Download the report only when the status is `done`. Stop if the task is
+`purged` or `canceled`.
 
 ```typescript
 /**
- * Получить детальный отчёт об остатках
+ * Download a grouped stock report for WB warehouses.
  */
 async function getDetailedWarehouseRemains(
   sdk: WildberriesSDK
 ) {
-  // 1. Создать задание на генерацию отчёта
+  // 1. Create the report task.
   const task = await sdk.reports.warehouseRemains({
     locale: 'ru',
     groupByBrand: true,
@@ -308,11 +308,11 @@ async function getDetailedWarehouseRemains(
   });
 
   const taskId = task.data?.taskId;
-  if (!taskId) throw new Error('Не удалось создать задание');
+  if (!taskId) throw new Error('Missing report task ID');
 
-  console.log(`Создано задание: ${taskId}`);
+  console.log(`Created report task: ${taskId}`);
 
-  // 2. Ожидать готовности
+  // 2. Poll up to 60 times and download the completed report.
   for (let attempt = 0; attempt < 60; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
     const { data } = await sdk.reports.getWarehouseRemainsTaskStatus(taskId);
@@ -330,9 +330,13 @@ async function getDetailedWarehouseRemains(
 
 ---
 
-## Аналитика остатков
+## Stock analysis
 
-### Сводка по складам
+### Summary by warehouse
+
+The summary ranks warehouses by units available for sale. Both `totalItems`
+and `uniqueProducts` count report rows, so multiple sizes of one product can
+contribute more than once.
 
 ```typescript
 interface WarehouseStockSummary {
@@ -379,20 +383,20 @@ async function getStockSummaryByWarehouse(
     .sort((a, b) => b.totalQuantity - a.totalQuantity);
 }
 
-// Использование
+// Example usage
 const summary = await getStockSummaryByWarehouse(sdk, '2024-01-01');
 
-console.log('=== Остатки по складам ===');
+console.log('=== Stock by warehouse ===');
 summary.forEach(s => {
   console.log(`${s.warehouseName}:`);
-  console.log(`  Всего единиц: ${s.totalQuantity}`);
-  console.log(`  В пути к клиенту: ${s.inWayToClient}`);
-  console.log(`  В пути от клиента: ${s.inWayFromClient}`);
-  console.log(`  Уникальных товаров: ${s.uniqueProducts}`);
+  console.log(`  Units available for sale: ${s.totalQuantity}`);
+  console.log(`  Units in transit to customers: ${s.inWayToClient}`);
+  console.log(`  Units in transit from customers: ${s.inWayFromClient}`);
+  console.log(`  Stock records: ${s.uniqueProducts}`);
 });
 ```
 
-### Товары с низким остатком
+### Low-stock items
 
 ```typescript
 interface LowStockItem {
@@ -424,16 +428,18 @@ async function getLowStockItems(
     .sort((a, b) => a.quantity - b.quantity);
 }
 
-// Использование
+// Example usage
 const lowStock = await getLowStockItems(sdk, '2024-01-01', 5);
 
-console.log('=== Товары с низким остатком (≤5 шт) ===');
+console.log('=== Low stock (1–5 units) ===');
 lowStock.forEach(item => {
-  console.log(`nm_id=${item.nmId} | ${item.supplierArticle} | ${item.quantity} шт`);
+  console.log(`nm_id=${item.nmId} | ${item.supplierArticle} | ${item.quantity} units`);
 });
 ```
 
-### Товары без остатка (Out of Stock)
+### Out-of-stock items
+
+This filter treats a missing quantity as zero.
 
 ```typescript
 async function getOutOfStockItems(
@@ -457,7 +463,7 @@ async function getOutOfStockItems(
 
 ---
 
-## Синхронизация с внешней системой
+## External inventory systems
 
 ### Sync with an external system
 
@@ -497,11 +503,11 @@ async function syncStocksFromExternalSystem(
 }
 ```
 
-### Webhook-based синхронизация
+### Update stock from a webhook
 
 ```typescript
 /**
- * Обработчик изменения остатка из внешней системы
+ * Apply the new quantity from an external stock change event.
  */
 async function handleStockChangeWebhook(
   sdk: WildberriesSDK,
@@ -520,10 +526,10 @@ async function handleStockChangeWebhook(
       }]
     });
 
-    console.log(`[${event.timestamp}] ${event.chrtId}: обновлено до ${event.newQuantity}`);
+    console.log(`[${event.timestamp}] ${event.chrtId}: updated to ${event.newQuantity}`);
     return { success: true };
   } catch (error) {
-    console.error(`Ошибка обновления ${event.chrtId}:`, error);
+    console.error(`Failed to update stock for size ${event.chrtId}:`, error);
     return { success: false, error };
   }
 }
@@ -533,30 +539,32 @@ async function handleStockChangeWebhook(
 
 ## Rate Limits
 
-| Метод | Лимит | Интервал |
+| Method | Limit | Period |
 |-------|-------|----------|
 | `warehouses()` | 300 requests | 1 minute |
 | `getStocks()` | 300 requests | 1 minute |
 | `updateStock()` | 300 requests | 1 minute |
 | `deleteStock()` | 10 requests | 1 minute |
-| `getSupplierStocks()` | 1 запрос | 1 минута |
-| `warehouseRemains()` | 1 запрос | 1 минута |
+| `getSupplierStocks()` | 1 request | 1 minute |
+| `warehouseRemains()` | 1 request | 1 minute |
 
 ---
 
 ## Best Practices
 
-### 1. Батчинг обновлений
+### 1. Batch stock updates
 
 Pass the full array of `{ chrtId, amount }` items to `updateStocks` above.
 It sends every batch of up to 1,000 sizes, including the final partial batch.
 
-### 2. Кэширование данных
+### 2. Cache stock records
+
+This cache stores one page per `dateFrom` value for 30 minutes.
 
 ```typescript
 class StockCache {
   private cache = new Map<string, { data: any; expires: number }>();
-  private TTL = 30 * 60 * 1000; // 30 минут (как у WB)
+  private TTL = 30 * 60 * 1000; // 30 minutes, matching the feed refresh interval
 
   async getStocks(sdk: WildberriesSDK, dateFrom: string) {
     const key = `stocks_${dateFrom}`;
@@ -574,7 +582,7 @@ class StockCache {
 }
 ```
 
-### 3. Обработка ошибок
+### 3. Handle update errors
 
 ```typescript
 async function safeUpdateStock(
@@ -588,14 +596,14 @@ async function safeUpdateStock(
   } catch (error) {
     if (!(error instanceof Error && 'statusCode' in error)) throw error;
     if (error.statusCode === 429) {
-      // Rate limit — повторить позже
+      // Wait one minute before retrying a rate-limited request.
       await new Promise(r => setTimeout(r, 60000));
       return safeUpdateStock(sdk, warehouseId, stocks);
     }
 
     if (error.statusCode === 400) {
-      // Невалидные данные — логировать и пропустить
-      console.error('Невалидные данные:', stocks);
+      // Log the invalid batch and return a validation error.
+      console.error('Invalid stock data:', stocks);
       return { success: false, error: 'validation' };
     }
 
@@ -606,12 +614,12 @@ async function safeUpdateStock(
 
 ---
 
-## Связанные материалы
+## Related guides and API references
 
-- [Reports Module Guide](./reports-module.md) - Отчёты (warehouseRemains, paidStorage)
-- [Storage Fees Integration](./storage-fees-integration.md) - Платное хранение
-- [API Reference: ProductsModule](/api/classes/ProductsModule)
-- [API Reference: ReportsModule](/api/classes/ReportsModule)
+- [Reports Module Guide](./reports-module.md) covers `warehouseRemains` and `paidStorage`.
+- [Storage Fees Integration](./storage-fees-integration.md) explains how to work with storage charges.
+- [ProductsModule API reference](/api/classes/ProductsModule)
+- [ReportsModule API reference](/api/classes/ReportsModule)
 
 ---
 
