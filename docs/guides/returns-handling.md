@@ -256,48 +256,31 @@ reshipments.forEach(r => {
 
 ## Анализ возвратов из отчёта о реализации
 
-Детальная информация о возвратах доступна в отчёте о реализации.
+Reuse `getFullRealizationReport` and `amount` from the [realization report guide](./realization-report.md). Match the operation, since the sign of the quantity alone cannot identify a return. These examples use the seller's `forPay` in RUB. Customer refund amounts and reasons require separate evidence.
 
 ### Извлечение возвратов
 
 ```typescript
-interface ReturnItem {
-  orderId: string;
-  nmId: number;
-  subjectName: string;
-  barcode: string;
-  returnDate: string;
-  returnAmount: number;
-  returnReason: string;
-  warehouseName: string;
-}
-
 async function getReturnsFromRealizationReport(
   sdk: WildberriesSDK,
   dateFrom: string,
   dateTo: string
-): Promise<ReturnItem[]> {
-  const report = await sdk.finances.getSupplierReportdetailbyperiod({
-    dateFrom,
-    dateTo
+) {
+  const report = await getFullRealizationReport(sdk, dateFrom, dateTo);
+  return report.flatMap(item => {
+    if (!item.sellerOperName) throw new Error('Missing operation');
+    if (item.sellerOperName !== 'Возврат') return [];
+    if (item.currency !== 'RUB') throw new Error('Check currency');
+    return [{
+      srid: item.srid,
+      nmId: item.nmId,
+      subjectName: item.subjectName,
+      barcode: item.sku,
+      returnDate: item.rrDate,
+      sellerPayoutReversed: Math.abs(amount(item.forPay)),
+      warehouseName: item.officeName,
+    }];
   });
-
-  // Фильтруем только возвраты
-  const returns = report.filter(item => {
-    const operName = item.supplier_oper_name?.toLowerCase() || '';
-    return operName.includes('возврат') && (item.quantity || 0) < 0;
-  });
-
-  return returns.map(item => ({
-    orderId: item.srid || '',
-    nmId: item.nm_id || 0,
-    subjectName: item.subject_name || '',
-    barcode: item.barcode || '',
-    returnDate: item.rr_dt || item.sale_dt || '',
-    returnAmount: Math.abs(item.ppvz_for_pay || 0),
-    returnReason: item.bonus_type_name || 'Возврат покупателем',
-    warehouseName: item.office_name || ''
-  }));
 }
 ```
 
@@ -317,13 +300,8 @@ async function analyzeReturns(
   dateFrom: string,
   dateTo: string
 ): Promise<ReturnsAnalytics> {
-  const report = await sdk.finances.getSupplierReportdetailbyperiod({
-    dateFrom,
-    dateTo
-  });
-
-  // Разделяем продажи и возвраты
-  let totalSales = 0;
+  const report = await getFullRealizationReport(sdk, dateFrom, dateTo);
+  if (!report.length) throw new Error('No report rows');
   let totalSalesCount = 0;
   let totalReturns = 0;
   let totalReturnsCount = 0;
@@ -332,35 +310,32 @@ async function analyzeReturns(
   const returnsByWarehouse = new Map<string, { count: number; amount: number }>();
 
   for (const item of report) {
-    const operName = item.supplier_oper_name?.toLowerCase() || '';
-    const qty = item.quantity || 0;
-    const amount = Math.abs(item.ppvz_for_pay || 0);
-
-    if (operName.includes('продажа') && qty > 0) {
-      totalSales += amount;
+    if (!item.sellerOperName) throw new Error('Missing operation');
+    if (!['Продажа', 'Возврат'].includes(item.sellerOperName)) continue;
+    if (item.currency !== 'RUB' || item.quantity == null) throw new Error('Check currency and quantity');
+    const qty = Math.abs(item.quantity);
+    if (item.sellerOperName === 'Продажа') {
       totalSalesCount += qty;
-    }
-
-    if (operName.includes('возврат') && qty < 0) {
-      totalReturns += amount;
-      totalReturnsCount += Math.abs(qty);
-
-      // По товарам
-      const nmId = item.nm_id || 0;
+    } else {
+      const payout = Math.abs(amount(item.forPay));
+      totalReturns += payout;
+      totalReturnsCount += qty;
+      const nmId = item.nmId;
+      if (!nmId) throw new Error('Missing nmId');
       const existing = returnsByProduct.get(nmId) || {
-        name: item.subject_name || '',
+        name: item.subjectName || '',
         count: 0,
         amount: 0
       };
       existing.count += Math.abs(qty);
-      existing.amount += amount;
+      existing.amount += payout;
       returnsByProduct.set(nmId, existing);
 
       // По складам
-      const warehouse = item.office_name || 'Unknown';
+      const warehouse = item.officeName || 'Unknown';
       const whData = returnsByWarehouse.get(warehouse) || { count: 0, amount: 0 };
       whData.count += Math.abs(qty);
-      whData.amount += amount;
+      whData.amount += payout;
       returnsByWarehouse.set(warehouse, whData);
     }
   }
@@ -370,7 +345,7 @@ async function analyzeReturns(
     totalAmount: totalReturns,
     returnsByProduct,
     returnsByWarehouse,
-    returnRate: totalSalesCount > 0
+    returnRate: totalSalesCount + totalReturnsCount > 0
       ? (totalReturnsCount / (totalSalesCount + totalReturnsCount)) * 100
       : 0
   };
@@ -381,7 +356,7 @@ const analytics = await analyzeReturns(sdk, '2024-12-01', '2024-12-07');
 
 console.log('=== Аналитика возвратов ===');
 console.log(`Всего возвратов: ${analytics.totalReturns} шт`);
-console.log(`Сумма возвратов: ${analytics.totalAmount.toFixed(2)} ₽`);
+console.log(`Сторно выплат продавцу: ${analytics.totalAmount.toFixed(2)} ₽`);
 console.log(`Процент возвратов: ${analytics.returnRate.toFixed(1)}%`);
 
 console.log('\n--- По товарам ---');
@@ -417,13 +392,20 @@ async function getReturnTariffs(
 
   const warehouses = result.response?.data?.warehouseList || [];
 
+  function tariff(value?: string) {
+    if (!value?.trim()) throw new Error('Missing return tariff');
+    const rate = Number(value.replace(',', '.'));
+    if (!Number.isFinite(rate)) throw new Error('Invalid return tariff');
+    return rate;
+  }
+
   return warehouses.map(wh => ({
     warehouse: wh.warehouseName || '',
-    toPickupPointBase: parseFloat(wh.deliveryDumpSupOfficeBase || '0'),
-    toPickupPointPerLiter: parseFloat(wh.deliveryDumpSupOfficeLiter || '0'),
-    byCourierBase: parseFloat(wh.deliveryDumpSupCourierBase || '0'),
-    byCourierPerLiter: parseFloat(wh.deliveryDumpSupCourierLiter || '0'),
-    unclaimed: parseFloat(wh.deliveryDumpSupReturnExpr || '0')
+    toPickupPointBase: tariff(wh.deliveryDumpSupOfficeBase),
+    toPickupPointPerLiter: tariff(wh.deliveryDumpSupOfficeLiter),
+    byCourierBase: tariff(wh.deliveryDumpSupCourierBase),
+    byCourierPerLiter: tariff(wh.deliveryDumpSupCourierLiter),
+    unclaimed: tariff(wh.deliveryDumpSupReturnExpr)
   }));
 }
 ```
@@ -591,7 +573,7 @@ if (alerts.length > 0) {
 | `createStatusHistory()` | 300 запросов | 1 минута |
 | `getOrdersReshipment()` | 300 запросов | 1 минута |
 | `getTariffsReturn()` | 60 запросов | 1 минута |
-| `getSupplierReportdetailbyperiod()` | 1 запрос | 1 минута |
+| `getSalesReportsDetailed()` | 1 запрос | 1 минута |
 
 ---
 
@@ -617,8 +599,8 @@ setInterval(async () => {
 ### 2. Анализ причин возвратов
 
 ```typescript
-// Группировка по причинам из bonus_type_name
-function analyzeReturnReasons(returns: ReturnItem[]) {
+// Группировка по причинам из getAnalyticsV1GoodsReturn().report
+function analyzeReturnReasons(returns: { returnReason?: string }[]) {
   const reasons = new Map<string, number>();
 
   for (const item of returns) {

@@ -16,19 +16,21 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить отчёт за неделю
-const report = await sdk.finances.getSupplierReportdetailbyperiod({
+const report = await sdk.finances.getSalesReportsDetailed({
   dateFrom: '2024-12-01',
   dateTo: '2024-12-07'
 });
 
-console.log(`Всего записей: ${report.length}`);
+console.log(`Записей на странице: ${report.length}`);
 ```
 
 ---
 
+SDK 7.x uses the v1 finance API with a Personal or Service token. The quick start reads one page. For the entire period, use the pagination helper below.
+
 ## Метод API
 
-### `getSupplierReportdetailbyperiod(params)`
+### `getSalesReportsDetailed(params)`
 
 **Модуль:** `sdk.finances`
 
@@ -37,7 +39,7 @@ console.log(`Всего записей: ${report.length}`);
 | `dateFrom` | string | Да | Начало периода (YYYY-MM-DD) |
 | `dateTo` | string | Да | Конец периода (YYYY-MM-DD) |
 | `limit` | number | Нет | Лимит записей (default: 100000) |
-| `rrdid` | number | Нет | ID для пагинации |
+| `rrdId` | number | Нет | ID для пагинации |
 
 **Rate Limit:** 1 запрос в минуту
 
@@ -46,77 +48,19 @@ console.log(`Всего записей: ${report.length}`);
 ## Структура ответа
 
 ```typescript
-interface RealizationReportItem {
-  realizationreport_id: number;    // ID отчёта о реализации
-  date_from: string;               // Начало периода отчёта
-  date_to: string;                 // Конец периода отчёта
-  create_dt: string;               // Дата формирования отчёта
-  currency_name: string;           // Валюта (RUB)
-  suppliercontract_code: string;   // Код договора
-  rrd_id: number;                  // ID строки (для пагинации)
-  gi_id: number;                   // Номер поставки
-  subject_name: string;            // Предмет
-  nm_id: number;                   // Артикул WB
-  brand_name: string;              // Бренд
-  sa_name: string;                 // Артикул продавца
-  ts_name: string;                 // Размер
-  barcode: string;                 // Баркод
-  doc_type_name: string;           // Тип документа
-  quantity: number;                // Количество
-  retail_price: number;            // Цена розничная
-  retail_amount: number;           // Сумма продаж (возвратов)
-  sale_percent: number;            // Согласованная скидка
-  commission_percent: number;      // Процент комиссии
-  office_name: string;             // Склад
-  supplier_oper_name: string;      // Обоснование для оплаты
-  order_dt: string;                // Дата заказа
-  sale_dt: string;                 // Дата продажи
-  rr_dt: string;                   // Дата операции
-  shk_id: number;                  // ШК
-  retail_price_withdisc_rub: number; // Цена со скидкой
-  delivery_amount: number;         // Стоимость логистики
-  return_amount: number;           // Сумма возврата
-  delivery_rub: number;            // Стоимость логистики, руб
-  gi_box_type_name: string;        // Тип коробки
-  product_discount_for_report: number; // Скидка постоянного покупателя
-  supplier_promo: number;          // Промокод продавца
-  rid: number;                     // Уникальный ID
-  ppvz_spp_prc: number;            // Скидка WB
-  ppvz_kvw_prc_base: number;       // Размер кВВ без НДС
-  ppvz_kvw_prc: number;            // Размер кВВ, %
-  sup_rating_prc_up: number;       // Надбавка за рейтинг
-  is_kgvp_v2: number;              // Признак КГТ
-  ppvz_sales_commission: number;   // Удержания с продаж
-  ppvz_for_pay: number;            // К перечислению продавцу
-  ppvz_reward: number;             // Возмещение издержек по эквайрингу
-  acquiring_fee: number;           // Эквайринг
-  acquiring_percent: number;       // Процент эквайринга
-  acquiring_bank: string;          // Банк эквайринг
-  ppvz_vw: number;                 // Вознаграждение WB
-  ppvz_vw_nds: number;             // НДС с вознаграждения WB
-  ppvz_office_id: number;          // ID офиса
-  ppvz_office_name: string;        // Название офиса
-  ppvz_supplier_id: number;        // ID продавца
-  ppvz_supplier_name: string;      // Название продавца
-  ppvz_inn: string;                // ИНН продавца
-  declaration_number: string;      // Номер декларации
-  bonus_type_name: string;         // Тип бонуса
-  sticker_id: string;              // ID стикера
-  site_country: string;            // Страна
-  penalty: number;                 // Штрафы
-  additional_payment: number;      // Доплаты
-  rebill_logistic_cost: number;    // Возмещение логистики
-  rebill_logistic_org: string;     // Организация возмещения
-  kiz: string;                     // КИЗ
-  storage_fee: number;             // Хранение
-  deduction: number;               // Прочие удержания
-  acceptance: number;              // Приёмка
-  srid: string;                    // Уникальный ID позиции заказа
-  report_type: number;             // Тип отчёта
-}
+import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
+
+// Optional fields in a v1 detail row
+type ReportFields = Pick<SalesReportDetailedItem,
+  | 'reportId' | 'rrdId' | 'rrDate' | 'currency' | 'sellerOperName'
+  | 'nmId' | 'quantity' | 'retailAmount' | 'forPay' | 'paidStorage'
+  | 'ppvzSalesCommission' | 'deliveryService' | 'penalty' | 'additionalPayment'
+>;
 ```
 
 ---
+
+See the [v5 to v1 field mapping](/guides/migration-finance-reports-v5-to-v1) for the other fields.
 
 ## Примеры использования
 
@@ -128,15 +72,15 @@ async function getRealizationReport(
   dateFrom: string,
   dateTo: string
 ) {
-  const report = await sdk.finances.getSupplierReportdetailbyperiod({
+  const report = await sdk.finances.getSalesReportsDetailed({
     dateFrom,
     dateTo
   });
 
   console.log(`Период: ${dateFrom} - ${dateTo}`);
-  console.log(`Всего записей: ${report.length}`);
+  console.log(`Записей на странице: ${report.length}`);
 
-  return report;
+  return report.length ? report : [];
 }
 
 // Использование
@@ -145,106 +89,71 @@ const report = await getRealizationReport(sdk, '2024-12-01', '2024-12-07');
 
 ### 2. Получение полного отчёта с пагинацией
 
+Continue even after a short page. The Node client passes through an empty body on HTTP 204 despite the array declaration. Keep `rrdId` when selecting fields. The following examples reuse these helpers and assume a single currency. Missing amounts stop the calculation.
+
 ```typescript
+import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
+import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
+
+function amount(value: string | undefined) {
+  if (!value?.trim()) throw new Error('Missing amount');
+  const parsed = parseMoneyAmount(value);
+  if (!Number.isFinite(parsed)) throw new Error('Invalid amount');
+  return parsed;
+}
+
 async function getFullRealizationReport(
   sdk: WildberriesSDK,
   dateFrom: string,
   dateTo: string
-): Promise<RealizationReportItem[]> {
-  const allItems: RealizationReportItem[] = [];
-  let rrdid = 0;
-  let hasMore = true;
-
-  while (hasMore) {
-    const items = await sdk.finances.getSupplierReportdetailbyperiod({
-      dateFrom,
-      dateTo,
-      limit: 100000,
-      rrdid
+): Promise<SalesReportDetailedItem[]> {
+  const rows: SalesReportDetailedItem[] = [];
+  let rrdId = 0;
+  while (true) {
+    const page = await sdk.finances.getSalesReportsDetailed({
+      dateFrom, dateTo, period: 'weekly', limit: 100000, rrdId,
     });
+    if (typeof page === 'string' && page === '') break; // HTTP 204 (Node.js)
+    if (!Array.isArray(page)) throw new Error('Unexpected finance response');
+    if (!page.length) break;
 
-    if (items.length === 0) {
-      hasMore = false;
-    } else {
-      allItems.push(...items);
-      rrdid = items[items.length - 1].rrd_id;
-
-      console.log(`Загружено: ${allItems.length} записей`);
-
-      // Rate limit: 1 req/min
-      if (items.length === 100000) {
-        console.log('Ожидание 60 сек (rate limit)...');
-        await new Promise(r => setTimeout(r, 61000));
-      }
+    const next = page[page.length - 1].rrdId;
+    if (next == null || !Number.isSafeInteger(next) || next <= rrdId) {
+      throw new Error('Invalid rrdId');
     }
+    for (const row of page) rows.push(row);
+    rrdId = next;
+    await new Promise(resolve => setTimeout(resolve, 61_000));
   }
-
-  return allItems;
+  return rows;
 }
 ```
 
 ### 3. Анализ продаж по типам операций
 
+This RUB summary covers selected operations. Reconcile adjustments separately before reporting the final payout.
+
 ```typescript
-interface SalesAnalysis {
-  sales: number;           // Продажи
-  returns: number;         // Возвраты
-  logistics: number;       // Логистика
-  storage: number;         // Хранение
-  commission: number;      // Комиссия
-  penalties: number;       // Штрафы
-  netAmount: number;       // Итого к выплате
-}
-
-async function analyzeSales(
-  sdk: WildberriesSDK,
-  dateFrom: string,
-  dateTo: string
-): Promise<SalesAnalysis> {
+async function analyzeSales(sdk: WildberriesSDK, dateFrom: string, dateTo: string) {
   const report = await getFullRealizationReport(sdk, dateFrom, dateTo);
-
-  const analysis: SalesAnalysis = {
-    sales: 0,
-    returns: 0,
-    logistics: 0,
-    storage: 0,
-    commission: 0,
-    penalties: 0,
-    netAmount: 0
-  };
-
+  if (!report.length) throw new Error('No report rows');
+  const totals = { sales: 0, returns: 0, logistics: 0, storage: 0, commission: 0, penalties: 0 };
   for (const item of report) {
-    const operName = item.supplier_oper_name?.toLowerCase() || '';
-
-    if (operName.includes('продажа')) {
-      analysis.sales += item.ppvz_for_pay || 0;
-    } else if (operName.includes('возврат')) {
-      analysis.returns += Math.abs(item.ppvz_for_pay || 0);
-    } else if (operName.includes('логистик')) {
-      analysis.logistics += Math.abs(item.delivery_rub || 0);
-    } else if (operName.includes('хранени')) {
-      analysis.storage += item.storage_fee || 0;
+    if (item.currency !== 'RUB' || !item.sellerOperName) throw new Error('Check currency and operation');
+    switch (item.sellerOperName) {
+      case 'Продажа': totals.sales += amount(item.forPay); break;
+      case 'Возврат': totals.returns += Math.abs(amount(item.forPay)); break;
+      case 'Логистика': totals.logistics += amount(item.deliveryService); break;
+      case 'Хранение': totals.storage += amount(item.paidStorage); break;
     }
-
-    analysis.commission += item.ppvz_sales_commission || 0;
-    analysis.penalties += item.penalty || 0;
-    analysis.netAmount += item.ppvz_for_pay || 0;
+    totals.commission += amount(item.ppvzSalesCommission);
+    totals.penalties += amount(item.penalty);
   }
-
-  return analysis;
+  return totals;
 }
 
-// Использование
 const analysis = await analyzeSales(sdk, '2024-12-01', '2024-12-07');
-
-console.log('=== Анализ продаж ===');
-console.log(`Продажи:    ${analysis.sales.toFixed(2)} ₽`);
-console.log(`Возвраты:   ${analysis.returns.toFixed(2)} ₽`);
-console.log(`Логистика:  ${analysis.logistics.toFixed(2)} ₽`);
-console.log(`Хранение:   ${analysis.storage.toFixed(2)} ₽`);
-console.log(`Комиссия:   ${analysis.commission.toFixed(2)} ₽`);
-console.log(`Штрафы:     ${analysis.penalties.toFixed(2)} ₽`);
-console.log(`К выплате:  ${analysis.netAmount.toFixed(2)} ₽`);
+console.table(analysis);
 ```
 
 ### 4. Отчёт по товарам
@@ -270,32 +179,35 @@ async function getProductSalesReport(
   const productMap = new Map<number, ProductSalesReport>();
 
   for (const item of report) {
-    if (!item.nm_id || item.nm_id === 0) continue;
+    if (!item.sellerOperName) throw new Error('Missing operation');
+    if (!['Продажа', 'Возврат'].includes(item.sellerOperName)) continue;
+    if (!item.nmId || item.currency !== 'RUB') throw new Error('Check product and currency');
 
-    let product = productMap.get(item.nm_id);
+    let product = productMap.get(item.nmId);
     if (!product) {
       product = {
-        nmId: item.nm_id,
-        subjectName: item.subject_name || '',
-        brandName: item.brand_name || '',
+        nmId: item.nmId,
+        subjectName: item.subjectName || '',
+        brandName: item.brandName || '',
         quantity: 0,
         salesAmount: 0,
         returnsAmount: 0,
         netAmount: 0
       };
-      productMap.set(item.nm_id, product);
+      productMap.set(item.nmId, product);
     }
 
-    const qty = item.quantity || 0;
-    const amount = item.ppvz_for_pay || 0;
+    if (item.quantity == null) throw new Error('Missing quantity');
+    const qty = Math.abs(item.quantity);
+    const payout = amount(item.forPay);
 
-    if (qty > 0) {
+    if (item.sellerOperName === 'Продажа') {
       product.quantity += qty;
-      product.salesAmount += amount;
+      product.salesAmount += payout;
     } else {
-      product.returnsAmount += Math.abs(amount);
+      product.returnsAmount += Math.abs(payout);
     }
-    product.netAmount += amount;
+    product.netAmount = product.salesAmount - product.returnsAmount;
   }
 
   return Array.from(productMap.values())
@@ -305,10 +217,10 @@ async function getProductSalesReport(
 // Использование
 const productReport = await getProductSalesReport(sdk, '2024-12-01', '2024-12-07');
 
-console.log('=== Топ-10 товаров по выручке ===');
+console.log('=== Топ-10 товаров по продажам за вычетом возвратов ===');
 productReport.slice(0, 10).forEach((p, i) => {
-  console.log(`${i + 1}. nm_id=${p.nmId} | ${p.subjectName}`);
-  console.log(`   Продано: ${p.quantity} шт | Выручка: ${p.netAmount.toFixed(2)} ₽`);
+  console.log(`${i + 1}. nmId=${p.nmId} | ${p.subjectName}`);
+  console.log(`   Продано: ${p.quantity} шт | Продажи минус возвраты: ${p.netAmount.toFixed(2)} ₽`);
 });
 ```
 
@@ -334,8 +246,10 @@ async function getDailyBreakdown(
   const dailyMap = new Map<string, DailyReport>();
 
   for (const item of report) {
-    const date = item.rr_dt?.split('T')[0] || item.sale_dt?.split('T')[0];
-    if (!date) continue;
+    if (!item.sellerOperName) throw new Error('Missing operation');
+    if (!['Продажа', 'Возврат'].includes(item.sellerOperName)) continue;
+    const date = item.rrDate?.split('T')[0];
+    if (!date || item.currency !== 'RUB') throw new Error('Check date and currency');
 
     let daily = dailyMap.get(date);
     if (!daily) {
@@ -350,17 +264,18 @@ async function getDailyBreakdown(
       dailyMap.set(date, daily);
     }
 
-    const qty = item.quantity || 0;
-    const amount = item.ppvz_for_pay || 0;
+    if (item.quantity == null) throw new Error('Missing quantity');
+    const qty = Math.abs(item.quantity);
+    const payout = amount(item.forPay);
 
-    if (qty > 0) {
+    if (item.sellerOperName === 'Продажа') {
       daily.salesCount += qty;
-      daily.salesAmount += amount;
-    } else if (qty < 0) {
+      daily.salesAmount += payout;
+    } else {
       daily.returnsCount += Math.abs(qty);
-      daily.returnsAmount += Math.abs(amount);
+      daily.returnsAmount += Math.abs(payout);
     }
-    daily.netAmount += amount;
+    daily.netAmount = daily.salesAmount - daily.returnsAmount;
   }
 
   return Array.from(dailyMap.values())
@@ -371,7 +286,7 @@ async function getDailyBreakdown(
 const dailyReport = await getDailyBreakdown(sdk, '2024-12-01', '2024-12-07');
 
 console.log('=== Ежедневный отчёт ===');
-console.log('Дата       | Продаж | Возвратов | Выручка');
+console.log('Дата       | Продаж | Возвратов | Продажи минус возвраты');
 console.log('-'.repeat(50));
 dailyReport.forEach(day => {
   console.log(
@@ -383,7 +298,7 @@ dailyReport.forEach(day => {
 
 ---
 
-## Типы операций (supplier_oper_name)
+## Типы операций (sellerOperName)
 
 | Значение | Описание |
 |----------|----------|
@@ -400,15 +315,15 @@ dailyReport.forEach(day => {
 
 ## Ключевые поля для финансов
 
-| Поле | Описание | Знак |
+| Поле | Описание | Тип |
 |------|----------|------|
-| `ppvz_for_pay` | К перечислению продавцу | ± |
-| `ppvz_sales_commission` | Комиссия WB | - |
-| `delivery_rub` | Стоимость логистики | - |
-| `storage_fee` | Хранение | - |
-| `penalty` | Штрафы | - |
-| `additional_payment` | Доплаты | + |
-| `retail_amount` | Сумма продажи (розница) | ± |
+| `forPay` | К перечислению продавцу | string |
+| `ppvzSalesCommission` | Комиссия WB | string |
+| `deliveryService` | Стоимость логистики | string |
+| `paidStorage` | Хранение | string |
+| `penalty` | Штрафы | string |
+| `additionalPayment` | Доплаты | string |
+| `retailAmount` | Сумма продажи (розница) | string |
 
 ---
 
@@ -423,19 +338,19 @@ Wildberries добавил поддержку программ лояльнос�
 
 | Поле | Тип | Описание | Пример |
 |------|-----|----------|---------|
-| `loyalty_id` | number | Идентификатор программы лояльности продавца | `12345` |
-| `loyalty_discount` | number | Скидка по программе лояльности продавца, % | `5.5` |
+| `loyaltyId` | number | Идентификатор программы лояльности продавца | `12345` |
+| `loyaltyDiscount` | number | Скидка по программе лояльности продавца, % | `5.5` |
 
 ### Сравнение с существующими полями лояльности
 
 **Программа лояльности Wildberries** (уже существующие поля):
-- `cashback_amount` — Сумма, удержанная за начисленные баллы программы лояльности **WB**
-- `cashback_discount` — Компенсация скидки по программе лояльности **WB**
-- `cashback_commission_change` — Стоимость участия в программе лояльности **WB**
+- `cashbackAmount` — Сумма, удержанная за начисленные баллы программы лояльности **WB**
+- `cashbackDiscount` — Компенсация скидки по программе лояльности **WB**
+- `cashbackCommissionChange` — Стоимость участия в программе лояльности **WB**
 
 **Программа лояльности продавца** (новые поля):
-- `loyalty_id` — Идентификатор **вашей** программы лояльности
-- `loyalty_discount` — Процент скидки от **вашей** программы лояльности
+- `loyaltyId` — Идентификатор **вашей** программы лояльности
+- `loyaltyDiscount` — Процент скидки от **вашей** программы лояльности
 
 ### Пример использования
 
@@ -445,15 +360,12 @@ async function analyzeLoyaltyDiscounts(
   dateFrom: string,
   dateTo: string
 ) {
-  const report = await sdk.finances.getSupplierReportdetailbyperiod({
-    dateFrom,
-    dateTo
-  });
+  const report = await getFullRealizationReport(sdk, dateFrom, dateTo);
 
   // Фильтруем заказы с программой лояльности продавца
   const loyaltyOrders = report.filter(item =>
-    item.loyalty_id !== undefined &&
-    item.loyalty_discount !== undefined
+    item.loyaltyId !== undefined &&
+    item.loyaltyDiscount !== undefined
   );
 
   console.log(`Заказов с программой лояльности: ${loyaltyOrders.length}`);
@@ -466,7 +378,7 @@ async function analyzeLoyaltyDiscounts(
   }>();
 
   for (const item of loyaltyOrders) {
-    const id = item.loyalty_id!;
+    const id = item.loyaltyId!;
 
     if (!loyaltyStats.has(id)) {
       loyaltyStats.set(id, {
@@ -478,7 +390,7 @@ async function analyzeLoyaltyDiscounts(
 
     const stats = loyaltyStats.get(id)!;
     stats.count++;
-    stats.totalDiscount += item.loyalty_discount || 0;
+    stats.totalDiscount += item.loyaltyDiscount!;
   }
 
   // Рассчитываем средние значения
@@ -499,7 +411,7 @@ const stats = await analyzeLoyaltyDiscounts(sdk, '2026-01-12', '2026-01-18');
 
 ### Важные примечания
 
-⚠️ **Опциональные поля**: `loyalty_id` и `loyalty_discount` являются опциональными и будут присутствовать только в заказах, где применялась программа лояльности продавца.
+⚠️ **Опциональные поля**: `loyaltyId` и `loyaltyDiscount` являются опциональными и будут присутствовать только в заказах, где применялась программа лояльности продавца.
 
 📅 **Доступность данных**: Данные доступны только начиная с 12 января 2026 года. В отчетах за предыдущие периоды эти поля отсутствуют.
 
@@ -512,8 +424,8 @@ const stats = await analyzeLoyaltyDiscounts(sdk, '2026-01-12', '2026-01-18');
 | Аспект | Рекомендация |
 |--------|--------------|
 | **Rate limit** | 1 запрос в минуту |
-| **Пагинация** | Используйте `rrdid` из последней записи |
-| **Размер периода** | До 365 дней за запрос |
+| **Пагинация** | Используйте `rrdId` из последней записи |
+| **Начало доступных данных** | 29 января 2024 |
 | **Лимит записей** | max 100000 за запрос |
 | **Задержка** | 61 сек между запросами при пагинации |
 

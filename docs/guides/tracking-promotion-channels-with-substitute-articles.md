@@ -22,15 +22,15 @@ keywords:
 The examples below use the v1 replacement `getSalesReportsDetailed()`, which returns the same substitute article data (`articleSubstitution`, `salePriceAffiliatedDiscountPrc`) in camelCase with string money amounts. The deprecated v5 `getSupplierReportDetailByPeriod()` endpoint was **removed in SDK v4.0.0** (WB disabled it 2026-07-15) — see the [v5→v1 migration guide](/guides/migration-finance-reports-v5-to-v1) for the complete field mapping.
 :::
 >
-> **Not for**: Real-time marketing analytics. If you need live campaign metrics during a campaign, use the analytics module's search query data (`includeSubstitutedSKUs` parameter on `getSearchQueriesV3`) — that's the marketing-team-facing tool. This guide is for finance teams matching marketing spend to actual paid revenue *after* the reporting period closes.
+> **Not for**: Real-time marketing analytics. If you need live campaign metrics during a campaign, use the analytics module's search query data (`includeSubstitutedSKUs` parameter on `createSearchReportReport`) — that's the marketing-team-facing tool. This guide is for finance teams matching marketing spend to actual paid revenue *after* the reporting period closes.
 
 **Target audience**: Finance engineers, BI tool builders, platform operators serving multiple Wildberries sellers.
 
-**Prerequisites**: SDK v4.0.0+ (v1 finance reports), valid Wildberries API key with Statistics permissions, Node.js ≥20.
+**Prerequisites**: SDK 7.x, Personal or Service token with finance access, Node.js ≥20.
 
 **Estimated reading time**: 10 minutes.
 
-**Since**: SDK v3.6.0 (April 2026)
+**Since**: SDK v3.7.0 (v1 finance reports)
 
 ---
 
@@ -59,7 +59,7 @@ The SDK exposes the `articleSubstitution` and `salePriceAffiliatedDiscountPrc` f
 
 ## SDK fields
 
-After installing SDK v3.6.0+, the following optional fields are available on every `SalesReportDetailedItem` returned by `sdk.finances.getSalesReportsDetailed()`:
+After installing SDK 7.x, the following optional fields are available on every `SalesReportDetailedItem` returned by `sdk.finances.getSalesReportsDetailed()`:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -72,9 +72,10 @@ After installing SDK v3.6.0+, the following optional fields are available on eve
 
 The example below is intentionally written to handle real-world scale — multiple substitute articles, thousands of report rows, and the empty state. It uses **inline `reduce`** for aggregation rather than `Object.groupBy()` because the SDK supports Node 20 (where `Object.groupBy()` is unavailable).
 
+Include `getFullRealizationReport` and `amount` from the [realization report guide](./realization-report.md) to read every page and check amounts. This example groups RUB sale rows. Reconcile returns and adjustments separately.
+
 ```typescript
-import { WildberriesSDK, parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
-import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 interface ChannelAggregate {
   substituteArticleId: string;
@@ -82,7 +83,7 @@ interface ChannelAggregate {
   totalQuantity: number;
   totalPayoutRub: number;
   averageDiscountPercent: number;
-  orderCount: number;
+  saleRowCount: number;
 }
 
 async function reconcileSubstituteArticles(
@@ -91,23 +92,21 @@ async function reconcileSubstituteArticles(
   dateTo: string
 ): Promise<ChannelAggregate[]> {
   // 1. Fetch all detail rows for the period (v1 endpoint — money fields are strings)
-  const rows: SalesReportDetailedItem[] = await sdk.finances.getSalesReportsDetailed({
-    dateFrom,
-    dateTo,
-    limit: 100000,
-    rrdId: 0,
-    period: 'weekly',
-  });
+  const rows = await getFullRealizationReport(sdk, dateFrom, dateTo);
 
   // 2. Filter to rows that came through a substitute article
   const substituteRows = rows.filter(
-    (row) => row.articleSubstitution != null && row.articleSubstitution !== ''
+    (row) => {
+      if (!row.articleSubstitution) return false;
+      if (!row.sellerOperName) throw new Error('Missing operation');
+      return row.sellerOperName === 'Продажа';
+    }
   );
 
   // 3. Handle empty state explicitly so consumers don't think the SDK is broken
   if (substituteRows.length === 0) {
     console.log(
-      `No substitute article transactions found between ${dateFrom} and ${dateTo}. ` +
+      `No substitute article sale rows found between ${dateFrom} and ${dateTo}. ` +
         'This is expected if no marketing campaigns ran through substitute articles in this period.'
     );
     return [];
@@ -127,13 +126,16 @@ async function reconcileSubstituteArticles(
     if (!acc[key]) {
       acc[key] = { revenueSum: 0, quantitySum: 0, payoutSum: 0, discountSum: 0, count: 0 };
     }
-    acc[key].revenueSum += parseMoneyAmount(row.retailAmount);
-    acc[key].quantitySum += row.quantity ?? 0;
-    acc[key].payoutSum += parseMoneyAmount(row.forPay);
-    acc[key].discountSum += row.salePriceAffiliatedDiscountPrc ?? 0;
+    if (row.currency !== 'RUB' || row.quantity == null || row.salePriceAffiliatedDiscountPrc == null) {
+      throw new Error('Check currency, quantity and discount');
+    }
+    acc[key].revenueSum += amount(row.retailAmount);
+    acc[key].quantitySum += row.quantity;
+    acc[key].payoutSum += amount(row.forPay);
+    acc[key].discountSum += row.salePriceAffiliatedDiscountPrc;
     acc[key].count += 1;
     return acc;
-  }, {});
+  }, Object.create(null) as Record<string, Bucket>);
 
   // 5. Convert buckets to a sorted aggregate list
   return Object.entries(buckets)
@@ -143,7 +145,7 @@ async function reconcileSubstituteArticles(
       totalQuantity: bucket.quantitySum,
       totalPayoutRub: bucket.payoutSum,
       averageDiscountPercent: bucket.discountSum / bucket.count,
-      orderCount: bucket.count,
+      saleRowCount: bucket.count,
     }))
     .sort((a, b) => b.totalRevenueRub - a.totalRevenueRub);
 }
@@ -154,7 +156,7 @@ const channels = await reconcileSubstituteArticles(sdk, '2026-04-01', '2026-04-3
 
 console.table(channels);
 // ┌─────────┬──────────────────────┬────────────────┬──────────────┬──────────────┬─────────────────────────┬──────────────┐
-// │ (index) │ substituteArticleId  │ totalRevenueRub│ totalQuantity│ totalPayoutRub│ averageDiscountPercent  │  orderCount  │
+// │ (index) │ substituteArticleId  │ totalRevenueRub│ totalQuantity│ totalPayoutRub│ averageDiscountPercent  │  saleRowCount  │
 // ├─────────┼──────────────────────┼────────────────┼──────────────┼──────────────┼─────────────────────────┼──────────────┤
 // │    0    │   'SUB-IG-001'       │     54_300     │      36      │    46_155    │           10            │      36      │
 // │    1    │   'SUB-BLOG-002'     │     21_800     │      14      │    18_530    │            5            │      14      │
@@ -183,25 +185,29 @@ When you create a substitute article in the seller portal, record both the ID an
 
 ## Complementary data sources
 
-**For real-time marketing tracking** (during a campaign rather than after settlement), use the analytics module's search report endpoints. These accept an `includeSubstitutedSKUs` parameter and the response items include an `IsSubstitutedSKU` boolean indicating whether the search query went through a substitute article:
+Use `includeSubstitutedSKUs` to include substitute articles in search analytics. The method returns a report directly. Use finance rows for sale attribution.
 
 ```typescript
-// Real-time: create a search-report job, then poll for results
-await sdk.analytics.createSearchReportReport({
-  // ... your params, including:
-  // includeSubstitutedSKUs: true,
-  // includeSearchTexts: true,
+const search = await sdk.analytics.createSearchReportReport({
+  currentPeriod: { start: '2026-12-01', end: '2026-12-07' },
+  positionCluster: 'all',
+  orderBy: { field: 'openCard', mode: 'desc' },
+  includeSubstitutedSKUs: true,
+  includeSearchTexts: true,
+  limit: 10,
+  offset: 0,
 });
+console.log(search.data.groups ?? []);
 ```
 
-Available analytics methods that support substitute article filtering: `createSearchReportReport`, `createSearchReportTableGroups`, `createSearchReportTableDetails`. See the [Search Queries Analytics guide](/guides/search-queries-analytics) for the full workflow.
+Available analytics methods that support substitute article filtering: `createSearchReportReport`, `createTableGroup`, `createTableDetail`. See the [Search Queries Analytics guide](/guides/search-queries-analytics) for the full workflow.
 
 The two views serve different audiences:
 
 | View | Module | Use case | Audience |
 |------|--------|----------|----------|
 | Search query telemetry | `analytics` (since v3.4.0) | Did customers find the product via substitute article? | Marketing team, real-time |
-| Sale attribution | `finances` (this guide, since v3.6.0) | Which sales came from which substitute article? | Finance team, after settlement |
+| Sale attribution | `finances` (this guide, since v3.7.0) | Which sales came from which substitute article? | Finance team, after settlement |
 
 ## Caveats
 
@@ -220,7 +226,7 @@ The two views serve different audiences:
 - [Finance Reports v5 → v1 Migration](/guides/migration-finance-reports-v5-to-v1) — full field mapping (snake_case v5 → camelCase v1), `parseMoneyAmount` usage, and drop-in replacement examples. The examples in this guide use the v1 endpoint; the migration guide shows the v5→v1 field mapping for migrating old code.
 - WB news (substitute articles, 2026-04-06): https://seller.wildberries.ru/news-v2/news-details?id=11270
 - WB news (wholesale discount, 2026-04-02): https://seller.wildberries.ru/news-v2/news-details?id=11226
-- WB API docs: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/paths/~1api~1v5~1supplier~1reportDetailByPeriod/get
+- WB API docs: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsDetailed
 - SDK Finances module reference: [/api/classes/FinancesModule](/api/classes/FinancesModule)
 - SDK Analytics search queries (complementary): [Search Queries Analytics](/guides/search-queries-analytics)
 

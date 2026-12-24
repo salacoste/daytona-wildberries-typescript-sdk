@@ -16,19 +16,21 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Получить отчёт за неделю
-const report = await sdk.finances.getSupplierReportdetailbyperiod({
+const report = await sdk.finances.getSalesReportsDetailed({
   dateFrom: '2024-12-01',
   dateTo: '2024-12-07'
 });
 
-console.log(`Всего записей: ${report.length}`);
+console.log(`Записей на странице: ${report.length}`);
 ```
 
 ---
 
+В SDK 7.x используется финансовый API v1. Нужен персональный или сервисный токен. Пример показывает одну страницу. Для всего периода используйте функцию ниже.
+
 ## Метод API
 
-### `getSupplierReportdetailbyperiod(params)`
+### `getSalesReportsDetailed(params)`
 
 **Модуль:** `sdk.finances`
 
@@ -37,13 +39,13 @@ console.log(`Всего записей: ${report.length}`);
 | `dateFrom` | string | Да | Начало периода (YYYY-MM-DD) |
 | `dateTo` | string | Да | Конец периода (YYYY-MM-DD) |
 | `limit` | number | Нет | Лимит записей (default: 100000) |
-| `rrdid` | number | Нет | ID для пагинации |
+| `rrdId` | number | Нет | ID для пагинации |
 
 **Rate Limit:** 1 запрос в минуту
 
 ---
 
-## Типы операций (supplier_oper_name)
+## Типы операций (sellerOperName)
 
 | Значение | Описание |
 |----------|----------|
@@ -59,65 +61,84 @@ console.log(`Всего записей: ${report.length}`);
 
 ## Ключевые поля для финансов
 
-| Поле | Описание | Знак |
+| Поле | Описание | Тип |
 |------|----------|------|
-| `ppvz_for_pay` | К перечислению продавцу | ± |
-| `ppvz_sales_commission` | Комиссия WB | - |
-| `delivery_rub` | Стоимость логистики | - |
-| `storage_fee` | Хранение | - |
-| `penalty` | Штрафы | - |
-| `additional_payment` | Доплаты | + |
+| `forPay` | К перечислению продавцу | string |
+| `ppvzSalesCommission` | Комиссия WB | string |
+| `deliveryService` | Стоимость логистики | string |
+| `paidStorage` | Хранение | string |
+| `penalty` | Штрафы | string |
+| `additionalPayment` | Доплаты | string |
 
 ---
 
-## Анализ продаж по типам операций
+## Пагинация и проверка сумм
+
+Запрашивайте следующую страницу даже после короткой. В Node.js при HTTP 204 клиент может вернуть пустую строку, хотя в типах указан массив. При выборе полей сохраните `rrdId`. Для расчёта используйте одну валюту. Отсутствие суммы останавливает расчёт.
 
 ```typescript
-interface SalesAnalysis {
-  sales: number;           // Продажи
-  returns: number;         // Возвраты
-  logistics: number;       // Логистика
-  storage: number;         // Хранение
-  commission: number;      // Комиссия
-  penalties: number;       // Штрафы
-  netAmount: number;       // Итого к выплате
+import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
+import type { SalesReportDetailedItem } from 'daytona-wildberries-typescript-sdk/finances';
+
+function amount(value: string | undefined) {
+  if (!value?.trim()) throw new Error('Missing amount');
+  const parsed = parseMoneyAmount(value);
+  if (!Number.isFinite(parsed)) throw new Error('Invalid amount');
+  return parsed;
 }
 
-async function analyzeSales(
+async function getFullRealizationReport(
   sdk: WildberriesSDK,
   dateFrom: string,
   dateTo: string
-): Promise<SalesAnalysis> {
-  const report = await sdk.finances.getSupplierReportdetailbyperiod({
-    dateFrom,
-    dateTo
-  });
+): Promise<SalesReportDetailedItem[]> {
+  const rows: SalesReportDetailedItem[] = [];
+  let rrdId = 0;
+  while (true) {
+    const page = await sdk.finances.getSalesReportsDetailed({
+      dateFrom, dateTo, period: 'weekly', limit: 100000, rrdId,
+    });
+    if (typeof page === 'string' && page === '') break; // HTTP 204 (Node.js)
+    if (!Array.isArray(page)) throw new Error('Unexpected finance response');
+    if (!page.length) break;
 
-  const analysis: SalesAnalysis = {
-    sales: 0, returns: 0, logistics: 0, storage: 0,
-    commission: 0, penalties: 0, netAmount: 0
-  };
-
-  for (const item of report) {
-    const operName = item.supplier_oper_name?.toLowerCase() || '';
-
-    if (operName.includes('продажа')) {
-      analysis.sales += item.ppvz_for_pay || 0;
-    } else if (operName.includes('возврат')) {
-      analysis.returns += Math.abs(item.ppvz_for_pay || 0);
-    } else if (operName.includes('логистик')) {
-      analysis.logistics += Math.abs(item.delivery_rub || 0);
-    } else if (operName.includes('хранени')) {
-      analysis.storage += item.storage_fee || 0;
+    const next = page[page.length - 1].rrdId;
+    if (next == null || !Number.isSafeInteger(next) || next <= rrdId) {
+      throw new Error('Invalid rrdId');
     }
-
-    analysis.commission += item.ppvz_sales_commission || 0;
-    analysis.penalties += item.penalty || 0;
-    analysis.netAmount += item.ppvz_for_pay || 0;
+    for (const row of page) rows.push(row);
+    rrdId = next;
+    await new Promise(resolve => setTimeout(resolve, 61_000));
   }
-
-  return analysis;
+  return rows;
 }
+```
+
+## Анализ продаж по типам операций
+
+Сводка выбранных операций в рублях. Для проверки итоговой выплаты сверьте все корректировки отдельно.
+
+```typescript
+async function analyzeSales(sdk: WildberriesSDK, dateFrom: string, dateTo: string) {
+  const report = await getFullRealizationReport(sdk, dateFrom, dateTo);
+  if (!report.length) throw new Error('No report rows');
+  const totals = { sales: 0, returns: 0, logistics: 0, storage: 0, commission: 0, penalties: 0 };
+  for (const item of report) {
+    if (item.currency !== 'RUB' || !item.sellerOperName) throw new Error('Check currency and operation');
+    switch (item.sellerOperName) {
+      case 'Продажа': totals.sales += amount(item.forPay); break;
+      case 'Возврат': totals.returns += Math.abs(amount(item.forPay)); break;
+      case 'Логистика': totals.logistics += amount(item.deliveryService); break;
+      case 'Хранение': totals.storage += amount(item.paidStorage); break;
+    }
+    totals.commission += amount(item.ppvzSalesCommission);
+    totals.penalties += amount(item.penalty);
+  }
+  return totals;
+}
+
+const analysis = await analyzeSales(sdk, '2024-12-01', '2024-12-07');
+console.table(analysis);
 ```
 
 ---
@@ -127,8 +148,8 @@ async function analyzeSales(
 | Аспект | Рекомендация |
 |--------|--------------|
 | **Rate limit** | 1 запрос в минуту |
-| **Пагинация** | Используйте `rrdid` из последней записи |
-| **Размер периода** | До 365 дней за запрос |
+| **Пагинация** | Используйте `rrdId` из последней записи |
+| **Начало доступных данных** | 29 января 2024 |
 | **Лимит записей** | max 100000 за запрос |
 | **Задержка** | 61 сек между запросами при пагинации |
 

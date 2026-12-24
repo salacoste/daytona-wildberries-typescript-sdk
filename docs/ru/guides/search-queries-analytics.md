@@ -10,7 +10,7 @@ layout: doc
 
 **Целевая аудитория**: Аналитики электронной коммерции, SEO-специалисты и разработчики, создающие дашборды поисковой аналитики для продавцов Wildberries
 
-**Необходимые условия**: SDK установлен и настроен, действующий API-ключ с правами доступа к Аналитике, активная [подписка Jam](/guides/jam-subscription) для эндпоинтов поисковых текстов
+**Необходимые условия**: SDK установлен и настроен, действующий API-ключ с правами доступа к Аналитике, активная [подписка Jam](/ru/guides/jam-subscription) для эндпоинтов поисковых текстов
 
 **Примерное время чтения**: 25 минут
 
@@ -116,12 +116,12 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 const report = await sdk.analytics.createSearchReportReport({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   pastPeriod: {
-    start: '2025-02-01',
-    end: '2025-02-28',
+    start: '2026-10-01',
+    end: '2026-10-28',
   },
   positionCluster: 'all',
   orderBy: {
@@ -154,13 +154,13 @@ console.log('Товаров в 101-200:', clusters.secondHundred.current);
 console.log('Товаров ниже 200:', clusters.below.current);
 
 // График средней позиции во времени
-for (const point of data.positionInfo.chart) {
+for (const point of data.positionInfo.chartItems) {
   console.log(`${point.dt}: среднее=${point.average}, медиана=${point.median}`);
 }
 
 // Тренд видимости
-for (const point of data.visibilityInfo.chart) {
-  console.log(`${point.dt}: видимость=${point.value}`);
+for (const point of data.visibilityInfo.byDay ?? []) {
+  console.log(`${point.dt}: видимость=${point.visibility}`);
 }
 
 // Сгруппированные результаты (первая страница)
@@ -202,8 +202,8 @@ if (data.groups) {
 ```typescript
 const groups = await sdk.analytics.createTableGroup({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   positionCluster: 'all',
   orderBy: {
@@ -238,8 +238,8 @@ for (const group of groups.data.groups) {
 ```typescript
 const details = await sdk.analytics.createTableDetail({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   // Фильтр по конкретной группе
   subjectId: 306,
@@ -263,7 +263,7 @@ for (const product of details.data.products) {
   console.log(`  Рейтинг: ${product.rating}`);
 
   if (product.price) {
-    console.log(`  Диапазон цен: ${product.price.min} - ${product.price.max}`);
+    console.log(`  Диапазон цен: ${product.price.minPrice} - ${product.price.maxPrice}`);
   }
 }
 ```
@@ -277,7 +277,7 @@ for (const product of details.data.products) {
 - `isAdvertised` -- рекламируется ли товар в поисковом продвижении
 - `isSubstitutedSKU` -- использовал ли поиск замещающий артикул
 - `rating`, `feedbackRating` -- рейтинг товара и отзывов
-- `price.min`, `price.max` -- диапазон цен после скидок продавца
+- `price.minPrice`, `price.maxPrice` -- диапазон цен после скидок продавца
 - `mainPhoto` -- URL основного изображения товара
 - Метрики (`avgPosition`, `openCard`, `addToCart`, `openToCart`, `orders`, `cartToOrder`, `visibility`) со значениями `current` и `dynamics`
 
@@ -294,8 +294,8 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 const searchTexts = await sdk.analytics.createProductSearchText({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   nmIds: [123456789],
   topOrderBy: 'openCard',
@@ -344,8 +344,8 @@ console.log('Топ поисковых текстов:', searchTexts.data.items)
 ```typescript
 const orders = await sdk.analytics.createProductOrder({
   period: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-07',
   },
   nmId: 123456789,
   searchTexts: [
@@ -386,23 +386,21 @@ for (const item of orders.data.items) {
 
 ### Определение тарифа
 
-Используйте `sdk.general.getJamSubscriptionStatus()` для программного определения тарифа:
+Вызовите `sdk.general.getJamSubscription()` с сервисным токеном. Для следующих запросов нужны права на аналитику. Пробный метод `getJamSubscriptionStatus()` удалён в v4.0.0. Для `premium` и неизвестного уровня примеры ограничиваются 30 фразами.
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 
 async function getSearchTextsWithCorrectLimit(nmIds: number[]) {
   // Шаг 1: Определение тарифа Jam
-  const jamStatus = await sdk.general.getJamSubscriptionStatus({
-    nmIds,
-  });
+  const jam = await sdk.general.getJamSubscription();
 
-  console.log(`Тариф Jam: ${jamStatus.tier}`);
+  console.log(`Статус Jam: ${jam.state ?? 'нет подписки'}`);
 
-  // Шаг 2: Обработка тарифа "none"
-  if (jamStatus.tier === 'none') {
+  // Шаг 2: Проверка активности
+  if (jam.state !== 'active') {
     console.warn(
       'Для аналитики поисковых текстов требуется подписка Jam. ' +
       'Переключаемся на отчёт на уровне групп.'
@@ -412,13 +410,13 @@ async function getSearchTextsWithCorrectLimit(nmIds: number[]) {
   }
 
   // Шаг 3: Установка лимита на основе тарифа
-  const limit = jamStatus.tier === 'advanced' ? 50 : 30;
+  const limit = jam.level === 'advanced' ? 50 : 30;
 
   // Шаг 4: Получение поисковых текстов
   const searchTexts = await sdk.analytics.createProductSearchText({
     currentPeriod: {
-      start: '2025-03-01',
-      end: '2025-03-28',
+      start: '2026-11-01',
+      end: '2026-11-28',
     },
     nmIds,
     topOrderBy: 'openCard',
@@ -433,7 +431,7 @@ async function getSearchTextsWithCorrectLimit(nmIds: number[]) {
 ```
 
 ::: tip Кэшируйте тариф Jam
-Ваш тариф подписки не меняется часто. Определите его один раз при запуске приложения и используйте результат для всех последующих вызовов. Паттерны кэширования описаны в [руководстве по определению подписки Jam](/guides/jam-subscription).
+Ваш тариф подписки не меняется часто. Определите его один раз при запуске приложения и используйте результат для всех последующих вызовов. Паттерны кэширования описаны в [руководстве по определению подписки Jam](/ru/guides/jam-subscription).
 :::
 
 ### Методы, не требующие Jam
@@ -493,7 +491,7 @@ async function getSearchTextsWithCorrectLimit(nmIds: number[]) {
 ```typescript
 // Отчёт по конкретному бренду, сортировка по заказам, только топ-100 позиций
 const report = await sdk.analytics.createSearchReportReport({
-  currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+  currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
   brandNames: ['MyBrand'],
   subjectIds: [306],  // например, категория «Кроссовки»
   positionCluster: 'firstHundred',
@@ -516,25 +514,23 @@ const report = await sdk.analytics.createSearchReportReport({
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 const PRODUCT_ID = 123456789;
 
 async function analyzeProductSEO() {
   // 1. Определение тарифа Jam и установка правильного лимита
-  const jamStatus = await sdk.general.getJamSubscriptionStatus({
-    nmIds: [PRODUCT_ID],
-  });
+  const jam = await sdk.general.getJamSubscription();
 
-  if (jamStatus.tier === 'none') {
+  if (jam.state !== 'active') {
     console.error('Для анализа поисковых текстов требуется подписка Jam');
     return;
   }
 
-  const limit = jamStatus.tier === 'advanced' ? 50 : 30;
+  const limit = jam.level === 'advanced' ? 50 : 30;
 
   // 2. Получение топ поисковых запросов по открытиям карточки
   const byOpens = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'openCard',
     orderBy: { field: 'openCard', mode: 'desc' },
@@ -545,7 +541,7 @@ async function analyzeProductSEO() {
 
   // 3. Получение топ поисковых запросов по заказам (ориентация на конверсию)
   const byOrders = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'orders',
     orderBy: { field: 'orders', mode: 'desc' },
@@ -581,11 +577,11 @@ async function monitorPositionChanges() {
     'nike кроссовки',
   ];
 
-  // Получение данных о позициях за последние 4 недели
+  // Получение данных о позициях за одну неделю (максимум 7 дней)
   const data = await sdk.analytics.createProductOrder({
     period: {
-      start: '2025-03-01',
-      end: '2025-03-28',
+      start: '2026-11-01',
+      end: '2026-11-07',
     },
     nmId: PRODUCT_ID,
     searchTexts: TARGET_QUERIES,
@@ -622,7 +618,7 @@ async function compareBrandPerformance(brandNames: string[], subjectId: number) 
 
   for (const brand of brandNames) {
     const report = await sdk.analytics.createSearchReportReport({
-      currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+      currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
       brandNames: [brand],
       subjectIds: [subjectId],
       positionCluster: 'all',
@@ -671,20 +667,18 @@ async function findLowConversionQueries() {
   const PRODUCT_ID = 123456789;
 
   // Проверка тарифа Jam
-  const jamStatus = await sdk.general.getJamSubscriptionStatus({
-    nmIds: [PRODUCT_ID],
-  });
+  const jam = await sdk.general.getJamSubscription();
 
-  if (jamStatus.tier === 'none') {
+  if (jam.state !== 'active') {
     console.error('Требуется подписка Jam');
     return;
   }
 
-  const limit = jamStatus.tier === 'advanced' ? 50 : 30;
+  const limit = jam.level === 'advanced' ? 50 : 30;
 
   // Получение топ запросов по открытиям карточки (трафик)
   const trafficQueries = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'openCard',
     orderBy: { field: 'openCard', mode: 'desc' },
@@ -695,7 +689,7 @@ async function findLowConversionQueries() {
 
   // Получение топ запросов по конверсии из корзины в заказ (эффективность)
   const conversionQueries = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'cartToOrder',
     orderBy: { field: 'cartToOrder', mode: 'desc' },
@@ -746,20 +740,28 @@ function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function fetchFullReport() {
+async function fetchFullReport(subjectId: number) {
+  const filters = {
+    includeSearchTexts: true,
+    currentPeriod: { start: '2026-12-01', end: '2026-12-07' },
+    positionCluster: 'all',
+    orderBy: { field: 'orders', mode: 'desc' },
+    limit: 10, offset: 0,
+  } as const;
   // 1. Основной отчёт
-  const main = await sdk.analytics.createSearchReportReport({ /* ... */ });
+  const main = await sdk.analytics.createSearchReportReport({ ...filters, subjectIds: [subjectId] });
 
   // Ожидание 20 секунд перед следующим вызовом
   await delay(20_000);
 
   // 2. Детализация по группам
-  const groups = await sdk.analytics.createTableGroup({ /* ... */ });
+  const groups = await sdk.analytics.createTableGroup({ ...filters, subjectIds: [subjectId], offset: 10 });
 
   await delay(20_000);
 
   // 3. Детализация по товарам
-  const details = await sdk.analytics.createTableDetail({ /* ... */ });
+  const details = await sdk.analytics.createTableDetail({ ...filters, subjectId });
+  return { main, groups, details };
 }
 ```
 
@@ -782,7 +784,7 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 async function safeSearchReport() {
   try {
     const report = await sdk.analytics.createSearchReportReport({
-      currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+      currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
       positionCluster: 'all',
       orderBy: { field: 'openCard', mode: 'desc' },
       includeSearchTexts: true,
@@ -817,7 +819,7 @@ async function safeSearchReport() {
 ## Связанные ресурсы
 
 - [Справочник модуля Аналитики](/modules/analytics) -- Полный справочник для всех методов модуля Аналитики
-- [Определение подписки Jam](/guides/jam-subscription) -- Определение тарифа Jam и установка корректных лимитов
+- [Определение подписки Jam](/ru/guides/jam-subscription) -- Определение тарифа Jam и установка корректных лимитов
 - [Лучшие практики аналитики воронки продаж](/guides/best-practices-sales-funnel) -- Анализ органической и рекламной воронки
 - [Лучшие практики](/guides/best-practices) -- Общие паттерны обработки ошибок и работы в продакшене
 - [Руководство по конфигурации](/guides/configuration) -- Конфигурация SDK и настройки таймаутов

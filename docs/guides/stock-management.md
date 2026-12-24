@@ -230,30 +230,15 @@ async function getWBStocks(
 ) {
   const allStocks: StocksItem[] = [];
   let currentDate = dateFrom;
-  let hasMore = true;
+  while (true) {
+    const stocks = await sdk.reports.getSupplierStocks({ dateFrom: currentDate });
+    if (!stocks.length) break;
 
-  while (hasMore) {
-    const stocks = await sdk.reports.getSupplierStocks({
-      dateFrom: currentDate
-    });
-
-    if (stocks.length === 0) {
-      hasMore = false;
-    } else {
-      allStocks.push(...stocks);
-
-      // Используем lastChangeDate для пагинации
-      const lastItem = stocks[stocks.length - 1];
-      currentDate = lastItem.lastChangeDate || currentDate;
-
-      console.log(`Загружено: ${allStocks.length} записей`);
-
-      // Rate limit: 1 запрос в минуту
-      if (stocks.length >= 60000) {
-        console.log('Ожидание 60 сек...');
-        await new Promise(r => setTimeout(r, 61000));
-      }
-    }
+    const next = stocks[stocks.length - 1].lastChangeDate;
+    if (!next || next === currentDate) throw new Error('Invalid lastChangeDate');
+    for (const stock of stocks) allStocks.push(stock);
+    currentDate = next;
+    await new Promise(resolve => setTimeout(resolve, 61_000));
   }
 
   return allStocks;
@@ -287,7 +272,7 @@ interface StocksItem {
 
 ### Асинхронный метод: warehouseRemains
 
-Детализированный отчёт об остатках с возможностью группировки.
+Детализированный отчёт об остатках с возможностью группировки. В 7.0.0 проверяйте строку статуса. Тип `ReportTaskStatus` появится в релизе после 7.0.0. Скачивайте отчёт только при `done`. При `purged` или `canceled` завершите опрос.
 
 ```typescript
 /**
@@ -312,25 +297,18 @@ async function getDetailedWarehouseRemains(
   console.log(`Создано задание: ${taskId}`);
 
   // 2. Ожидать готовности
-  let isReady = false;
-  while (!isReady) {
-    await new Promise(r => setTimeout(r, 5000)); // 5 сек
-
-    const status = await sdk.reports.getTasksStatu(taskId);
-
-    if (status.data?.status === 'done') {
-      isReady = true;
-    } else if (status.data?.status === 'failed') {
-      throw new Error('Генерация отчёта не удалась');
+  for (let attempt = 0; attempt < 60; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    const { data } = await sdk.reports.getWarehouseRemainsTaskStatus(taskId);
+    const status = data?.status;
+    if (status === 'done') {
+      return sdk.reports.downloadWarehouseRemainsReport(taskId);
     }
-
-    console.log(`Статус: ${status.data?.status}`);
+    if (status !== 'new' && status !== 'processing') {
+      throw new Error(`Task ${taskId}: ${status ?? 'unknown status'}`);
+    }
   }
-
-  // 3. Скачать отчёт
-  const report = await sdk.reports.downloadWarehouseRemains(taskId);
-
-  return report;
+  throw new Error(`Task ${taskId} timeout`);
 }
 ```
 

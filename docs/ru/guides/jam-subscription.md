@@ -1,6 +1,6 @@
 ---
 title: Определение подписки Джем
-description: Определение тарифа подписки Джем (Jam) через SDK с помощью пробных запросов
+description: Определение тарифа подписки Джем (Jam) через прямой API подписок в SDK
 layout: doc
 ---
 
@@ -20,83 +20,32 @@ layout: doc
 
 ## Проблема
 
-WB не предоставляет прямой конечной точки API для проверки статуса подписки Джем. Продавцам необходимо знать свой тариф, чтобы корректно задавать значение `limit` при вызове аналитических методов.
+Для запроса поисковых фраз нужен действующий Джем. Лимит зависит от тарифа. Проверяйте подписку сервисным токеном через `GET /api/common/v1/subscriptions`. Для поиска фраз также нужен доступ к категории «Аналитика».
 
----
+## Проверка подписки
 
-## Решение — определение через пробные запросы
-
-Метод `sdk.general.getJamSubscriptionStatus({ nmIds: [yourNmId] })` использует стратегию пробных запросов:
-
-1. **Проба 1** — Запрос с `limit: 31` (выше максимума Стандартного тарифа = 30)
-   - **200** — Продвинутый тариф
-   - **400** — Не Продвинутый, продолжаем проверку
-2. **Проба 2** — Запрос с `limit: 1`
-   - **200** — Стандартный тариф
-   - **400** — Подписка Джем отсутствует
-
-Ошибки аутентификации, превышения лимитов запросов и сетевые ошибки пробрасываются вызывающему коду.
-
-::: tip Как это работает
-Метод отправляет пробный запрос к конечной точке аналитики поисковых запросов. Если сервер принимает `limit: 31`, значит тариф — Продвинутый. Если отклоняет — проверяем `limit: 1`, чтобы отличить Стандартный от отсутствия подписки.
-:::
-
----
-
-## Сигнатура метода
+`sdk.general.getJamSubscription()` вызывается без параметров. Если продавец никогда не оформлял Джем, WB возвращает пустой объект. Проверяйте `state === 'active'` до чтения тарифа. У истёкшей подписки может сохраниться прежний уровень.
 
 ```typescript
-async getJamSubscriptionStatus(
-  params: GetJamSubscriptionStatusParams
-): Promise<JamSubscriptionStatus>
+type JamDetails = Awaited<ReturnType<WildberriesSDK['general']['getJamSubscription']>>;
 ```
 
-### Типы
+| Поле | Что означает |
+|------|--------------|
+| `state` | `active` или `inactive` |
+| `level` | `standard`, `advanced` или `premium` |
+| `activationSource` | `constructor` или `jam` |
+| `since`, `till` | Первая активация и окончание оплаченного периода |
 
-```typescript
-type JamSubscriptionTier = 'none' | 'standard' | 'advanced';
+Все поля необязательны. Для `advanced` используем 50 фраз, для остальных активных уровней, включая `premium`, выбираем консервативный лимит 30.
 
-interface JamSubscriptionStatus {
-  /** Обнаруженный тариф подписки */
-  tier: JamSubscriptionTier;
-  /** Временная метка проверки в формате ISO 8601 */
-  checkedAt: string;
-  /** Количество пробных вызовов API (1 для advanced, 2 для standard/none) */
-  probeCallsMade: number;
-}
+## Как работали пробные запросы до v4.0.0
 
-interface GetJamSubscriptionStatusParams {
-  /** Артикулы WB (nmId) для пробного запроса */
-  nmIds: number[];
-}
-```
-
----
+В v4.0.0 удалили `getJamSubscriptionStatus({ nmIds })`, типы пробного метода и поля `tier`, `checkedAt` и `probeCallsMade`. Старый метод запрашивал 31 фразу. После ошибки 400 он пробовал одну фразу, чтобы отличить стандартный тариф от отсутствия подписки. Ошибки авторизации, сети и ограничения частоты передавались вызывающему коду. Эти пробы расходовали квоту аналитики.
 
 ## Лимиты запросов
 
-Метод использует ту же квоту, что и `analytics.createProductSearchText`:
-
-| Параметр | Значение |
-|----------|----------|
-| Запросов в минуту | 3 |
-| Интервал | 20 секунд |
-| Всплеск | 3 |
-
-Каждый вызов `getJamSubscriptionStatus` выполняет 1-2 пробных запроса.
-
----
-
-## Важные замечания
-
-- `nmIds` должны содержать ID товаров вашего магазина — иначе API вернет `403`
-- Метод расходует квоту аналитики (`analytics.createProductSearchText`)
-- Результат рекомендуется кешировать — тариф подписки меняется редко
-- При передаче пустого массива `nmIds` будет выброшена `ValidationError`
-
-::: warning Внимание
-Каждый вызов этого метода потребляет 1-2 запроса из квоты аналитики. Кешируйте результат на стороне приложения.
-:::
+Прямой метод использует отдельную квоту в один запрос в минуту со всплеском до 10. Храните кеш отдельно для каждого продавца и фиксируйте время проверки в приложении.
 
 ---
 
@@ -107,27 +56,14 @@ interface GetJamSubscriptionStatusParams {
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 
 // Определяем тариф подписки Джем
-const status = await sdk.general.getJamSubscriptionStatus({
-  nmIds: [12345678] // Артикул вашего товара
-});
-
-console.log(`Тариф: ${status.tier}`);
-console.log(`Проверено: ${status.checkedAt}`);
-console.log(`Пробных запросов: ${status.probeCallsMade}`);
-
-switch (status.tier) {
-  case 'advanced':
-    console.log('Продвинутый Джем — лимит до 50 запросов');
-    break;
-  case 'standard':
-    console.log('Стандартный Джем — лимит до 30 запросов');
-    break;
-  case 'none':
-    console.log('Нет подписки Джем');
-    break;
+const jam = await sdk.general.getJamSubscription();
+if (jam.state === 'active') {
+  console.log(`Тариф: ${jam.level ?? 'не указан'}, до ${jam.till ?? 'не указано'}`);
+} else {
+  console.log(jam.state === 'inactive' ? 'Подписка неактивна' : 'Подписка не оформлялась');
 }
 ```
 
@@ -136,68 +72,40 @@ switch (status.tier) {
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 
 // Определяем доступный лимит по тарифу
-const status = await sdk.general.getJamSubscriptionStatus({
-  nmIds: [12345678]
-});
-
-const limitMap: Record<string, number> = {
-  advanced: 50,
-  standard: 30,
-  none: 0
-};
-
-const maxLimit = limitMap[status.tier];
-
-if (maxLimit === 0) {
+const jam = await sdk.general.getJamSubscription();
+if (jam.state !== 'active') {
   console.log('Аналитика поисковых запросов недоступна без подписки Джем');
 } else {
-  // Используем определенный лимит для запроса аналитики
   const searchTexts = await sdk.analytics.createProductSearchText({
+    currentPeriod: { start: '2026-12-01', end: '2026-12-07' },
     nmIds: [12345678],
-    limit: maxLimit
+    includeSearchTexts: true,
+    topOrderBy: 'openCard',
+    orderBy: { field: 'openCard', mode: 'desc' },
+    limit: jam.level === 'advanced' ? 50 : 30,
   });
-  console.log(`Получено поисковых запросов: ${searchTexts.data?.length ?? 0}`);
+  console.log(`Получено поисковых запросов: ${searchTexts.data.items.length}`);
 }
 ```
 
 ### Кеширование результата
 
 ```typescript
-import { WildberriesSDK, JamSubscriptionStatus } from 'daytona-wildberries-typescript-sdk';
+// Используем sdk и тип JamDetails из примеров выше
+let cached: { value: JamDetails; expires: number } | undefined;
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
-
-// Простой кеш с TTL
-let cachedStatus: JamSubscriptionStatus | null = null;
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 часа
-
-async function getJamTier(): Promise<JamSubscriptionStatus> {
-  // Проверяем кеш
-  if (cachedStatus) {
-    const elapsed = Date.now() - new Date(cachedStatus.checkedAt).getTime();
-    if (elapsed < CACHE_TTL_MS) {
-      return cachedStatus;
-    }
-  }
-
-  // Обновляем кеш
-  cachedStatus = await sdk.general.getJamSubscriptionStatus({
-    nmIds: [12345678]
-  });
-
-  return cachedStatus;
+async function getJamTier(): Promise<JamDetails> {
+  if (cached && Date.now() < cached.expires) return cached.value;
+  const value = await sdk.general.getJamSubscription();
+  cached = { value, expires: Date.now() + 3_600_000 };
+  return value;
 }
 
-// Использование
 const tier = await getJamTier();
-console.log(`Текущий тариф Джем: ${tier.tier}`);
-
-// Повторный вызов — из кеша (без запроса к API)
-const tierAgain = await getJamTier();
-console.log(`Из кеша: ${tierAgain.tier}`);
+if (tier.state === 'active') console.log(`Текущий тариф: ${tier.level ?? 'не указан'}`);
 ```
 
 ### Обработка ошибок
@@ -207,23 +115,16 @@ import {
   WildberriesSDK,
   AuthenticationError,
   RateLimitError,
-  ValidationError,
   NetworkError
 } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 
 try {
-  const status = await sdk.general.getJamSubscriptionStatus({
-    nmIds: [12345678]
-  });
-  console.log(`Тариф: ${status.tier}`);
+  const jam = await sdk.general.getJamSubscription();
+  console.log(`Статус: ${jam.state ?? 'нет подписки'}`);
 } catch (error) {
-  if (error instanceof ValidationError) {
-    // Пустой массив nmIds или некорректные данные
-    console.error('Ошибка валидации:', error.message);
-
-  } else if (error instanceof AuthenticationError) {
+  if (error instanceof AuthenticationError) {
     // Неверный API ключ или недостаточно прав
     console.error('Ошибка аутентификации:', error.message);
 

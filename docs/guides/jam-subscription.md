@@ -1,6 +1,6 @@
 ---
 title: Jam Subscription Detection
-description: Detect Wildberries Jam subscription tier using the direct API or the legacy probe method
+description: Detect Wildberries Jam subscription tier using the direct API
 layout: doc
 ---
 
@@ -43,7 +43,7 @@ Without knowing your tier, you have two undesirable options:
 1. **Always use the lowest limit** (conservative) -- wastes your subscription's capacity
 2. **Guess and handle errors** (reactive) -- leads to unnecessary failed requests
 
-The SDK provides two methods to determine your tier: a direct API call (recommended) and a probe-based fallback.
+Use the direct API. The old probe examples below document versions before v4.0.0.
 
 ## Direct API (Recommended)
 
@@ -69,8 +69,8 @@ const sdk = new WildberriesSDK({
 const jam = await sdk.general.getJamSubscription();
 
 if (jam.state === 'active') {
-  console.log(`Jam ${jam.level} active until ${jam.till}`);
-  console.log(`Source: ${jam.activationSource}, since: ${jam.since}`);
+  console.log(`Jam ${jam.level ?? 'unknown'} active until ${jam.till ?? 'unknown'}`);
+  console.log(`Source: ${jam.activationSource ?? 'unknown'}, since: ${jam.since ?? 'unknown'}`);
 } else if (jam.state) {
   console.log(`Jam inactive (state: ${jam.state})`);
 } else {
@@ -80,7 +80,7 @@ if (jam.state === 'active') {
 
 ### Method Reference
 
-```typescript
+```text
 async getJamSubscription(): Promise<JamSubscriptionDetails>
 ```
 
@@ -90,12 +90,12 @@ async getJamSubscription(): Promise<JamSubscriptionDetails>
 
 ```typescript
 interface JamSubscriptionDetails {
-  /** Subscription state: 'active' or other values when inactive */
-  state?: string;
+  /** Current or expired subscription */
+  state?: 'active' | 'inactive';
   /** How the subscription was activated (e.g., 'jam') */
-  activationSource?: string;
+  activationSource?: 'constructor' | 'jam';
   /** Subscription level (e.g., 'premium', 'standard') */
-  level?: string;
+  level?: 'standard' | 'advanced' | 'premium';
   /** Date of first subscription activation (ISO 8601) */
   since?: string;
   /** End date of current/last paid period (ISO 8601) */
@@ -117,25 +117,23 @@ If the seller has never subscribed to Jam, the API returns a 200 with an empty o
 
 ### Conditional Limit Selection
 
+Use a Service token with Analytics permissions for both requests. For an active `premium` or unspecified level this example uses a conservative 30. Choose dates within the last 365 days.
+
 ```typescript
-const jam = await sdk.general.getJamSubscription();
+async function getSearchTexts(sdk: WildberriesSDK, nmId: number) {
+  const jam = await sdk.general.getJamSubscription();
+  if (jam.state !== 'active') return null;
 
-if (!jam.state || jam.state !== 'active') {
-  console.warn('No active Jam subscription. Search-text analytics unavailable.');
-  return;
+  const report = await sdk.analytics.createProductSearchText({
+    currentPeriod: { start: '2026-12-01', end: '2026-12-07' },
+    nmIds: [nmId],
+    includeSearchTexts: true,
+    topOrderBy: 'openCard',
+    orderBy: { field: 'openCard', mode: 'desc' },
+    limit: jam.level === 'advanced' ? 50 : 30,
+  });
+  return report.data.items;
 }
-
-// Set limit based on subscription level
-const searchTextLimit = jam.level === 'premium' ? 50 : 30;
-
-const report = await sdk.analytics.createProductSearchText({
-  nmIds: [123456789],
-  limit: searchTextLimit,
-  dateFrom: '2025-01-01',
-  dateTo: '2025-01-31',
-});
-
-console.log(`Retrieved ${report.data?.length ?? 0} search texts`);
 ```
 
 ## Probe-Based Detection (Removed in v4.0.0)
@@ -167,6 +165,7 @@ Authentication errors (401/403), rate limit errors (429), and network errors are
 ### Quick Start (Probe)
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -183,7 +182,7 @@ console.log(`Probe calls made: ${status.probeCallsMade}`);
 
 ### Method Reference (Probe)
 
-```typescript
+```text
 async getJamSubscriptionStatus(
   params: GetJamSubscriptionStatusParams
 ): Promise<JamSubscriptionStatus>
@@ -218,6 +217,7 @@ type JamSubscriptionTier = 'none' | 'standard' | 'advanced';
 ### Probe Usage Example
 
 ```typescript
+// sdk-call-check: historical
 const status = await sdk.general.getJamSubscriptionStatus({
   nmIds: [123456789],
 });
@@ -237,7 +237,7 @@ switch (status.tier) {
 
 ## Usage Examples
 
-### Choosing Between Direct API and Probe
+### Reading the active subscription level
 
 > The probe fallback was removed in v4.0.0. The direct API (`getJamSubscription()`) is now the only supported path and requires a Service token. If you only have a Personal token without access to the subscriptions endpoint, request a Service token from the WB seller portal.
 
@@ -248,7 +248,7 @@ async function detectJamTier(sdk: WildberriesSDK) {
   // Direct API only (requires Service token)
   const jam = await sdk.general.getJamSubscription();
   if (jam.state === 'active') {
-    return jam.level === 'premium' ? 'advanced' : 'standard';
+    return jam.level ?? 'unknown';
   }
   return 'none';
 }
@@ -256,7 +256,7 @@ async function detectJamTier(sdk: WildberriesSDK) {
 
 ### Caching the Result
 
-The subscription tier does not change frequently. Cache the result to avoid unnecessary calls:
+The subscription tier does not change frequently. Cache the result separately for each seller:
 
 ```typescript
 let cachedTier: string | null = null;
@@ -272,7 +272,7 @@ async function getJamTier(sdk: WildberriesSDK) {
   }
 
   const jam = await sdk.general.getJamSubscription();
-  cachedTier = jam.state === 'active' ? (jam.level ?? 'standard') : 'none';
+  cachedTier = jam.state === 'active' ? (jam.level ?? 'unknown') : 'none';
   cacheExpiry = now + CACHE_TTL_MS;
 
   return cachedTier;
@@ -295,7 +295,7 @@ class MyApp {
 
   getSearchTextLimit(): number {
     if (!this.jamActive) return 0;
-    return this.jamLevel === 'premium' ? 50 : 30;
+    return this.jamLevel === 'advanced' ? 50 : 30;
   }
 }
 ```
@@ -321,9 +321,7 @@ import {
   WildberriesSDK,
   AuthenticationError,
   RateLimitError,
-  ValidationError,
   NetworkError,
-  WBAPIError,
 } from 'daytona-wildberries-typescript-sdk';
 
 // Direct API
@@ -369,16 +367,21 @@ Jam subscription tiers do not change frequently. Check once at application start
 If the seller has no Jam subscription, search-text analytics endpoints are unavailable. Design your application to degrade gracefully:
 
 ```typescript
-const jam = await sdk.general.getJamSubscription();
-
-if (!jam.state || jam.state !== 'active') {
-  // Fall back to other analytics methods that don't require Jam
-  const basicAnalytics = await sdk.analytics.getNmReport({ ... });
-  return basicAnalytics;
+// Reuse getSearchTexts from Conditional Limit Selection.
+const items = await getSearchTexts(sdk, 123456789);
+if (items === null) {
+  const basic = await sdk.analytics.createSearchReportReport({
+    currentPeriod: { start: '2026-12-01', end: '2026-12-07' },
+    nmIds: [123456789],
+    positionCluster: 'all',
+    orderBy: { field: 'openCard', mode: 'desc' },
+    limit: 10,
+    offset: 0,
+  });
+  console.log(basic.data.groups ?? []);
+} else {
+  console.log(items);
 }
-
-// Proceed with search-text analytics
-const report = await sdk.analytics.createProductSearchText({ ... });
 ```
 
 ## Related Resources

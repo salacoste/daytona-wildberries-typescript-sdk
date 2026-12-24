@@ -452,6 +452,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Operational guides** in the release after 7.0.0 show how to poll report tasks,
+  paginate finance rows, check missing amounts and read Jam subscriptions with
+  the 7.0.0 SDK. The two pre-v4 Jam probes remain for historical reference (task-322).
+
 - **Retry diagnostics** in the release after 7.0.0 omit error messages, response
   bodies and free-form operation labels at every log level. Logs retain HTTP
   methods or registered operation keys, status codes, retry counts and delays.

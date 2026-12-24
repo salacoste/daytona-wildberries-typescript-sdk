@@ -12,7 +12,7 @@ description: Единая аналитика по возвратам FBO/FBS и 
 Wildberries не предоставляет единый эндпоинт со всеми данными, необходимыми для аналитики возвратов:
 - `getAnalyticsV1GoodsReturn()` возвращает FBO-возвраты с причинами, но без поля `orderType`
 - Возвраты FBS получаются из истории статусов `ordersFBS`
-- Выкупы берутся из `getStocksReportProducts()` (отдельный API)
+- Выкупы берутся из `createProductsProduct()` (отдельный API)
 - Финансовая сверка находится в строках `getSalesReportsDetailed()`
 
 SDK теперь предоставляет три чистые вспомогательные функции для объединения этих источников на стороне клиента.
@@ -40,8 +40,8 @@ import type { WbReturn } from 'daytona-wildberries-typescript-sdk';
 
 // Получить FBO-возвраты
 const fbo = await sdk.reports.getAnalyticsV1GoodsReturn({
-  dateFrom: '2026-04-01',
-  dateTo: '2026-04-30',
+  dateFrom: '2026-11-01',
+  dateTo: '2026-11-30',
   status: 'active',
   limit: 1000,
   offset: 0,
@@ -58,7 +58,15 @@ const fbsReturns = myFbsOrders
     warehouseName: o.warehouseName,
   }));
 
-const unified: WbReturn[] = enrichReturnsWithType(fbo.report ?? [], fbsReturns);
+const unified: WbReturn[] = enrichReturnsWithType(
+  fbo.report.map(row => ({
+    ...row,
+    reason: row.returnReason,
+    completedDt: row.completedDt ?? undefined,
+    readyToReturnDt: row.readyToReturnDt ?? undefined,
+  })),
+  fbsReturns,
+);
 
 console.log(`Всего: ${unified.length}`);
 console.log(`FBO: ${unified.filter(r => r.orderType === 'fbo').length}`);
@@ -69,15 +77,17 @@ console.log(`FBS: ${unified.filter(r => r.orderType === 'fbs').length}`);
 
 ## 3. Сверка выкупов и возвратов
 
+Здесь `stocks` — ответ `sdk.analytics.createProductsProduct()` из сквозного примера ниже, `unified` — результат предыдущего шага.
+
 ```typescript
 import { reconcileBuyoutsAndReturns } from 'daytona-wildberries-typescript-sdk';
 import type { BuyoutInput, ReconciliationResult } from 'daytona-wildberries-typescript-sdk';
 
 // Сформировать данные о выкупах из отчёта по остаткам
-const buyouts: BuyoutInput[] = stocksReport.map(p => ({
-  nmId: p.nmId,
-  buyoutCount: p.buyoutCount,
-  buyoutRevenue: p.buyoutRevenue,
+const buyouts: BuyoutInput[] = stocks.data.items.map(p => ({
+  nmId: p.nmID,
+  buyoutCount: p.metrics.buyoutCount,
+  buyoutRevenue: p.metrics.buyoutSum,
 }));
 
 const summary: ReconciliationResult[] = reconcileBuyoutsAndReturns(buyouts, unified);
@@ -102,27 +112,41 @@ for (const r of summary) {
 
 ## Сквозной пример
 
+Ниже используется первая страница активных возвратов и остатков за один период до 31 дня за последние три месяца. Для полной сверки загрузите все страницы обоих отчётов через `offset`, добавьте архив и подготовленные возвраты FBS перед группировкой.
+
 ```typescript
 import {
-  classifyReturnReason,
+  type WildberriesSDK,
   enrichReturnsWithType,
   reconcileBuyoutsAndReturns,
 } from 'daytona-wildberries-typescript-sdk';
 
 async function buildReturnsDashboard(sdk: WildberriesSDK, dateFrom: string, dateTo: string) {
   // 1. Параллельно получить все источники данных
-  const [fbo, stocks /* , fbsOrders */] = await Promise.all([
+  const [fbo, stocks] = await Promise.all([
     sdk.reports.getAnalyticsV1GoodsReturn({ dateFrom, dateTo, status: 'active', limit: 1000, offset: 0 }),
-    sdk.analytics.getStocksReportProducts({ /* ... */ }),
-    // sdk.ordersFBS.getOrders({ dateFrom: epochSeconds(dateFrom) }),
+    sdk.analytics.createProductsProduct({
+      currentPeriod: { start: dateFrom, end: dateTo },
+      stockType: '',
+      skipDeletedNm: false,
+      availabilityFilters: [],
+      orderBy: { field: 'buyoutCount', mode: 'desc' },
+      limit: 1000,
+      offset: 0,
+    }),
   ]);
 
   // 2. Объединить возвраты
-  const returns = enrichReturnsWithType(fbo.report ?? [], /* сформированные FBS-возвраты */ []);
+  const returns = enrichReturnsWithType(fbo.report.map(row => ({
+    ...row,
+    reason: row.returnReason,
+    completedDt: row.completedDt ?? undefined,
+    readyToReturnDt: row.readyToReturnDt ?? undefined,
+  })));
 
   // 3. Построить сводку по каждому nmId
   const summary = reconcileBuyoutsAndReturns(
-    stocks.products.map(p => ({ nmId: p.nmId, buyoutCount: p.buyoutCount })),
+    stocks.data.items.map(p => ({ nmId: p.nmID, buyoutCount: p.metrics.buyoutCount })),
     returns,
   );
 
@@ -143,6 +167,6 @@ async function buildReturnsDashboard(sdk: WildberriesSDK, dateFrom: string, date
 
 ## Связанные руководства
 
-- [Модуль возвратов (v3.10.0)](/ru/guides/returns-module) — высокоуровневый агрегатор (`sdk.returns`), который вызывает `classifyReturnReason()` внутри и объединяет источники FBO, FBS и Finance в единый массив `ReturnItem[]`. Используйте, когда нужен единый источник данных без ручного объединения.
+- [Модуль возвратов (v3.10.0)](/ru/guides/returns-module) — высокоуровневый агрегатор (`sdk.returns`), который объединяет возвраты FBO с финансовыми строками. Историю FBS подготовьте отдельно.
 - [Обязательные характеристики товаров](/ru/guides/mandatory-product-characteristics) — обновления типов v3.9.0/3.9.2
 - [WB API: Отчёт о возвратах товаров](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Otchyot-o-vozvratah-i-peremeshchenii-tovarov)

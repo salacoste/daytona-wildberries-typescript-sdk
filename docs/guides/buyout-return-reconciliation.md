@@ -12,7 +12,7 @@ This guide covers three pure helpers added in **v3.9.3** for reconciling Wildber
 Wildberries doesn't expose a single endpoint with all the data you need for return analytics:
 - `getAnalyticsV1GoodsReturn()` returns FBO returns with reasons but no `orderType` field
 - FBS returns are derived from `ordersFBS` status history
-- Buyouts come from `getStocksReportProducts()` (separate API)
+- Buyouts come from `createProductsProduct()` (separate API)
 - Finance reconciliation lives in `getSalesReportsDetailed()` lines
 
 The SDK now provides three pure helpers to unify these sources client-side.
@@ -40,8 +40,8 @@ import type { WbReturn } from 'daytona-wildberries-typescript-sdk';
 
 // Fetch FBO returns (v1 report — the legacy goods-return endpoint was removed in v5.0.0)
 const fbo = await sdk.reports.getAnalyticsV1GoodsReturn({
-  dateFrom: '2026-04-01',
-  dateTo: '2026-04-30',
+  dateFrom: '2026-11-01',
+  dateTo: '2026-11-30',
   status: 'active',
   limit: 1000,
   offset: 0,
@@ -58,7 +58,15 @@ const fbsReturns = myFbsOrders
     warehouseName: o.warehouseName,
   }));
 
-const unified: WbReturn[] = enrichReturnsWithType(fbo.report ?? [], fbsReturns);
+const unified: WbReturn[] = enrichReturnsWithType(
+  fbo.report.map(row => ({
+    ...row,
+    reason: row.returnReason,
+    completedDt: row.completedDt ?? undefined,
+    readyToReturnDt: row.readyToReturnDt ?? undefined,
+  })),
+  fbsReturns,
+);
 
 console.log(`Total: ${unified.length}`);
 console.log(`FBO: ${unified.filter(r => r.orderType === 'fbo').length}`);
@@ -69,15 +77,17 @@ Each `WbReturn` includes: `nmId`, `orderId`, `returnDate`, `reason`, `reasonCode
 
 ## 3. Reconcile Buyouts and Returns
 
+Here `stocks` is the result of `sdk.analytics.createProductsProduct()` from the end-to-end example below, and `unified` comes from the previous step.
+
 ```typescript
 import { reconcileBuyoutsAndReturns } from 'daytona-wildberries-typescript-sdk';
 import type { BuyoutInput, ReconciliationResult } from 'daytona-wildberries-typescript-sdk';
 
 // Shape buyout data from your stocks report
-const buyouts: BuyoutInput[] = stocksReport.map(p => ({
-  nmId: p.nmId,
-  buyoutCount: p.buyoutCount,
-  buyoutRevenue: p.buyoutRevenue,
+const buyouts: BuyoutInput[] = stocks.data.items.map(p => ({
+  nmId: p.nmID,
+  buyoutCount: p.metrics.buyoutCount,
+  buyoutRevenue: p.metrics.buyoutSum,
 }));
 
 const summary: ReconciliationResult[] = reconcileBuyoutsAndReturns(buyouts, unified);
@@ -102,27 +112,41 @@ The reconciler detects three classes of issues:
 
 ## End-to-End Example
 
+This example compares one page of active returns and stocks for the same period of up to 31 days within the last three months. For full reconciliation, page both sources with `offset` and include archived returns and your shaped FBS records before grouping.
+
 ```typescript
 import {
-  classifyReturnReason,
+  type WildberriesSDK,
   enrichReturnsWithType,
   reconcileBuyoutsAndReturns,
 } from 'daytona-wildberries-typescript-sdk';
 
 async function buildReturnsDashboard(sdk: WildberriesSDK, dateFrom: string, dateTo: string) {
   // 1. Fetch all sources in parallel
-  const [fbo, stocks /* , fbsOrders */] = await Promise.all([
+  const [fbo, stocks] = await Promise.all([
     sdk.reports.getAnalyticsV1GoodsReturn({ dateFrom, dateTo, status: 'active', limit: 1000, offset: 0 }),
-    sdk.analytics.getStocksReportProducts({ /* ... */ }),
-    // sdk.ordersFBS.getOrders({ dateFrom: epochSeconds(dateFrom) }),
+    sdk.analytics.createProductsProduct({
+      currentPeriod: { start: dateFrom, end: dateTo },
+      stockType: '',
+      skipDeletedNm: false,
+      availabilityFilters: [],
+      orderBy: { field: 'buyoutCount', mode: 'desc' },
+      limit: 1000,
+      offset: 0,
+    }),
   ]);
 
   // 2. Unify returns
-  const returns = enrichReturnsWithType(fbo.report ?? [], /* shaped FBS returns */ []);
+  const returns = enrichReturnsWithType(fbo.report.map(row => ({
+    ...row,
+    reason: row.returnReason,
+    completedDt: row.completedDt ?? undefined,
+    readyToReturnDt: row.readyToReturnDt ?? undefined,
+  })));
 
   // 3. Build per-nmId summary
   const summary = reconcileBuyoutsAndReturns(
-    stocks.products.map(p => ({ nmId: p.nmId, buyoutCount: p.buyoutCount })),
+    stocks.data.items.map(p => ({ nmId: p.nmID, buyoutCount: p.metrics.buyoutCount })),
     returns,
   );
 
@@ -143,6 +167,6 @@ These helpers don't make any network calls. They take data you've already fetche
 
 ## Related
 
-- [Returns Module (v3.10.0)](/guides/returns-module) — high-level aggregator (`sdk.returns`) that calls `classifyReturnReason()` internally and unifies FBO, FBS, and Finance sources into a single `ReturnItem[]`. Use when you want a single source of truth instead of managing joins yourself.
+- [Returns Module (v3.10.0)](/guides/returns-module) — high-level aggregator (`sdk.returns`) that joins FBO returns with finance rows. Supply FBS history separately.
 - [Mandatory Product Characteristics](/guides/mandatory-product-characteristics) — v3.9.0/3.9.2 type updates
 - [WB API: Goods Return Report](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Otchyot-o-vozvratah-i-peremeshchenii-tovarov)

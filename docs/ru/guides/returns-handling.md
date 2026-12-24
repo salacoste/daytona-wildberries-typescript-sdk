@@ -149,13 +149,20 @@ async function getReturnTariffs(
 
   const warehouses = result.response?.data?.warehouseList || [];
 
+  function tariff(value?: string) {
+    if (!value?.trim()) throw new Error('Missing return tariff');
+    const rate = Number(value.replace(',', '.'));
+    if (!Number.isFinite(rate)) throw new Error('Invalid return tariff');
+    return rate;
+  }
+
   return warehouses.map(wh => ({
     warehouse: wh.warehouseName || '',
-    toPickupPointBase: parseFloat(wh.deliveryDumpSupOfficeBase || '0'),
-    toPickupPointPerLiter: parseFloat(wh.deliveryDumpSupOfficeLiter || '0'),
-    byCourierBase: parseFloat(wh.deliveryDumpSupCourierBase || '0'),
-    byCourierPerLiter: parseFloat(wh.deliveryDumpSupCourierLiter || '0'),
-    unclaimed: parseFloat(wh.deliveryDumpSupReturnExpr || '0')
+    toPickupPointBase: tariff(wh.deliveryDumpSupOfficeBase),
+    toPickupPointPerLiter: tariff(wh.deliveryDumpSupOfficeLiter),
+    byCourierBase: tariff(wh.deliveryDumpSupCourierBase),
+    byCourierPerLiter: tariff(wh.deliveryDumpSupCourierLiter),
+    unclaimed: tariff(wh.deliveryDumpSupReturnExpr)
   }));
 }
 ```
@@ -171,7 +178,7 @@ async function getReturnTariffs(
 | `createStatusHistory()` | 300 запросов | 1 минута |
 | `createSuppliesOrdersReshipment()` | 6 запросов | 1 минута |
 | `getTariffsReturn()` | 60 запросов | 1 минута |
-| `getSupplierReportdetailbyperiod()` | 1 запрос | 1 минута |
+| `getSalesReportsDetailed()` | 1 запрос | 1 минута |
 
 ---
 

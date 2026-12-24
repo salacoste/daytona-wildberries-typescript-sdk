@@ -116,12 +116,12 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 const report = await sdk.analytics.createSearchReportReport({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   pastPeriod: {
-    start: '2025-02-01',
-    end: '2025-02-28',
+    start: '2026-10-01',
+    end: '2026-10-28',
   },
   positionCluster: 'all',
   orderBy: {
@@ -154,13 +154,13 @@ console.log('Products in 101-200:', clusters.secondHundred.current);
 console.log('Products below 200:', clusters.below.current);
 
 // Average position chart over time
-for (const point of data.positionInfo.chart) {
+for (const point of data.positionInfo.chartItems) {
   console.log(`${point.dt}: avg=${point.average}, median=${point.median}`);
 }
 
 // Visibility trend
-for (const point of data.visibilityInfo.chart) {
-  console.log(`${point.dt}: visibility=${point.value}`);
+for (const point of data.visibilityInfo.byDay ?? []) {
+  console.log(`${point.dt}: visibility=${point.visibility}`);
 }
 
 // Grouped results (first page)
@@ -202,8 +202,8 @@ Group pagination requires at least one active filter (`brandNames`, `subjectIds`
 ```typescript
 const groups = await sdk.analytics.createTableGroup({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   positionCluster: 'all',
   orderBy: {
@@ -238,8 +238,8 @@ Each group contains metrics with `current` values and optional `dynamics` percen
 ```typescript
 const details = await sdk.analytics.createTableDetail({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   // Filter to a specific group
   subjectId: 306,
@@ -263,7 +263,7 @@ for (const product of details.data.products) {
   console.log(`  Rating: ${product.rating}`);
 
   if (product.price) {
-    console.log(`  Price range: ${product.price.min} - ${product.price.max}`);
+    console.log(`  Price range: ${product.price.minPrice} - ${product.price.maxPrice}`);
   }
 }
 ```
@@ -277,7 +277,7 @@ Each `TableProductItem` in the response includes:
 - `isAdvertised` -- whether the product is currently in search promotion
 - `isSubstitutedSKU` -- whether search used a substitute article
 - `rating`, `feedbackRating` -- product and review ratings
-- `price.min`, `price.max` -- price range after seller discounts
+- `price.minPrice`, `price.maxPrice` -- price range after seller discounts
 - `mainPhoto` -- URL to the primary product image
 - Metrics (`avgPosition`, `openCard`, `addToCart`, `openToCart`, `orders`, `cartToOrder`, `visibility`) with `current` and `dynamics` values
 
@@ -294,8 +294,8 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 const searchTexts = await sdk.analytics.createProductSearchText({
   currentPeriod: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-28',
   },
   nmIds: [123456789],
   topOrderBy: 'openCard',
@@ -344,8 +344,8 @@ See [Jam Subscription Impact](#jam-subscription-impact) below for how to detect 
 ```typescript
 const orders = await sdk.analytics.createProductOrder({
   period: {
-    start: '2025-03-01',
-    end: '2025-03-28',
+    start: '2026-11-01',
+    end: '2026-11-07',
   },
   nmId: 123456789,
   searchTexts: [
@@ -386,12 +386,12 @@ The Wildberries Jam subscription directly affects the `createProductSearchText()
 
 ### Detecting Your Tier
 
-Use `sdk.general.getJamSubscription()` to determine your tier programmatically (the probe-based `getJamSubscriptionStatus()` was removed in v4.0.0 — see the [Jam subscription guide](/guides/jam-subscription)):
+Use `sdk.general.getJamSubscription()` with a Service token that also has Analytics permissions to determine your tier (the probe-based `getJamSubscriptionStatus()` was removed in v4.0.0 — see the [Jam subscription guide](/guides/jam-subscription)):
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 
 async function getSearchTextsWithCorrectLimit(nmIds: number[]) {
   // Step 1: Detect Jam tier via the direct subscription API
@@ -410,14 +410,14 @@ async function getSearchTextsWithCorrectLimit(nmIds: number[]) {
     return null;
   }
 
-  // Step 3: Set limit based on level (premium → 50, otherwise → 30)
-  const limit = jam.level === 'premium' ? 50 : 30;
+  // Step 3: Set limit based on level (advanced → 50, otherwise a conservative 30)
+  const limit = jam.level === 'advanced' ? 50 : 30;
 
   // Step 4: Fetch search texts
   const searchTexts = await sdk.analytics.createProductSearchText({
     currentPeriod: {
-      start: '2025-03-01',
-      end: '2025-03-28',
+      start: '2026-11-01',
+      end: '2026-11-28',
     },
     nmIds,
     topOrderBy: 'openCard',
@@ -492,7 +492,7 @@ The `positionCluster` parameter filters results by average search position range
 ```typescript
 // Get report for a specific brand, sorted by orders, top-100 positions only
 const report = await sdk.analytics.createSearchReportReport({
-  currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+  currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
   brandNames: ['MyBrand'],
   subjectIds: [306],  // e.g., "Sneakers" category
   positionCluster: 'firstHundred',
@@ -515,7 +515,7 @@ Identify which search queries bring the most traffic to a specific product, then
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_SERVICE_TOKEN!, tokenType: 'service' });
 const PRODUCT_ID = 123456789;
 
 async function analyzeProductSEO() {
@@ -527,11 +527,11 @@ async function analyzeProductSEO() {
     return;
   }
 
-  const limit = jam.level === 'premium' ? 50 : 30;
+  const limit = jam.level === 'advanced' ? 50 : 30;
 
   // 2. Get top search queries by card opens
   const byOpens = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'openCard',
     orderBy: { field: 'openCard', mode: 'desc' },
@@ -542,7 +542,7 @@ async function analyzeProductSEO() {
 
   // 3. Get top search queries by orders (conversion-oriented)
   const byOrders = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'orders',
     orderBy: { field: 'orders', mode: 'desc' },
@@ -577,11 +577,11 @@ async function monitorPositionChanges() {
     'nike кроссовки',
   ];
 
-  // Get position data for the last 4 weeks
+  // Get position data for one week (7 days maximum)
   const data = await sdk.analytics.createProductOrder({
     period: {
-      start: '2025-03-01',
-      end: '2025-03-28',
+      start: '2026-11-01',
+      end: '2026-11-07',
     },
     nmId: PRODUCT_ID,
     searchTexts: TARGET_QUERIES,
@@ -618,7 +618,7 @@ async function compareBrandPerformance(brandNames: string[], subjectId: number) 
 
   for (const brand of brandNames) {
     const report = await sdk.analytics.createSearchReportReport({
-      currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+      currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
       brandNames: [brand],
       subjectIds: [subjectId],
       positionCluster: 'all',
@@ -674,11 +674,11 @@ async function findLowConversionQueries() {
     return;
   }
 
-  const limit = jam.level === 'premium' ? 50 : 30;
+  const limit = jam.level === 'advanced' ? 50 : 30;
 
   // Get top queries by card opens (traffic)
   const trafficQueries = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'openCard',
     orderBy: { field: 'openCard', mode: 'desc' },
@@ -689,7 +689,7 @@ async function findLowConversionQueries() {
 
   // Get top queries by cart-to-order conversion (efficiency)
   const conversionQueries = await sdk.analytics.createProductSearchText({
-    currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+    currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
     nmIds: [PRODUCT_ID],
     topOrderBy: 'cartToOrder',
     orderBy: { field: 'cartToOrder', mode: 'desc' },
@@ -740,20 +740,28 @@ function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function fetchFullReport() {
+async function fetchFullReport(subjectId: number) {
+  const filters = {
+    includeSearchTexts: true,
+    currentPeriod: { start: '2026-12-01', end: '2026-12-07' },
+    positionCluster: 'all',
+    orderBy: { field: 'orders', mode: 'desc' },
+    limit: 10, offset: 0,
+  } as const;
   // 1. Main report
-  const main = await sdk.analytics.createSearchReportReport({ /* ... */ });
+  const main = await sdk.analytics.createSearchReportReport({ ...filters, subjectIds: [subjectId] });
 
   // Wait 20 seconds before next call
   await delay(20_000);
 
   // 2. Group details
-  const groups = await sdk.analytics.createTableGroup({ /* ... */ });
+  const groups = await sdk.analytics.createTableGroup({ ...filters, subjectIds: [subjectId], offset: 10 });
 
   await delay(20_000);
 
   // 3. Product details
-  const details = await sdk.analytics.createTableDetail({ /* ... */ });
+  const details = await sdk.analytics.createTableDetail({ ...filters, subjectId });
+  return { main, groups, details };
 }
 ```
 
@@ -776,7 +784,7 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 async function safeSearchReport() {
   try {
     const report = await sdk.analytics.createSearchReportReport({
-      currentPeriod: { start: '2025-03-01', end: '2025-03-28' },
+      currentPeriod: { start: '2026-11-01', end: '2026-11-28' },
       positionCluster: 'all',
       orderBy: { field: 'openCard', mode: 'desc' },
       includeSearchTexts: true,
