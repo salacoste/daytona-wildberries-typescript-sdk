@@ -106,17 +106,17 @@ describe('productsRateLimits', () => {
     });
   });
 
-  describe('Temporary content maintenance tier (WB news 2026-12-21, task-249)', () => {
-    it.each(['products.postContentGetCardsList', 'products.postContentCardsErrorList'])(
-      'should have lowered temporary values for %s',
-      (key) => {
-        expect(productsRateLimits[key]).toEqual({
-          requestsPerMinute: key === 'products.postContentGetCardsList' ? 80 : 8,
-          intervalSeconds: key === 'products.postContentGetCardsList' ? 0.75 : 7.5,
-          burstLimit: 5,
-        });
-      }
-    );
+  describe('Published per-seller card list limits (task-249)', () => {
+    it.each([
+      { key: 'products.postContentGetCardsList', requestsPerMinute: 80, intervalSeconds: 0.75 },
+      { key: 'products.postContentCardsErrorList', requestsPerMinute: 8, intervalSeconds: 7.5 },
+    ])('matches the WB limit for $key', ({ key, requestsPerMinute, intervalSeconds }) => {
+      expect(productsRateLimits[key]).toEqual({
+        requestsPerMinute,
+        intervalSeconds,
+        burstLimit: 5,
+      });
+    });
   });
 
   describe('Brands Tier (60 req/min, 1s interval, burst 5)', () => {

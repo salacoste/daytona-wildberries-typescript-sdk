@@ -121,7 +121,7 @@ Core methods for managing product listings.
 |--------|-------------|------------|
 | `createCardsUpload(data)` | Create new product cards (async) | 10 req/min |
 | `createUploadAdd(data)` | Add cards to existing imtID | 10 req/min |
-| `getCardsList(data, options?)` | List product cards with pagination | **80 req/min temporary** (WB content maintenance, 2026-12; steady state 100) |
+| `getCardsList(data, options?)` | List product cards with pagination | 80 req/min per seller |
 | `createCardsUpdate(data)` | Update product cards | 10 req/min |
 | `createCardsMovenm(data)` | Merge or split product cards | 100 req/min |
 | `createDeleteTrash(data)` | Move cards to trash (soft delete) | 100 req/min |
@@ -129,7 +129,7 @@ Core methods for managing product listings.
 | `getTrashedCards(data, options?)` | List cards in trash | 100 req/min |
 | `getCardsLimits()` | Get card creation limits | 100 req/min |
 | `createContentBarcode(data)` | Generate barcodes for products | 100 req/min |
-| `createErrorList(data, options?)` | Get cards with creation errors | **8 req/min temporary** (WB content maintenance, 2026-12; steady state 10) |
+| `createErrorList(data, options?)` | Get cards with creation errors | 8 req/min per seller |
 
 ### Media Management
 
@@ -770,12 +770,24 @@ The Products module uses three different API domains with different rate limits:
 
 | API Domain | Default Limit | Interval | Notes |
 |------------|---------------|----------|-------|
-| Content API | 100 req/min | 600ms | Categories, cards, media, tags |
+| Content API | 100 req/min | 600ms | Categories, standard card operations, media, tags |
+| Content API (Card list) | 80 req/min per seller | 750 ms | `getCardsList()`, burst 5 |
+| Content API (Card errors) | 8 req/min per seller | 7500 ms | `createErrorList()`, burst 5 |
 | Content API (Media upload status) | 200 req/min | 300ms | `getMediaUploadStatus()` only; Personal / Service / Base-with-secret tokens |
 | Content API (Brands) | 1 req/sec | 1000ms | Brands endpoint only |
-| Content API (Mutations) | 10 req/min (error list: **8 req/min temporary**, WB maintenance 2026-12) | 6000ms | Card create/update, error list |
+| Content API (Mutations) | 10 req/min | 6000ms | Card create/update |
 | Pricing API | 10 req/6s | 600ms | Prices and discounts |
 | Marketplace API | 300 req/min | 200ms | Warehouses and stocks |
+
+[WB’s rate tables](https://dev.wildberries.ru/docs/openapi/item-management) list
+80 requests per minute for `POST /content/v2/get/cards/list` and 8 for
+`POST /content/v2/cards/error/list`. The SDK has used these limits since 7.0.0.
+
+In its [12 November 2026 maintenance notice](https://t.me/wb_api_notifications/496),
+WB warned that either method could return incomplete batches or fail on the first attempt.
+For that maintenance window only, WB recommended omitting `settings.filter.textSearch`
+from `getCardsList()` or using it only for SKU barcode searches.
+WB [announced completion on 16 November](https://t.me/wb_api_notifications/497).
 
 ## Critical Implementation Notes
 

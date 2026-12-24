@@ -106,21 +106,18 @@ export const productsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 1,
     burstLimit: 5,
   },
-  // TEMPORARY (WB news 2026-12-21, content maintenance): 80 req/min instead of
-  // the steady-state 100 req/min until WB announces the works are over (task-249).
+  // Per-seller card list limits: https://dev.wildberries.ru/docs/openapi/item-management
   'products.postContentGetCardsList': {
     requestsPerMinute: 80,
     intervalSeconds: 0.75,
     burstLimit: 5,
   },
-  // === Content Exceptions Tier: 10 req/min, 6s interval, burst 5 ===
-  // TEMPORARY (WB news 2026-12-21, content maintenance): 8 req/min instead of the
-  // steady-state 10 req/min until WB announces the works are over (task-249).
   'products.postContentCardsErrorList': {
     requestsPerMinute: 8,
     intervalSeconds: 7.5,
     burstLimit: 5,
   },
+  // === Content Exceptions Tier: 10 req/min, 6s interval, burst 5 ===
   'products.postContentCardsUpdate': {
     requestsPerMinute: 10,
     intervalSeconds: 6,

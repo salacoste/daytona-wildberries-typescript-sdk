@@ -741,6 +741,11 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Documentation
 
+- **products** — The release after 7.0.0 clarifies the [per-seller card list limits](docs/modules/products.md#rate-limits).
+  `getCardsList()` and `createErrorList()` still allow 80 and 8 requests per minute,
+  respectively. WB’s `textSearch` advice applied only during November 2026
+  maintenance (task-249).
+
 - **ordersDBS** — In the release after 7.0.0, the `getOrdersFinalPrice()` and
   `OrderFinalPriceResult` docs clarify that listing prices apply only when a
   successful result omits `data`. An empty object means pending, and explicit
@@ -860,12 +865,9 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   well as count, so timestamps older than every configured window can no longer defer
   admission under very high caps (task-246/PR-8).
 
-- **products**: TEMPORARY rate-limit reduction for WB content maintenance
-  (news 2026-12-21): `getCardsList()` 100→80 req/min (0.75s interval) and
-  `createErrorList()` 10→8 req/min (7.5s interval). JSDoc notes both methods
-  (including the WB recommendation to avoid `settings.filter.textSearch` while
-  the works are underway). Reverts when WB announces the maintenance is over
-  (task-249).
+- **products** — Reduced the SDK rate limit for `getCardsList()` from 100 to
+  80 req/min (750 ms interval) and for `createErrorList()` from 10 to 8 req/min
+  (7500 ms interval). Both retained a burst limit of 5 (task-249).
 
 ### Removed
 

@@ -699,7 +699,8 @@ export class ProductsModule {
    * Returns a paginated list of product cards. Trashed cards are excluded; use getTrashedCards() instead.
    * Use cursor-based pagination with updatedAt and nmID from the response cursor to fetch more than 100 cards.
    *
-   * Rate limit (steady state): 100 req/min, 600ms interval, burst 5
+   * `POST /content/v2/get/cards/list`
+   * Rate limit per seller: 80 req/min, 750 ms interval, burst 5.
    *
    * ⚠️ **Deadline 2026-06-16**: WB changes the `withPhoto` filter schema.
    * `withPhoto: 0` (or missing) currently means "only no-photo cards" but will mean
@@ -709,12 +710,11 @@ export class ProductsModule {
    * `WITH_PHOTO_FILTER.NO_PHOTO`) before 2026-06-16. See
    * `docs/guides/withphoto-semantic-migration.md` for the full migration matrix.
    *
-   * ⚠️ **Temporary (WB news 2026-12-21, content maintenance)**: rate limit is
-   * lowered to 80 req/min (steady state: 100 req/min, 600ms interval, burst 5) and
-   * WB may return incomplete card
-   * batches or fail on first attempt. WB recommends NOT using
-   * `settings.filter.textSearch` during the works, or only for sku-barcode lookups.
-   * Reverts when WB announces the maintenance is over (task-249).
+   * During [Content maintenance on 12 November 2026](https://t.me/wb_api_notifications/496),
+   * WB warned that batches could be incomplete or the first request could fail.
+   * For that maintenance window only, WB recommended omitting
+   * `settings.filter.textSearch` or using it only for SKU barcode searches.
+   * WB [announced completion on 16 November](https://t.me/wb_api_notifications/497).
    *
    * @param data - Request body with settings, filters, and cursor
    * @param [options] - Query parameters
@@ -724,7 +724,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/item-management}
    * @example
    * ```typescript
    * const result = await sdk.products.getCardsList({
@@ -799,12 +799,12 @@ export class ProductsModule {
    * Returns product cards (drafts) that failed during creation or editing, with error descriptions.
    * Data is returned in batches. Use cursor pagination with updatedAt and batchUUID.
    *
-   * ⚠️ **Temporary (WB news 2026-12-21, content maintenance)**: rate limit is
-   * lowered to 8 req/min (steady state: 10 req/min, 6s interval, burst 5) and WB
-   * may return incomplete batches or fail on first attempt. Reverts when WB
-   * announces the maintenance is over (task-249).
+   * `POST /content/v2/cards/error/list`
+   * Rate limit per seller: 8 req/min, 7500 ms interval, burst 5.
    *
-   * Rate limit (steady state): 10 req/min, 6s interval, burst 5
+   * During [Content maintenance on 12 November 2026](https://t.me/wb_api_notifications/496),
+   * WB warned that batches could be incomplete or the first request could fail.
+   * WB [announced completion on 16 November](https://t.me/wb_api_notifications/497).
    *
    * @param data - Request body with cursor and order settings
    * @param [options] - Query parameters
@@ -814,7 +814,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/item-management}
    * @example
    * ```typescript
    * const result = await sdk.products.createErrorList(
