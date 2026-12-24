@@ -1,6 +1,13 @@
-// Compile-only contract for 7.x consumers and the proposed WB response.
+// Compile-only contract for the 8.x result and backward-compatible helper inputs.
 import { expectTypeOf } from 'vitest';
-import type { PromotionModule, V0BidsRecommendationsWireResponse } from '../../src';
+import {
+  clampBid,
+  extractBidRange,
+  validateBid,
+  type PromotionModule,
+  type V0BidsRecommendationsWireResponse,
+} from '../../src';
+import type { BidsRecommendationsResponse as Legacy } from '../../src/types/promotion.types';
 
 type Result = Awaited<ReturnType<PromotionModule['getBidsRecommendations']>>;
 type Wire = V0BidsRecommendationsWireResponse;
@@ -31,7 +38,8 @@ interface WireQuery {
   reachMax?: Partial<LegacyBid>;
 }
 
-expectTypeOf<Result>().toEqualTypeOf<{
+expectTypeOf<Result>().toEqualTypeOf<Wire>();
+expectTypeOf<Legacy>().toEqualTypeOf<{
   advertId: number;
   nmId: number;
   paymentType?: 'cpm' | 'cpc';
@@ -66,10 +74,22 @@ const sparseCpc = {
   paymentType: 'cpc',
   levels: [{ range1To2: {}, range3To10: {}, range11To34: {} }],
 } satisfies Wire;
-expectTypeOf(sparseCpm).not.toExtend<Result>();
-expectTypeOf(sparseCpc).not.toExtend<Result>();
-expectTypeOf(ids).toExtend<Result>();
-expectTypeOf(ids).not.toExtend<Wire>();
+expectTypeOf(sparseCpm).toExtend<Result>();
+expectTypeOf(sparseCpc).toExtend<Result>();
+expectTypeOf(ids).toExtend<Legacy>();
+expectTypeOf(ids).not.toExtend<Result>();
+expectTypeOf<{
+  advertId: number;
+  nmId: number;
+  paymentType: 'cpm';
+  levels: [];
+}>().not.toExtend<Result>();
+expectTypeOf<{
+  advertId: number;
+  nmId: number;
+  paymentType: 'cpc';
+  normQueries: [];
+}>().not.toExtend<Result>();
 
 const bid = { bidKopecks: 10 };
 const fullCpm = {
@@ -86,9 +106,12 @@ const fullCpc = {
 expectTypeOf(fullCpm).toExtend<Result>();
 expectTypeOf(fullCpc).toExtend<Result>();
 
-function firstBid(body: Result | Wire) {
-  if (body.paymentType === 'cpc') return body.levels?.[0]?.range1To2.bidKopecks;
-  if (body.paymentType === 'cpm') return body.normQueries?.[0]?.reachMin?.bidKopecks;
-  return undefined;
+function firstBid(body: Result) {
+  if (body.paymentType === 'cpc') return body.levels[0]?.range1To2.bidKopecks;
+  return body.normQueries[0]?.reachMin?.bidKopecks;
 }
 expectTypeOf(firstBid).returns.toEqualTypeOf<number | undefined>();
+
+expectTypeOf(extractBidRange).parameter(0).toEqualTypeOf<Result | Legacy>();
+expectTypeOf(validateBid).parameter(0).toEqualTypeOf<Result | Legacy>();
+expectTypeOf(clampBid).parameter(0).toEqualTypeOf<Result | Legacy>();

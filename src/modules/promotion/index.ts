@@ -43,7 +43,6 @@ import type {
   AdvUpdItem,
   BidsMinRequest,
   BidsMinResponse,
-  BidsRecommendationsResponse,
   BudgetDepositParams,
   BudgetDepositRequest,
   CampaignProductsUpdate,
@@ -117,6 +116,7 @@ import type {
   V0PutAutobidRequest,
   GetV0PositionsParams,
   V0PositionsResponse,
+  V0BidsRecommendationsWireResponse,
   V0DeleteNormQueryBidsRequest,
   V0SetMinusNormQueryRequest,
   V0SetNormQueryBidsRequest,
@@ -1507,8 +1507,9 @@ export class PromotionModule {
    * and `normQueries` (per search cluster). For CPC campaigns (pay per click, supported
    * since WB news 2026-09): `levels` — recommended bids per listing position range
    * (1-2 / 3-10 / 11-34). The variant is discriminated by `paymentType`.
-   * WB can omit CPM reach objects and individual amounts in either model,
-   * even though the 7.x declaration requires them.
+   * In 8.x, narrow the response by paymentType before reading the required
+   * array for that model. WB can omit CPM reach objects and individual bid
+   * amounts in either model. Use nullish checks to preserve zero.
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When nmId does not belong to campaign or params invalid (400)
@@ -1522,13 +1523,13 @@ export class PromotionModule {
    *   nmId: 148190095,
    * });
    * if (reco.paymentType === 'cpc') {
-   *   for (const level of reco.levels ?? []) {
+   *   for (const level of reco.levels) {
    *     console.log('1-2', level.range1To2.bidKopecks ?? 'N/A');
    *     console.log('3-10', level.range3To10.bidKopecks ?? 'N/A');
    *     console.log('11-34', level.range11To34.bidKopecks ?? 'N/A');
    *   }
    * } else if (reco.paymentType === 'cpm') {
-   *   for (const nq of reco.normQueries ?? []) {
+   *   for (const nq of reco.normQueries) {
    *     console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
    *       nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
    *   }
@@ -1537,8 +1538,8 @@ export class PromotionModule {
    */
   async getBidsRecommendations(
     params: GetBidsRecommendationsParams
-  ): Promise<BidsRecommendationsResponse> {
-    return this.client.get<BidsRecommendationsResponse>(
+  ): Promise<V0BidsRecommendationsWireResponse> {
+    return this.client.get<V0BidsRecommendationsWireResponse>(
       'https://advert-api.wildberries.ru/api/advert/v0/bids/recommendations',
       {
         params: { advertId: params.advertId, nmId: params.nmId },

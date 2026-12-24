@@ -40,7 +40,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **promotion** adds the type-only export `V0BidsRecommendationsWireResponse`
   for optional CPM reach levels and missing CPM or CPC bid amounts.
-  The 7.x signature and behavior of `getBidsRecommendations()` are unchanged.
   See the [bid recommendations migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
 - **promotion** adds the type-only export `V1GetNormQueryStatsWireResponse`
@@ -291,6 +290,14 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   slugify in parity with the TS helper (task-288).
 
 ### Changed
+
+- **Breaking change targeting 8.x (task-332)** — `promotion.getBidsRecommendations()`
+  now declares `Promise<V0BidsRecommendationsWireResponse>`. Narrow by `paymentType`
+  to read CPM `normQueries` or CPC `levels`. Guard optional CPM reaches and
+  missing amounts in both models with `?.` and `??` to preserve zero.
+  The request and response body are unchanged. `extractBidRange`, `validateBid`
+  and `clampBid` accept both the legacy and 8.x results and ignore CPC bids.
+  See the [bid recommendations migration guide](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
 - **Breaking change targeting 8.x (task-331)** — `promotion.getNormqueryStatsV1()`
   now declares `Promise<V1GetNormQueryStatsWireResponse>`. Guard missing `dailyStats`

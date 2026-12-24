@@ -1218,7 +1218,7 @@ console.log(`Валюта: ${config.currency}, шаг CPM-ставки: ${config
 | `updateAuctionNm(data)` | Изменение списка карточек товаров в кампаниях |
 | `getSupplierSubjects(params?)` | Список предметов продавца |
 | `getSupplierNms(subjectIds)` | Список карточек товаров продавца |
-| `getBidsRecommendations(params)` | Рекомендуемые ставки для карточек товаров и поисковых кластеров |
+| `getBidsRecommendations(params)` | В 8.x тип оплаты `paymentType` определяет массив рекомендаций — `normQueries` для CPM или `levels` для CPC. Уровни охвата CPM и суммы ставок могут отсутствовать. Ноль сохраняйте через `??`. |
 
 **Поисковые кластеры**:
 | Метод | Назначение |

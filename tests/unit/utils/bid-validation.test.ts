@@ -27,10 +27,8 @@ const noReco: BidsRecommendationsResponse = { advertId: 1, nmId: 2, normQueries:
 
 type CpmResponse = Extract<V0BidsRecommendationsWireResponse, { paymentType: 'cpm' }>;
 
-function cpm(normQueries: CpmResponse['normQueries']): BidsRecommendationsResponse {
-  const body: CpmResponse = { advertId: 1, nmId: 2, paymentType: 'cpm', normQueries };
-  // The 7.x client passes this wire body through under its narrower declaration.
-  return body as BidsRecommendationsResponse;
+function cpm(normQueries: CpmResponse['normQueries']): CpmResponse {
+  return { advertId: 1, nmId: 2, paymentType: 'cpm', normQueries };
 }
 
 describe('bid helpers with optional recommendation data', () => {
@@ -50,6 +48,27 @@ describe('bid helpers with optional recommendation data', () => {
   it.each([
     ['empty clusters', noReco],
     ['CPC position bids', cpc],
+    ['legacy response without arrays', { advertId: 1, nmId: 2 }],
+    ['legacy CPC with extra clusters', { ...reco([{ min: 5, max: 10 }]), paymentType: 'cpc' }],
+    ['empty CPM', cpm([])],
+    [
+      'empty CPC',
+      {
+        advertId: 1,
+        nmId: 2,
+        paymentType: 'cpc',
+        levels: [],
+      } satisfies V0BidsRecommendationsWireResponse,
+    ],
+    [
+      'sparse CPC with zero',
+      {
+        advertId: 1,
+        nmId: 2,
+        paymentType: 'cpc',
+        levels: [{ range1To2: {}, range3To10: { bidKopecks: 0 }, range11To34: {} }],
+      } satisfies V0BidsRecommendationsWireResponse,
+    ],
     ['missing reach objects', cpm([{ normQuery: 'none' }])],
     ['empty levels', cpm([{ normQuery: 'empty', reachMin: {}, reachMax: {} }])],
     [

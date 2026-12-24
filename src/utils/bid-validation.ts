@@ -4,7 +4,10 @@ import type {
 } from '../types/promotion.types';
 import { BidOutOfRangeError } from '../errors';
 
-type CpmResponse = Extract<V0BidsRecommendationsWireResponse, { paymentType: 'cpm' }>;
+/** Bid helper input for legacy 7.x and 8.x callers.
+ * @since task-332
+ */
+type BidRecommendations = BidsRecommendationsResponse | V0BidsRecommendationsWireResponse;
 
 /**
  * Recommended bid range for an article, in kopecks.
@@ -42,9 +45,9 @@ export interface BidRange {
  *
  * @since 3.16.0
  */
-export function extractBidRange(recommendations: BidsRecommendationsResponse): BidRange | null {
-  // The wire schema allows sparser clusters than the public 7.x declaration.
-  const clusters: CpmResponse['normQueries'] | undefined = recommendations.normQueries;
+export function extractBidRange(recommendations: BidRecommendations): BidRange | null {
+  if (recommendations.paymentType === 'cpc') return null;
+  const clusters = recommendations.normQueries;
   if (!clusters || clusters.length === 0) return null;
 
   let min = Infinity;
@@ -91,10 +94,7 @@ export function extractBidRange(recommendations: BidsRecommendationsResponse): B
  *
  * @since 3.16.0
  */
-export function validateBid(
-  recommendations: BidsRecommendationsResponse,
-  bidKopecks: number
-): void {
+export function validateBid(recommendations: BidRecommendations, bidKopecks: number): void {
   const range = extractBidRange(recommendations);
   if (range === null) return;
 
@@ -123,7 +123,7 @@ export function validateBid(
  * @example
  * ```typescript
  * const reco = await sdk.promotion.getBidsRecommendations({ advertId: 1, nmId: 2 });
- * const safe = clampBid(reco, 5); // -> range.min (the floor)
+ * const safe = clampBid(reco, 5); // Unchanged if no CPM range is available
  * await sdk.promotion.updateBids({
  *   bids: [{ advert_id: 1, nm_bids: [{ nm_id: 2, bid_kopecks: safe, placement: 'search' }] }],
  * });
@@ -131,7 +131,7 @@ export function validateBid(
  *
  * @since 3.16.0
  */
-export function clampBid(recommendations: BidsRecommendationsResponse, bidKopecks: number): number {
+export function clampBid(recommendations: BidRecommendations, bidKopecks: number): number {
   const range = extractBidRange(recommendations);
   if (range === null) return bidKopecks;
   return Math.min(range.max, Math.max(range.min, bidKopecks));

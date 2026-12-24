@@ -323,22 +323,28 @@ const cpc: V0BidsRecommendationsWireResponse = {
 type `Promise<BidsRecommendationsResponse>` allows missing `paymentType` and
 arrays but requires all three reach objects and every `bidKopecks` inside
 a supplied bid. Neither response type covers every value of the other.
-Accept both in a reader, branch on the payment model and keep zero distinct
-from a missing amount.
+
+### Migrating bid recommendations to 8.x
+
+In 8.x, `getBidsRecommendations` returns
+`Promise<V0BidsRecommendationsWireResponse>`. The request and response body
+stay unchanged. Update wrappers and mocks to supply `paymentType` and the
+corresponding array, even when it is empty. Narrow by `paymentType` before
+reading model-specific fields. Use `?.` for optional reaches and `??` for
+missing amounts so that zero remains visible.
 
 ```typescript
 import type { V0BidsRecommendationsWireResponse } from 'daytona-wildberries-typescript-sdk';
 
-type Bids = Awaited<ReturnType<typeof sdk.promotion.getBidsRecommendations>>;
-function showBids(body: Bids | V0BidsRecommendationsWireResponse) {
+function showBids(body: V0BidsRecommendationsWireResponse) {
   if (body.paymentType === 'cpm') {
     console.log('Top 2', body.base?.top2?.bidKopecks ?? 'N/A');
-    for (const row of body.normQueries ?? []) {
+    for (const row of body.normQueries) {
       console.log(row.normQuery, row.reachMin?.bidKopecks ?? 'N/A',
         row.reachMedium?.bidKopecks ?? 'N/A', row.reachMax?.bidKopecks ?? 'N/A');
     }
   } else if (body.paymentType === 'cpc') {
-    for (const level of body.levels ?? []) {
+    for (const level of body.levels) {
       console.log('1-2', level.range1To2.bidKopecks ?? 'N/A',
         '3-10', level.range3To10.bidKopecks ?? 'N/A',
         '11-34', level.range11To34.bidKopecks ?? 'N/A');
@@ -349,7 +355,10 @@ function showBids(body: Bids | V0BidsRecommendationsWireResponse) {
 showBids(await sdk.promotion.getBidsRecommendations({ advertId: 123, nmId: 456 }));
 ```
 
-The 7.x range helpers use a CPM cluster only when `reachMin.bidKopecks` and
+In 8.x, `extractBidRange`, `validateBid` and `clampBid` accept both the legacy
+7.x result and the new response. They ignore CPC position bids and still
+accept legacy clusters without a payment type. They use a CPM cluster only
+when `reachMin.bidKopecks` and
 `reachMax.bidKopecks` are both finite and the lower amount does not exceed
 the upper. Zero counts as a supplied amount. A missing bound excludes that
 whole cluster. The helpers ignore `bidKopecksMin` and `reachMedium`.
@@ -360,17 +369,8 @@ with only a lower bound of 1 give 10–50 kopecks. If no pair qualifies, includi
 an empty list or a CPC response, `extractBidRange` returns `null`, `validateBid`
 skips the check and `clampBid` returns the original bid.
 
-### Proposed next major for bid recommendations
-
-1. Recheck both WB variants and change the declared result to
-   `Promise<V0BidsRecommendationsWireResponse>`. Keep the request and transport
-   unchanged. Update wrappers and mocks to supply the discriminator and its
-   corresponding array, including empty arrays.
-2. Narrow by `paymentType` before reading model-specific fields. Keep the
-   optional reach and amount guards. Update the range helper signatures to
-   accept the new result before switching callers.
-3. Compile consumers in strict mode. Test full and sparse responses for both
-   models, including missing reaches, minimum-only bids, zero and empty ranges.
+Compile consumers in strict mode and test full, sparse and empty responses
+for both models. Include missing reaches, minimum-only bids and zero.
 
 ## Grouped sales funnel history
 

@@ -1135,12 +1135,13 @@ describe('PromotionModule', () => {
       const result = await module.getBidsRecommendations({ advertId: 29081652, nmId: 148190095 });
 
       expect(result).toBe(mockResponse);
+      if (result.paymentType !== 'cpm') throw new Error('Expected CPM recommendations');
       expect(result.advertId).toBe(29081652);
       expect(result.nmId).toBe(148190095);
       expect(result.base?.competitiveBid?.bidKopecks).toBe(50000);
       expect(result.normQueries).toHaveLength(1);
-      expect(result.normQueries?.[0]?.normQuery).toBe('жидкость для дым машины');
-      expect(result.normQueries?.[0]?.reachMax.bidKopecks).toBe(89000);
+      expect(result.normQueries[0]?.normQuery).toBe('жидкость для дым машины');
+      expect(result.normQueries[0]?.reachMax?.bidKopecks).toBe(89000);
     });
 
     it('getBidsRecommendations - should return CPC variant with levels (task-200)', async () => {
@@ -1162,11 +1163,11 @@ describe('PromotionModule', () => {
       const result = await module.getBidsRecommendations({ advertId: 29081652, nmId: 148190095 });
 
       expect(result).toBe(mockResponse);
-      expect(result.paymentType).toBe('cpc');
+      if (result.paymentType !== 'cpc') throw new Error('Expected CPC recommendations');
       expect(result.levels).toHaveLength(1);
-      expect(result.levels?.[0]?.range1To2.bidKopecks).toBe(1500);
-      expect(result.levels?.[0]?.range11To34.bidKopecks).toBe(900);
-      expect(result.normQueries).toBeUndefined();
+      expect(result.levels[0]?.range1To2.bidKopecks).toBe(1500);
+      expect(result.levels[0]?.range11To34.bidKopecks).toBe(900);
+      expect(result).not.toHaveProperty('normQueries');
     });
 
     it('preserves missing CPM reach levels, minimum-only bids and zero', async () => {
@@ -1188,12 +1189,13 @@ describe('PromotionModule', () => {
       mockClient.get.mockResolvedValue(body);
       const result = await module.getBidsRecommendations(ids);
       expect(result).toBe(body);
-      expect(result.normQueries?.[0]).not.toHaveProperty('reachMin');
-      expect(result.normQueries?.[1]?.reachMin).toStrictEqual({ bidKopecksMin: 5 });
-      expect(body.base?.competitiveBid?.bidKopecks ?? 'N/A').toBe('N/A');
-      expect(body.base?.top2?.bidKopecks ?? 'N/A').toBe(0);
+      if (result.paymentType !== 'cpm') throw new Error('Expected CPM recommendations');
+      expect(result.normQueries[0]).not.toHaveProperty('reachMin');
+      expect(result.normQueries[1]?.reachMin).toStrictEqual({ bidKopecksMin: 5 });
+      expect(result.base?.competitiveBid?.bidKopecks ?? 'N/A').toBe('N/A');
+      expect(result.base?.top2?.bidKopecks ?? 'N/A').toBe(0);
       expect(
-        body.normQueries.map(({ reachMin, reachMedium, reachMax }) => [
+        result.normQueries.map(({ reachMin, reachMedium, reachMax }) => [
           reachMin?.bidKopecks ?? 'N/A',
           reachMedium?.bidKopecks ?? 'N/A',
           reachMax?.bidKopecks ?? 'N/A',
@@ -1214,9 +1216,10 @@ describe('PromotionModule', () => {
       mockClient.get.mockResolvedValue(body);
       const result = await module.getBidsRecommendations(ids);
       expect(result).toBe(body);
-      expect(result.levels?.[0]?.range1To2).not.toHaveProperty('bidKopecks');
+      if (result.paymentType !== 'cpc') throw new Error('Expected CPC recommendations');
+      expect(result.levels[0]?.range1To2).not.toHaveProperty('bidKopecks');
       expect(
-        body.levels.map(({ range1To2, range3To10, range11To34 }) => [
+        result.levels.map(({ range1To2, range3To10, range11To34 }) => [
           range1To2.bidKopecks ?? 'N/A',
           range3To10.bidKopecks ?? 'N/A',
           range11To34.bidKopecks ?? 'N/A',
@@ -1224,8 +1227,24 @@ describe('PromotionModule', () => {
       ).toEqual([['N/A', 0, 'N/A']]);
     });
 
+    it.each([
+      { advertId: 123, nmId: 456, paymentType: 'cpm', normQueries: [] },
+      { advertId: 123, nmId: 456, paymentType: 'cpc', levels: [] },
+    ] satisfies V0BidsRecommendationsWireResponse[])(
+      'preserves empty $paymentType recommendations',
+      async (body) => {
+        mockClient.get.mockResolvedValue(body);
+        expect(await module.getBidsRecommendations({ advertId: 123, nmId: 456 })).toBe(body);
+      }
+    );
+
     it('getBidsRecommendations - should call correct URL with query params', async () => {
-      mockClient.get.mockResolvedValue({ advertId: 123, nmId: 456, normQueries: [] });
+      mockClient.get.mockResolvedValue({
+        advertId: 123,
+        nmId: 456,
+        paymentType: 'cpm',
+        normQueries: [],
+      } satisfies V0BidsRecommendationsWireResponse);
 
       await module.getBidsRecommendations({ advertId: 123, nmId: 456 });
 
@@ -1256,6 +1275,7 @@ describe('PromotionModule', () => {
       const mockResponse = {
         advertId: 29081652,
         nmId: 148190095,
+        paymentType: 'cpm',
         normQueries: [
           {
             normQuery: 'test query',
@@ -1264,11 +1284,12 @@ describe('PromotionModule', () => {
             reachMin: { bidKopecks: 7000 },
           },
         ],
-      };
+      } satisfies V0BidsRecommendationsWireResponse;
       mockClient.get.mockResolvedValue(mockResponse);
 
       const result = await module.getBidsRecommendations({ advertId: 29081652, nmId: 148190095 });
 
+      if (result.paymentType !== 'cpm') throw new Error('Expected CPM recommendations');
       expect(result.base).toBeUndefined();
       expect(result.normQueries).toHaveLength(1);
     });

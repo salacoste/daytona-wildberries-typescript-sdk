@@ -2974,7 +2974,7 @@ export interface CpcBidRecommendationLevel {
   range11To34: ReachBid;
 }
 
-/** Response from GET /api/advert/v0/bids/recommendations
+/** Legacy 7.x response accepted by the bid range helpers.
  *
  * The response shape depends on the campaign payment type (discriminated by
  * `paymentType`, WB news 2026-09):
@@ -3020,8 +3020,10 @@ interface WireReachBid extends WireBid {
 
 /**
  * WB HTTP 200 body for GET /api/advert/v0/bids/recommendations.
- * The 7.x method still returns {@link BidsRecommendationsResponse}.
+ * Result of getBidsRecommendations in 8.x. Narrow by paymentType.
  * Check each amount independently, including inside required CPC ranges.
+ *
+ * @since task-332
  */
 export type V0BidsRecommendationsWireResponse =
   | {

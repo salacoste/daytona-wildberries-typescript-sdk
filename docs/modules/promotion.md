@@ -101,7 +101,7 @@ const reco = await sdk.promotion.getBidsRecommendations({
   nmId: 148190095,
 });
 if (reco.paymentType === 'cpm') {
-  for (const nq of reco.normQueries ?? []) {
+  for (const nq of reco.normQueries) {
     console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
       nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
   }
@@ -152,7 +152,7 @@ Both methods use the same endpoint. `updateCampaignProducts()` provides a cleane
 | Method | HTTP | Endpoint | Description | Status |
 |--------|------|----------|-------------|--------|
 | `updateBids()` | PATCH | `/api/advert/v1/bids` | Change bids in kopecks (recommended) | Active |
-| `getBidsRecommendations()` | GET | `/api/advert/v0/bids/recommendations` | **NEW**: Get recommended bids per search cluster. CPM (`base`+`normQueries`) and since 2026-09 CPC (`levels` per position range) — discriminated by `paymentType` | Active |
+| `getBidsRecommendations()` | GET | `/api/advert/v0/bids/recommendations` | Get recommended bids. CPM (optional `base` and required `normQueries`) and since 2026-09 CPC (`levels` per position range) — discriminated by `paymentType` | Active |
 
 > **Removed in v4.0.0** — `updateAuctionBid()` (`PATCH /adv/v0/auction/bids`) was deleted (WB disabled the v0 auction API 2026-02-02). Use `updateBids()` (kopeck-based) for type 9 campaign bids. See `docs/guides/migration-v4.md`.
 
@@ -501,15 +501,17 @@ Returns card and search cluster bids for CPM campaigns or position range bids fo
 
 | Type | Description |
 |------|-------------|
-| `BidsRecommendationsResponse` | 7.x result with optional `paymentType`, `base`, `normQueries` and `levels` |
-| `V0BidsRecommendationsWireResponse` | WB response with required `paymentType` and either `normQueries` (CPM) or `levels` (CPC) |
+| `BidsRecommendationsResponse` | Legacy 7.x input accepted by the bid range helpers |
+| `V0BidsRecommendationsWireResponse` | 8.x result with required `paymentType` and either `normQueries` (CPM) or `levels` (CPC) |
 
 **Rate Limit:** 5 requests/minute (12-second interval)
 
 ::: info Incomplete recommendations
 WB can omit any CPM reach object and any individual bid amount in either model.
-The 7.x SDK passes the response through unchanged even where its declaration
-requires these fields. See the [bid recommendations migration plan](/guides/sdk-type-migration-next-major#promotion-bid-recommendations).
+In 8.x, `getBidsRecommendations()` returns `Promise<V0BidsRecommendationsWireResponse>`.
+Check `paymentType` before reading the model-specific array. Use `??` to preserve zero.
+The range helpers skip incomplete CPM pairs and return no range for CPC.
+See the [bid recommendations migration guide](/guides/sdk-type-migration-next-major#promotion-bid-recommendations).
 :::
 
 ::: info Data Sync
@@ -526,12 +528,12 @@ if (reco.paymentType === 'cpm') {
   console.log('Competitive', reco.base?.competitiveBid?.bidKopecks ?? 'N/A');
   console.log('Leaders', reco.base?.leadersBid?.bidKopecks ?? 'N/A');
   console.log('Top 2', reco.base?.top2?.bidKopecks ?? 'N/A');
-  for (const nq of reco.normQueries ?? []) {
+  for (const nq of reco.normQueries) {
     console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
       nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
   }
 } else if (reco.paymentType === 'cpc') {
-  for (const level of reco.levels ?? []) {
+  for (const level of reco.levels) {
     console.log('1-2', level.range1To2.bidKopecks ?? 'N/A');
     console.log('3-10', level.range3To10.bidKopecks ?? 'N/A');
     console.log('11-34', level.range11To34.bidKopecks ?? 'N/A');
