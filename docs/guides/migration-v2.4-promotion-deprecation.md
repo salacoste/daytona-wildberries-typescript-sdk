@@ -236,11 +236,11 @@ if (result) {
 }
 ```
 
-**Note**: `getAdvFullstats()` provides more detailed statistics than `getAutoStatWords()`, including:
-- Views, clicks, orders, revenue
-- CTR, CR, conversion rates
-- Daily breakdown by SKU
-- Keywords and phrase performance
+**Phrase reports** — `getAdvFullstats()` breaks down campaign metrics by day, platform and product. It provides no keyword or phrase breakdown. The following `getAutoStatWords()` fields have no equivalent in the response.
+- `excluded` — excluded phrases
+- `clusters[].cluster` — the cluster of similar search phrases
+- `clusters[].count` — total impressions across all phrases in the cluster
+- `clusters[].keywords` — phrases in the cluster that generated at least one impression
 
 ---
 
