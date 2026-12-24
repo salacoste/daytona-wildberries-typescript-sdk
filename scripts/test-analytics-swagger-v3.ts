@@ -14,6 +14,10 @@ if (!API_KEY) {
 }
 
 const BASE = 'https://seller-analytics-api.wildberries.ru';
+const headers = {
+  Authorization: API_KEY,
+  'Content-Type': 'application/json',
+};
 
 const daysAgo = (n: number): string => {
   const d = new Date();
@@ -33,6 +37,11 @@ interface TestResult {
 
 const results: TestResult[] = [];
 
+/** @since task-351 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 async function testEndpoint(
   group: string,
   method: 'GET' | 'POST',
@@ -41,34 +50,26 @@ async function testEndpoint(
   body?: unknown
 ): Promise<void> {
   const url = `${BASE}${path}`;
-  const headers: Record<string, string> = {
-    Authorization: API_KEY!,
-    'Content-Type': 'application/json',
-  };
-
   const options: RequestInit = { method, headers };
   if (body) options.body = JSON.stringify(body);
 
   try {
     const response = await fetch(url, options);
     const text = await response.text();
-    let detail = '';
+    let detail = response.ok ? `OK. ${text.length} bytes (non-JSON)` : text.substring(0, 100);
 
-    if (response.ok) {
-      try {
-        const json = JSON.parse(text);
-        const dataKeys = json.data ? Object.keys(json.data).join(', ') : 'no data key';
+    try {
+      const json: unknown = JSON.parse(text);
+      if (response.ok && json !== null) {
+        const data = isRecord(json) ? json.data : undefined;
+        const dataKeys = data ? Object.keys(data).join(', ') : 'no data key';
         detail = `OK. Keys: ${dataKeys}`;
-      } catch {
-        detail = `OK. ${text.length} bytes (non-JSON)`;
+      } else if (!response.ok && isRecord(json)) {
+        const message = [json.title, json.message, json.error, detail].find(Boolean);
+        detail = String(message);
       }
-    } else {
-      try {
-        const json = JSON.parse(text);
-        detail = `${json.title || json.message || json.error || text.substring(0, 100)}`;
-      } catch {
-        detail = text.substring(0, 100);
-      }
+    } catch {
+      // Keep the byte count or truncated response when decoding fails.
     }
 
     const status = response.ok ? 'PASS' : 'FAIL';
@@ -87,8 +88,9 @@ async function testEndpoint(
       detail,
     });
   } catch (error) {
+    const message = String(error);
     console.log(`  💥 [ERR] ${method} ${path}`);
-    console.log(`     → ${error}`);
+    console.log(`     → ${message}`);
     results.push({
       group,
       method,
@@ -96,7 +98,7 @@ async function testEndpoint(
       desc,
       status: 'FAIL',
       httpStatus: 0,
-      detail: `Network error: ${error}`,
+      detail: `Network error: ${message}`,
     });
   }
 }
