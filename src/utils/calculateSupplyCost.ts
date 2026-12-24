@@ -70,12 +70,14 @@ const DEFAULT_DELIVERY_COEF = 100;
 
 /**
  * Safely parses a string to number, returns default if undefined/null/invalid
+ * @since task-378 Decimal commas are supported for rates and percentages.
  */
 function parseNumeric(value: string | undefined | null, defaultValue = 0): number {
   if (value === undefined || value === null) {
     return defaultValue;
   }
-  const parsed = parseFloat(value);
+  const normalized = /^\s*[+-]?\d+,\d+\s*$/.test(value) ? value.replace(',', '.') : value;
+  const parsed = parseFloat(normalized);
   return Number.isFinite(parsed) ? parsed : defaultValue;
 }
 

@@ -460,6 +460,11 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Fixed
 
+- **`calculateSupplyCost()`** in the release after 7.0.0 accepts decimal commas
+  in storage and delivery rates and percentages. For a 50 L box stored for
+  30 days at 165%, first and additional liter rates of `0,13` now give the
+  same 321.75 RUB storage cost as `0.13` (task-378).
+
 - **Communications and DBS examples** in the release after 7.0.0 show valid
   question and review requests, keep chat signatures and buyer details out of
   logs, and explain how to use bulk status methods for one DBS order (task-372).

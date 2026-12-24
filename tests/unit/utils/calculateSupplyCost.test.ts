@@ -95,6 +95,68 @@ describe('calculateSupplyCost', () => {
     vi.clearAllMocks();
   });
 
+  describe('Tariff number formats', () => {
+    const box = { volume: 50, warehouseID: 507, days: 30, boxType: 'box' } as const;
+
+    it.each(['0,13', '0.13'])(
+      'charges 321.75 RUB for box storage at %s per liter',
+      async (rate) => {
+        mockGetCoefficients.mockResolvedValue([
+          createMockCoefficient({
+            storageBaseLiter: rate,
+            storageAdditionalLiter: rate,
+            storageCoef: '165',
+          }),
+        ]);
+
+        expect((await calculateSupplyCost(box, mockGetCoefficients)).storageCost).toBe(321.75);
+      }
+    );
+
+    it('uses decimal commas in delivery rates and both applied percentages', async () => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({
+          storageBaseLiter: '1',
+          storageAdditionalLiter: '0',
+          storageCoef: '110,5',
+          deliveryBaseLiter: '11,5',
+          deliveryAdditionalLiter: '0,5',
+          deliveryCoef: '120,5',
+        }),
+      ]);
+
+      expect(await calculateSupplyCost(box, mockGetCoefficients)).toMatchObject({
+        storageCost: 33.15,
+        logisticsCost: 43.38,
+        appliedCoefficients: { storage: 110.5, delivery: 120.5 },
+      });
+    });
+
+    it.each([
+      { value: '0', percent: 0 },
+      { value: '0,00', percent: 0 },
+      { value: undefined, percent: 100 },
+      { value: null, percent: 100 },
+      { value: '', percent: 100 },
+      { value: 'invalid', percent: 100 },
+    ])('applies $percent% for coefficients set to $value', async ({ value, percent }) => {
+      mockGetCoefficients.mockResolvedValue([
+        createMockCoefficient({
+          storageCoef: value,
+          deliveryCoef: value,
+          storageAdditionalLiter: undefined,
+          deliveryAdditionalLiter: null,
+        }),
+      ]);
+
+      expect(await calculateSupplyCost(box, mockGetCoefficients)).toMatchObject({
+        storageCost: percent === 0 ? 0 : 3,
+        logisticsCost: percent === 0 ? 0 : 50,
+        appliedCoefficients: { storage: percent, delivery: percent },
+      });
+    });
+  });
+
   describe('Storage Cost Calculation', () => {
     // Formula: (storageBaseLiter + (volume-1) * storageAdditionalLiter) * storageCoef/100 * days
 
