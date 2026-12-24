@@ -59,6 +59,23 @@ it.each([
   expect(example).toContain(`(0.13 + (50-1) * 0.13) * (165 / 100) * 30 = ${total}`);
 });
 
+/** @since task-380 */
+it.each(roots)('matches pallet and decimal comments to the examples in %s', (root) => {
+  const blocks = snippets(root, 'supplies-tariffs');
+  const pallet = find(blocks, 'function calculatePalletStorage(');
+  const formula = 'base * palletCount * (coef / 100) * days';
+  expect(pallet).toContain(`: ${formula}`);
+  expect(pallet).toContain(`return ${formula};`);
+
+  const warning = find(blocks, 'const wrong = parseFloat(');
+  const value = '0,13';
+  const annotations = warning.match(/"0,13" → .+/g);
+  expect(annotations).toEqual([
+    `"${value}" → ${parseFloat(value)}`,
+    `"${value}" → ${parseFloat(value.replace(',', '.'))}`,
+  ]);
+});
+
 /** @since task-379 */
 it.each(roots)('handles missing tariffs and zero storage coefficients in %s', (root) => {
   const blocks = snippets(root, 'supplies-tariffs');

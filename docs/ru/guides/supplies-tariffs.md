@@ -350,12 +350,12 @@ storageBaseLiter: ₽ за весь паллет (фиксированная с�
 storageAdditionalLiter: null (не применяется)
 storageCoef: процентный множитель
 
-Стоимость = storageBaseLiter * (storageCoef / 100) * дни
+Стоимость за одну паллету = storageBaseLiter * (storageCoef / 100) * дни
 ```
 
 *Для суперсейфа (BoxTypeID: 6):*
 ```
-Та же формула, что и для коробов:
+Стоимость хранения рассчитывается по объёму в литрах, как и для коробов:
 Стоимость = (storageBaseLiter + (объём-1) * storageAdditionalLiter) * (storageCoef / 100) * дни
 ```
 
@@ -446,8 +446,8 @@ function calculatePalletStorage(
   const base = parseWBNumber(tariff.storageBaseLiter);
   const coef = parseWBNumber(tariff.storageCoef ?? '100');
 
-  // storageAdditionalLiter для паллетов равен null — фиксированная ставка
-  // Формула: base * (coef / 100) * дни
+  // Ставка фиксирована за одну паллету (storageAdditionalLiter равен null).
+  // Итого за все паллеты: base * palletCount * (coef / 100) * days
   return base * palletCount * (coef / 100) * days;
 }
 
@@ -480,8 +480,8 @@ console.log(`Стоимость хранения паллетов: ${palletStora
 
 ::: warning Распространённая ошибка: использование parseFloat напрямую
 ```typescript
-// ❌ НЕПРАВИЛЬНО — вернёт 0 для чисел с запятой
-const wrong = parseFloat(tariff.storageBaseLiter);  // "0,13" → NaN → 0
+// ❌ НЕПРАВИЛЬНО — parseFloat останавливается на запятой
+const wrong = parseFloat(tariff.storageBaseLiter);  // "0,13" → 0
 
 // ✅ ПРАВИЛЬНО — сначала замените запятую на точку
 const correct = parseFloat(tariff.storageBaseLiter.replace(',', '.'));  // "0,13" → 0.13

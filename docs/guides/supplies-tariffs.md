@@ -350,12 +350,12 @@ storageBaseLiter: ₽ per entire pallet (flat rate)
 storageAdditionalLiter: null (not applicable)
 storageCoef: percentage multiplier
 
-Cost = storageBaseLiter * (storageCoef / 100) * days
+Cost per pallet = storageBaseLiter * (storageCoef / 100) * days
 ```
 
 *For Supersafe (BoxTypeID: 6):*
 ```
-Same formula as boxes:
+Storage is billed by volume in liters, using the same formula as for boxes:
 Cost = (storageBaseLiter + (volume-1) * storageAdditionalLiter) * (storageCoef / 100) * days
 ```
 
@@ -446,8 +446,8 @@ function calculatePalletStorage(
   const base = parseWBNumber(tariff.storageBaseLiter);
   const coef = parseWBNumber(tariff.storageCoef ?? '100');
 
-  // storageAdditionalLiter is null for pallets - flat rate pricing
-  // Formula: base * (coef / 100) * days
+  // The flat rate applies per pallet (storageAdditionalLiter is null).
+  // Total for all pallets: base * palletCount * (coef / 100) * days
   return base * palletCount * (coef / 100) * days;
 }
 
@@ -480,8 +480,8 @@ console.log(`Pallet storage cost: ${palletStorageCost.toFixed(2)} ₽`);
 
 ::: warning Common Mistake: Using parseFloat Directly
 ```typescript
-// ❌ WRONG - Will return 0 for comma-separated numbers
-const wrong = parseFloat(tariff.storageBaseLiter);  // "0,13" → NaN → 0
+// ❌ WRONG - parseFloat stops at the comma
+const wrong = parseFloat(tariff.storageBaseLiter);  // "0,13" → 0
 
 // ✅ CORRECT - Convert comma to dot first
 const correct = parseFloat(tariff.storageBaseLiter.replace(',', '.'));  // "0,13" → 0.13
