@@ -111,10 +111,6 @@ The SDK introduces minimal overhead (<10ms) for:
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!
-});
-
 // Measure SDK initialization time
 const initStart = performance.now();
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -132,7 +128,7 @@ Measure end-to-end latency including network, API processing, and SDK overhead:
 async function benchmarkLatency(
   operation: () => Promise<any>,
   iterations: number = 100
-): Promise<LatencyMetrics> {
+) {
   const latencies: number[] = [];
   const errors: number[] = [];
 
@@ -185,7 +181,7 @@ Measure maximum sustainable throughput within rate limits:
 async function benchmarkThroughput(
   operation: () => Promise<any>,
   durationMs: number = 10000
-): Promise<ThroughputMetrics> {
+) {
   const startTime = Date.now();
   let requests = 0;
   let errors = 0;
@@ -305,7 +301,7 @@ async function benchmarkConcurrency(
   operation: () => Promise<any>,
   concurrency: number,
   totalRequests: number
-): Promise<ConcurrencyMetrics> {
+) {
   const results: Array<{ latency: number; error: boolean }> = [];
   const startTime = performance.now();
 
@@ -427,7 +423,7 @@ Limit: X requests per Period with Y second intervals
 Burst: Z requests
 ```
 
-Example from Products API:
+Example for analytics.getSalesFunnelProducts:
 ```
 Limit: 3 requests per 1 minute with 20 second intervals
 Burst: 3 requests
@@ -440,28 +436,30 @@ Burst: 3 requests
 
 ### Strategy 1: Parallel Requests to Different Endpoints
 
-**Principle**: Rate limits apply per endpoint, not globally. Call different endpoints in parallel to maximize throughput.
+**Principle**: Run independent calls concurrently within the available quotas.
+
+Use one product’s WB article number, warehouse and size ID (from card.sizes). A card search returns a page. Match nmID before using a row. Endpoint and global budgets still apply.
 
 ```typescript
 // ❌ BAD: Sequential requests (slow)
-async function getProductDataSlow(productId: string) {
-  const details = await sdk.products.getCardByIMT({ imtID: productId });
-  const pricing = await sdk.products.getPriceInfo({ nmID: productId });
-  const stock = await sdk.products.getStockByWarehouse({ nmID: productId });
+async function getProductDataSlow(nmID: number, warehouseId: number, chrtID: number) {
+  const details = await sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } });
+  const pricing = await sdk.products.createGoodsFilter({ nmList: [nmID] });
+  const stock = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtID] });
 
-  return { details, pricing, stock };
+  return { details: details.cards?.find(row => row.nmID === nmID), pricing, stock };
 }
 // Total time: ~600ms (200ms × 3 sequential)
 
 // ✅ GOOD: Parallel requests (fast)
-async function getProductDataFast(productId: string) {
+async function getProductDataFast(nmID: number, warehouseId: number, chrtID: number) {
   const [details, pricing, stock] = await Promise.all([
-    sdk.products.getCardByIMT({ imtID: productId }),  // Different rate limit
-    sdk.products.getPriceInfo({ nmID: productId }),   // Different rate limit
-    sdk.products.getStockByWarehouse({ nmID: productId }) // Different rate limit
+    sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }),  // Different rate limit
+    sdk.products.createGoodsFilter({ nmList: [nmID] }),   // Different rate limit
+    sdk.products.getStocks(warehouseId, { chrtIds: [chrtID] }) // Different rate limit
   ]);
 
-  return { details, pricing, stock };
+  return { details: details.cards?.find(row => row.nmID === nmID), pricing, stock };
 }
 // Total time: ~200ms (all parallel, limited by slowest)
 
@@ -479,15 +477,15 @@ async function getProductDataFast(productId: string) {
 
 ```typescript
 // Enhanced parallel fetching with error handling
-async function getProductDataRobust(productId: string) {
+async function getProductDataRobust(nmID: number, warehouseId: number, chrtID: number) {
   const results = await Promise.allSettled([
-    sdk.products.getCardByIMT({ imtID: productId }),
-    sdk.products.getPriceInfo({ nmID: productId }),
-    sdk.products.getStockByWarehouse({ nmID: productId })
+    sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }),
+    sdk.products.createGoodsFilter({ nmList: [nmID] }),
+    sdk.products.getStocks(warehouseId, { chrtIds: [chrtID] })
   ]);
 
   return {
-    details: results[0].status === 'fulfilled' ? results[0].value : null,
+    details: results[0].status === 'fulfilled' ? results[0].value.cards?.find(row => row.nmID === nmID) : null,
     pricing: results[1].status === 'fulfilled' ? results[1].value : null,
     stock: results[2].status === 'fulfilled' ? results[2].value : null,
     errors: results
@@ -501,21 +499,25 @@ async function getProductDataRobust(productId: string) {
 
 **Principle**: Some endpoints accept arrays of items, reducing API calls from N to N/batchSize.
 
+Use complete replacement cards, including unchanged sizes and documents. Each request can contain up to 3,000 cards within 10 MB. Here we choose 50. Use mocks for benchmarks. An accepted upload still requires processing. The named CardsUpdateRequest type ships in the release after 7.0.0, so these examples derive the type from the 7.0.0 method.
+
 ```typescript
+type ProductUpdate = NonNullable<Parameters<typeof sdk.products.createCardsUpdate>[0]>[number];
+
 // ❌ BAD: Individual updates (slow, hits rate limits)
 async function updateProductsSlow(products: ProductUpdate[]) {
   const results = [];
   for (const product of products) {
-    const result = await sdk.products.updateCard(product);
+    const result = await sdk.products.createCardsUpdate([product]);
     results.push(result);
   }
   return results;
 }
-// 100 products = 100 API calls = rate limit errors
+// 100 products = 100 API calls
 
 // ✅ GOOD: Batch updates (fast, efficient)
 async function updateProductsBatch(products: ProductUpdate[]) {
-  const batchSize = 50; // API supports 50 items per request
+  const batchSize = 50;
   const batches = [];
 
   for (let i = 0; i < products.length; i += batchSize) {
@@ -523,12 +525,12 @@ async function updateProductsBatch(products: ProductUpdate[]) {
   }
 
   const results = await Promise.all(
-    batches.map(batch => sdk.products.updateCards(batch))
+    batches.map(batch => sdk.products.createCardsUpdate(batch))
   );
 
-  return results.flat();
+  return results;
 }
-// 100 products = 2 API calls = no rate limit issues
+// 100 products = 2 API calls
 
 // Performance gain: 50x fewer API calls
 ```
@@ -537,9 +539,9 @@ async function updateProductsBatch(products: ProductUpdate[]) {
 
 | Module | Endpoint | Batch Size | Rate Limit |
 |--------|----------|------------|------------|
-| Products | `updateCards` | 50 items | 3 req/min |
-| Orders | `cancelOrders` | 100 items | 10 req/min |
-| Finances | `getTransactions` | 1000 items | 5 req/min |
+| Products | `createCardsUpdate` | 3000 / 10 MB | 10/min |
+| Products | `createCardsUpload` | 100 / 10 MB | 10/min |
+| Products | `createUploadTask` | 1000 | 100/min |
 
 **Batch Processing Pattern**:
 
@@ -570,9 +572,13 @@ class BatchProcessor<T, R> {
 }
 
 // Usage
-const processor = new BatchProcessor(
+const processor = new BatchProcessor<ProductUpdate, ProductUpdate>(
   50, // batch size
-  (batch) => sdk.products.updateCards(batch),
+  async batch => {
+    const response = await sdk.products.createCardsUpdate(batch);
+    if (response.error) throw new Error(response.errorText);
+    return batch;
+  },
   (processed, total) => {
     console.log(`Progress: ${processed}/${total} (${((processed/total)*100).toFixed(0)}%)`);
   }
@@ -644,11 +650,11 @@ class RateLimitedQueue<T> {
 }
 
 // Usage: Create queue per endpoint with specific rate limit
-const productsQueue = new RateLimitedQueue<any>(3 / 60); // 3 req per 60 seconds
+const productsQueue = new RateLimitedQueue<Awaited<ReturnType<typeof sdk.products.createCardsUpdate>>>(3 / 60); // 3 req per 60 seconds
 
 // Queue requests (non-blocking)
 const promises = products.map(product =>
-  productsQueue.enqueue(() => sdk.products.updateCard(product))
+  productsQueue.enqueue(() => sdk.products.createCardsUpdate([product]))
 );
 
 console.log(`Queued ${promises.length} requests`);
@@ -662,6 +668,8 @@ console.log(`Completed ${results.length} requests`);
 **Advanced: Priority Queue with Rate Limiting**
 
 ```typescript
+import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
+
 class PriorityRateLimitQueue<T> {
   private queue: Array<{
     fn: () => Promise<T>;
@@ -730,25 +738,14 @@ class PriorityRateLimitQueue<T> {
 }
 
 // Usage with priorities
-const queue = new PriorityRateLimitQueue<any>(5 / 60); // 5 req per minute
+const queue = new PriorityRateLimitQueue<unknown>(5 / 60);
 
-// High priority: urgent order updates
-await queue.enqueue(
-  () => sdk.orders.updateStatus({ orderId: '123', status: 'shipped' }),
-  10
-);
-
-// Normal priority: product updates
-await queue.enqueue(
-  () => sdk.products.updateCard(product),
-  5
-);
-
-// Low priority: analytics
-await queue.enqueue(
-  () => sdk.analytics.getSales({ from: '2025-01-01', to: '2025-12-31' }),
-  1
-);
+// Enqueue together. Only pending work can be reordered.
+await Promise.all([
+  queue.enqueue(() => sdk.ordersFBS.getOrderStatuses({ orders: [123] }), 10),
+  queue.enqueue(() => sdk.reports.getSupplierSales({ dateFrom: new Date().toISOString().slice(0, 10) }), 1),
+  queue.enqueue(() => sdk.products.createCardsUpdate([product]), 5)
+]);
 ```
 
 ### Strategy 4: Request Deduplication
@@ -788,13 +785,13 @@ class RequestDeduplicator<T> {
 }
 
 // Usage
-const dedup = new RequestDeduplicator<any>(1000); // 1 second TTL
+const dedup = new RequestDeduplicator<Awaited<ReturnType<typeof sdk.products.getCardsList>>>(1000); // 1 second TTL
 
 // Multiple simultaneous requests for same product
 const requests = Array(10).fill(null).map(() =>
   dedup.deduplicate(
     'products:details:12345',
-    () => sdk.products.getCardByIMT({ imtID: '12345' })
+    () => sdk.products.getCardsList({ settings: { filter: { textSearch: '12345' } } })
   )
 );
 
@@ -872,14 +869,14 @@ async function trackedCall<T>(
 }
 
 // Make tracked calls
-await trackedCall('products.getParentAll', 3, () =>
+await trackedCall('products.getParentAll', 100, () =>
   sdk.products.getParentAll()
 );
 
 // Get utilization report
 console.log('Rate Limit Utilization:');
 console.log(monitor.getReport());
-// Output: { 'products.getParentAll': { used: 2, limit: 3, utilization: '66.7%' } }
+// Output: { 'products.getParentAll': { used: 1, limit: 100, utilization: '1.0%' } }
 ```
 
 ---
@@ -893,32 +890,35 @@ Batch operations dramatically reduce API calls and improve throughput for bulk p
 **Check API Documentation**: Look for endpoints that accept arrays:
 
 ```typescript
-// Single update (1 API call per item)
-await sdk.products.updateCard(product);
-
-// Batch update (1 API call per 50 items)
-await sdk.products.updateCards(products); // Array of up to 50 items
+// Choose one of the two alternatives for complete cards.
+if (products.length === 1) {
+  await sdk.products.createCardsUpdate([products[0]]);
+} else if (products.length > 1) {
+  await sdk.products.createCardsUpdate(products);
+}
 ```
 
 **Common Batch Operations**:
 
 | Module | Operation | Batch Size | Use Case |
 |--------|-----------|------------|----------|
-| Products | Update cards | 50 | Bulk price/stock updates |
-| Products | Delete cards | 100 | Bulk product removal |
-| Orders | Cancel orders | 100 | Bulk order cancellation |
-| Orders | Ship orders | 50 | Bulk shipping updates |
-| Finances | Get transactions | 1000 | Bulk transaction retrieval |
+| Products | `createCardsUpdate` | 3000 | Replace cards |
+| Products | `createCardsUpload` | 100 | Create groups |
+| Products | `createUploadTask` | 1000 | Set prices |
+| Products | `createGoodsFilter` | 50 | Look up prices (sample batch) |
+| Products | `getStocks` | 50 | Check sizes (sample batch) |
 
 ### Batch Size Optimization
 
 **Finding Optimal Batch Size**:
 
+Benchmark price reads on a mocked client. The sample timings depend on the fixture.
+
 ```typescript
 async function findOptimalBatchSize(
-  items: any[],
+  items: number[],
   batchSizes: number[],
-  processFunc: (batch: any[]) => Promise<any>
+  processFunc: (batch: number[]) => Promise<unknown>
 ) {
   const results: Array<{
     batchSize: number;
@@ -955,13 +955,13 @@ async function findOptimalBatchSize(
 }
 
 // Test different batch sizes
-const testItems = Array(500).fill({}).map((_, i) => ({ id: i, price: 1000 + i }));
+const testItems = Array.from({ length: 500 }, (_, i) => 10000 + i);
 const batchSizes = [10, 25, 50, 100];
 
 const optimization = await findOptimalBatchSize(
   testItems,
   batchSizes,
-  (batch) => sdk.products.updateCards(batch)
+  (batch) => sdk.products.createGoodsFilter({ nmList: batch })
 );
 
 console.log('Batch Size Optimization Results:');
@@ -974,10 +974,12 @@ optimization.forEach(({ batchSize, totalTime, throughput, errorRate }) => {
 // Size 10: 45 items/s, 11.1s total, 0% errors
 // Size 25: 78 items/s, 6.4s total, 0% errors
 // Size 50: 95 items/s, 5.3s total, 0% errors   ← Optimal
-// Size 100: 85 items/s, 5.9s total, 2.5% errors (too large, causes errors)
+// Size 100: 85 items/s, 5.9s total, 2.5% errors
 ```
 
 ### Bulk Product Updates Example
+
+Count items accepted into upload tasks. Check getHistoryTasks and getGoodsTask before treating prices as applied.
 
 ```typescript
 interface ProductPriceUpdate {
@@ -988,7 +990,8 @@ interface ProductPriceUpdate {
 async function bulkUpdatePrices(
   updates: ProductPriceUpdate[],
   batchSize: number = 50
-): Promise<BulkUpdateResult> {
+) {
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) throw new RangeError('batchSize');
   const batches: ProductPriceUpdate[][] = [];
   for (let i = 0; i < updates.length; i += batchSize) {
     batches.push(updates.slice(i, i + batchSize));
@@ -996,33 +999,31 @@ async function bulkUpdatePrices(
 
   console.log(`Processing ${updates.length} updates in ${batches.length} batches`);
 
-  const results: Array<{ success: boolean; batch: number; error?: any }> = [];
+  const uploadIds: number[] = [];
   let processed = 0;
 
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
 
     try {
-      await sdk.products.updatePrices(batch);
-      results.push({ success: true, batch: i });
+      const response = await sdk.products.createUploadTask(batch);
+      if (response.error || !response.data?.id) throw new Error(response.errorText || 'Upload failed');
+      uploadIds.push(response.data.id);
       processed += batch.length;
 
       console.log(`Batch ${i + 1}/${batches.length}: ${processed}/${updates.length} items ` +
                   `(${((processed / updates.length) * 100).toFixed(1)}%)`);
     } catch (error) {
       console.error(`Batch ${i + 1} failed:`, error);
-      results.push({ success: false, batch: i, error });
     }
   }
 
-  const successful = results.filter(r => r.success).length;
-  const failed = results.filter(r => !r.success).length;
-
   return {
+    uploadIds,
     total: updates.length,
-    successful: successful * batchSize,
-    failed: failed * batchSize,
-    successRate: (successful / results.length) * 100
+    accepted: processed,
+    unconfirmed: updates.length - processed,
+    successRate: updates.length ? (processed / updates.length) * 100 : 0
   };
 }
 
@@ -1037,8 +1038,8 @@ const result = await bulkUpdatePrices(priceUpdates);
 
 console.log(`\nBulk Update Complete:`);
 console.log(`  Total: ${result.total}`);
-console.log(`  Successful: ${result.successful}`);
-console.log(`  Failed: ${result.failed}`);
+console.log(`  Accepted: ${result.accepted}`);
+console.log(`  Unconfirmed: ${result.unconfirmed}`);
 console.log(`  Success Rate: ${result.successRate.toFixed(2)}%`);
 ```
 
@@ -1056,7 +1057,7 @@ async function robustBatchProcess<T, R>(
     maxRetries?: number;
     onProgress?: (processed: number, total: number, errors: number) => void;
   } = {}
-): Promise<BatchProcessResult<R>> {
+) {
   const {
     retryFailedBatches = true,
     maxRetries = 3,
@@ -1091,13 +1092,14 @@ async function robustBatchProcess<T, R>(
       } catch (error) {
         retries++;
 
-        if (retries > maxRetries) {
+        if (!retryFailedBatches || retries > maxRetries) {
           errors.push({ batch, error, retries });
           failedItems.push(...batch);
           console.error(`Batch ${i + 1} failed after ${maxRetries} retries:`, error);
-        } else if (retryFailedBatches) {
+          break;
+        } else {
           console.log(`Retrying batch ${i + 1} (attempt ${retries}/${maxRetries})`);
-          await sleep(1000 * retries); // Exponential backoff
+          await sleep(1000 * 2 ** (retries - 1)); // Exponential backoff
         }
       }
     }
@@ -1109,15 +1111,22 @@ async function robustBatchProcess<T, R>(
     errors,
     totalProcessed: results.length,
     totalFailed: failedItems.length,
-    successRate: (results.length / items.length) * 100
+    successRate: items.length ? (results.length / items.length) * 100 : 0
   };
 }
 
 // Usage with progress tracking
 const result = await robustBatchProcess(
-  allProducts,
+  productIds,
   50,
-  (batch) => sdk.products.updateCards(batch),
+  async batch => {
+    const response = await sdk.products.createGoodsFilter({ nmList: batch });
+    const goods = response.data?.listGoods;
+    if (response.error || !goods || batch.some(id => !goods.some(row => row.nmID === id))) {
+      throw new Error(response.errorText || 'Incomplete price batch');
+    }
+    return batch;
+  },
   {
     retryFailedBatches: true,
     maxRetries: 3,
@@ -1142,14 +1151,16 @@ if (result.failed.length > 0) {
 
 ### Performance Comparison: Batch vs Sequential
 
+Benchmark price reads on a mocked client. The sample timings depend on the fixture.
+
 ```typescript
-async function comparePerformance(items: any[], batchSize: number) {
+async function comparePerformance(items: number[], batchSize: number) {
   console.log(`Comparing performance for ${items.length} items:\n`);
 
   // Sequential processing
   const seqStart = performance.now();
   for (const item of items) {
-    await sdk.products.updateCard(item);
+    await sdk.products.createGoodsFilter({ nmList: [item] });
   }
   const seqEnd = performance.now();
   const seqTime = (seqEnd - seqStart) / 1000;
@@ -1163,7 +1174,7 @@ async function comparePerformance(items: any[], batchSize: number) {
   const batchStart = performance.now();
   for (let i = 0; i < items.length; i += batchSize) {
     const batch = items.slice(i, i + batchSize);
-    await sdk.products.updateCards(batch);
+    await sdk.products.createGoodsFilter({ nmList: batch });
   }
   const batchEnd = performance.now();
   const batchTime = (batchEnd - batchStart) / 1000;
@@ -1181,10 +1192,7 @@ async function comparePerformance(items: any[], batchSize: number) {
 }
 
 // Run comparison
-const testProducts = Array(100).fill({}).map((_, i) => ({
-  nmID: 10000 + i,
-  price: 1000 + i * 10
-}));
+const testProducts = Array.from({ length: 100 }, (_, i) => 10000 + i);
 
 await comparePerformance(testProducts, 50);
 
@@ -1252,7 +1260,7 @@ async function withCache<T>(
   // Cache miss - fetch from API
   console.log(`Cache MISS: ${key}`);
   const data = await fetcher();
-  cache.set(key, data, ttl);
+  cache.set(key, data, ttl ?? 300);
   return data;
 }
 
@@ -1265,18 +1273,19 @@ async function getCategories() {
   );
 }
 
-async function getProductDetails(nmID: string) {
+async function getProductDetails(nmID: number) {
   return withCache(
     `product:${nmID}`,
-    () => sdk.products.getCardByNM({ nmID }),
+    () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
     3600 // 1 hour
   );
 }
 
-async function getProductPrice(nmID: string) {
+async function getProductPrice(nmID: number) {
   return withCache(
     `price:${nmID}`,
-    () => sdk.products.getPriceInfo({ nmID }),
+    () => sdk.products.createGoodsFilter({ nmList: [nmID] }),
     900 // 15 minutes
   );
 }
@@ -1293,7 +1302,7 @@ const redis = new Redis({
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT || '6379'),
   password: process.env.REDIS_PASSWORD,
-  retryStrategy: (times) => {
+  retryStrategy: (times: number) => {
     const delay = Math.min(times * 50, 2000);
     return delay;
   }
@@ -1317,7 +1326,7 @@ async function withRedisCache<T>(
   const data = await fetcher();
 
   // Store in Redis with TTL
-  await redis.setex(key, ttlSeconds, JSON.stringify(data));
+  if (data !== undefined) await redis.setex(key, ttlSeconds, JSON.stringify(data));
 
   return data;
 }
@@ -1333,10 +1342,11 @@ async function getCategoriesRedis() {
   );
 }
 
-async function getProductDetailsRedis(nmID: string) {
+async function getProductDetailsRedis(nmID: number) {
   return withRedisCache(
     `${CACHE_PREFIX}:product:${nmID}`,
-    () => sdk.products.getCardByNM({ nmID }),
+    () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
     3600 // 1 hour
   );
 }
@@ -1353,7 +1363,11 @@ async function getProductDetailsRedis(nmID: string) {
 - Invalidate cache when data changes
 - Requires tracking mutations
 
+Use one cache per seller. Supply application helpers that wait for confirmed changes with a timeout before invalidating cached entries.
+
 ```typescript
+import NodeCache from 'node-cache';
+
 class SmartCache {
   private cache = new NodeCache();
 
@@ -1393,17 +1407,22 @@ const smartCache = new SmartCache();
 // Get product (with caching)
 const product = await smartCache.get(
   `product:${nmID}`,
-  () => sdk.products.getCardByNM({ nmID }),
+  () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
   3600
 );
 
 // Update product (invalidate cache)
-await sdk.products.updateCard({ nmID, price: newPrice });
+const task = await sdk.products.createUploadTask([{ nmID, price: newPrice }]);
+if (task.error || !task.data?.id) throw new Error(task.errorText || 'Upload failed');
+await waitForPriceApplied(task.data.id);
 smartCache.invalidate(`product:${nmID}`);
 smartCache.invalidate(`price:${nmID}`); // Also invalidate price cache
 
 // Bulk update (invalidate all products)
-await sdk.products.updateCards(products);
+const update = await sdk.products.createCardsUpdate(products);
+if (update.error) throw new Error(update.errorText);
+await waitForCardChanges(products);
 smartCache.invalidatePattern('product:'); // Invalidate all product caches
 ```
 
@@ -1428,7 +1447,8 @@ async function warmCache() {
     topProductIds.map(nmID =>
       smartCache.get(
         `product:${nmID}`,
-        () => sdk.products.getCardByNM({ nmID }),
+        () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
         3600
       )
     )
@@ -1521,21 +1541,9 @@ console.log(`  Cache Size: ${stats.cacheSize} keys`);
 Some endpoints support HTTP caching via `Cache-Control` headers:
 
 ```typescript
-// Configure SDK to respect cache headers
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  cacheOptions: {
-    respectCacheHeaders: true,
-    defaultTTL: 300
-  }
-});
-
-// SDK will automatically cache responses with appropriate Cache-Control headers
-const categories = await sdk.products.getParentAll();
-// Response headers: Cache-Control: public, max-age=86400
-
-// Subsequent calls within 24 hours will use cached response
-const categoriesAgain = await sdk.products.getParentAll(); // Cached
+// Use an application TTL. SDK methods return the payload without HTTP headers.
+const categories = await smartCache.get('categories:all', () => sdk.products.getParentAll(), 300);
+const cached = await smartCache.get('categories:all', () => sdk.products.getParentAll(), 300);
 ```
 
 ---
@@ -1558,10 +1566,11 @@ HTTP connection pooling reduces latency by reusing TCP connections instead of cr
 
 ### HTTP Agent Configuration
 
+These agents are for separate Node requests in your application. SDKConfig has no agent options.
+
 ```typescript
 import http from 'http';
 import https from 'https';
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 // Create custom agents with optimized settings
 const httpAgent = new http.Agent({
@@ -1581,15 +1590,6 @@ const httpsAgent = new https.Agent({
   timeout: 60000,
   scheduling: 'fifo'
 });
-
-// Configure SDK with custom agents
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpAgent,
-  httpsAgent
-});
-
-// Now all SDK requests will use connection pooling
 ```
 
 ### Connection Pool Sizing
@@ -1610,6 +1610,8 @@ maxFreeSockets = maxSockets / 5
 | **Very Heavy** (data sync) | 500+ | 1000 | 200 |
 
 ```typescript
+import https from 'node:https';
+
 // Light usage configuration
 const lightAgent = new https.Agent({
   keepAlive: true,
@@ -1626,10 +1628,9 @@ const heavyAgent = new https.Agent({
 });
 
 // Choose based on your workload
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpsAgent: heavyAgent // For bulk processing
-});
+function chooseAgent(bulk: boolean) {
+  return bulk ? heavyAgent : lightAgent;
+}
 ```
 
 ### Connection Monitoring
@@ -1668,23 +1669,13 @@ class ConnectionMonitor {
 
 const monitor = new ConnectionMonitor();
 
-// Wrap SDK client to track connections
-const originalRequest = sdk.client.request;
-sdk.client.request = async function(...args) {
-  const socket = this.getActiveSocket(); // Check if reusing existing connection
-  monitor.trackRequest(socket !== null);
+function observeRequest(request: import('node:http').ClientRequest) {
+  request.once('response', () => {
+    monitor.trackRequest(request.reusedSocket);
+    if (!request.reusedSocket) request.socket?.once('close', () => monitor.releaseConnection());
+  });
+}
 
-  try {
-    const result = await originalRequest.apply(this, args);
-    return result;
-  } finally {
-    if (!socket) {
-      monitor.releaseConnection();
-    }
-  }
-};
-
-// Check stats periodically
 setInterval(() => {
   const stats = monitor.getStats();
   console.log(`Connections: ${stats.active} active, ` +
@@ -1841,11 +1832,14 @@ Common memory leak patterns and fixes:
 #### 1. Event Listener Leaks
 
 ```typescript
+import { EventEmitter } from 'node:events';
+
+// The application emits these events around SDK calls.
 // ❌ BAD: Event listeners never removed
 class BadService {
-  constructor(private sdk: WildberriesSDK) {
+  constructor(private events: EventEmitter) {
     // Leak: listener never removed
-    sdk.on('request', () => {
+    events.on('request', () => {
       console.log('Request made');
     });
   }
@@ -1855,13 +1849,13 @@ class BadService {
 class GoodService {
   private listener: () => void;
 
-  constructor(private sdk: WildberriesSDK) {
+  constructor(private events: EventEmitter) {
     this.listener = () => console.log('Request made');
-    sdk.on('request', this.listener);
+    events.on('request', this.listener);
   }
 
   destroy() {
-    this.sdk.off('request', this.listener);
+    this.events.off('request', this.listener);
   }
 }
 ```
@@ -1985,13 +1979,15 @@ takeHeapSnapshot('after.heapsnapshot');
 
 1. **Use Streams for Large Data**
 ```typescript
-// ❌ BAD: Load entire response into memory
-const data = await sdk.reports.downloadLarge();
-processData(data); // May cause OOM
+// ❌ Retaining all completed reports multiplies memory use.
+async function loadAll(ids: string[]) {
+  return Promise.all(ids.map(id => sdk.reports.downloadPaidStorageReport(id)));
+}
 
-// ✅ GOOD: Stream large responses
-const stream = await sdk.reports.downloadLargeStream();
-stream.pipe(processStream);
+// ✅ The SDK returns arrays. Process one report at a time.
+async function* rows(ids: string[]) {
+  for (const id of ids) yield* await sdk.reports.downloadPaidStorageReport(id);
+}
 ```
 
 2. **Limit Concurrent Operations**
@@ -2082,22 +2078,23 @@ const rateLimitUtilization = new Gauge({
 });
 
 // Instrument SDK requests
-sdk.on('request', ({ method, url, startTime }) => {
+async function measure<T>(method: string, endpoint: string, call: () => Promise<T>) {
+  const started = Date.now();
   activeConnections.inc();
-
-  sdk.on('response', ({ method, url, status, startTime }) => {
-    const duration = (Date.now() - startTime) / 1000;
-
-    httpRequestDuration.observe({ method, endpoint: url, status }, duration);
-    httpRequestTotal.inc({ method, endpoint: url, status });
+  let status = 'success';
+  try {
+    return await call();
+  } catch (error) {
+    status = 'error';
+    const error_type = error instanceof Error ? error.name : 'unknown';
+    httpRequestErrors.inc({ method, endpoint, error_type });
+    throw error;
+  } finally {
+    httpRequestDuration.observe({ method, endpoint, status }, (Date.now() - started) / 1000);
+    httpRequestTotal.inc({ method, endpoint, status });
     activeConnections.dec();
-  });
-
-  sdk.on('error', ({ method, url, error }) => {
-    httpRequestErrors.inc({ method, endpoint: url, error_type: error.name });
-    activeConnections.dec();
-  });
-});
+  }
+}
 
 // Expose metrics endpoint
 const app = express();
@@ -2318,35 +2315,25 @@ groups:
 Integrate with APM tools for detailed insights:
 
 ```typescript
-// New Relic integration
+// Wrap SDK calls in the application. Use stable operation names without personal data.
 import newrelic from 'newrelic';
-
-sdk.on('request', ({ method, url }) => {
-  newrelic.startWebTransaction(url, async () => {
-    // Transaction automatically tracked
-  });
-});
-
-// DataDog integration
 import tracer from 'dd-trace';
-tracer.init();
-
-const span = tracer.startSpan('wb.sdk.request');
-span.setTag('method', method);
-span.setTag('endpoint', url);
-
-// ... make request ...
-
-span.finish();
-
-// Sentry integration for error tracking
 import * as Sentry from '@sentry/node';
 
-sdk.on('error', ({ error, context }) => {
-  Sentry.captureException(error, {
-    extra: context
+tracer.init();
+function traceOperation<T>(name: string, call: () => Promise<T>) {
+  return newrelic.startWebTransaction(name, async () => {
+    const span = tracer.startSpan(name);
+    try {
+      return await call();
+    } catch (error) {
+      Sentry.captureMessage('SDK operation failed', { tags: { operation: name } });
+      throw error;
+    } finally {
+      span.finish();
+    }
   });
-});
+}
 ```
 
 ---
@@ -2368,7 +2355,7 @@ npm install --save-dev autocannon clinic
 
 ```typescript
 // scripts/benchmark-latency.ts
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK, version } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
 
 const sdk = new WildberriesSDK({
@@ -2431,7 +2418,7 @@ async function benchmarkLatency(
 
 async function main() {
   console.log('🚀 SDK Latency Benchmarks\n');
-  console.log(`SDK Version: ${sdk.version}`);
+  console.log(`SDK Version: ${version}`);
   console.log(`Node.js: ${process.version}`);
   console.log(`Platform: ${process.platform} ${process.arch}`);
 
@@ -2475,7 +2462,7 @@ main().catch(console.error);
 
 ```typescript
 // scripts/benchmark-throughput.ts
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
 
 const sdk = new WildberriesSDK({
@@ -2573,7 +2560,7 @@ main().catch(console.error);
 
 ```typescript
 // scripts/benchmark-memory.ts
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY!
@@ -2897,10 +2884,11 @@ v8.writeHeapSnapshot('after.heapsnapshot');
 
 2. **Implement cleanup**:
 ```typescript
-// Clean up resources
-process.on('exit', () => {
-  sdk.destroy(); // Close connections, clear caches
-});
+// Close application-owned resources. The SDK has no destroy method.
+function dispose(timer: NodeJS.Timeout, agent: import('node:https').Agent) {
+  clearInterval(timer);
+  agent.destroy();
+}
 ```
 
 3. **Use bounded caches**:

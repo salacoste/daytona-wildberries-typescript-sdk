@@ -174,7 +174,7 @@ logger.error('Обработка заказа не удалась', {
 logger.error(error.message);
 ```
 
-**@see** [`examples/tariffs-pricing-calculator.ts`](../../examples/tariffs-pricing-calculator.ts) - Полный пример обработки ошибок
+**@see** [`examples/tariffs-pricing-calculator.ts`](../../../examples/tariffs-pricing-calculator.ts) - Полный пример обработки ошибок
 
 ---
 
@@ -186,14 +186,14 @@ SDK реализует лимиты запросов для каждой кон�
 
 | Модуль | Операция | Лимит | Примечания |
 |--------|----------|-------|------------|
-| Products | Создание товара | 1 запрос/10с | 10 запросов/мин |
-| Products | Список товаров | 100 запросов/мин | Рекомендуется пагинация |
-| Orders (FBS) | Получить новые заказы | 5 запросов/с | Интервалы 200мс |
-| Orders (FBS) | Получить статусы заказов | 3 запроса/мин | Интервалы 20с |
-| Analytics | Статистика продаж | 5 запросов/мин | Интервалы 12с |
-| Promotion | Информация о кампании | 5 запросов/с | Интервалы 200мс |
-| Finances | Транзакции | 60 запросов/мин | Интервалы 1с |
-| Tariffs | Комиссия | 1 запрос/мин | Интервалы 60с |
+| Products | `createCardsUpload` | 10/мин | 6 с |
+| Products | `getCardsList` | 80/мин | 0.75 с |
+| Orders (FBS) | `getOrdersNew` | 300/мин | 0.2 с |
+| Orders (FBS) | `getOrderStatuses` | 300/мин | 0.2 с |
+| Analytics | `getSalesFunnelProducts` | 3/мин | 20 с |
+| Promotion | `getAdvertsV2` | 300/мин | 0.2 с |
+| Finances | `getAccountBalance` | 1/мин | 60 с |
+| Tariffs | `getTariffsCommission` | 1/мин | 60 с |
 
 **Справочник API:** См. [ProductsModule](/api/classes/ProductsModule), [OrdersFbsModule](/api/classes/OrdersFbsModule), [AnalyticsModule](/api/classes/AnalyticsModule), [FinancesModule](/api/classes/FinancesModule) для полной документации методов и деталей лимитов запросов.
 
@@ -227,7 +227,11 @@ try {
 
 Для высокообъемных операций реализуйте пакетную обработку:
 
+Отправляйте одно задание на пакет цен. Перед подсчётом изменений проверьте обработку по идентификатору загрузки через getHistoryTasks.
+
 ```typescript
+type PriceUpdate = { nmID: number; price: number; discount?: number };
+
 async function batchUpdatePrices(updates: PriceUpdate[]) {
   const batchSize = 10;
   const delayMs = 1000; // 1 секунда между пакетами
@@ -236,12 +240,13 @@ async function batchUpdatePrices(updates: PriceUpdate[]) {
   for (let i = 0; i < updates.length; i += batchSize) {
     const batch = updates.slice(i, i + batchSize);
 
-    // Обработать пакет параллельно
-    const batchResults = await Promise.allSettled(
-      batch.map(update => sdk.products.updatePricing(update))
-    );
-
-    results.push(...batchResults);
+    try {
+      const upload = await sdk.products.createUploadTask(batch);
+      if (upload.error || !upload.data?.id) throw new Error(upload.errorText || 'Upload failed');
+      results.push({ offset: i, uploadId: upload.data.id });
+    } catch (error) {
+      results.push({ offset: i, error });
+    }
 
     // Соблюдайте лимиты запросов между пакетами
     if (i + batchSize < updates.length) {
@@ -282,7 +287,7 @@ async function monitoredAPICall() {
 }
 ```
 
-**@see** [`examples/promotion-campaign-automation.ts`](../../examples/promotion-campaign-automation.ts) - Пример обработки лимита запросов
+**@see** [`examples/promotion-campaign-automation.ts`](../../../examples/promotion-campaign-automation.ts) - Пример обработки лимита запросов
 
 ---
 
@@ -328,7 +333,7 @@ async function retryWithJitter<T>(
     maxDelay: 32000
   }
 ): Promise<T> {
-  let lastError: Error;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
     try {
@@ -364,7 +369,7 @@ async function retryWithJitter<T>(
 // Использование
 const result = await retryWithJitter(
   () => sdk.products.getParentAll(),
-  { maxRetries: 5, baseDelay: 2000 }
+  { maxRetries: 5, baseDelay: 2000, maxDelay: 32000 }
 );
 ```
 
@@ -526,7 +531,7 @@ logger.info('API вызов завершен', {
   module: 'products',
   method: 'getParentAll',
   duration,
-  resultCount: result.data.length
+  resultCount: result.data?.length ?? 0
 });
 ```
 
@@ -780,6 +785,7 @@ async function getAPIKeyFromVault(): Promise<string> {
 async function rotateAPIKey() {
   const oldKey = process.env.WB_API_KEY_OLD;
   const newKey = process.env.WB_API_KEY_NEW;
+  if (!oldKey || !newKey) throw new Error('Missing rotation configuration');
 
   // Инициализировать SDK с новым ключом
   const sdk = new WildberriesSDK({ apiKey: newKey });
@@ -814,18 +820,30 @@ async function rotateAPIKey() {
 ```typescript
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { WildberriesSDK, RateLimitError } from 'daytona-wildberries-typescript-sdk';
-import { ProductService } from './product-service';
+type CategoryClient = Pick<WildberriesSDK['products'], 'getParentAll'>;
+
+class ProductService {
+  constructor(private client: { products: CategoryClient }) {}
+
+  async getCategories() {
+    try {
+      return (await this.client.products.getParentAll()).data ?? [];
+    } catch (error) {
+      if (!(error instanceof RateLimitError)) return [];
+      await new Promise(resolve => setTimeout(resolve, error.retryAfter));
+      return (await this.client.products.getParentAll()).data ?? [];
+    }
+  }
+}
 
 describe('ProductService', () => {
-  let mockSDK: any;
+  let mockSDK: { products: { getParentAll: ReturnType<typeof vi.fn<CategoryClient['getParentAll']>> } };
   let service: ProductService;
 
   beforeEach(() => {
     mockSDK = {
       products: {
-        getParentAll: vi.fn(),
-        createProduct: vi.fn(),
-        updatePricing: vi.fn()
+        getParentAll: vi.fn<CategoryClient['getParentAll']>()
       }
     };
     service = new ProductService(mockSDK);
@@ -849,13 +867,13 @@ describe('ProductService', () => {
     const rateLimitError = new RateLimitError('Превышен лимит запросов', 1000);
     mockSDK.products.getParentAll
       .mockRejectedValueOnce(rateLimitError)
-      .mockResolvedValueOnce({ data: [{ id: 1 }] });
+      .mockResolvedValueOnce({ data: [{ id: 1, name: "Test", isVisible: true }] });
 
     // Act
     const result = await service.getCategories();
 
     // Assert
-    expect(result.data).toHaveLength(1);
+    expect(result).toHaveLength(1);
     expect(mockSDK.products.getParentAll).toHaveBeenCalledTimes(2);
   });
 });
@@ -866,6 +884,7 @@ describe('ProductService', () => {
 **Используйте MSW (Mock Service Worker) для имитации API:**
 
 ```typescript
+import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
@@ -875,22 +894,18 @@ const server = setupServer(
   http.get('https://content-api.wildberries.ru/content/v2/object/parent/all', () => {
     return HttpResponse.json({
       data: [
-        { id: 1, name: 'Электроника' },
-        { id: 2, name: 'Одежда' }
+        { id: 1, name: 'Электроника', isVisible: true },
+        { id: 2, name: 'Одежда', isVisible: true }
       ]
     });
   }),
 
-  http.post('https://content-api.wildberries.ru/content/v2/cards', async ({ request }) => {
-    const body = await request.json();
-    return HttpResponse.json({
-      id: 'created',
-      vendorCode: body.variants[0].vendorCode
-    });
+  http.post('https://content-api.wildberries.ru/content/v2/cards/upload', () => {
+    return HttpResponse.json({ data: {}, error: false });
   })
 );
 
-beforeAll(() => server.listen());
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -903,16 +918,16 @@ describe('Интеграция Products', () => {
     expect(categories.data).toHaveLength(2);
 
     // Создать товар
-    const product = await sdk.products.createCardsUpload({
+    const product = await sdk.products.createCardsUpload([{
       subjectID: 1,
       variants: [{
         vendorCode: 'TEST-001',
         brand: 'Тестовый бренд',
         title: 'Тестовый товар'
       }]
-    });
+    }]);
 
-    expect(product.data.id).toBe('created');
+    expect(product.error).toBe(false);
   });
 });
 ```
@@ -921,58 +936,51 @@ describe('Интеграция Products', () => {
 
 **Тестирование критических бизнес-потоков:**
 
+Используйте только отдельного тестового продавца и проверенные данные одного нового варианта с атрибутами предмета и уникальным штрихкодом. Тестовые данные и авторизованный экземпляр SDK предоставляет тестовая среда. Создание асинхронно. При тайм-ауте индексации найдите карточку по уникальному артикулу продавца перед повтором или очисткой.
+
 ```typescript
-import { describe, it, expect } from 'vitest';
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { it, expect } from 'vitest';
+import { sdk, fixture } from './test-seller';
+import { randomUUID } from 'node:crypto';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-describe('Жизненный цикл товара E2E', () => {
-  // Используйте тестовый API ключ или выделенную тестовую среду
-  const sdk = new WildberriesSDK({
-    apiKey: process.env.WB_TEST_API_KEY!
-  });
+type Group = NonNullable<Parameters<WildberriesSDK['products']['createCardsUpload']>[0]>[number];
 
-  it('должен завершить полный жизненный цикл товара', async () => {
-    // 1. Создать товар
-    const vendorCode = `E2E-${Date.now()}`;
-    const product = await sdk.products.createCardsUpload({
-      subjectID: 123,
-      variants: [{
-        vendorCode,
-        brand: 'E2E Тестовый бренд',
-        title: 'E2E Тестовый товар',
-        dimensions: {
-          length: 10,
-          width: 10,
-          height: 5,
-          weightBrutto: 0.5
+export async function setupE2ETest(sdk: WildberriesSDK, fixture: Group) {
+  if (fixture.variants.length !== 1) throw new Error('Expected one test variant');
+  const vendorCode = randomUUID();
+  const variant = { ...fixture.variants[0], vendorCode };
+  const upload = await sdk.products.createCardsUpload([{ ...fixture, variants: [variant] }]);
+  if (upload.error) throw new Error(upload.errorText);
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const page = await sdk.products.getCardsList({ settings: { filter: { textSearch: vendorCode } } });
+    const card = page.cards?.find(row => row.vendorCode === vendorCode);
+    const nmID = card?.nmID;
+    if (card && nmID) {
+      return {
+        nmID, card,
+        async cleanup() {
+          const trash = await sdk.products.createDeleteTrash({ nmIDs: [nmID] });
+          if (trash.error) throw new Error(trash.errorText);
         }
-      }]
-    });
+      };
+    }
+  }
+  throw new Error('Check indexing and upload errors for ' + vendorCode);
+}
 
-    expect(product).toBeDefined();
-
-    // 2. Получить товар для проверки
-    await new Promise(resolve => setTimeout(resolve, 2000)); // Ждать индексации
-
-    const products = await sdk.products.getCardsList({
-      limit: 1,
-      vendorCodes: [vendorCode]
-    });
-
-    expect(products.data.cursor.total).toBeGreaterThan(0);
-
-    // 3. Обновить цены
-    const nmId = products.data.cards[0].nmID;
-    await sdk.products.updatePricing({
-      nmId,
-      price: 1500,
-      discount: 10
-    });
-
-    // 4. Удалить товар (очистка)
-    await sdk.products.createDeleteTrash(vendorCode);
-  }, 60000); // Таймаут 60 секунд для E2E
-});
+it('создаёт карточку, отправляет цену и перемещает карточку в корзину', async () => {
+  const { nmID, cleanup } = await setupE2ETest(sdk, fixture);
+  try {
+    const task = await sdk.products.createUploadTask([{ nmID, price: 1500, discount: 10 }]);
+    expect(task.error).not.toBe(true);
+    expect(task.data?.id).toBeDefined();
+  } finally {
+    await cleanup();
+  }
+}, 120000);
 ```
 
 ### Тестирование производительности
@@ -1301,9 +1309,9 @@ async function timedOperation<T>(
   - [Все модули](/api/#sdk-modules) - Полный справочник модулей
   - [Классы ошибок](/api/#error-classes) - Справочник обработки ошибок
 - **[Примеры](../../examples/)** - Рабочие примеры кода
-  - [Калькулятор цен тарифов](../../examples/tariffs-pricing-calculator.ts) - Обработка ошибок
-  - [Автоматизация промо-кампаний](../../examples/promotion-campaign-automation.ts) - Лимит запросов
-  - [Интеграция нескольких модулей](../../examples/integration-product-order-finance.ts) - Кросс-модульные паттерны
+  - [Калькулятор цен тарифов](../../../examples/tariffs-pricing-calculator.ts) - Обработка ошибок
+  - [Автоматизация промо-кампаний](../../../examples/promotion-campaign-automation.ts) - Лимит запросов
+  - [Интеграция нескольких модулей](../../../examples/integration-product-order-finance.ts) - Кросс-модульные паттерны
 - **[Начало работы](../getting-started/)** - Начальная настройка SDK
 - **[Руководство по конфигурации](/ru/guides/configuration.md)** - Опции конфигурации SDK
 - **[Настройка производительности](performance.md)** - Продвинутая оптимизация производительности

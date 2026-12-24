@@ -111,10 +111,6 @@ SDK вносит минимальные накладные расходы (<10ms
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!
-});
-
 // Измерение времени инициализации SDK
 const initStart = performance.now();
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -132,7 +128,7 @@ console.log(`Инициализация SDK: ${(initEnd - initStart).toFixed(2)}
 async function benchmarkLatency(
   operation: () => Promise<any>,
   iterations: number = 100
-): Promise<LatencyMetrics> {
+) {
   const latencies: number[] = [];
   const errors: number[] = [];
 
@@ -185,7 +181,7 @@ console.log(`  уровень ошибок: ${productsMetrics.errorRate.toFixed(
 async function benchmarkThroughput(
   operation: () => Promise<any>,
   durationMs: number = 10000
-): Promise<ThroughputMetrics> {
+) {
   const startTime = Date.now();
   let requests = 0;
   let errors = 0;
@@ -305,7 +301,7 @@ async function benchmarkConcurrency(
   operation: () => Promise<any>,
   concurrency: number,
   totalRequests: number
-): Promise<ConcurrencyMetrics> {
+) {
   const results: Array<{ latency: number; error: boolean }> = [];
   const startTime = performance.now();
 
@@ -427,7 +423,7 @@ for (const concurrency of concurrencyLevels) {
 Всплеск: Z запросов
 ```
 
-Пример из Products API:
+Пример для analytics.getSalesFunnelProducts:
 ```
 Лимит: 3 запроса за 1 минуту с интервалами 20 секунд
 Всплеск: 3 запроса
@@ -440,28 +436,30 @@ for (const concurrency of concurrencyLevels) {
 
 ### Стратегия 1: Параллельные запросы к разным эндпоинтам
 
-**Принцип**: Лимиты запросов применяются к каждому эндпоинту, а не глобально. Вызывайте разные эндпоинты параллельно для максимизации пропускной способности.
+**Принцип**: Выполняйте независимые запросы параллельно в пределах доступных квот.
+
+Передайте артикул WB, склад и идентификатор размера из card.sizes для одного товара. Поиск возвращает страницу карточек. Сверяйте nmID. Учитывайте как лимит метода, так и общий лимит.
 
 ```typescript
 // ❌ ПЛОХО: Последовательные запросы (медленно)
-async function getProductDataSlow(productId: string) {
-  const details = await sdk.products.getCardByIMT({ imtID: productId });
-  const pricing = await sdk.products.getPriceInfo({ nmID: productId });
-  const stock = await sdk.products.getStockByWarehouse({ nmID: productId });
+async function getProductDataSlow(nmID: number, warehouseId: number, chrtID: number) {
+  const details = await sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } });
+  const pricing = await sdk.products.createGoodsFilter({ nmList: [nmID] });
+  const stock = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtID] });
 
-  return { details, pricing, stock };
+  return { details: details.cards?.find(row => row.nmID === nmID), pricing, stock };
 }
 // Общее время: ~600ms (200ms × 3 последовательно)
 
 // ✅ ХОРОШО: Параллельные запросы (быстро)
-async function getProductDataFast(productId: string) {
+async function getProductDataFast(nmID: number, warehouseId: number, chrtID: number) {
   const [details, pricing, stock] = await Promise.all([
-    sdk.products.getCardByIMT({ imtID: productId }),  // Разный лимит
-    sdk.products.getPriceInfo({ nmID: productId }),   // Разный лимит
-    sdk.products.getStockByWarehouse({ nmID: productId }) // Разный лимит
+    sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }),  // Разный лимит
+    sdk.products.createGoodsFilter({ nmList: [nmID] }),   // Разный лимит
+    sdk.products.getStocks(warehouseId, { chrtIds: [chrtID] }) // Разный лимит
   ]);
 
-  return { details, pricing, stock };
+  return { details: details.cards?.find(row => row.nmID === nmID), pricing, stock };
 }
 // Общее время: ~200ms (все параллельно, ограничено самым медленным)
 
@@ -479,15 +477,15 @@ async function getProductDataFast(productId: string) {
 
 ```typescript
 // Улучшенное параллельное получение с обработкой ошибок
-async function getProductDataRobust(productId: string) {
+async function getProductDataRobust(nmID: number, warehouseId: number, chrtID: number) {
   const results = await Promise.allSettled([
-    sdk.products.getCardByIMT({ imtID: productId }),
-    sdk.products.getPriceInfo({ nmID: productId }),
-    sdk.products.getStockByWarehouse({ nmID: productId })
+    sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }),
+    sdk.products.createGoodsFilter({ nmList: [nmID] }),
+    sdk.products.getStocks(warehouseId, { chrtIds: [chrtID] })
   ]);
 
   return {
-    details: results[0].status === 'fulfilled' ? results[0].value : null,
+    details: results[0].status === 'fulfilled' ? results[0].value.cards?.find(row => row.nmID === nmID) : null,
     pricing: results[1].status === 'fulfilled' ? results[1].value : null,
     stock: results[2].status === 'fulfilled' ? results[2].value : null,
     errors: results
@@ -501,21 +499,25 @@ async function getProductDataRobust(productId: string) {
 
 **Принцип**: Некоторые эндпоинты принимают массивы элементов, сокращая API вызовы с N до N/batchSize.
 
+Передавайте полные карточки, включая неизменённые размеры и документы. Максимум 3000 карточек и 10 МБ на запрос. Здесь берём по 50. Для замеров используйте моки. После приёма задания ещё нужна обработка. Именованный тип CardsUpdateRequest появится в релизе после 7.0.0, поэтому здесь тип выводится из метода 7.0.0.
+
 ```typescript
+type ProductUpdate = NonNullable<Parameters<typeof sdk.products.createCardsUpdate>[0]>[number];
+
 // ❌ ПЛОХО: Индивидуальные обновления (медленно, превышают лимиты)
 async function updateProductsSlow(products: ProductUpdate[]) {
   const results = [];
   for (const product of products) {
-    const result = await sdk.products.updateCard(product);
+    const result = await sdk.products.createCardsUpdate([product]);
     results.push(result);
   }
   return results;
 }
-// 100 товаров = 100 API вызовов = ошибки лимитов
+// 100 товаров = 100 API вызовов
 
 // ✅ ХОРОШО: Пакетные обновления (быстро, эффективно)
 async function updateProductsBatch(products: ProductUpdate[]) {
-  const batchSize = 50; // API поддерживает 50 элементов на запрос
+  const batchSize = 50;
   const batches = [];
 
   for (let i = 0; i < products.length; i += batchSize) {
@@ -523,12 +525,12 @@ async function updateProductsBatch(products: ProductUpdate[]) {
   }
 
   const results = await Promise.all(
-    batches.map(batch => sdk.products.updateCards(batch))
+    batches.map(batch => sdk.products.createCardsUpdate(batch))
   );
 
-  return results.flat();
+  return results;
 }
-// 100 товаров = 2 API вызова = нет проблем с лимитами
+// 100 товаров = 2 API вызова
 
 // Выигрыш в производительности: в 50 раз меньше API вызовов
 ```
@@ -537,9 +539,9 @@ async function updateProductsBatch(products: ProductUpdate[]) {
 
 | Модуль | Эндпоинт | Размер пакета | Лимит запросов |
 |--------|----------|---------------|----------------|
-| Products | `updateCards` | 50 элементов | 3 req/min |
-| Orders | `cancelOrders` | 100 элементов | 10 req/min |
-| Finances | `getTransactions` | 1000 элементов | 5 req/min |
+| Products | `createCardsUpdate` | 3000 / 10 MB | 10/min |
+| Products | `createCardsUpload` | 100 / 10 MB | 10/min |
+| Products | `createUploadTask` | 1000 | 100/min |
 
 **Паттерн пакетной обработки**:
 
@@ -570,9 +572,13 @@ class BatchProcessor<T, R> {
 }
 
 // Использование
-const processor = new BatchProcessor(
+const processor = new BatchProcessor<ProductUpdate, ProductUpdate>(
   50, // размер пакета
-  (batch) => sdk.products.updateCards(batch),
+  async batch => {
+    const response = await sdk.products.createCardsUpdate(batch);
+    if (response.error) throw new Error(response.errorText);
+    return batch;
+  },
   (processed, total) => {
     console.log(`Прогресс: ${processed}/${total} (${((processed/total)*100).toFixed(0)}%)`);
   }
@@ -644,11 +650,11 @@ class RateLimitedQueue<T> {
 }
 
 // Использование: Создание очереди для эндпоинта с специфическим лимитом
-const productsQueue = new RateLimitedQueue<any>(3 / 60); // 3 req за 60 секунд
+const productsQueue = new RateLimitedQueue<Awaited<ReturnType<typeof sdk.products.createCardsUpdate>>>(3 / 60); // 3 req за 60 секунд
 
 // Постановка запросов в очередь (неблокирующе)
 const promises = products.map(product =>
-  productsQueue.enqueue(() => sdk.products.updateCard(product))
+  productsQueue.enqueue(() => sdk.products.createCardsUpdate([product]))
 );
 
 console.log(`В очереди ${promises.length} запросов`);
@@ -662,6 +668,8 @@ console.log(`Завершено ${results.length} запросов`);
 **Продвинуто: Приоритетная очередь с ограничением скорости**
 
 ```typescript
+import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
+
 class PriorityRateLimitQueue<T> {
   private queue: Array<{
     fn: () => Promise<T>;
@@ -730,25 +738,14 @@ class PriorityRateLimitQueue<T> {
 }
 
 // Использование с приоритетами
-const queue = new PriorityRateLimitQueue<any>(5 / 60); // 5 req в минуту
+const queue = new PriorityRateLimitQueue<unknown>(5 / 60);
 
-// Высокий приоритет: срочные обновления заказов
-await queue.enqueue(
-  () => sdk.orders.updateStatus({ orderId: '123', status: 'shipped' }),
-  10
-);
-
-// Нормальный приоритет: обновления товаров
-await queue.enqueue(
-  () => sdk.products.updateCard(product),
-  5
-);
-
-// Низкий приоритет: аналитика
-await queue.enqueue(
-  () => sdk.analytics.getSales({ from: '2025-01-01', to: '2025-12-31' }),
-  1
-);
+// Ставьте задачи в очередь вместе. Приоритет меняет порядок только ожидающих задач.
+await Promise.all([
+  queue.enqueue(() => sdk.ordersFBS.getOrderStatuses({ orders: [123] }), 10),
+  queue.enqueue(() => sdk.reports.getSupplierSales({ dateFrom: new Date().toISOString().slice(0, 10) }), 1),
+  queue.enqueue(() => sdk.products.createCardsUpdate([product]), 5)
+]);
 ```
 
 ### Стратегия 4: Дедупликация запросов
@@ -788,13 +785,13 @@ class RequestDeduplicator<T> {
 }
 
 // Использование
-const dedup = new RequestDeduplicator<any>(1000); // TTL 1 секунда
+const dedup = new RequestDeduplicator<Awaited<ReturnType<typeof sdk.products.getCardsList>>>(1000); // TTL 1 секунда
 
 // Несколько одновременных запросов одного товара
 const requests = Array(10).fill(null).map(() =>
   dedup.deduplicate(
     'products:details:12345',
-    () => sdk.products.getCardByIMT({ imtID: '12345' })
+    () => sdk.products.getCardsList({ settings: { filter: { textSearch: '12345' } } })
   )
 );
 
@@ -872,14 +869,14 @@ async function trackedCall<T>(
 }
 
 // Выполнение отслеживаемых вызовов
-await trackedCall('products.getParentAll', 3, () =>
+await trackedCall('products.getParentAll', 100, () =>
   sdk.products.getParentAll()
 );
 
 // Получение отчета об использовании
 console.log('Использование лимитов запросов:');
 console.log(monitor.getReport());
-// Вывод: { 'products.getParentAll': { used: 2, limit: 3, utilization: '66.7%' } }
+// Вывод: { 'products.getParentAll': { used: 1, limit: 100, utilization: '1.0%' } }
 ```
 
 ---
@@ -893,32 +890,35 @@ console.log(monitor.getReport());
 **Проверьте документацию API**: Ищите эндпоинты, которые принимают массивы:
 
 ```typescript
-// Одиночное обновление (1 API вызов на элемент)
-await sdk.products.updateCard(product);
-
-// Пакетное обновление (1 API вызов на 50 элементов)
-await sdk.products.updateCards(products); // Массив до 50 элементов
+// Выберите один из вариантов для полных карточек.
+if (products.length === 1) {
+  await sdk.products.createCardsUpdate([products[0]]);
+} else if (products.length > 1) {
+  await sdk.products.createCardsUpdate(products);
+}
 ```
 
 **Распространенные пакетные операции**:
 
 | Модуль | Операция | Размер пакета | Случай использования |
 |--------|----------|---------------|----------------------|
-| Products | Обновление карточек | 50 | Массовое обновление цен/остатков |
-| Products | Удаление карточек | 100 | Массовое удаление товаров |
-| Orders | Отмена заказов | 100 | Массовая отмена заказов |
-| Orders | Отправка заказов | 50 | Массовое обновление доставки |
-| Finances | Получение транзакций | 1000 | Массовое получение транзакций |
+| Products | `createCardsUpdate` | 3000 | Замена карточек |
+| Products | `createCardsUpload` | 100 | Создание групп |
+| Products | `createUploadTask` | 1000 | Установка цен |
+| Products | `createGoodsFilter` | 50 | Получение цен (пример пакета) |
+| Products | `getStocks` | 50 | Остатки по размерам (пример пакета) |
 
 ### Оптимизация размера пакета
 
 **Поиск оптимального размера пакета**:
 
+Измеряйте чтение цен на клиенте с моками. Пример времени зависит от тестовых данных.
+
 ```typescript
 async function findOptimalBatchSize(
-  items: any[],
+  items: number[],
   batchSizes: number[],
-  processFunc: (batch: any[]) => Promise<any>
+  processFunc: (batch: number[]) => Promise<unknown>
 ) {
   const results: Array<{
     batchSize: number;
@@ -955,13 +955,13 @@ async function findOptimalBatchSize(
 }
 
 // Тестирование различных размеров пакетов
-const testItems = Array(500).fill({}).map((_, i) => ({ id: i, price: 1000 + i }));
+const testItems = Array.from({ length: 500 }, (_, i) => 10000 + i);
 const batchSizes = [10, 25, 50, 100];
 
 const optimization = await findOptimalBatchSize(
   testItems,
   batchSizes,
-  (batch) => sdk.products.updateCards(batch)
+  (batch) => sdk.products.createGoodsFilter({ nmList: batch })
 );
 
 console.log('Результаты оптимизации размера пакета:');
@@ -979,6 +979,8 @@ optimization.forEach(({ batchSize, totalTime, throughput, errorRate }) => {
 
 ### Пример массового обновления товаров
 
+Считайте позиции в принятых заданиях. Перед подтверждением цен проверьте getHistoryTasks и getGoodsTask.
+
 ```typescript
 interface ProductPriceUpdate {
   nmID: number;
@@ -988,7 +990,8 @@ interface ProductPriceUpdate {
 async function bulkUpdatePrices(
   updates: ProductPriceUpdate[],
   batchSize: number = 50
-): Promise<BulkUpdateResult> {
+) {
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) throw new RangeError('batchSize');
   const batches: ProductPriceUpdate[][] = [];
   for (let i = 0; i < updates.length; i += batchSize) {
     batches.push(updates.slice(i, i + batchSize));
@@ -996,33 +999,31 @@ async function bulkUpdatePrices(
 
   console.log(`Обработка ${updates.length} обновлений в ${batches.length} пакетах`);
 
-  const results: Array<{ success: boolean; batch: number; error?: any }> = [];
+  const uploadIds: number[] = [];
   let processed = 0;
 
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
 
     try {
-      await sdk.products.updatePrices(batch);
-      results.push({ success: true, batch: i });
+      const response = await sdk.products.createUploadTask(batch);
+      if (response.error || !response.data?.id) throw new Error(response.errorText || 'Upload failed');
+      uploadIds.push(response.data.id);
       processed += batch.length;
 
       console.log(`Пакет ${i + 1}/${batches.length}: ${processed}/${updates.length} элементов ` +
                   `(${((processed / updates.length) * 100).toFixed(1)}%)`);
     } catch (error) {
       console.error(`Пакет ${i + 1} неудачен:`, error);
-      results.push({ success: false, batch: i, error });
     }
   }
 
-  const successful = results.filter(r => r.success).length;
-  const failed = results.filter(r => !r.success).length;
-
   return {
+    uploadIds,
     total: updates.length,
-    successful: successful * batchSize,
-    failed: failed * batchSize,
-    successRate: (successful / results.length) * 100
+    accepted: processed,
+    unconfirmed: updates.length - processed,
+    successRate: updates.length ? (processed / updates.length) * 100 : 0
   };
 }
 
@@ -1037,8 +1038,8 @@ const result = await bulkUpdatePrices(priceUpdates);
 
 console.log(`\nМассовое обновление завершено:`);
 console.log(`  Всего: ${result.total}`);
-console.log(`  Успешно: ${result.successful}`);
-console.log(`  Неудачно: ${result.failed}`);
+console.log(`  Принято: ${result.accepted}`);
+console.log(`  Не подтверждено: ${result.unconfirmed}`);
 console.log(`  Успешность: ${result.successRate.toFixed(2)}%`);
 ```
 
@@ -1056,7 +1057,7 @@ async function robustBatchProcess<T, R>(
     maxRetries?: number;
     onProgress?: (processed: number, total: number, errors: number) => void;
   } = {}
-): Promise<BatchProcessResult<R>> {
+) {
   const {
     retryFailedBatches = true,
     maxRetries = 3,
@@ -1091,13 +1092,14 @@ async function robustBatchProcess<T, R>(
       } catch (error) {
         retries++;
 
-        if (retries > maxRetries) {
+        if (!retryFailedBatches || retries > maxRetries) {
           errors.push({ batch, error, retries });
           failedItems.push(...batch);
           console.error(`Пакет ${i + 1} неудачен после ${maxRetries} попыток:`, error);
-        } else if (retryFailedBatches) {
+          break;
+        } else {
           console.log(`Повтор пакета ${i + 1} (попытка ${retries}/${maxRetries})`);
-          await sleep(1000 * retries); // Экспоненциальная задержка
+          await sleep(1000 * 2 ** (retries - 1)); // Экспоненциальная задержка
         }
       }
     }
@@ -1109,15 +1111,22 @@ async function robustBatchProcess<T, R>(
     errors,
     totalProcessed: results.length,
     totalFailed: failedItems.length,
-    successRate: (results.length / items.length) * 100
+    successRate: items.length ? (results.length / items.length) * 100 : 0
   };
 }
 
 // Использование с отслеживанием прогресса
 const result = await robustBatchProcess(
-  allProducts,
+  productIds,
   50,
-  (batch) => sdk.products.updateCards(batch),
+  async batch => {
+    const response = await sdk.products.createGoodsFilter({ nmList: batch });
+    const goods = response.data?.listGoods;
+    if (response.error || !goods || batch.some(id => !goods.some(row => row.nmID === id))) {
+      throw new Error(response.errorText || 'Incomplete price batch');
+    }
+    return batch;
+  },
   {
     retryFailedBatches: true,
     maxRetries: 3,
@@ -1142,14 +1151,16 @@ if (result.failed.length > 0) {
 
 ### Сравнение производительности: Пакетная vs Последовательная
 
+Измеряйте чтение цен на клиенте с моками. Пример времени зависит от тестовых данных.
+
 ```typescript
-async function comparePerformance(items: any[], batchSize: number) {
+async function comparePerformance(items: number[], batchSize: number) {
   console.log(`Сравнение производительности для ${items.length} элементов:\n`);
 
   // Последовательная обработка
   const seqStart = performance.now();
   for (const item of items) {
-    await sdk.products.updateCard(item);
+    await sdk.products.createGoodsFilter({ nmList: [item] });
   }
   const seqEnd = performance.now();
   const seqTime = (seqEnd - seqStart) / 1000;
@@ -1163,7 +1174,7 @@ async function comparePerformance(items: any[], batchSize: number) {
   const batchStart = performance.now();
   for (let i = 0; i < items.length; i += batchSize) {
     const batch = items.slice(i, i + batchSize);
-    await sdk.products.updateCards(batch);
+    await sdk.products.createGoodsFilter({ nmList: batch });
   }
   const batchEnd = performance.now();
   const batchTime = (batchEnd - batchStart) / 1000;
@@ -1181,10 +1192,7 @@ async function comparePerformance(items: any[], batchSize: number) {
 }
 
 // Выполнение сравнения
-const testProducts = Array(100).fill({}).map((_, i) => ({
-  nmID: 10000 + i,
-  price: 1000 + i * 10
-}));
+const testProducts = Array.from({ length: 100 }, (_, i) => 10000 + i);
 
 await comparePerformance(testProducts, 50);
 
@@ -1252,7 +1260,7 @@ async function withCache<T>(
   // Промах кэша - получить из API
   console.log(`Cache MISS: ${key}`);
   const data = await fetcher();
-  cache.set(key, data, ttl);
+  cache.set(key, data, ttl ?? 300);
   return data;
 }
 
@@ -1265,18 +1273,19 @@ async function getCategories() {
   );
 }
 
-async function getProductDetails(nmID: string) {
+async function getProductDetails(nmID: number) {
   return withCache(
     `product:${nmID}`,
-    () => sdk.products.getCardByNM({ nmID }),
+    () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
     3600 // 1 час
   );
 }
 
-async function getProductPrice(nmID: string) {
+async function getProductPrice(nmID: number) {
   return withCache(
     `price:${nmID}`,
-    () => sdk.products.getPriceInfo({ nmID }),
+    () => sdk.products.createGoodsFilter({ nmList: [nmID] }),
     900 // 15 минут
   );
 }
@@ -1293,7 +1302,7 @@ const redis = new Redis({
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT || '6379'),
   password: process.env.REDIS_PASSWORD,
-  retryStrategy: (times) => {
+  retryStrategy: (times: number) => {
     const delay = Math.min(times * 50, 2000);
     return delay;
   }
@@ -1317,7 +1326,7 @@ async function withRedisCache<T>(
   const data = await fetcher();
 
   // Сохранить в Redis с TTL
-  await redis.setex(key, ttlSeconds, JSON.stringify(data));
+  if (data !== undefined) await redis.setex(key, ttlSeconds, JSON.stringify(data));
 
   return data;
 }
@@ -1333,10 +1342,11 @@ async function getCategoriesRedis() {
   );
 }
 
-async function getProductDetailsRedis(nmID: string) {
+async function getProductDetailsRedis(nmID: number) {
   return withRedisCache(
     `${CACHE_PREFIX}:product:${nmID}`,
-    () => sdk.products.getCardByNM({ nmID }),
+    () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
     3600 // 1 час
   );
 }
@@ -1353,7 +1363,11 @@ async function getProductDetailsRedis(nmID: string) {
 - Инвалидация кэша при изменении данных
 - Требует отслеживания мутаций
 
+Используйте отдельный кэш для каждого продавца. Реализуйте в приложении ожидание подтверждения изменений с тайм-аутом перед очисткой кэша.
+
 ```typescript
+import NodeCache from 'node-cache';
+
 class SmartCache {
   private cache = new NodeCache();
 
@@ -1393,17 +1407,22 @@ const smartCache = new SmartCache();
 // Получение товара (с кэшированием)
 const product = await smartCache.get(
   `product:${nmID}`,
-  () => sdk.products.getCardByNM({ nmID }),
+  () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
   3600
 );
 
 // Обновление товара (инвалидация кэша)
-await sdk.products.updateCard({ nmID, price: newPrice });
+const task = await sdk.products.createUploadTask([{ nmID, price: newPrice }]);
+if (task.error || !task.data?.id) throw new Error(task.errorText || 'Upload failed');
+await waitForPriceApplied(task.data.id);
 smartCache.invalidate(`product:${nmID}`);
 smartCache.invalidate(`price:${nmID}`); // Также инвалидировать кэш цен
 
 // Массовое обновление (инвалидация всех товаров)
-await sdk.products.updateCards(products);
+const update = await sdk.products.createCardsUpdate(products);
+if (update.error) throw new Error(update.errorText);
+await waitForCardChanges(products);
 smartCache.invalidatePattern('product:'); // Инвалидировать все кэши товаров
 ```
 
@@ -1428,7 +1447,8 @@ async function warmCache() {
     topProductIds.map(nmID =>
       smartCache.get(
         `product:${nmID}`,
-        () => sdk.products.getCardByNM({ nmID }),
+        () => sdk.products.getCardsList({ settings: { filter: { textSearch: String(nmID) } } }).then(page =>
+          page.cards?.find(row => row.nmID === nmID)),
         3600
       )
     )
@@ -1521,21 +1541,9 @@ console.log(`  Размер кэша: ${stats.cacheSize} ключей`);
 Некоторые эндпоинты поддерживают HTTP кэширование через заголовки `Cache-Control`:
 
 ```typescript
-// Настройка SDK для учета заголовков кэша
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  cacheOptions: {
-    respectCacheHeaders: true,
-    defaultTTL: 300
-  }
-});
-
-// SDK автоматически кэширует ответы с соответствующими заголовками Cache-Control
-const categories = await sdk.products.getParentAll();
-// Заголовки ответа: Cache-Control: public, max-age=86400
-
-// Последующие вызовы в течение 24 часов будут использовать кэшированный ответ
-const categoriesAgain = await sdk.products.getParentAll(); // Кэшировано
+// Задайте TTL в приложении. Методы SDK возвращают тело ответа без HTTP-заголовков.
+const categories = await smartCache.get('categories:all', () => sdk.products.getParentAll(), 300);
+const cached = await smartCache.get('categories:all', () => sdk.products.getParentAll(), 300);
 ```
 
 ---
@@ -1558,10 +1566,11 @@ HTTP пулинг соединений снижает задержку, пере
 
 ### Конфигурация HTTP Agent
 
+Эти агенты предназначены для отдельных запросов Node в приложении. SDKConfig не принимает параметры агентов.
+
 ```typescript
 import http from 'http';
 import https from 'https';
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 // Создание кастомных агентов с оптимизированными настройками
 const httpAgent = new http.Agent({
@@ -1581,15 +1590,6 @@ const httpsAgent = new https.Agent({
   timeout: 60000,
   scheduling: 'fifo'
 });
-
-// Настройка SDK с кастомными агентами
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpAgent,
-  httpsAgent
-});
-
-// Теперь все запросы SDK будут использовать пулинг соединений
 ```
 
 ### Определение размера пула соединений
@@ -1610,6 +1610,8 @@ maxFreeSockets = maxSockets / 5
 | **Очень тяжелый** (синхронизация данных) | 500+ | 1000 | 200 |
 
 ```typescript
+import https from 'node:https';
+
 // Конфигурация для легкого использования
 const lightAgent = new https.Agent({
   keepAlive: true,
@@ -1626,10 +1628,9 @@ const heavyAgent = new https.Agent({
 });
 
 // Выбор на основе вашей нагрузки
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpsAgent: heavyAgent // Для массовой обработки
-});
+function chooseAgent(bulk: boolean) {
+  return bulk ? heavyAgent : lightAgent;
+}
 ```
 
 ### Мониторинг соединений
@@ -1668,23 +1669,13 @@ class ConnectionMonitor {
 
 const monitor = new ConnectionMonitor();
 
-// Обертка SDK клиента для отслеживания соединений
-const originalRequest = sdk.client.request;
-sdk.client.request = async function(...args) {
-  const socket = this.getActiveSocket(); // Проверка переиспользования существующего соединения
-  monitor.trackRequest(socket !== null);
+function observeRequest(request: import('node:http').ClientRequest) {
+  request.once('response', () => {
+    monitor.trackRequest(request.reusedSocket);
+    if (!request.reusedSocket) request.socket?.once('close', () => monitor.releaseConnection());
+  });
+}
 
-  try {
-    const result = await originalRequest.apply(this, args);
-    return result;
-  } finally {
-    if (!socket) {
-      monitor.releaseConnection();
-    }
-  }
-};
-
-// Периодическая проверка статистики
 setInterval(() => {
   const stats = monitor.getStats();
   console.log(`Соединения: ${stats.active} активных, ` +
@@ -1841,11 +1832,14 @@ async function processBulkData() {
 #### 1. Утечки слушателей событий
 
 ```typescript
+import { EventEmitter } from 'node:events';
+
+// События вокруг вызовов SDK создаёт приложение.
 // ❌ ПЛОХО: Слушатели событий никогда не удаляются
 class BadService {
-  constructor(private sdk: WildberriesSDK) {
+  constructor(private events: EventEmitter) {
     // Утечка: слушатель никогда не удаляется
-    sdk.on('request', () => {
+    events.on('request', () => {
       console.log('Запрос выполнен');
     });
   }
@@ -1855,13 +1849,13 @@ class BadService {
 class GoodService {
   private listener: () => void;
 
-  constructor(private sdk: WildberriesSDK) {
+  constructor(private events: EventEmitter) {
     this.listener = () => console.log('Запрос выполнен');
-    sdk.on('request', this.listener);
+    events.on('request', this.listener);
   }
 
   destroy() {
-    this.sdk.off('request', this.listener);
+    this.events.off('request', this.listener);
   }
 }
 ```
@@ -1985,13 +1979,15 @@ takeHeapSnapshot('after.heapsnapshot');
 
 1. **Использование потоков для больших данных**
 ```typescript
-// ❌ ПЛОХО: Загрузка всего ответа в память
-const data = await sdk.reports.downloadLarge();
-processData(data); // Может вызвать OOM
+// ❌ Все готовые отчёты одновременно занимают память.
+async function loadAll(ids: string[]) {
+  return Promise.all(ids.map(id => sdk.reports.downloadPaidStorageReport(id)));
+}
 
-// ✅ ХОРОШО: Потоковая передача больших ответов
-const stream = await sdk.reports.downloadLargeStream();
-stream.pipe(processStream);
+// ✅ SDK возвращает массивы. Обрабатывайте по одному отчёту.
+async function* rows(ids: string[]) {
+  for (const id of ids) yield* await sdk.reports.downloadPaidStorageReport(id);
+}
 ```
 
 2. **Ограничение конкурентных операций**
@@ -2082,22 +2078,23 @@ const rateLimitUtilization = new Gauge({
 });
 
 // Инструментирование запросов SDK
-sdk.on('request', ({ method, url, startTime }) => {
+async function measure<T>(method: string, endpoint: string, call: () => Promise<T>) {
+  const started = Date.now();
   activeConnections.inc();
-
-  sdk.on('response', ({ method, url, status, startTime }) => {
-    const duration = (Date.now() - startTime) / 1000;
-
-    httpRequestDuration.observe({ method, endpoint: url, status }, duration);
-    httpRequestTotal.inc({ method, endpoint: url, status });
+  let status = 'success';
+  try {
+    return await call();
+  } catch (error) {
+    status = 'error';
+    const error_type = error instanceof Error ? error.name : 'unknown';
+    httpRequestErrors.inc({ method, endpoint, error_type });
+    throw error;
+  } finally {
+    httpRequestDuration.observe({ method, endpoint, status }, (Date.now() - started) / 1000);
+    httpRequestTotal.inc({ method, endpoint, status });
     activeConnections.dec();
-  });
-
-  sdk.on('error', ({ method, url, error }) => {
-    httpRequestErrors.inc({ method, endpoint: url, error_type: error.name });
-    activeConnections.dec();
-  });
-});
+  }
+}
 
 // Экспорт эндпоинта метрик
 const app = express();
@@ -2318,35 +2315,25 @@ groups:
 Интеграция с инструментами APM для детальной информации:
 
 ```typescript
-// Интеграция New Relic
+// Оберните вызовы SDK в приложении. Используйте постоянные имена операций без личных данных.
 import newrelic from 'newrelic';
-
-sdk.on('request', ({ method, url }) => {
-  newrelic.startWebTransaction(url, async () => {
-    // Транзакция автоматически отслеживается
-  });
-});
-
-// Интеграция DataDog
 import tracer from 'dd-trace';
-tracer.init();
-
-const span = tracer.startSpan('wb.sdk.request');
-span.setTag('method', method);
-span.setTag('endpoint', url);
-
-// ... выполнение запроса ...
-
-span.finish();
-
-// Интеграция Sentry для отслеживания ошибок
 import * as Sentry from '@sentry/node';
 
-sdk.on('error', ({ error, context }) => {
-  Sentry.captureException(error, {
-    extra: context
+tracer.init();
+function traceOperation<T>(name: string, call: () => Promise<T>) {
+  return newrelic.startWebTransaction(name, async () => {
+    const span = tracer.startSpan(name);
+    try {
+      return await call();
+    } catch (error) {
+      Sentry.captureMessage('SDK operation failed', { tags: { operation: name } });
+      throw error;
+    } finally {
+      span.finish();
+    }
   });
-});
+}
 ```
 
 ---
@@ -2368,7 +2355,7 @@ npm install --save-dev autocannon clinic
 
 ```typescript
 // scripts/benchmark-latency.ts
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK, version } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
 
 const sdk = new WildberriesSDK({
@@ -2431,7 +2418,7 @@ async function benchmarkLatency(
 
 async function main() {
   console.log('🚀 Бенчмарки задержки SDK\n');
-  console.log(`Версия SDK: ${sdk.version}`);
+  console.log(`Версия SDK: ${version}`);
   console.log(`Node.js: ${process.version}`);
   console.log(`Платформа: ${process.platform} ${process.arch}`);
 
@@ -2475,7 +2462,7 @@ main().catch(console.error);
 
 ```typescript
 // scripts/benchmark-throughput.ts
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
 
 const sdk = new WildberriesSDK({
@@ -2573,7 +2560,7 @@ main().catch(console.error);
 
 ```typescript
 // scripts/benchmark-memory.ts
-import { WildberriesSDK } from '../src';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY!
@@ -2897,10 +2884,11 @@ v8.writeHeapSnapshot('after.heapsnapshot');
 
 2. **Реализовать очистку**:
 ```typescript
-// Очистка ресурсов
-process.on('exit', () => {
-  sdk.destroy(); // Закрыть соединения, очистить кэши
-});
+// Освободите ресурсы приложения. У SDK нет метода destroy.
+function dispose(timer: NodeJS.Timeout, agent: import('node:https').Agent) {
+  clearInterval(timer);
+  agent.destroy();
+}
 ```
 
 3. **Использовать ограниченные кэши**:

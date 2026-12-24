@@ -53,10 +53,10 @@ const sdk = new WildberriesSDK({
 ### Module-Specific Limits
 
 ```typescript
-// Products module: 3 requests per minute
-// Analytics module: 6 requests per minute
-// Orders module: 10 requests per minute
-// Finances module: 1000 requests per minute
+// Limits apply per endpoint. Examples from the SDK configuration:
+// products.getCardsList: 80/min
+// products.createCardsUpload: 10/min
+// reports.paidStorage: 1/min
 ```
 
 ### Maximizing Throughput
@@ -64,65 +64,47 @@ const sdk = new WildberriesSDK({
 **Strategy 1: Request Batching**
 
 ```typescript
-// ❌ Bad: Sequential requests
-for (const productId of productIds) {
-  await sdk.products.getProductCard(productId);
+// ❌ One request per ID
+for (const nmID of productIds) {
+  await sdk.products.createGoodsFilter({ nmList: [nmID] });
 }
 
-// ✅ Good: Parallel requests with rate limiting
-const batchSize = 3; // Match module rate limit
-const batches = chunk(productIds, batchSize);
-
-for (const batch of batches) {
-  await Promise.all(
-    batch.map(id => sdk.products.getProductCard(id))
-  );
-  await sleep(60000); // Wait for rate limit window
+// ✅ Batch price queries and limit parallelism to three batches.
+const batches = chunk(productIds, 50);
+for (let i = 0; i < batches.length; i += 3) {
+  await Promise.all(batches.slice(i, i + 3).map(nmList =>
+    sdk.products.createGoodsFilter({ nmList })
+  ));
 }
 ```
 
 **Strategy 2: Smart Scheduling**
 
 ```typescript
-import { RateLimiter } from 'daytona-wildberries-typescript-sdk/client';
-
-const limiter = new RateLimiter({
-  requestsPerMinute: 100,
-  intervalSeconds: 10
-});
-
-async function scheduledOperation<T>(
-  operation: () => Promise<T>
-): Promise<T> {
-  await limiter.waitForSlot('scheduled');
-  return operation();
+// Share a queue across balance checks. SDK endpoint limits still apply.
+let available = Promise.resolve();
+function scheduledOperation<T>(operation: () => Promise<T>): Promise<T> {
+  const result = available.then(operation);
+  const pause = () => new Promise<void>(resolve => setTimeout(resolve, 60000));
+  available = result.then(pause, pause);
+  return result;
 }
 
-// Use for all API calls
-const balance = await scheduledOperation(() =>
-  sdk.finances.getBalance()
-);
+const balance = await scheduledOperation(() => sdk.finances.getAccountBalance());
 ```
 
 ## Connection Pooling
 
 ### HTTP/2 Multiplexing
 
-The SDK uses Axios which supports HTTP/2 multiplexing for improved performance:
+The SDK does not expose an HTTP/2 switch or accept a custom Axios instance. For separate HTTP/1.1 traffic in your application, pool connections with a Node agent:
 
 ```typescript
 import axios from 'axios';
+import https from 'node:https';
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpClient: axios.create({
-    // Enable HTTP/2
-    httpAgent: new http.Agent({ keepAlive: true }),
-    httpsAgent: new https.Agent({ keepAlive: true }),
-    // Connection pool size
-    maxSockets: 50,
-    maxFreeSockets: 10,
-  })
+const appClient = axios.create({
+  httpsAgent: new https.Agent({ keepAlive: true, maxSockets: 50, maxFreeSockets: 10 })
 });
 ```
 
@@ -153,13 +135,13 @@ async function getCachedCategories() {
   const cacheKey = 'categories';
 
   // Check cache first
-  const cached = cache.get(cacheKey);
+  const cached = cache.get<Awaited<ReturnType<typeof sdk.products.getParentAll>>>(cacheKey);
   if (cached) {
     return cached;
   }
 
   // Fetch from API
-  const categories = await sdk.products.getParentCategories();
+  const categories = await sdk.products.getParentAll();
 
   // Store in cache
   cache.set(cacheKey, categories);
@@ -178,8 +160,8 @@ const redis = new Redis({
   port: 6379,
 });
 
-async function getCachedBalance(): Promise<BalanceResponse> {
-  const cacheKey = 'wb:balance';
+async function getCachedBalance(sellerId: string): Promise<Awaited<ReturnType<typeof sdk.finances.getAccountBalance>>> {
+  const cacheKey = `wb:${sellerId}:balance`;
 
   // Try cache
   const cached = await redis.get(cacheKey);
@@ -188,7 +170,7 @@ async function getCachedBalance(): Promise<BalanceResponse> {
   }
 
   // Fetch from API
-  const balance = await sdk.finances.getBalance();
+  const balance = await sdk.finances.getAccountBalance();
 
   // Cache for 5 minutes
   await redis.setex(cacheKey, 300, JSON.stringify(balance));
@@ -236,57 +218,39 @@ class CachedSDK {
 ### Bulk Product Updates
 
 ```typescript
-async function bulkUpdatePricing(
-  updates: Array<{ nmId: number; price: number }>
-) {
-  // Group updates into batches
-  const batchSize = 100;
-  const batches = chunk(updates, batchSize);
-
+// One upload task per batch. Check processing separately via getHistoryTasks.
+async function bulkUpdatePricing(updates: Array<{ nmID: number; price: number }>) {
   const results = [];
-
-  for (const batch of batches) {
-    // Process batch in parallel
-    const batchResults = await Promise.allSettled(
-      batch.map(({ nmId, price }) =>
-        sdk.products.updatePricing([{ nmId, price }])
-      )
-    );
-
-    results.push(...batchResults);
-
-    // Respect rate limits
-    if (batches.indexOf(batch) < batches.length - 1) {
-      await sleep(20000); // 20s between batches
-    }
+  for (const batch of chunk(updates, 100)) {
+    const response = await sdk.products.createUploadTask(batch);
+    if (response.error || !response.data?.id) throw new Error(response.errorText || 'Upload failed');
+    results.push(response.data.id);
   }
-
   return results;
 }
 ```
 
 ### Parallel Report Generation
 
+Use small sets of paid-storage periods of up to eight days each. The SDK queues calls to the same endpoint according to its quota.
+
 ```typescript
-async function generateMultipleReports(
-  reports: Array<{ type: ReportType; params: any }>
-) {
-  // Start all reports in parallel
-  const taskIds = await Promise.all(
-    reports.map(r => sdk.reports.generateReport(r.type, r.params))
-  );
+async function generateMultipleReports(periods: Array<{ dateFrom: string; dateTo: string }>) {
+  return Promise.all(periods.map(async period => {
+    const task = await sdk.reports.paidStorage(period);
+    const id = task.data?.taskId;
+    if (!id) throw new Error('Missing task ID');
 
-  // Poll for completion in parallel
-  const completed = await Promise.all(
-    taskIds.map(taskId =>
-      pollUntilComplete(() => sdk.reports.getReportStatus(taskId))
-    )
-  );
-
-  // Download all reports
-  return Promise.all(
-    completed.map(task => sdk.reports.downloadReport(task.taskId))
-  );
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await sleep(5000);
+      const { data } = await sdk.reports.getPaidStorageTaskStatus(id);
+      if (data?.status === 'done') return sdk.reports.downloadPaidStorageReport(id);
+      if (data?.status !== 'new' && data?.status !== 'processing') {
+        throw new Error(data?.status ?? 'Missing report status');
+      }
+    }
+    throw new Error('Report timeout');
+  }));
 }
 ```
 
@@ -295,14 +259,18 @@ async function generateMultipleReports(
 ### Streaming Large Responses
 
 ```typescript
-import { createWriteStream } from 'fs';
-import { pipeline } from 'stream/promises';
+// The SDK buffers each completed report. Stream NDJSON output one report at a time.
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 
-async function downloadLargeReport(taskId: string, outputPath: string) {
-  const response = await sdk.reports.downloadReportStream(taskId);
-  const writeStream = createWriteStream(outputPath);
-
-  await pipeline(response.data, writeStream);
+async function downloadLargeReport(completedIds: string[], outputPath: string) {
+  async function* lines() {
+    for (const id of completedIds) {
+      const rows = await sdk.reports.downloadPaidStorageReport(id);
+      for (const row of rows) yield JSON.stringify(row) + '\n';
+    }
+  }
+  await pipeline(lines(), createWriteStream(outputPath));
 }
 ```
 
@@ -310,28 +278,18 @@ async function downloadLargeReport(taskId: string, outputPath: string) {
 
 ```typescript
 async function* iterateAllOrders() {
-  let cursor: string | undefined;
-
-  do {
-    const page = await sdk.ordersFBS.getOrders({
-      limit: 1000,
-      cursor
-    });
-
+  let next = 0;
+  while (true) {
+    const page = await sdk.ordersFBS.orders({ limit: 1000, next });
+    if (!page.orders?.length) return;
     yield* page.orders;
-    cursor = page.next;
-
-    // Allow garbage collection
-    if (cursor) {
-      await sleep(100);
-    }
-  } while (cursor);
+    if (!page.next || page.next === next) return;
+    next = page.next;
+  }
 }
 
-// Usage with memory-efficient processing
 for await (const order of iterateAllOrders()) {
   await processOrder(order);
-  // Each order is processed and can be GC'd
 }
 ```
 
@@ -429,7 +387,7 @@ suite
     defer: true,
     fn: async (deferred: any) => {
       for (let i = 0; i < 10; i++) {
-        await sdk.products.getProductCard(12345);
+        await sdk.products.getCardsList({ settings: { filter: { textSearch: '12345' } } });
       }
       deferred.resolve();
     }
@@ -439,7 +397,7 @@ suite
     fn: async (deferred: any) => {
       await Promise.all(
         Array(10).fill(0).map(() =>
-          sdk.products.getProductCard(12345)
+          sdk.products.getCardsList({ settings: { filter: { textSearch: '12345' } } })
         )
       );
       deferred.resolve();

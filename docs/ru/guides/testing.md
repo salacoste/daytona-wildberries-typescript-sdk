@@ -86,52 +86,20 @@ describe('WildberriesSDK', () => {
 ### Тестирование методов SDK
 
 ```typescript
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { ProductsModule } from 'daytona-wildberries-typescript-sdk';
-import type { BaseClient } from 'daytona-wildberries-typescript-sdk/client';
+import { describe, it, expect, vi } from 'vitest';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-describe('ProductsModule', () => {
-  let mockClient: BaseClient;
-  let products: ProductsModule;
+describe('Products', () => {
+  it('читает страницу карточек', async () => {
+    const sdk = new WildberriesSDK({ apiKey: 'test-only' });
+    const read = vi.spyOn(sdk.products, 'getCardsList').mockResolvedValue({
+      cursor: { total: 1 },
+      cards: [{ nmID: 12345, vendorCode: 'TEST-001' }]
+    });
 
-  beforeEach(() => {
-    mockClient = {
-      get: vi.fn(),
-      post: vi.fn(),
-      put: vi.fn(),
-      delete: vi.fn(),
-    } as unknown as BaseClient;
-
-    products = new ProductsModule(mockClient);
-  });
-
-  it('должен получать список товаров', async () => {
-    const mockResponse = {
-      cursor: { total: 100, limit: 10 },
-      data: [{ nmId: 12345, vendorCode: 'TEST-001' }]
-    };
-
-    mockClient.get = vi.fn().mockResolvedValue(mockResponse);
-
-    const result = await products.getProductList({ limit: 10 });
-
-    expect(mockClient.get).toHaveBeenCalledWith(
-      expect.stringContaining('/content/v2/get/cards/list'),
-      expect.objectContaining({ params: { limit: 10 } })
-    );
-
-    expect(result).toEqual(mockResponse);
-    expect(result.data).toHaveLength(1);
-  });
-
-  it('должен корректно обрабатывать ошибки API', async () => {
-    mockClient.get = vi.fn().mockRejectedValue(
-      new Error('Network error')
-    );
-
-    await expect(
-      products.getProductList({ limit: 10 })
-    ).rejects.toThrow('Network error');
+    const page = await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
+    expect(read).toHaveBeenCalledWith({ settings: { cursor: { limit: 10 } } });
+    expect(page.cards?.[0].nmID).toBe(12345);
   });
 });
 ```
@@ -139,39 +107,21 @@ describe('ProductsModule', () => {
 ### Тестирование обработки ошибок
 
 ```typescript
-import { describe, it, expect } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
-  AuthenticationError,
-  RateLimitError,
-  ValidationError
-} from 'daytona-wildberries-typescript-sdk/errors';
+  WildberriesSDK, AuthenticationError, RateLimitError, ValidationError
+} from 'daytona-wildberries-typescript-sdk';
 
-describe('Обработка ошибок', () => {
-  it('должен выбрасывать AuthenticationError для 401', async () => {
-    mockClient.get = vi.fn().mockRejectedValue(
-      new AuthenticationError('Invalid API key')
-    );
-
-    await expect(
-      sdk.products.getProductList({ limit: 10 })
-    ).rejects.toThrow(AuthenticationError);
-  });
-
-  it('должен выбрасывать RateLimitError для 429', async () => {
-    mockClient.get = vi.fn().mockRejectedValue(
-      new RateLimitError('Rate limit exceeded', 5000)
-    );
-
-    await expect(
-      sdk.products.getProductList({ limit: 10 })
-    ).rejects.toThrow(RateLimitError);
-  });
-
-  it('должен выбрасывать ValidationError для невалидного ввода', async () => {
-    await expect(
-      sdk.products.getProductCard(-1)
-    ).rejects.toThrow(ValidationError);
-  });
+// Подмените вызываемый метод. Тест проверяет передачу исключений. HTTP-ответы проверяйте через MSW.
+it.each([
+  new AuthenticationError('Unauthorized'),
+  new RateLimitError('Rate limit exceeded', 5000),
+  new ValidationError('Invalid cursor')
+])('передаёт $name', async error => {
+  const sdk = new WildberriesSDK({ apiKey: 'test-only' });
+  vi.spyOn(sdk.products, 'getCardsList').mockRejectedValueOnce(error);
+  await expect(sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } }))
+    .rejects.toBe(error);
 });
 ```
 
@@ -180,18 +130,19 @@ describe('Обработка ошибок', () => {
 ### Настройка MSW
 
 ```typescript
+import { beforeAll, afterEach, afterAll } from 'vitest';
 // tests/setup/msw.ts
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 
 export const server = setupServer(
   // Products API
-  http.get('https://content-api.wildberries.ru/content/v2/get/cards/list', () => {
+  http.post('https://content-api.wildberries.ru/content/v2/get/cards/list', () => {
     return HttpResponse.json({
-      cursor: { total: 1, limit: 10 },
-      data: [
+      cursor: { total: 1 },
+      cards: [
         {
-          nmId: 12345,
+          nmID: 12345,
           vendorCode: 'TEST-001',
           title: 'Test Product'
         }
@@ -200,16 +151,16 @@ export const server = setupServer(
   }),
 
   // Finances API
-  http.get('https://finance-api.wildberries.ru/api/v1/balance', () => {
+  http.get('https://finance-api.wildberries.ru/api/v1/account/balance', () => {
     return HttpResponse.json({
-      balance: 100000,
+      current: 100000,
       currency: 'RUB'
     });
   })
 );
 
 // Запуск сервера перед всеми тестами
-beforeAll(() => server.listen());
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 
 // Сброс обработчиков после каждого теста
 afterEach(() => server.resetHandlers());
@@ -220,32 +171,35 @@ afterAll(() => server.close());
 
 ### Пример интеграционного теста
 
+Повторы POST включены только для отдельного тестового экземпляра, который читает карточки. На клиентах для изменения данных оставьте повторы записи выключенными.
+
 ```typescript
-import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { RateLimitError, WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 import { server } from './setup/msw';
 
 describe('Интеграционные тесты Products', () => {
   let sdk: WildberriesSDK;
 
-  beforeAll(() => {
+  beforeEach(() => {
     sdk = new WildberriesSDK({
-      apiKey: 'test-api-key'
+      apiKey: 'test-only', retryConfig: { maxRetries: 0 }
     });
   });
 
   it('должен получать список товаров из API', async () => {
-    const products = await sdk.products.getProductList({ limit: 10 });
+    const products = await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
 
-    expect(products.data).toBeDefined();
-    expect(products.data).toHaveLength(1);
-    expect(products.data[0].nmId).toBe(12345);
+    expect(products.cards).toBeDefined();
+    expect(products.cards).toHaveLength(1);
+    expect(products.cards?.[0].nmID).toBe(12345);
   });
 
   it('должен обрабатывать ограничение скорости', async () => {
     // Переопределение обработчика для этого теста
     server.use(
-      http.get(
+      http.post(
         'https://content-api.wildberries.ru/content/v2/get/cards/list',
         () => {
           return new HttpResponse(null, {
@@ -259,15 +213,19 @@ describe('Интеграционные тесты Products', () => {
     );
 
     await expect(
-      sdk.products.getProductList({ limit: 10 })
-    ).rejects.toThrow('Rate limit exceeded');
+      sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } })
+    ).rejects.toThrow(RateLimitError);
   });
 
   it('должен повторять запросы при сетевых ошибках', async () => {
     let attemptCount = 0;
+    sdk = new WildberriesSDK({
+      apiKey: 'test-only',
+      retryConfig: { maxRetries: 2, retryDelay: 10, retryWrites: true }
+    });
 
     server.use(
-      http.get(
+      http.post(
         'https://content-api.wildberries.ru/content/v2/get/cards/list',
         () => {
           attemptCount++;
@@ -277,17 +235,17 @@ describe('Интеграционные тесты Products', () => {
           }
 
           return HttpResponse.json({
-            cursor: { total: 1, limit: 10 },
-            data: [{ nmId: 12345 }]
+            cursor: { total: 1 },
+            cards: [{ nmID: 12345 }]
           });
         }
       )
     );
 
-    const result = await sdk.products.getProductList({ limit: 10 });
+    const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
 
     expect(attemptCount).toBe(3);
-    expect(result.data).toHaveLength(1);
+    expect(result.cards).toHaveLength(1);
   });
 });
 ```
@@ -295,58 +253,29 @@ describe('Интеграционные тесты Products', () => {
 ### Тестирование асинхронных операций
 
 ```typescript
-describe('Асинхронные операции', () => {
-  it('должен обрабатывать workflow генерации отчета', async () => {
-    // Шаг 1: Генерация отчета
-    server.use(
-      http.post(
-        'https://statistics-api.wildberries.ru/api/v1/reports/generate',
-        () => {
-          return HttpResponse.json({
-            taskId: 'task-123',
-            status: 'processing'
-          });
-        }
-      )
-    );
+import { it, expect } from 'vitest';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { http, HttpResponse } from 'msw';
+import { server } from './setup/msw';
 
-    const task = await sdk.reports.generateReport('sales', {
-      dateFrom: '2024-01-01',
-      dateTo: '2024-01-31'
-    });
+it('загружает отчёт о хранении после готовности', async () => {
+  const sdk = new WildberriesSDK({ apiKey: 'test-only' });
+  const base = 'https://seller-analytics-api.wildberries.ru/api/v1/paid_storage';
+  const taskURL = base + '/tasks/task-123';
+  server.use(
+    http.get(base, () => HttpResponse.json({ data: { taskId: 'task-123' } })),
+    http.get(taskURL + '/status', () => HttpResponse.json({ data: { id: 'task-123', status: 'done' } })),
+    http.get(taskURL + '/download', () => HttpResponse.json([{ warehouse: 'Test' }]))
+  );
 
-    expect(task.taskId).toBe('task-123');
-
-    // Шаг 2: Опрос для завершения
-    server.use(
-      http.get(
-        'https://statistics-api.wildberries.ru/api/v1/reports/task-123/status',
-        () => {
-          return HttpResponse.json({
-            taskId: 'task-123',
-            status: 'completed',
-            downloadUrl: 'https://example.com/report.csv'
-          });
-        }
-      )
-    );
-
-    const status = await sdk.reports.getReportStatus('task-123');
-    expect(status.status).toBe('completed');
-
-    // Шаг 3: Скачивание отчета
-    server.use(
-      http.get(
-        'https://example.com/report.csv',
-        () => {
-          return new HttpResponse('SKU,Sales,Revenue\nTEST-001,10,1000');
-        }
-      )
-    );
-
-    const report = await sdk.reports.downloadReport('task-123');
-    expect(report).toContain('SKU,Sales,Revenue');
-  });
+  const task = await sdk.reports.paidStorage({ dateFrom: '2026-01-01', dateTo: '2026-01-07' });
+  const id = task.data?.taskId;
+  expect(id).toBe('task-123');
+  if (!id) throw new Error('Missing task ID');
+  const status = await sdk.reports.getPaidStorageTaskStatus(id);
+  expect(status.data?.status).toBe('done');
+  const rows = await sdk.reports.downloadPaidStorageReport(id);
+  expect(rows[0]?.warehouse).toBe('Test');
 });
 ```
 
@@ -354,89 +283,68 @@ describe('Асинхронные операции', () => {
 
 ### Настройка E2E теста
 
+Используйте только отдельного тестового продавца и проверенные данные одного нового варианта с атрибутами предмета и уникальным штрихкодом. Тестовые данные и авторизованный экземпляр SDK предоставляет тестовая среда. Создание асинхронно. При тайм-ауте индексации найдите карточку по уникальному артикулу продавца перед повтором или очисткой.
+
 ```typescript
 // tests/e2e/setup.ts
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { randomUUID } from 'node:crypto';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-export async function setupE2ETest() {
-  const sdk = new WildberriesSDK({
-    apiKey: process.env.WB_TEST_API_KEY!
-  });
+type Group = NonNullable<Parameters<WildberriesSDK['products']['createCardsUpload']>[0]>[number];
 
-  // Создание тестовых данных
-  const testProduct = await sdk.products.createCardsUpload({
-    vendorCode: `TEST-${Date.now()}`,
-    title: 'E2E Test Product',
-    // ... другие поля
-  });
+export async function setupE2ETest(sdk: WildberriesSDK, fixture: Group) {
+  if (fixture.variants.length !== 1) throw new Error('Expected one test variant');
+  const vendorCode = randomUUID();
+  const variant = { ...fixture.variants[0], vendorCode };
+  const upload = await sdk.products.createCardsUpload([{ ...fixture, variants: [variant] }]);
+  if (upload.error) throw new Error(upload.errorText);
 
-  return {
-    sdk,
-    testProduct,
-    cleanup: async () => {
-      // Очистка тестовых данных
-      await sdk.products.createDeleteTrash(testProduct.nmId);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const page = await sdk.products.getCardsList({ settings: { filter: { textSearch: vendorCode } } });
+    const card = page.cards?.find(row => row.vendorCode === vendorCode);
+    const nmID = card?.nmID;
+    if (card && nmID) {
+      return {
+        nmID, card,
+        async cleanup() {
+          const trash = await sdk.products.createDeleteTrash({ nmIDs: [nmID] });
+          if (trash.error) throw new Error(trash.errorText);
+        }
+      };
     }
-  };
+  }
+  throw new Error('Check indexing and upload errors for ' + vendorCode);
 }
 ```
 
 ### Тест полного workflow
 
 ```typescript
-describe('Полный жизненный цикл товара E2E', () => {
-  let sdk: WildberriesSDK;
-  let testProductId: number;
+import { it, expect } from 'vitest';
+import { setupE2ETest } from './setup';
+import { sdk, fixture, warehouseId } from './test-seller';
 
-  beforeAll(async () => {
-    sdk = new WildberriesSDK({
-      apiKey: process.env.WB_TEST_API_KEY!
-    });
-  });
+it('отправляет цену и проверяет тестовый остаток', async () => {
+  const { nmID, card, cleanup } = await setupE2ETest(sdk, fixture);
+  try {
+    const chrtId = card.sizes?.[0]?.chrtID;
+    if (!chrtId) throw new Error('Missing test size');
+    const price = await sdk.products.createUploadTask([{ nmID, price: 1000 }]);
+    expect(price.error).not.toBe(true);
+    expect(price.data?.id).toBeDefined();
 
-  it('должен завершить полный жизненный цикл товара', async () => {
-    // 1. Создание товара
-    const product = await sdk.products.createCardsUpload({
-      vendorCode: `TEST-${Date.now()}`,
-      title: 'E2E Test Product',
-      // ... другие поля
-    });
-
-    testProductId = product.nmId;
-    expect(product.nmId).toBeDefined();
-
-    // 2. Обновление цены
-    await sdk.products.updatePricing([{
-      nmId: testProductId,
-      price: 1000
-    }]);
-
-    // 3. Обновление остатков
-    await sdk.products.updateStock([{
-      sku: product.vendorCode,
-      amount: 100,
-      warehouseId: 123
-    }]);
-
-    // 4. Получение обновленного товара
-    const updated = await sdk.products.getProductCard(testProductId);
-    expect(updated.nmId).toBe(testProductId);
-
-    // 5. Удаление товара
-    await sdk.products.createDeleteTrash(testProductId);
-  });
-
-  afterAll(async () => {
-    // Очистка оставшихся тестовых данных
-    if (testProductId) {
-      try {
-        await sdk.products.createDeleteTrash(testProductId);
-      } catch (error) {
-        // Товар уже удален
-      }
+    try {
+      await sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount: 1 }] });
+      const { stocks } = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtId] });
+      expect(stocks?.find(row => row.chrtId === chrtId)?.amount).toBe(1);
+    } finally {
+      await sdk.products.deleteStock(warehouseId, { chrtIds: [chrtId] });
     }
-  });
-});
+  } finally {
+    await cleanup();
+  }
+}, 120000);
 ```
 
 ## Стратегии мокирования
@@ -444,24 +352,25 @@ describe('Полный жизненный цикл товара E2E', () => {
 ### Ручное мокирование
 
 ```typescript
+import { vi, expect } from 'vitest';
 // tests/mocks/sdk.ts
 export function createMockSDK() {
   return {
     products: {
-      getProductList: vi.fn().mockResolvedValue({
-        data: [{ nmId: 12345 }]
+      getCardsList: vi.fn().mockResolvedValue({
+        cards: [{ nmID: 12345 }]
       }),
-      getProductCard: vi.fn(),
-      createProduct: vi.fn(),
+      createGoodsFilter: vi.fn(),
+      createCardsUpload: vi.fn(),
     },
     ordersFBS: {
-      getOrders: vi.fn().mockResolvedValue({
+      orders: vi.fn().mockResolvedValue({
         orders: []
       }),
     },
     finances: {
-      getBalance: vi.fn().mockResolvedValue({
-        balance: 100000
+      getAccountBalance: vi.fn().mockResolvedValue({
+        current: 100000
       }),
     },
   };
@@ -469,30 +378,32 @@ export function createMockSDK() {
 
 // Использование
 const mockSDK = createMockSDK();
-const service = new ProductService(mockSDK);
-await service.syncProducts();
+async function syncProducts(client: { products: Pick<import('daytona-wildberries-typescript-sdk').ProductsModule, 'getCardsList'> }) {
+  const page = await client.products.getCardsList({ settings: { cursor: { limit: 10 } } });
+  return page.cards ?? [];
+}
+await syncProducts(mockSDK);
 
-expect(mockSDK.products.getProductList).toHaveBeenCalled();
+expect(mockSDK.products.getCardsList).toHaveBeenCalled();
 ```
 
 ### Частичное мокирование
 
 ```typescript
 import { vi } from 'vitest';
-import * as sdk from 'daytona-wildberries-typescript-sdk';
 
 vi.mock('daytona-wildberries-typescript-sdk', async () => {
-  const actual = await vi.importActual('daytona-wildberries-typescript-sdk');
+  const actual = await vi.importActual<typeof import('daytona-wildberries-typescript-sdk')>('daytona-wildberries-typescript-sdk');
 
   return {
     ...actual,
-    WildberriesSDK: vi.fn(() => ({
-      products: {
-        getProductList: vi.fn().mockResolvedValue({
-          data: [{ nmId: 12345 }]
+    WildberriesSDK: vi.fn(class {
+      products = {
+        getCardsList: vi.fn().mockResolvedValue({
+          cards: [{ nmID: 12345 }]
         })
-      }
-    }))
+      };
+    })
   };
 });
 ```
@@ -506,7 +417,7 @@ vi.mock('daytona-wildberries-typescript-sdk', async () => {
 export class ProductFactory {
   static createProduct(overrides = {}) {
     return {
-      nmId: 12345,
+      nmID: 12345,
       vendorCode: 'TEST-001',
       title: 'Test Product',
       description: 'Test Description',
@@ -517,7 +428,7 @@ export class ProductFactory {
 
   static createProducts(count: number) {
     return Array.from({ length: count }, (_, i) =>
-      this.createProduct({ nmId: 12345 + i })
+      this.createProduct({ nmID: 12345 + i })
     );
   }
 }
@@ -545,7 +456,7 @@ class TestDataManager {
       try {
         switch (resource.type) {
           case 'product':
-            await sdk.products.createDeleteTrash(resource.id);
+            await sdk.products.createDeleteTrash({ nmIDs: [resource.id] });
             break;
           case 'order':
             // Отменить заказ если возможно
@@ -565,15 +476,22 @@ class TestDataManager {
 
 ### Нагрузочное тестирование
 
+Здесь измеряются только вызывающий код и мок. Для реального метода на время 100 запросов также влияют лимиты и задержки сети.
+
 ```typescript
+import { it, describe, vi, expect } from 'vitest';
+import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 import { performance } from 'perf_hooks';
+
+const sdk = new WildberriesSDK({ apiKey: 'test-only' });
+vi.spyOn(sdk.products, 'getCardsList').mockResolvedValue({ cards: [] });
 
 describe('Тесты производительности', () => {
   it('должен обрабатывать 100 конкурентных запросов', async () => {
     const start = performance.now();
 
     const requests = Array.from({ length: 100 }, () =>
-      sdk.products.getProductList({ limit: 10 })
+      sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } })
     );
 
     await Promise.all(requests);
@@ -583,12 +501,12 @@ describe('Тесты производительности', () => {
     expect(duration).toBeLessThan(5000); // 5 секунд
   });
 
-  it('должен поддерживать накладные расходы SDK < 200ms', async () => {
+  it('должен поддерживать накладные расходы мока < 200ms', async () => {
     const times: number[] = [];
 
     for (let i = 0; i < 10; i++) {
       const start = performance.now();
-      await sdk.products.getProductList({ limit: 1 });
+      await sdk.products.getCardsList({ settings: { cursor: { limit: 1 } } });
       times.push(performance.now() - start);
     }
 

@@ -66,7 +66,7 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Get parent categories | `sdk.products.getParentAll({ locale? })` | Top-level categories like "Electronics" |
 | Get subcategories | `sdk.products.getObjectAll({ parentID })` | Categories within parent |
 | Get category attributes | `sdk.products.getObjectCharc(subjectId)` | Required/optional fields |
-| Upload media file | `sdk.products.createMediaFile()` | Initiate media upload |
+| Upload media file | `sdk.products.createMediaFile(nmID, photoNumber, formData)` | Initiate media upload |
 | Save media | `sdk.products.createMediaSave({ nmId, data })` | Save uploaded media (returns `data.taskId`) |
 | Check media upload status | `sdk.products.getMediaUploadStatus(taskId)` | Poll until `data.status === 'success'` |
 | Get stock | `sdk.products.getStocks(warehouseId, { chrtIds })` | Get stock by size IDs (`chrtId`) |
@@ -98,8 +98,8 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Get bulk metadata | `sdk.ordersFBS.getOrdersMetaBulk({ orders })` | Metadata for multiple orders |
 | Get passes | `sdk.ordersFBS.passes()` | List passes |
 | Create pass | `sdk.ordersFBS.createPass(data)` | Create delivery pass |
-| Get supply orders | `sdk.ordersFBS.getSuppliesOrder(supplyId)` | **@deprecated** Use `getSupplyOrderIds()` |
-| Add order to supply | `sdk.ordersFBS.updateSuppliesOrder(supplyId, orderId)` | **@deprecated** Use `addOrdersToSupply()` |
+| Former getSuppliesOrder | Removed | Use getSupplyOrderIds for the IDs |
+| Former updateSuppliesOrder | Removed | Use addOrdersToSupply with an array of IDs |
 
 ### Finances
 
@@ -154,26 +154,26 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 |-----------|-------------------|-------|
 | Get seller chats | `sdk.communications.getSellerChats()` | Customer conversations |
 | Get chat events | `sdk.communications.getSellerEvents({ next? })` | Messages in chat |
-| Send message | `sdk.communications.createSellerMessage()` | Reply to customer |
+| Send message | `sdk.communications.createSellerMessage(data)` | Reply to customer |
 | Get questions | `sdk.communications.questions({ isAnswered, take, skip, ... })` | Product Q&A list |
 | Get single question | `sdk.communications.question({ id })` | Single question details |
 | Update question | `sdk.communications.updateQuestion(data)` | Answer/view question |
 | Get feedbacks | `sdk.communications.feedbacks({ isAnswered, take, skip, ... })` | Customer reviews |
 | Create feedback answer | `sdk.communications.createFeedbacksAnswer({ id, text })` | Reply to review |
 | Update feedback answer | `sdk.communications.updateFeedbacksAnswer({ id, text })` | Edit reply |
-| Get feedback valuations | `sdk.communications.supplierValuations()` | Rating categories |
+| Read one review | `sdk.communications.feedback({ id })` | Review details |
 | Get questions count | `sdk.communications.getQuestionsCount({ dateFrom?, dateTo?, isAnswered? })` | Question statistics |
 | Get unanswered count | `sdk.communications.getQuestionsCountUnanswered()` | Unanswered questions |
 | Check new feedback/questions | `sdk.communications.newFeedbacksQuestions()` | Check for new items |
-| Templates | `sdk.communications.templates({ templateType })` | Get response templates |
-| Create template | `sdk.communications.createTemplate({ name, templateType, text })` | New template |
+| Reply templates | Application storage | Load the text before answering |
+| Save a template | Application storage | The SDK has no template editor |
 
 ### Promotion
 
 | Operation | Actual SDK Method | Notes |
 |-----------|-------------------|-------|
 | Get promotion count | `sdk.promotion.getCampaignCount()` | Active campaigns summary |
-| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | V2 campaign list |
+| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB retires v2 on 2027-01-10. The release after 7.0.0 adds getAdvertsV3. |
 | Create ad campaign | `sdk.promotion.createCampaign(data)` | New ad campaign |
 | Get adv balance | `sdk.promotion.getAdvBalance()` | Advertising balance |
 | Get adv budget | `sdk.promotion.postV2Budget({ advertIds })` | Campaign budgets (1–50 IDs per request) |
@@ -201,18 +201,16 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 
 ### Common Patterns
 
-```typescript
-// ✅ CORRECT - Use actual method names
-const cards = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
-const orders = await sdk.ordersFBS.orders({ limit: 100, next: 0, dateFrom: timestamp });
-const balance = await sdk.finances.getAccountBalance();
-const report = await sdk.analytics.getSalesFunnelProducts({ ... }); // v3 (the v2 createNmReportDetail wrapper was removed in v4.0.0)
+❌ Calling listProducts, getOrders, getBalance or createProduct on these modules leads to a TypeError. In 7.x use the methods below. For a new card, pass an array of groups to createCardsUpload.
 
-// ❌ WRONG - These methods DO NOT exist
-const products = await sdk.products.listProducts();     // TypeError: listProducts is not a function
-const orders = await sdk.ordersFBS.getOrders();         // TypeError: getOrders is not a function
-const balance = await sdk.finances.getBalance();        // TypeError: getBalance is not a function
-const created = await sdk.products.createProduct(data); // TypeError: createProduct is not a function
+```typescript
+const cards = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
+const orders = await sdk.ordersFBS.orders({ limit: 100, next: 0 });
+const balance = await sdk.finances.getAccountBalance();
+const today = new Date().toISOString().slice(0, 10);
+const report = await sdk.analytics.getSalesFunnelProducts({
+  selectedPeriod: { start: today, end: today }, limit: 100, offset: 0
+});
 ```
 
 ---
@@ -340,7 +338,7 @@ AuthenticationError: Invalid API key
      await sdk.general.ping();
      console.log('✅ API key is valid');
    } catch (error) {
-     console.error('❌ API key is invalid:', error.message);
+     console.error('Ping failed:', error instanceof Error ? error.name : 'unknown');
    }
    ```
 
@@ -577,11 +575,13 @@ Retry after: 20000ms
    try {
      // SDK automatically waits and retries
      const result = await sdk.products.createCardsUpload(data);
-     console.log('✅ Product created:', result);
+     if (result.error) throw new Error(result.errorText);
    } catch (error) {
      if (error instanceof RateLimitError) {
        // This only happens after all retries exhausted
        console.log(`Rate limited. Retry after ${error.retryAfter}ms`);
+     } else {
+       throw error;
      }
    }
    ```
@@ -592,35 +592,28 @@ Retry after: 20000ms
 
    | Endpoint | Rate Limit | Interval |
    |----------|-----------|----------|
-   | `products.create()` | 1 request | 10 seconds |
-   | `products.list()` | 3 requests | 1 minute |
-   | `orders.list()` | 5 requests | 1 minute |
-   | `analytics.getSales()` | 5 requests | 1 minute |
-   | `reports.generate()` | 1 request | 2 minutes |
+   | `products.createCardsUpload()` | 10 | 1 minute |
+   | `products.getCardsList()` | 80 | 1 minute |
+   | `ordersFBS.orders()` | 300 | 1 minute |
+   | `analytics.getSalesFunnelProducts()` | 3 | 1 minute |
+   | `reports.paidStorage()` | 1 | 1 minute |
 
 3. **Implement request batching:**
    ```typescript
-   // ❌ WRONG - Sequential requests hit rate limit
-   for (const product of products) {
-     await sdk.products.createCardsUpload(product);  // Rate limited!
+   // ❌ One call per group quickly uses up the budget.
+   async function uploadIndividually(groups: typeof data) {
+     for (const group of groups) await sdk.products.createCardsUpload([group]);
    }
 
-   // ✅ CORRECT - Batch with delays between requests
-   import { chunk } from 'lodash';
-
-   const batches = chunk(products, 10);  // Small batches to respect rate limits
-   for (const batch of batches) {
-     // Process batch with delays
-     for (const product of batch) {
-       await sdk.products.createCardsUpload(product);
-       await sleep(10000);  // Wait 10s between products (rate limit: 1 per 10s)
-     }
-     // Optional: longer delay between batches
-     await sleep(60000);  // 1 minute between batches
+   // ✅ Group up to 10 at a time here, keeping the body within 10 MB.
+   for (let i = 0; i < data.length; i += 10) {
+     const result = await sdk.products.createCardsUpload(data.slice(i, i + 10));
+     if (result.error) throw new Error(result.errorText);
+     await sleep(6000);
    }
    ```
 
-   **Note**: The SDK doesn't have a `createBatch()` method. Products must be created individually with proper delays to respect rate limits.
+   **Note**: Pass up to 100 groups to createCardsUpload per request and respect the 10 MB limit.
 
 4. **Use request queue:**
    ```typescript
@@ -748,8 +741,8 @@ RateLimitError: Too many concurrent requests (max: 10)
 
    const limit = pLimit(10);  // Max 10 concurrent requests
 
-   const promises = products.map(product =>
-     limit(() => sdk.products.createCardsUpload(product))
+   const promises = data.map(group =>
+     limit(() => sdk.products.createCardsUpload([group]))
    );
 
    const results = await Promise.all(promises);
@@ -817,12 +810,12 @@ RateLimitError: Too many concurrent requests (max: 10)
 
 3. **Test rate limits:**
    ```typescript
-   // Test to discover actual rate limit
+   // Observe a bounded set of normal requests. SDK pacing and retries affect the measurement.
    let requestCount = 0;
    const startTime = Date.now();
 
    try {
-     while (true) {
+     while (requestCount < 5) {
        await sdk.products.getCardsList({ settings: { cursor: { limit: 1 } } });
        requestCount++;
        console.log(`Request ${requestCount} succeeded`);
@@ -957,21 +950,18 @@ NetworkError: Request timeout after 30000ms
 
 3. **Optimize request size:**
    ```typescript
-   // ❌ WRONG - Fetching too much data at once
-   const result = await sdk.ordersFBS.orders({ limit: 1000, next: 0 });
+   // ❌ A maximum-size first page wastes memory if only a few orders are needed.
+   const large = await sdk.ordersFBS.orders({ limit: 1000, next: 0 });
 
-   // ✅ CORRECT - Paginate results using cursor
-   let nextCursor = 0;
-
-   do {
-     const result = await sdk.ordersFBS.orders({
-       limit: 100,
-       next: nextCursor
-     });
-
-     processOrders(result.orders ?? []);
-     nextCursor = result.next ?? 0;
-   } while (nextCursor > 0);
+   // ✅ Process smaller pages using the returned cursor.
+   let next = 0;
+   while (true) {
+     const page = await sdk.ordersFBS.orders({ limit: 100, next });
+     if (!page.orders?.length) break;
+     processOrders(page.orders);
+     if (!page.next || page.next === next) break;
+     next = page.next;
+   }
    ```
 
 4. **Check network latency:**
@@ -1068,8 +1058,8 @@ Validation errors occur when request data doesn't match API requirements. These 
 **Error Message:**
 ```
 ValidationError: Invalid request data
-Field: brandName - Value is required
-Field: categoryId - Must be a valid category ID
+Field: vendorCode - Value is required
+Field: subjectID - Must be a valid subject ID
 ```
 
 **Cause:** Request data doesn't meet API validation rules.
@@ -1083,63 +1073,38 @@ Field: categoryId - Must be a valid category ID
 **Solution:**
 
 1. **Check field requirements:**
+   The named CardsUploadRequest type ships in the release after 7.0.0. To support 7.0.0, derive the input type from the public method. Supply the attributes and sizes required for your subject.
+
    ```typescript
-   import { CreateProductRequest } from 'daytona-wildberries-typescript-sdk';
+   type Upload = NonNullable<Parameters<typeof sdk.products.createCardsUpload>[0]>;
 
-   // ❌ WRONG - Missing required fields
-   const product: CreateProductRequest = {
-     title: 'My Product'
-     // Missing brandName, categoryId, etc.
-   };
+   // ❌ A title alone lacks the group and seller article.
+   const incomplete = { title: 'Headphones' };
 
-   // ✅ CORRECT - All required fields
-   const product: CreateProductRequest = {
-     brandName: 'My Brand',        // Required
-     categoryId: 'electronics',     // Required
-     title: 'Wireless Headphones',  // Required
-     description: 'High quality...',
-     characteristics: [
-       { name: 'Color', value: 'Black' }
-     ],
-     pricing: {
-       price: 5999,
-       discount: 10
-     }
-   };
+   // ✅ Minimal structure
+   const data: Upload = [{
+     subjectID: 123,
+     variants: [{ vendorCode: 'TEST-001', title: incomplete.title }]
+   }];
    ```
 
 2. **Use TypeScript validation:**
    ```typescript
-   // TypeScript catches missing fields at compile time
-   const product = {
-     title: 'My Product'
-   };
-
-   // TypeScript error: Property 'brandName' is missing
-   await sdk.products.createCardsUpload(product);
+   // TypeScript rejects a missing vendorCode in this array.
+   const variant = { title: 'Headphones', vendorCode: 'TEST-001' };
+   await sdk.products.createCardsUpload([{ subjectID: 123, variants: [variant] }]);
    ```
 
 3. **Add runtime validation:**
    ```typescript
-   import Joi from 'joi';
-
-   const productSchema = Joi.object({
-     brandName: Joi.string().required().min(1).max(100),
-     categoryId: Joi.string().required(),
-     title: Joi.string().required().min(1).max(500),
-     pricing: Joi.object({
-       price: Joi.number().positive().required(),
-       discount: Joi.number().min(0).max(99)
-     })
-   });
-
-   const { error, value } = productSchema.validate(product);
-   if (error) {
-     console.error('Validation failed:', error.details);
-     return;
+   async function uploadChecked(subjectID: number, vendorCode: string) {
+     if (!Number.isSafeInteger(subjectID) || subjectID < 1 || !vendorCode.trim()) {
+       throw new Error('Invalid subjectID or vendorCode');
+     }
+     return sdk.products.createCardsUpload([{
+       subjectID, variants: [{ vendorCode: vendorCode.trim() }]
+     }]);
    }
-
-   await sdk.products.createCardsUpload(value);
    ```
 
 4. **Review API documentation:**
@@ -1187,11 +1152,14 @@ await sdk.products.getCardsList({
 
 ❌ **Mistake 2: Missing `settings` wrapper**
 ```typescript
-// ❌ WRONG - Missing settings wrapper
-await sdk.products.getCardsList({
+// ❌ TypeScript rejects this shape as a getCardsList argument.
+const misplaced = {
   cursor: { limit: 100 },
   filter: { withPhoto: -1 }
-});
+};
+
+// ✅ Wrap the cursor and filter together.
+await sdk.products.getCardsList({ settings: misplaced });
 ```
 
 ❌ **Mistake 3: Limit exceeds maximum**
@@ -1223,26 +1191,23 @@ const response = await sdk.products.getCardsList({
 
 **For PAGINATION requests:**
 ```typescript
-// ✅ CORRECT - Copy cursor from previous response
-const nextResponse = await sdk.products.getCardsList({
-  settings: {
-    cursor: {
-      limit: 100,
-      updatedAt: response.cursor.updatedAt,  // From previous response
-      nmID: response.cursor.nmID              // From previous response
-    },
-    filter: {
-      withPhoto: -1
+// ✅ Request the next page only if the previous page was full.
+const { cursor } = response;
+if (response.cards?.length === 100 && cursor?.updatedAt && cursor.nmID) {
+  const nextResponse = await sdk.products.getCardsList({
+    settings: {
+      cursor: { limit: 100, updatedAt: cursor.updatedAt, nmID: cursor.nmID },
+      filter: { withPhoto: -1 }
     }
-  }
-});
+  });
+}
 ```
 
 **Complete Working Example:**
 ```typescript
 async function getAllCards() {
   const allCards = [];
-  let cursor: any = { limit: 100 };  // Start with only limit
+  let cursor: { limit: number; updatedAt?: string; nmID?: number } = { limit: 100 };  // Start with only limit
 
   while (true) {
     const response = await sdk.products.getCardsList({
@@ -1257,7 +1222,8 @@ async function getAllCards() {
     }
 
     // Check if more data available
-    if ((response.cards?.length ?? 0) < 100 || !response.cursor?.updatedAt) {
+    if ((response.cards?.length ?? 0) < 100 || !response.cursor?.updatedAt || !response.cursor.nmID ||
+        (cursor.updatedAt === response.cursor.updatedAt && cursor.nmID === response.cursor.nmID)) {
       break;
     }
 
@@ -1288,7 +1254,7 @@ async function getAllCards() {
 
 **Error Message:**
 ```
-ValidationError: Missing required field 'brandName'
+ValidationError: Missing required field 'vendorCode'
 ```
 
 **Cause:** Required field not provided in request.
@@ -1302,33 +1268,16 @@ ValidationError: Missing required field 'brandName'
 **Solution:**
 
 ```typescript
-// ❌ WRONG - Missing brandName
-await sdk.products.createCardsUpload({
-  title: 'Product',
-  categoryId: 'electronics'
-  // brandName missing!
-});
+// ❌ A blank seller article has the correct type but fails business validation.
+const invalid = { vendorCode: '  ' };
 
-// ✅ CORRECT - All required fields present
-await sdk.products.createCardsUpload({
-  brandName: 'TechCorp',  // Required
-  title: 'Product',
-  categoryId: 'electronics'
-});
-
-// ✅ BETTER - Validate before API call
-const product = {
-  brandName: data.brand,
-  title: data.title,
-  categoryId: data.category
-};
-
-// Check required fields
-if (!product.brandName) {
-  throw new Error('Brand name is required');
+// ✅ Validate before submitting the group.
+async function createVariant(subjectID: number, vendorCode: string) {
+  if (!vendorCode.trim()) throw new Error('Missing vendorCode');
+  return sdk.products.createCardsUpload([{
+    subjectID, variants: [{ vendorCode: vendorCode.trim() }]
+  }]);
 }
-
-await sdk.products.createCardsUpload(product);
 ```
 
 **How to Prevent:**
@@ -1358,52 +1307,22 @@ Expected: number, Received: string
 **Solution:**
 
 ```typescript
-// ❌ WRONG - Incorrect types
-await sdk.products.createCardsUpload({
-  brandName: 'TechCorp',
-  categoryId: 'electronics',
-  title: 'Product',
-  pricing: {
-    price: '5999',      // String instead of number
-    discount: '10'      // String instead of number
+// ❌ parseInt accepts trailing junk: parseInt("5999abc", 10) returns 5999.
+// ✅ Validate the entire string and submit a number to the pricing endpoint.
+async function submitPrice(nmID: number, input: string) {
+  const price = Number(input);
+  if (!/^\d+$/.test(input) || !Number.isSafeInteger(price) || price <= 0) {
+    throw new Error('Invalid price');
   }
-});
-
-// ✅ CORRECT - Proper types
-await sdk.products.createCardsUpload({
-  brandName: 'TechCorp',
-  categoryId: 'electronics',
-  title: 'Product',
-  pricing: {
-    price: 5999,        // Number
-    discount: 10        // Number
-  }
-});
-
-// ✅ BETTER - Parse and validate
-const product = {
-  brandName: 'TechCorp',
-  categoryId: 'electronics',
-  title: 'Product',
-  pricing: {
-    price: parseInt(formData.price, 10),      // Parse string to number
-    discount: parseFloat(formData.discount)   // Parse string to float
-  }
-};
-
-// Validate parsed values
-if (isNaN(product.pricing.price)) {
-  throw new Error('Invalid price');
+  return sdk.products.createUploadTask([{ nmID, price }]);
 }
-
-await sdk.products.createCardsUpload(product);
 ```
 
 **Common Format Requirements:**
 
 | Field | Format | Example |
 |-------|--------|---------|
-| Price | Number (kopeks) | `5999` (59.99 RUB) |
+| Price | Number (product currency) | `5999` (5999 RUB) |
 | Date | ISO 8601 | `"2024-10-27T10:30:00Z"` |
 | Phone | E.164 | `"+79991234567"` |
 | Email | RFC 5322 | `"user@example.com"` |
@@ -1454,19 +1373,21 @@ Expected property 'items' to be array, got undefined
 
 3. **Handle schema mismatches:**
    ```typescript
-   try {
-     const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
+   async function fetchCards() {
+     try {
+       const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
 
-     // Defensive programming - check structure
-     if (!result.data || !Array.isArray(result.data)) {
-       console.error('Unexpected response structure:', result);
-       throw new Error('Invalid response format');
+       // Defensive programming - check structure
+       if (!result.cards || !Array.isArray(result.cards)) {
+         console.error('Unexpected response structure:', result);
+         throw new Error('Invalid response format');
+       }
+
+       return result.cards;
+     } catch (error) {
+       console.error('Schema mismatch:', error);
+       // Fallback behavior
      }
-
-     return result.data;
-   } catch (error) {
-     console.error('Schema mismatch:', error);
-     // Fallback behavior
    }
    ```
 
@@ -1542,7 +1463,7 @@ Error: Cannot find module 'daytona-wildberries-typescript-sdk'
 
 **Error Message:**
 ```
-TypeError: sdk.products.createCardsUpload is not a function
+TypeError: sdk.products.creatCardsUpload is not a function
 ```
 
 **Cause:** Incorrect SDK usage or method doesn't exist.
@@ -1557,31 +1478,25 @@ TypeError: sdk.products.createCardsUpload is not a function
 
 1. **Check method name:**
    ```typescript
-   // ❌ WRONG - Typo
-   await sdk.products.creatCardsUpload(data);  // Missing 'e'
-
-   // ✅ CORRECT
+   // ❌ creatCardsUpload is missing the letter e.
    await sdk.products.createCardsUpload(data);
    ```
 
 2. **Verify SDK initialization:**
    ```typescript
-   // ❌ WRONG - Using before initialization
-   const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
-   const sdk = new WildberriesSDK({ apiKey: '...' });
-
-   // ✅ CORRECT - Initialize first
+   // ❌ Referencing a local sdk before its declaration causes a ReferenceError.
+   // ✅ Initialize the SDK first.
    const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
    const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
    ```
 
 3. **Check method exists:**
    ```typescript
-   // ❌ WRONG - Method doesn't exist
-   await sdk.products.archiveProduct(id);  // archiveProduct doesn't exist
-
-   // ✅ CORRECT - Use actual method
-   await sdk.products.deleteProduct([id]);  // deleteProduct exists (takes array)
+   // ❌ Neither archiveProduct nor deleteProduct exists.
+   // ✅ Move a card to trash using its numeric WB article.
+   async function moveToTrash(nmID: number) {
+     return sdk.products.createDeleteTrash({ nmIDs: [nmID] });
+   }
    ```
 
 4. **Use TypeScript for autocomplete:**
@@ -1593,7 +1508,8 @@ TypeError: sdk.products.createCardsUpload is not a function
    });
 
    // TypeScript provides autocomplete
-   await sdk.products.  // Shows available methods
+   // After sdk.products. select getCardsList from autocomplete.
+   sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    ```
 
 **How to Prevent:**
@@ -1620,32 +1536,22 @@ TypeError: sdk.products.createCardsUpload is not a function
 
 1. **Check filters:**
    ```typescript
-   // ❌ WRONG - Too narrow date range
-   const result = await sdk.ordersFBS.orders({
-     limit: 100,
-     next: 0,
-     dateFrom: 1698364800,  // Single day
-     dateTo: 1698451200
-   });
-   console.log(result.orders);  // [] - No orders in this time range
+   const now = Math.floor(Date.now() / 1000);
+   const day = 86400;
 
-   // ✅ CORRECT - Broader date range (Unix timestamps)
-   const result = await sdk.ordersFBS.orders({
-     limit: 100,
-     next: 0,
-     dateFrom: 1696118400,  // Whole month
-     dateTo: 1698796800
-   });
+   // ❌ The last hour may be too narrow.
+   const recent = await sdk.ordersFBS.orders({ limit: 100, next: 0, dateFrom: now - 3600, dateTo: now });
+
+   // ✅ Widen the time range using Unix seconds.
+   const week = await sdk.ordersFBS.orders({ limit: 100, next: 0, dateFrom: now - 7 * day, dateTo: now });
    ```
 
 2. **Check pagination:**
    ```typescript
-   // ✅ CORRECT - Use cursor-based pagination
+   // ❌ An arbitrary offset can skip orders. Start with next = 0.
    const firstPage = await sdk.ordersFBS.orders({ limit: 100, next: 0 });
-   console.log('Orders:', firstPage.orders?.length);
-
-   if ((firstPage.next ?? 0) > 0) {
-     const nextPage = await sdk.ordersFBS.orders({ limit: 100, next: firstPage.next! });
+   if (firstPage.orders?.length && firstPage.next) {
+     const nextPage = await sdk.ordersFBS.orders({ limit: 100, next: firstPage.next });
    }
    ```
 
@@ -1653,7 +1559,7 @@ TypeError: sdk.products.createCardsUpload is not a function
    ```typescript
    // Check if data exists in dashboard
    const all = await sdk.products.getCardsList({ settings: { cursor: { limit: 1 } } });
-   if (all.data.length === 0) {
+   if (all.cards?.length === 0) {
      console.log('No products exist - create some first');
    }
    ```
@@ -1684,9 +1590,7 @@ TypeError: sdk.products.createCardsUpload is not a function
    ```typescript
    const sdk = new WildberriesSDK({
      apiKey: process.env.WB_API_KEY!,
-     logLevel: 'debug',
-     logRequests: true,
-     logResponses: true
+     logLevel: 'debug'
    });
 
    // See exactly what SDK is doing
@@ -1717,7 +1621,7 @@ TypeError: sdk.products.createCardsUpload is not a function
    // Minimal code showing unexpected behavior
    const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    console.log('Expected: 10 items');
-   console.log('Received:', result.data.length);
+   console.log('Received:', result.cards?.length);
    ```
 
 5. **Report issue:**
@@ -1798,7 +1702,7 @@ try {
 } catch (error) {
   if (error instanceof ValidationError) {
     console.error('Validation failed:');
-    for (const [field, message] of Object.entries(error.fieldErrors)) {
+    for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
       console.error(`  - ${field}: ${message}`);
     }
     // Fix the specific fields mentioned in error.fieldErrors
@@ -1981,8 +1885,7 @@ console.log('SDK version:', version);  // e.g., 4.1.0
 console.log('Node version:', process.version);  // e.g., v20.11.1
 
 // 3. Error Message
-console.error('Error:', error.message);
-console.error('Stack:', error.stack);
+// Report the error type only. Remove sensitive details.
 
 // 4. Minimal Reproduction Code
 const sdk = new WildberriesSDK({
@@ -1993,7 +1896,7 @@ const sdk = new WildberriesSDK({
 try {
   await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
 } catch (error) {
-  console.error('Error occurred:', error);
+  console.error('Error occurred:', error instanceof Error ? error.name : 'unknown');
 }
 
 // 5. Debug Logs (with sensitive data removed)

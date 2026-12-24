@@ -508,17 +508,13 @@ Each attempt, including a retry, consumes one global slot. The SDK waits until b
 ### Custom Rate Limiter
 
 ```typescript
-import { RateLimiter } from 'daytona-wildberries-typescript-sdk/client';
-
-const customLimiter = new RateLimiter({
-  requestsPerMinute: 60,
-  intervalSeconds: 10,
-  burstLimit: 10,
+// Set a custom budget for this SDK instance. Reuse it for subsequent calls.
+const sdk = new WildberriesSDK({
+  apiKey: process.env.WB_API_KEY!,
+  rateLimitConfig: { requestsPerSecond: 1, requestsPerMinute: 60 }
 });
 
-// Use with SDK operations
-await customLimiter.waitForSlot('custom');
-const result = await sdk.products.getProductList({ limit: 100 });
+const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
 ```
 
 ## Retry Configuration

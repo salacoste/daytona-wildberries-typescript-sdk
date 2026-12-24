@@ -186,14 +186,14 @@ The SDK implements per-endpoint rate limiting based on Wildberries API specifica
 
 | Module | Operation | Limit | Notes |
 |--------|-----------|-------|-------|
-| Products | Create product | 1 req/10s | 10 req/min |
-| Products | List products | 100 req/min | Pagination recommended |
-| Orders (FBS) | Get new orders | 5 req/sec | 200ms intervals |
-| Orders (FBS) | Get order statuses | 3 req/min | 20s intervals |
-| Analytics | Sales statistics | 5 req/min | 12s intervals |
-| Promotion | Campaign info | 5 req/sec | 200ms intervals |
-| Finances | Transactions | 60 req/min | 1s intervals |
-| Tariffs | Commission | 1 req/min | 60s intervals |
+| Products | `createCardsUpload` | 10/min | 6 s |
+| Products | `getCardsList` | 80/min | 0.75 s |
+| Orders (FBS) | `getOrdersNew` | 300/min | 0.2 s |
+| Orders (FBS) | `getOrderStatuses` | 300/min | 0.2 s |
+| Analytics | `getSalesFunnelProducts` | 3/min | 20 s |
+| Promotion | `getAdvertsV2` | 300/min | 0.2 s |
+| Finances | `getAccountBalance` | 1/min | 60 s |
+| Tariffs | `getTariffsCommission` | 1/min | 60 s |
 
 **API Reference:** See [ProductsModule](/api/classes/ProductsModule), [OrdersFBSModule](/api/classes/OrdersFbsModule), [AnalyticsModule](/api/classes/AnalyticsModule), [FinancesModule](/api/classes/FinancesModule) for complete method documentation and rate limit details.
 
@@ -227,7 +227,11 @@ try {
 
 For high-volume operations, implement batching:
 
+Submit one price task per batch. Use the upload ID to verify processing with getHistoryTasks before counting applied changes.
+
 ```typescript
+type PriceUpdate = { nmID: number; price: number; discount?: number };
+
 async function batchUpdatePrices(updates: PriceUpdate[]) {
   const batchSize = 10;
   const delayMs = 1000; // 1 second between batches
@@ -236,12 +240,13 @@ async function batchUpdatePrices(updates: PriceUpdate[]) {
   for (let i = 0; i < updates.length; i += batchSize) {
     const batch = updates.slice(i, i + batchSize);
 
-    // Process batch in parallel
-    const batchResults = await Promise.allSettled(
-      batch.map(update => sdk.products.updatePricing(update))
-    );
-
-    results.push(...batchResults);
+    try {
+      const upload = await sdk.products.createUploadTask(batch);
+      if (upload.error || !upload.data?.id) throw new Error(upload.errorText || 'Upload failed');
+      results.push({ offset: i, uploadId: upload.data.id });
+    } catch (error) {
+      results.push({ offset: i, error });
+    }
 
     // Respect rate limits between batches
     if (i + batchSize < updates.length) {
@@ -328,7 +333,7 @@ async function retryWithJitter<T>(
     maxDelay: 32000
   }
 ): Promise<T> {
-  let lastError: Error;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
     try {
@@ -364,7 +369,7 @@ async function retryWithJitter<T>(
 // Usage
 const result = await retryWithJitter(
   () => sdk.products.getParentAll(),
-  { maxRetries: 5, baseDelay: 2000 }
+  { maxRetries: 5, baseDelay: 2000, maxDelay: 32000 }
 );
 ```
 
@@ -526,7 +531,7 @@ logger.info('API call completed', {
   module: 'products',
   method: 'getParentAll',
   duration,
-  resultCount: result.data.length
+  resultCount: result.data?.length ?? 0
 });
 ```
 
@@ -780,6 +785,7 @@ async function getAPIKeyFromVault(): Promise<string> {
 async function rotateAPIKey() {
   const oldKey = process.env.WB_API_KEY_OLD;
   const newKey = process.env.WB_API_KEY_NEW;
+  if (!oldKey || !newKey) throw new Error('Missing rotation configuration');
 
   // Initialize SDK with new key
   const sdk = new WildberriesSDK({ apiKey: newKey });
@@ -814,18 +820,30 @@ async function rotateAPIKey() {
 ```typescript
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { WildberriesSDK, RateLimitError } from 'daytona-wildberries-typescript-sdk';
-import { ProductService } from './product-service';
+type CategoryClient = Pick<WildberriesSDK['products'], 'getParentAll'>;
+
+class ProductService {
+  constructor(private client: { products: CategoryClient }) {}
+
+  async getCategories() {
+    try {
+      return (await this.client.products.getParentAll()).data ?? [];
+    } catch (error) {
+      if (!(error instanceof RateLimitError)) return [];
+      await new Promise(resolve => setTimeout(resolve, error.retryAfter));
+      return (await this.client.products.getParentAll()).data ?? [];
+    }
+  }
+}
 
 describe('ProductService', () => {
-  let mockSDK: any;
+  let mockSDK: { products: { getParentAll: ReturnType<typeof vi.fn<CategoryClient['getParentAll']>> } };
   let service: ProductService;
 
   beforeEach(() => {
     mockSDK = {
       products: {
-        getParentAll: vi.fn(),
-        createProduct: vi.fn(),
-        updatePricing: vi.fn()
+        getParentAll: vi.fn<CategoryClient['getParentAll']>()
       }
     };
     service = new ProductService(mockSDK);
@@ -849,13 +867,13 @@ describe('ProductService', () => {
     const rateLimitError = new RateLimitError('Rate limit exceeded', 1000);
     mockSDK.products.getParentAll
       .mockRejectedValueOnce(rateLimitError)
-      .mockResolvedValueOnce({ data: [{ id: 1 }] });
+      .mockResolvedValueOnce({ data: [{ id: 1, name: "Test", isVisible: true }] });
 
     // Act
     const result = await service.getCategories();
 
     // Assert
-    expect(result.data).toHaveLength(1);
+    expect(result).toHaveLength(1);
     expect(mockSDK.products.getParentAll).toHaveBeenCalledTimes(2);
   });
 });
@@ -866,6 +884,7 @@ describe('ProductService', () => {
 **Use MSW (Mock Service Worker) for API Mocking:**
 
 ```typescript
+import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
@@ -875,22 +894,18 @@ const server = setupServer(
   http.get('https://content-api.wildberries.ru/content/v2/object/parent/all', () => {
     return HttpResponse.json({
       data: [
-        { id: 1, name: 'Electronics' },
-        { id: 2, name: 'Clothing' }
+        { id: 1, name: 'Electronics', isVisible: true },
+        { id: 2, name: 'Clothing', isVisible: true }
       ]
     });
   }),
 
-  http.post('https://content-api.wildberries.ru/content/v2/cards', async ({ request }) => {
-    const body = await request.json();
-    return HttpResponse.json({
-      id: 'created',
-      vendorCode: body.variants[0].vendorCode
-    });
+  http.post('https://content-api.wildberries.ru/content/v2/cards/upload', () => {
+    return HttpResponse.json({ data: {}, error: false });
   })
 );
 
-beforeAll(() => server.listen());
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -903,16 +918,16 @@ describe('Products Integration', () => {
     expect(categories.data).toHaveLength(2);
 
     // Create product
-    const product = await sdk.products.createCardsUpload({
+    const product = await sdk.products.createCardsUpload([{
       subjectID: 1,
       variants: [{
         vendorCode: 'TEST-001',
         brand: 'Test Brand',
         title: 'Test Product'
       }]
-    });
+    }]);
 
-    expect(product.data.id).toBe('created');
+    expect(product.error).toBe(false);
   });
 });
 ```
@@ -921,58 +936,51 @@ describe('Products Integration', () => {
 
 **Test Critical Business Flows:**
 
+Use only a dedicated test seller and a validated fixture for a single new variant, including subject-specific fields and a unique barcode. Import your test fixture and authorized SDK instance from your test harness. Creation is asynchronous. If indexing times out, reconcile the unique vendor code before retrying or cleaning up.
+
 ```typescript
-import { describe, it, expect } from 'vitest';
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { it, expect } from 'vitest';
+import { sdk, fixture } from './test-seller';
+import { randomUUID } from 'node:crypto';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-describe('Product Lifecycle E2E', () => {
-  // Use test API key or dedicated test environment
-  const sdk = new WildberriesSDK({
-    apiKey: process.env.WB_TEST_API_KEY!
-  });
+type Group = NonNullable<Parameters<WildberriesSDK['products']['createCardsUpload']>[0]>[number];
 
-  it('should complete full product lifecycle', async () => {
-    // 1. Create product
-    const vendorCode = `E2E-${Date.now()}`;
-    const product = await sdk.products.createCardsUpload({
-      subjectID: 123,
-      variants: [{
-        vendorCode,
-        brand: 'E2E Test Brand',
-        title: 'E2E Test Product',
-        dimensions: {
-          length: 10,
-          width: 10,
-          height: 5,
-          weightBrutto: 0.5
+export async function setupE2ETest(sdk: WildberriesSDK, fixture: Group) {
+  if (fixture.variants.length !== 1) throw new Error('Expected one test variant');
+  const vendorCode = randomUUID();
+  const variant = { ...fixture.variants[0], vendorCode };
+  const upload = await sdk.products.createCardsUpload([{ ...fixture, variants: [variant] }]);
+  if (upload.error) throw new Error(upload.errorText);
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    const page = await sdk.products.getCardsList({ settings: { filter: { textSearch: vendorCode } } });
+    const card = page.cards?.find(row => row.vendorCode === vendorCode);
+    const nmID = card?.nmID;
+    if (card && nmID) {
+      return {
+        nmID, card,
+        async cleanup() {
+          const trash = await sdk.products.createDeleteTrash({ nmIDs: [nmID] });
+          if (trash.error) throw new Error(trash.errorText);
         }
-      }]
-    });
+      };
+    }
+  }
+  throw new Error('Check indexing and upload errors for ' + vendorCode);
+}
 
-    expect(product).toBeDefined();
-
-    // 2. Fetch product to verify
-    await new Promise(resolve => setTimeout(resolve, 2000)); // Wait for indexing
-
-    const products = await sdk.products.getCardsList({
-      limit: 1,
-      vendorCodes: [vendorCode]
-    });
-
-    expect(products.data.cursor.total).toBeGreaterThan(0);
-
-    // 3. Update pricing
-    const nmId = products.data.cards[0].nmID;
-    await sdk.products.updatePricing({
-      nmId,
-      price: 1500,
-      discount: 10
-    });
-
-    // 4. Delete product (cleanup)
-    await sdk.products.createDeleteTrash(vendorCode);
-  }, 60000); // 60 second timeout for E2E
-});
+it('creates a card, submits pricing and moves the card to trash', async () => {
+  const { nmID, cleanup } = await setupE2ETest(sdk, fixture);
+  try {
+    const task = await sdk.products.createUploadTask([{ nmID, price: 1500, discount: 10 }]);
+    expect(task.error).not.toBe(true);
+    expect(task.data?.id).toBeDefined();
+  } finally {
+    await cleanup();
+  }
+}, 120000);
 ```
 
 ### Performance Testing

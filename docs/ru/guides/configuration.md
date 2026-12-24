@@ -393,17 +393,13 @@ const sdk = new WildberriesSDK({
 ### Пользовательский ограничитель запросов
 
 ```typescript
-import { RateLimiter } from 'daytona-wildberries-typescript-sdk/client';
-
-const customLimiter = new RateLimiter({
-  requestsPerMinute: 60,
-  intervalSeconds: 10,
-  burstLimit: 10,
+// Задайте собственные лимиты для экземпляра SDK и используйте его повторно.
+const sdk = new WildberriesSDK({
+  apiKey: process.env.WB_API_KEY!,
+  rateLimitConfig: { requestsPerSecond: 1, requestsPerMinute: 60 }
 });
 
-// Использование с операциями SDK
-await customLimiter.waitForSlot('custom');
-const result = await sdk.products.getProductList({ limit: 100 });
+const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
 ```
 
 ## Конфигурация повторных попыток

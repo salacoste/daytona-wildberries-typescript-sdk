@@ -201,22 +201,15 @@ const sdk = new WildberriesSDK({
 ### Валидация входных данных
 
 ```typescript
-import { z } from 'zod';
-
-const ProductIdSchema = z.number().int().positive();
-
+// Проверьте входные данные и найдите точное совпадение.
 async function getProduct(productId: unknown) {
-  // Валидация входных данных перед использованием
-  const validatedId = ProductIdSchema.parse(productId);
-
-  try {
-    return await sdk.products.getProductCard(validatedId);
-  } catch (error) {
-    if (error instanceof ValidationError) {
-      throw new Error('Неверный формат ID товара');
-    }
-    throw error;
+  if (typeof productId !== 'number' || !Number.isSafeInteger(productId) || productId <= 0) {
+    throw new TypeError('Invalid product ID');
   }
+  const page = await sdk.products.getCardsList({
+    settings: { filter: { textSearch: String(productId) } }
+  });
+  return page.cards?.find(card => card.nmID === productId);
 }
 ```
 
@@ -435,23 +428,14 @@ class SecureErrorHandler {
 ### Предотвращение раскрытия информации
 
 ```typescript
-// ❌ Плохо: Раскрывает внутренние детали
-catch (error) {
-  res.status(500).json({
-    error: error.message, // Может содержать конфиденциальную информацию
-    stack: error.stack,   // Раскрывает структуру кода
-    apiKey: sdk.apiKey    // Утечка учетных данных
-  });
+// ❌ Плохо: ответ раскрывает внутренние данные.
+function unsafeResponse(error: Error) {
+  return { error: error.message, stack: error.stack };
 }
 
-// ✅ Хорошо: Безопасный ответ об ошибке
-catch (error) {
-  console.error('[Внутренняя ошибка]:', error); // Логировать внутренне
-
-  res.status(500).json({
-    error: 'Внутренняя ошибка сервера',
-    reference: generateErrorId() // Для отслеживания в поддержке
-  });
+// ✅ Хорошо: верните только номер обращения.
+function safeResponse(reference: string) {
+  return { error: 'Internal server error', reference };
 }
 ```
 
@@ -630,26 +614,26 @@ class SecurityIncidentDetector {
 
 ### Соответствие GDPR
 
-```typescript
-class GDPRCompliantSDK {
-  async deleteCustomerData(customerId: string) {
-    // Право быть забытым
-    await sdk.communications.deleteCustomerChats(customerId);
-    await cache.del(`customer:${customerId}`);
+SDK не удаляет чаты WB и не выбирает все данные отдельного покупателя. Проверьте личность и права доступа, ограничьте хранилище приложения одним продавцом. Запросы к WB обрабатывайте по процедуре площадки. Перед удалением проверьте сроки обязательного хранения.
 
-    console.log(`Данные клиента удалены: ${customerId}`);
+```typescript
+interface CustomerStore {
+  deleteLocalRecords(customerId: string): Promise<void>;
+  invalidateCache(customerId: string): Promise<void>;
+  readOwnRecords(customerId: string): Promise<{ orders: unknown[]; reviews: unknown[] }>;
+}
+
+class CustomerPrivacyService {
+  constructor(private store: CustomerStore) {}
+
+  async deleteCustomerData(customerId: string) {
+    await this.store.deleteLocalRecords(customerId);
+    await this.store.invalidateCache(customerId);
   }
 
   async exportCustomerData(customerId: string) {
-    // Право на переносимость данных
-    const orders = await sdk.ordersFBS.orders({ limit: 1000, next: 0 });
-    const reviews = await sdk.communications.getCustomerReviews(customerId);
-
-    return {
-      orders,
-      reviews,
-      exportDate: new Date().toISOString()
-    };
+    const { orders, reviews } = await this.store.readOwnRecords(customerId);
+    return { orders, reviews, exportDate: new Date().toISOString() };
   }
 }
 ```

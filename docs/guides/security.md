@@ -201,22 +201,15 @@ const sdk = new WildberriesSDK({
 ### Input Validation
 
 ```typescript
-import { z } from 'zod';
-
-const ProductIdSchema = z.number().int().positive();
-
+// Validate untrusted input before looking up an exact match.
 async function getProduct(productId: unknown) {
-  // Validate input before using
-  const validatedId = ProductIdSchema.parse(productId);
-
-  try {
-    return await sdk.products.getProductCard(validatedId);
-  } catch (error) {
-    if (error instanceof ValidationError) {
-      throw new Error('Invalid product ID format');
-    }
-    throw error;
+  if (typeof productId !== 'number' || !Number.isSafeInteger(productId) || productId <= 0) {
+    throw new TypeError('Invalid product ID');
   }
+  const page = await sdk.products.getCardsList({
+    settings: { filter: { textSearch: String(productId) } }
+  });
+  return page.cards?.find(card => card.nmID === productId);
 }
 ```
 
@@ -435,23 +428,14 @@ class SecureErrorHandler {
 ### Information Disclosure Prevention
 
 ```typescript
-// ❌ Bad: Exposes internal details
-catch (error) {
-  res.status(500).json({
-    error: error.message, // May contain sensitive info
-    stack: error.stack,   // Exposes code structure
-    apiKey: sdk.apiKey    // Leaks credentials
-  });
+// ❌ Bad: responses can leak internal details.
+function unsafeResponse(error: Error) {
+  return { error: error.message, stack: error.stack };
 }
 
-// ✅ Good: Safe error response
-catch (error) {
-  console.error('[Internal Error]:', error); // Log internally
-
-  res.status(500).json({
-    error: 'Internal server error',
-    reference: generateErrorId() // For support tracking
-  });
+// ✅ Good: return only a reference for support.
+function safeResponse(reference: string) {
+  return { error: 'Internal server error', reference };
 }
 ```
 
@@ -630,26 +614,26 @@ class SecurityIncidentDetector {
 
 ### GDPR Compliance
 
-```typescript
-class GDPRCompliantSDK {
-  async deleteCustomerData(customerId: string) {
-    // Right to be forgotten
-    await sdk.communications.deleteCustomerChats(customerId);
-    await cache.del(`customer:${customerId}`);
+The SDK cannot erase WB chats or select all records for an individual. After verifying identity and authorization, use a seller-scoped application store. Handle WB requests separately through its privacy process and check retention obligations before deletion.
 
-    console.log(`Customer data deleted: ${customerId}`);
+```typescript
+interface CustomerStore {
+  deleteLocalRecords(customerId: string): Promise<void>;
+  invalidateCache(customerId: string): Promise<void>;
+  readOwnRecords(customerId: string): Promise<{ orders: unknown[]; reviews: unknown[] }>;
+}
+
+class CustomerPrivacyService {
+  constructor(private store: CustomerStore) {}
+
+  async deleteCustomerData(customerId: string) {
+    await this.store.deleteLocalRecords(customerId);
+    await this.store.invalidateCache(customerId);
   }
 
   async exportCustomerData(customerId: string) {
-    // Right to data portability
-    const orders = await sdk.ordersFBS.orders({ limit: 1000, next: 0 });
-    const reviews = await sdk.communications.getCustomerReviews(customerId);
-
-    return {
-      orders,
-      reviews,
-      exportDate: new Date().toISOString()
-    };
+    const { orders, reviews } = await this.store.readOwnRecords(customerId);
+    return { orders, reviews, exportDate: new Date().toISOString() };
   }
 }
 ```

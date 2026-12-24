@@ -63,12 +63,12 @@ layout: doc
 | Получить родительские категории | `sdk.products.getParentAll({ locale? })` | Категории верхнего уровня как "Электроника" |
 | Получить подкатегории | `sdk.products.getObjectAll({ parentID })` | Категории внутри родительской |
 | Получить атрибуты категории | `sdk.products.getObjectCharc(subjectId)` | Обязательные/опциональные поля |
-| Загрузить медиафайл | `sdk.products.createMediaFile()` | Инициировать загрузку медиа |
+| Загрузить медиафайл | `sdk.products.createMediaFile(nmID, photoNumber, formData)` | Инициировать загрузку медиа |
 | Сохранить медиа | `sdk.products.createMediaSave({ nmId, data })` | Сохранить загруженные медиа (возвращает `data.taskId`) |
 | Статус загрузки медиа | `sdk.products.getMediaUploadStatus(taskId)` | Опрашивать до `data.status === 'success'` |
-| Получить остатки | `sdk.products.getStocks(warehouseId, { skus })` | Получить остатки по SKU |
+| Получить остатки | `sdk.products.getStocks(warehouseId, { chrtIds })` | Получить остатки по идентификаторам размеров |
 | Обновить остатки | `sdk.products.updateStock(warehouseId, { stocks })` | Обновить уровни остатков |
-| Удалить остатки | `sdk.products.deleteStock(warehouseId, { skus })` | Удалить записи остатков |
+| Удалить остатки | `sdk.products.deleteStock(warehouseId, { chrtIds })` | Удалить записи остатков |
 | Получить склады | `sdk.products.warehouses()` | Список складов продавца |
 | Получить офисы | `sdk.products.offices()` | Список доступных офисов |
 | Получить лимиты карточек | `sdk.products.getCardsLimits()` | Проверить лимиты создания карточек |
@@ -95,15 +95,15 @@ layout: doc
 | Получить метаданные (массово) | `sdk.ordersFBS.getOrdersMetaBulk({ orders })` | Метаданные для нескольких заказов |
 | Получить пропуска | `sdk.ordersFBS.passes()` | Список пропусков |
 | Создать пропуск | `sdk.ordersFBS.createPass(data)` | Создать пропуск для доставки |
-| Получить заказы поставки | `sdk.ordersFBS.getSuppliesOrder(supplyId)` | **@deprecated** Используйте `getSupplyOrderIds()` |
-| Добавить заказ в поставку | `sdk.ordersFBS.updateSuppliesOrder(supplyId, orderId)` | **@deprecated** Используйте `addOrdersToSupply()` |
+| Прежний getSuppliesOrder | Удалён | Используйте getSupplyOrderIds для списка ID |
+| Прежний updateSuppliesOrder | Удалён | Передайте массив ID в addOrdersToSupply |
 
 ### Финансы
 
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
 | Получить баланс счета | `sdk.finances.getAccountBalance()` | Текущий баланс |
-| Получить отчет по периоду | `sdk.finances.getSupplierReportdetailbyperiod({ dateFrom, dateTo, limit?, rrdid?, period? })` | Детальный отчет |
+| Получить отчет по периоду | `sdk.finances.getSalesReportsDetailed({ dateFrom, dateTo, limit?, rrdId?, period? })` | Детальный отчет |
 | Получить категории документов | `sdk.finances.getDocumentsCategories({ locale? })` | Список категорий документов |
 | Список документов | `sdk.finances.getDocumentsList({ locale?, beginTime?, endTime?, ... })` | Счета, отчеты |
 | Скачать документ | `sdk.finances.getDocumentsDownload({ serviceName, extension })` | Получить PDF/Excel |
@@ -111,7 +111,7 @@ layout: doc
 
 ### Аналитика
 
-> **Примечание о миграции v2.7.0**: Методы воронки продаж ниже используют API v3. Старые методы v2 (`createNmReportDetail`, `createDetailHistory`, `createGroupedHistory`) по-прежнему работают как устаревшие обертки, но будут удалены в будущей версии. Подробности см. в [Руководстве по миграции Analytics v3](/guides/migration-v2.7-analytics-v3.md).
+> **Переход на v4.0.0**: Методы воронки продаж ниже используют API v3. Старые методы v2 (`createNmReportDetail`, `createDetailHistory`, `createGroupedHistory`) удалены в v4.0.0. Подробности см. в [Руководстве по миграции Analytics v3](/guides/migration-v2.7-analytics-v3.md).
 
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
@@ -151,26 +151,26 @@ layout: doc
 |----------|----------------------|------------|
 | Получить чаты продавца | `sdk.communications.getSellerChats()` | Беседы с клиентами |
 | Получить события чата | `sdk.communications.getSellerEvents({ next? })` | Сообщения в чате |
-| Отправить сообщение | `sdk.communications.createSellerMessage()` | Ответить клиенту |
+| Отправить сообщение | `sdk.communications.createSellerMessage(data)` | Ответить клиенту |
 | Получить вопросы | `sdk.communications.questions({ isAnswered, take, skip, ... })` | Список вопросов и ответов |
 | Получить один вопрос | `sdk.communications.question({ id })` | Детали одного вопроса |
 | Обновить вопрос | `sdk.communications.updateQuestion(data)` | Ответить/просмотреть вопрос |
 | Получить отзывы | `sdk.communications.feedbacks({ isAnswered, take, skip, ... })` | Отзывы клиентов |
 | Создать ответ на отзыв | `sdk.communications.createFeedbacksAnswer({ id, text })` | Ответить на отзыв |
 | Обновить ответ на отзыв | `sdk.communications.updateFeedbacksAnswer({ id, text })` | Редактировать ответ |
-| Получить оценки отзывов | `sdk.communications.supplierValuations()` | Категории рейтинга |
+| Получить отзыв | `sdk.communications.feedback({ id })` | Детали отзыва |
 | Получить количество вопросов | `sdk.communications.getQuestionsCount({ dateFrom?, dateTo?, isAnswered? })` | Статистика вопросов |
 | Получить неотвеченные | `sdk.communications.getQuestionsCountUnanswered()` | Неотвеченные вопросы |
 | Проверить новые отзывы/вопросы | `sdk.communications.newFeedbacksQuestions()` | Проверить наличие новых |
-| Шаблоны | `sdk.communications.templates({ templateType })` | Получить шаблоны ответов |
-| Создать шаблон | `sdk.communications.createTemplate({ name, templateType, text })` | Новый шаблон |
+| Шаблоны ответов | Хранилище приложения | Загрузите текст перед ответом |
+| Сохранить шаблон | Хранилище приложения | SDK не предоставляет редактор шаблонов |
 
 ### Промо-акции
 
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
 | Получить количество кампаний | `sdk.promotion.getCampaignCount()` | Сводка по кампаниям |
-| Список кампаний | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | Список кампаний V2 |
+| Список кампаний | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB отключит v2 10.01.2027. В релизе после 7.0.0 появится getAdvertsV3. |
 | Создать рекламную кампанию | `sdk.promotion.createCampaign(data)` | Новая рекламная кампания |
 | Получить баланс рекламы | `sdk.promotion.getAdvBalance()` | Рекламный баланс |
 | Получить бюджет рекламы | `sdk.promotion.postV2Budget({ advertIds })` | Бюджеты кампаний (1–50 ID за запрос) |
@@ -198,19 +198,16 @@ layout: doc
 
 ### Распространенные паттерны
 
-```typescript
-// ✅ ПРАВИЛЬНО - Используйте фактические имена методов
-const cards = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
-const orders = await sdk.ordersFBS.orders({ limit: 100, next: 0, dateFrom: timestamp });
-const balance = await sdk.finances.getAccountBalance();
-const report = await sdk.analytics.getSalesFunnelProducts({ ... }); // v3 (рекомендуется)
-// или: sdk.analytics.createNmReportDetail({ ... }); // устаревшая обертка v2 (всё ещё работает)
+❌ Вызов listProducts, getOrders, getBalance или createProduct у этих модулей приведёт к TypeError. В 7.x используйте методы ниже. Для создания карточки передайте массив групп в createCardsUpload.
 
-// ❌ НЕПРАВИЛЬНО - Эти методы НЕ существуют
-const products = await sdk.products.getCardsList();     // TypeError: listProducts is not a function
-const orders = await sdk.ordersFBS.getOrders();         // TypeError: getOrders is not a function
-const balance = await sdk.finances.getBalance();        // TypeError: getBalance is not a function
-const created = await sdk.products.createProduct(data); // TypeError: createProduct is not a function
+```typescript
+const cards = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
+const orders = await sdk.ordersFBS.orders({ limit: 100, next: 0 });
+const balance = await sdk.finances.getAccountBalance();
+const today = new Date().toISOString().slice(0, 10);
+const report = await sdk.analytics.getSalesFunnelProducts({
+  selectedPeriod: { start: today, end: today }, limit: 100, offset: 0
+});
 ```
 
 ---
@@ -338,7 +335,7 @@ AuthenticationError: Invalid API key
      await sdk.general.ping();
      console.log('✅ API ключ валиден');
    } catch (error) {
-     console.error('❌ API ключ невалиден:', error.message);
+     console.error('Ping failed:', error instanceof Error ? error.name : 'unknown');
    }
    ```
 
@@ -575,11 +572,13 @@ Retry after: 20000ms
    try {
      // SDK автоматически ждет и повторяет
      const result = await sdk.products.createCardsUpload(data);
-     console.log('✅ Товар создан:', result);
+     if (result.error) throw new Error(result.errorText);
    } catch (error) {
      if (error instanceof RateLimitError) {
        // Это происходит только после исчерпания всех повторов
        console.log(`Лимит запросов. Повтор через ${error.retryAfter}ms`);
+     } else {
+       throw error;
      }
    }
    ```
@@ -590,35 +589,28 @@ Retry after: 20000ms
 
    | Конечная точка | Лимит запросов | Интервал |
    |----------------|---------------|----------|
-   | `products.create()` | 1 запрос | 10 секунд |
-   | `products.list()` | 3 запроса | 1 минута |
-   | `orders.list()` | 5 запросов | 1 минута |
-   | `analytics.getSales()` | 5 запросов | 1 минута |
-   | `reports.generate()` | 1 запрос | 2 минуты |
+   | `products.createCardsUpload()` | 10 | 1 минута |
+   | `products.getCardsList()` | 80 | 1 минута |
+   | `ordersFBS.orders()` | 300 | 1 минута |
+   | `analytics.getSalesFunnelProducts()` | 3 | 1 минута |
+   | `reports.paidStorage()` | 1 | 1 минута |
 
 3. **Реализовать пакетную обработку запросов:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Последовательные запросы достигают лимита
-   for (const product of products) {
-     await sdk.products.createCardsUpload(product);  // Лимит запросов!
+   // ❌ Отдельный вызов для каждой группы быстро исчерпает лимит.
+   async function uploadIndividually(groups: typeof data) {
+     for (const group of groups) await sdk.products.createCardsUpload([group]);
    }
 
-   // ✅ ПРАВИЛЬНО - Пакеты с задержками между запросами
-   import { chunk } from 'lodash';
-
-   const batches = chunk(products, 10);  // Небольшие пакеты для соблюдения лимитов
-   for (const batch of batches) {
-     // Обработка пакета с задержками
-     for (const product of batch) {
-       await sdk.products.createCardsUpload(product);
-       await sleep(10000);  // Ждать 10с между товарами (лимит: 1 на 10с)
-     }
-     // Опционально: более длинная задержка между пакетами
-     await sleep(60000);  // 1 минута между пакетами
+   // ✅ Здесь берём до 10 групп за раз, ограничивая тело запроса 10 МБ.
+   for (let i = 0; i < data.length; i += 10) {
+     const result = await sdk.products.createCardsUpload(data.slice(i, i + 10));
+     if (result.error) throw new Error(result.errorText);
+     await sleep(6000);
    }
    ```
 
-   **Примечание**: У SDK нет метода `createBatch()`. Товары должны создаваться индивидуально с соответствующими задержками для соблюдения лимитов запросов.
+   **Примечание**: Передавайте в createCardsUpload до 100 групп за запрос. Соблюдайте ограничение в 10 МБ.
 
 4. **Использовать очередь запросов:**
    ```typescript
@@ -678,19 +670,19 @@ Reset at: 2024-10-28T00:00:00Z
    }
 
    // Использовать обертку для всех API вызовов
-   const products = await trackRequest(() => sdk.products.getCardsList());
+   const products = await trackRequest(() => sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } }));
    ```
 
 2. **Оптимизировать использование API:**
    ```typescript
    // ❌ НЕПРАВИЛЬНО - Опрос каждую секунду
    setInterval(async () => {
-     const orders = await sdk.ordersFBS.getOrders();  // 86,400 запросов/день!
+     const orders = await sdk.ordersFBS.orders({ limit: 100, next: 0 });  // 86,400 запросов/день!
    }, 1000);
 
    // ✅ ПРАВИЛЬНО - Опрашивать реже
    setInterval(async () => {
-     const orders = await sdk.ordersFBS.getOrders({ limit: 100 });
+     const orders = await sdk.ordersFBS.orders({ limit: 100, next: 0 });
    }, 60000);  // Каждую минуту = 1,440 запросов/день
    ```
 
@@ -746,8 +738,8 @@ RateLimitError: Too many concurrent requests (max: 10)
 
    const limit = pLimit(10);  // Макс 10 одновременных запросов
 
-   const promises = products.map(product =>
-     limit(() => sdk.products.createCardsUpload(product))
+   const promises = data.map(group =>
+     limit(() => sdk.products.createCardsUpload([group]))
    );
 
    const results = await Promise.all(promises);
@@ -815,13 +807,13 @@ RateLimitError: Too many concurrent requests (max: 10)
 
 3. **Протестировать лимиты запросов:**
    ```typescript
-   // Тест для определения фактического лимита запросов
+   // Наблюдайте за ограниченной серией обычных запросов. Лимиты SDK и повторы влияют на результат.
    let requestCount = 0;
    const startTime = Date.now();
 
    try {
-     while (true) {
-       await sdk.products.getCardsList({ limit: 1 });
+     while (requestCount < 5) {
+       await sdk.products.getCardsList({ settings: { cursor: { limit: 1 } } });
        requestCount++;
        console.log(`Запрос ${requestCount} успешен`);
      }
@@ -955,22 +947,17 @@ NetworkError: Request timeout after 30000ms
 
 3. **Оптимизировать размер запроса:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Запрос слишком много данных
-   const orders = await sdk.ordersFBS.getOrders({ limit: 10000 });  // Огромный ответ
+   // ❌ Максимальная первая страница расходует лишнюю память, если нужно всего несколько заказов.
+   const large = await sdk.ordersFBS.orders({ limit: 1000, next: 0 });
 
-   // ✅ ПРАВИЛЬНО - Пагинировать результаты
-   let page = 0;
-   let hasMore = true;
-
-   while (hasMore) {
-     const result = await sdk.ordersFBS.getOrders({
-       limit: 100,
-       offset: page * 100
-     });
-
-     processOrders(result.data);
-     hasMore = result.hasMore;
-     page++;
+   // ✅ Обрабатывайте небольшие страницы по курсору ответа.
+   let next = 0;
+   while (true) {
+     const page = await sdk.ordersFBS.orders({ limit: 100, next });
+     if (!page.orders?.length) break;
+     processOrders(page.orders);
+     if (!page.next || page.next === next) break;
+     next = page.next;
    }
    ```
 
@@ -1068,8 +1055,8 @@ Error: unable to verify the first certificate
 **Сообщение об ошибке:**
 ```
 ValidationError: Invalid request data
-Field: brandName - Value is required
-Field: categoryId - Must be a valid category ID
+Field: vendorCode - Value is required
+Field: subjectID - Must be a valid subject ID
 ```
 
 **Причина:** Данные запроса не соответствуют правилам валидации API.
@@ -1083,63 +1070,38 @@ Field: categoryId - Must be a valid category ID
 **Решение:**
 
 1. **Проверить требования к полям:**
+   Именованный тип CardsUploadRequest появится в релизе после 7.0.0. Для совместимости с 7.0.0 выведите тип из публичного метода. Добавьте атрибуты и размеры, обязательные для вашего предмета.
+
    ```typescript
-   import { CreateProductRequest } from 'daytona-wildberries-typescript-sdk';
+   type Upload = NonNullable<Parameters<typeof sdk.products.createCardsUpload>[0]>;
 
-   // ❌ НЕПРАВИЛЬНО - Отсутствуют обязательные поля
-   const product: CreateProductRequest = {
-     title: 'My Product'
-     // Отсутствует brandName, categoryId и т.д.
-   };
+   // ❌ Одного названия недостаточно. Нужна группа с артикулом продавца.
+   const incomplete = { title: 'Headphones' };
 
-   // ✅ ПРАВИЛЬНО - Все обязательные поля
-   const product: CreateProductRequest = {
-     brandName: 'My Brand',        // Обязательно
-     categoryId: 'electronics',     // Обязательно
-     title: 'Wireless Headphones',  // Обязательно
-     description: 'High quality...',
-     characteristics: [
-       { name: 'Color', value: 'Black' }
-     ],
-     pricing: {
-       price: 5999,
-       discount: 10
-     }
-   };
+   // ✅ Минимальная структура
+   const data: Upload = [{
+     subjectID: 123,
+     variants: [{ vendorCode: 'TEST-001', title: incomplete.title }]
+   }];
    ```
 
 2. **Использовать валидацию TypeScript:**
    ```typescript
-   // TypeScript ловит отсутствующие поля во время компиляции
-   const product = {
-     title: 'My Product'
-   };
-
-   // Ошибка TypeScript: Property 'brandName' is missing
-   await sdk.products.createCardsUpload(product);
+   // TypeScript обнаружит отсутствие vendorCode в этом массиве.
+   const variant = { title: 'Headphones', vendorCode: 'TEST-001' };
+   await sdk.products.createCardsUpload([{ subjectID: 123, variants: [variant] }]);
    ```
 
 3. **Добавить валидацию времени выполнения:**
    ```typescript
-   import Joi from 'joi';
-
-   const productSchema = Joi.object({
-     brandName: Joi.string().required().min(1).max(100),
-     categoryId: Joi.string().required(),
-     title: Joi.string().required().min(1).max(500),
-     pricing: Joi.object({
-       price: Joi.number().positive().required(),
-       discount: Joi.number().min(0).max(99)
-     })
-   });
-
-   const { error, value } = productSchema.validate(product);
-   if (error) {
-     console.error('Валидация не прошла:', error.details);
-     return;
+   async function uploadChecked(subjectID: number, vendorCode: string) {
+     if (!Number.isSafeInteger(subjectID) || subjectID < 1 || !vendorCode.trim()) {
+       throw new Error('Invalid subjectID or vendorCode');
+     }
+     return sdk.products.createCardsUpload([{
+       subjectID, variants: [{ vendorCode: vendorCode.trim() }]
+     }]);
    }
-
-   await sdk.products.createCardsUpload(value);
    ```
 
 4. **Просмотреть документацию API:**
@@ -1160,7 +1122,7 @@ Field: categoryId - Must be a valid category ID
 
 **Сообщение об ошибке:**
 ```
-ValidationError: Missing required field 'brandName'
+ValidationError: Missing required field 'vendorCode'
 ```
 
 **Причина:** Обязательное поле не предоставлено в запросе.
@@ -1174,33 +1136,16 @@ ValidationError: Missing required field 'brandName'
 **Решение:**
 
 ```typescript
-// ❌ НЕПРАВИЛЬНО - Отсутствует brandName
-await sdk.products.createCardsUpload({
-  title: 'Product',
-  categoryId: 'electronics'
-  // brandName отсутствует!
-});
+// ❌ Пустая строка имеет верный тип, но не подходит для артикула продавца.
+const invalid = { vendorCode: '  ' };
 
-// ✅ ПРАВИЛЬНО - Все обязательные поля присутствуют
-await sdk.products.createCardsUpload({
-  brandName: 'TechCorp',  // Обязательно
-  title: 'Product',
-  categoryId: 'electronics'
-});
-
-// ✅ ЛУЧШЕ - Валидация перед API вызовом
-const product = {
-  brandName: data.brand,
-  title: data.title,
-  categoryId: data.category
-};
-
-// Проверить обязательные поля
-if (!product.brandName) {
-  throw new Error('Требуется название бренда');
+// ✅ Проверьте артикул перед отправкой группы.
+async function createVariant(subjectID: number, vendorCode: string) {
+  if (!vendorCode.trim()) throw new Error('Missing vendorCode');
+  return sdk.products.createCardsUpload([{
+    subjectID, variants: [{ vendorCode: vendorCode.trim() }]
+  }]);
 }
-
-await sdk.products.createCardsUpload(product);
 ```
 
 **Как предотвратить:**
@@ -1230,52 +1175,22 @@ Expected: number, Received: string
 **Решение:**
 
 ```typescript
-// ❌ НЕПРАВИЛЬНО - Неправильные типы
-await sdk.products.createCardsUpload({
-  brandName: 'TechCorp',
-  categoryId: 'electronics',
-  title: 'Product',
-  pricing: {
-    price: '5999',      // Строка вместо числа
-    discount: '10'      // Строка вместо числа
+// ❌ parseInt принимает лишние символы в конце: parseInt("5999abc", 10) вернёт 5999.
+// ✅ Проверьте всю строку и передайте число в метод установки цен.
+async function submitPrice(nmID: number, input: string) {
+  const price = Number(input);
+  if (!/^\d+$/.test(input) || !Number.isSafeInteger(price) || price <= 0) {
+    throw new Error('Invalid price');
   }
-});
-
-// ✅ ПРАВИЛЬНО - Правильные типы
-await sdk.products.createCardsUpload({
-  brandName: 'TechCorp',
-  categoryId: 'electronics',
-  title: 'Product',
-  pricing: {
-    price: 5999,        // Число
-    discount: 10        // Число
-  }
-});
-
-// ✅ ЛУЧШЕ - Парсинг и валидация
-const product = {
-  brandName: 'TechCorp',
-  categoryId: 'electronics',
-  title: 'Product',
-  pricing: {
-    price: parseInt(formData.price, 10),      // Парсинг строки в число
-    discount: parseFloat(formData.discount)   // Парсинг строки в float
-  }
-};
-
-// Валидация распарсенных значений
-if (isNaN(product.pricing.price)) {
-  throw new Error('Неверная цена');
+  return sdk.products.createUploadTask([{ nmID, price }]);
 }
-
-await sdk.products.createCardsUpload(product);
 ```
 
 **Распространенные требования к форматам:**
 
 | Поле | Формат | Пример |
 |------|--------|--------|
-| Цена | Число (копейки) | `5999` (59.99 RUB) |
+| Цена | Число (валюта товара) | `5999` (5999 RUB) |
 | Дата | ISO 8601 | `"2024-10-27T10:30:00Z"` |
 | Телефон | E.164 | `"+79991234567"` |
 | Email | RFC 5322 | `"user@example.com"` |
@@ -1326,19 +1241,21 @@ Expected property 'items' to be array, got undefined
 
 3. **Обработать несоответствия схемы:**
    ```typescript
-   try {
-     const result = await sdk.products.getCardsList();
+   async function fetchCards() {
+     try {
+       const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
 
-     // Защитное программирование - проверить структуру
-     if (!result.data || !Array.isArray(result.data)) {
-       console.error('Неожиданная структура ответа:', result);
-       throw new Error('Неверный формат ответа');
+       // Защитное программирование - проверить структуру
+       if (!result.cards || !Array.isArray(result.cards)) {
+         console.error('Неожиданная структура ответа:', result);
+         throw new Error('Неверный формат ответа');
+       }
+
+       return result.cards;
+     } catch (error) {
+       console.error('Несоответствие схемы:', error);
+       // Поведение fallback
      }
-
-     return result.data;
-   } catch (error) {
-     console.error('Несоответствие схемы:', error);
-     // Поведение fallback
    }
    ```
 
@@ -1414,7 +1331,7 @@ Error: Cannot find module 'daytona-wildberries-typescript-sdk'
 
 **Сообщение об ошибке:**
 ```
-TypeError: sdk.products.createCardsUpload is not a function
+TypeError: sdk.products.creatCardsUpload is not a function
 ```
 
 **Причина:** Неправильное использование SDK или метод не существует.
@@ -1429,31 +1346,25 @@ TypeError: sdk.products.createCardsUpload is not a function
 
 1. **Проверить имя метода:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Опечатка
-   await sdk.products.creatProduct(data);  // Отсутствует 'e'
-
-   // ✅ ПРАВИЛЬНО
+   // ❌ В creatCardsUpload пропущена буква e.
    await sdk.products.createCardsUpload(data);
    ```
 
 2. **Проверить инициализацию SDK:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Использование до инициализации
-   const result = await sdk.products.getCardsList();
-   const sdk = new WildberriesSDK({ apiKey: '...' });
-
-   // ✅ ПРАВИЛЬНО - Сначала инициализировать
+   // ❌ Обращение к локальному sdk до объявления вызывает ReferenceError.
+   // ✅ Сначала создайте экземпляр SDK.
    const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
-   const result = await sdk.products.getCardsList();
+   const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
    ```
 
 3. **Проверить существование метода:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Метод не существует
-   await sdk.products.archiveProduct(id);  // archiveProduct не существует
-
-   // ✅ ПРАВИЛЬНО - Использовать фактический метод
-   await sdk.products.deleteProduct([id]);  // deleteProduct существует (принимает массив)
+   // ❌ Методов archiveProduct и deleteProduct нет.
+   // ✅ Переместите карточку в корзину по числовому артикулу WB.
+   async function moveToTrash(nmID: number) {
+     return sdk.products.createDeleteTrash({ nmIDs: [nmID] });
+   }
    ```
 
 4. **Использовать TypeScript для автодополнения:**
@@ -1465,7 +1376,8 @@ TypeError: sdk.products.createCardsUpload is not a function
    });
 
    // TypeScript предоставляет автодополнение
-   await sdk.products.  // Показывает доступные методы
+   // После sdk.products. выберите getCardsList в подсказках.
+   sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    ```
 
 **Как предотвратить:**
@@ -1492,44 +1404,30 @@ TypeError: sdk.products.createCardsUpload is not a function
 
 1. **Проверить фильтры:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Слишком строгий фильтр
-   const orders = await sdk.ordersFBS.getOrders({
-     status: 'confirmed',
-     dateFrom: '2024-10-27',
-     dateTo: '2024-10-27'
-   });
-   console.log(orders.data);  // [] - Нет заказов в этом временном диапазоне
+   const now = Math.floor(Date.now() / 1000);
+   const day = 86400;
 
-   // ✅ ПРАВИЛЬНО - Более широкий фильтр
-   const orders = await sdk.ordersFBS.getOrders({
-     status: 'confirmed',
-     dateFrom: '2024-10-01',  // Весь месяц
-     dateTo: '2024-10-31'
-   });
+   // ❌ За последний час заказов может не быть.
+   const recent = await sdk.ordersFBS.orders({ limit: 100, next: 0, dateFrom: now - 3600, dateTo: now });
+
+   // ✅ Расширьте диапазон, передав время в секундах Unix.
+   const week = await sdk.ordersFBS.orders({ limit: 100, next: 0, dateFrom: now - 7 * day, dateTo: now });
    ```
 
 2. **Проверить пагинацию:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Offset слишком большой
-   const orders = await sdk.ordersFBS.getOrders({
-     limit: 100,
-     offset: 10000  // За пределами общего количества
-   });
-
-   // ✅ ПРАВИЛЬНО - Проверить total перед пагинацией
-   const firstPage = await sdk.ordersFBS.getOrders({ limit: 100, offset: 0 });
-   console.log('Total:', firstPage.data.total);
-
-   if (firstPage.data.hasMore) {
-     const nextPage = await sdk.ordersFBS.getOrders({ limit: 100, offset: 100 });
+   // ❌ Произвольное смещение может пропустить заказы. Начните с next = 0.
+   const firstPage = await sdk.ordersFBS.orders({ limit: 100, next: 0 });
+   if (firstPage.orders?.length && firstPage.next) {
+     const nextPage = await sdk.ordersFBS.orders({ limit: 100, next: firstPage.next });
    }
    ```
 
 3. **Проверить существование данных:**
    ```typescript
    // Проверить, существуют ли данные в панели
-   const all = await sdk.products.getCardsList({ limit: 1 });
-   if (all.data.length === 0) {
+   const all = await sdk.products.getCardsList({ settings: { cursor: { limit: 1 } } });
+   if (all.cards?.length === 0) {
      console.log('Товары не существуют - сначала создайте некоторые');
    }
    ```
@@ -1560,13 +1458,11 @@ TypeError: sdk.products.createCardsUpload is not a function
    ```typescript
    const sdk = new WildberriesSDK({
      apiKey: process.env.WB_API_KEY!,
-     logLevel: 'debug',
-     logRequests: true,
-     logResponses: true
+     logLevel: 'debug'
    });
 
    // Увидеть, что именно делает SDK
-   await sdk.products.getCardsList();
+   await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    ```
 
 2. **Просмотреть документацию:**
@@ -1591,9 +1487,9 @@ TypeError: sdk.products.createCardsUpload is not a function
    });
 
    // Минимальный код, показывающий неожиданное поведение
-   const result = await sdk.products.getCardsList({ limit: 10 });
+   const result = await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    console.log('Ожидалось: 10 товаров');
-   console.log('Получено:', result.data.length);
+   console.log('Получено:', result.cards?.length);
    ```
 
 5. **Сообщить о проблеме:**
@@ -1646,7 +1542,7 @@ TypeError: sdk.products.createCardsUpload is not a function
 #### Паттерн 1: Ошибка аутентификации
 ```typescript
 try {
-  await sdk.products.getCardsList();
+  await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Ошибка аутентификации:', error.message);
@@ -1674,7 +1570,7 @@ try {
 } catch (error) {
   if (error instanceof ValidationError) {
     console.error('Валидация не прошла:');
-    for (const [field, message] of Object.entries(error.fieldErrors)) {
+    for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
       console.error(`  - ${field}: ${message}`);
     }
     // Исправить конкретные поля, упомянутые в error.fieldErrors
@@ -1685,7 +1581,7 @@ try {
 #### Паттерн 4: Сетевая ошибка
 ```typescript
 try {
-  await sdk.ordersFBS.getOrders();
+  await sdk.ordersFBS.orders({ limit: 100, next: 0 });
 } catch (error) {
   if (error instanceof NetworkError) {
     if (error.isTimeout) {
@@ -1860,8 +1756,7 @@ console.log('Версия SDK:', version);  // например, 4.1.0
 console.log('Версия Node:', process.version);  // например, v20.11.1
 
 // 3. Сообщение об ошибке
-console.error('Ошибка:', error.message);
-console.error('Stack:', error.stack);
+// Укажите только тип ошибки. Удалите чувствительные данные.
 
 // 4. Минимальный код воспроизведения
 const sdk = new WildberriesSDK({
@@ -1870,9 +1765,9 @@ const sdk = new WildberriesSDK({
 });
 
 try {
-  await sdk.products.getCardsList();
+  await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
 } catch (error) {
-  console.error('Произошла ошибка:', error);
+  console.error('Произошла ошибка:', error instanceof Error ? error.name : 'unknown');
 }
 
 // 5. Логи отладки (с удаленными конфиденциальными данными)

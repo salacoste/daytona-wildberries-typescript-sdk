@@ -452,6 +452,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Cross-module guides** in English and Russian now use 7.0.0 calls for card
+  uploads, pricing, FBS pagination and report processing. The release after 7.0.0
+  also corrects the MSW examples and explains common mistakes (task-323).
+
 - **Operational guides** in the release after 7.0.0 show how to poll report tasks,
   paginate finance rows, check missing amounts and read Jam subscriptions with
   the 7.0.0 SDK. The two pre-v4 Jam probes remain for historical reference (task-322).
