@@ -155,7 +155,7 @@ const result = await sdk.analytics.getSalesFunnelProductsHistory({
 });
 
 result.forEach(item => {
-  console.log(item.product.nmId, item.periodStats);
+  console.log(item.product.nmId, item.history);
 });
 ```
 
@@ -197,8 +197,21 @@ const result = await sdk.analytics.getSalesFunnelGroupedHistory({
   aggregationLevel: 'day',
 });
 
-result.forEach(group => {
-  console.log(group.product.subjectName, group.periodStats);
+function readGroups(body: typeof result | { data: typeof result }) {
+  const groups = Array.isArray(body) ? body : body?.data;
+  if (
+    !Array.isArray(groups) ||
+    !groups.every(group =>
+      typeof group?.product?.subjectName === 'string' && Array.isArray(group.history)
+    )
+  ) {
+    throw new TypeError('Invalid grouped history response');
+  }
+  return groups;
+}
+
+readGroups(result).forEach(group => {
+  console.log(group.product.subjectName, group.history);
 });
 ```
 
@@ -206,7 +219,10 @@ result.forEach(group => {
 - `objectIDs` becomes `subjectIds`, `tagIDs` becomes `tagIds`
 - `period.begin/end` becomes `selectedPeriod.start/end`
 - `timezone` is removed
-- Response is a direct array, not wrapped in `data`
+- WB returns grouped history in `data`. Product history in Method 2 is a direct array.
+- SDK 7.x declares a direct array for grouped history and passes the response body
+  through unchanged. The example accepts both shapes and checks the subject name
+  and history array for each group.
 
 ---
 
@@ -243,7 +259,8 @@ result.forEach(group => {
 | `NmReportDetailHistoryResponse` | `SalesFunnelProductsHistoryResponse` |
 | `NmReportGroupedHistoryResponse` | `SalesFunnelGroupedHistoryResponse` |
 
-Import the new types:
+SDK v2.7.0 introduced the v3 methods. Starting with SDK v3.6.1, you can import
+all six request and response types from the `/analytics` subpath.
 
 ```typescript
 import type {
@@ -253,7 +270,7 @@ import type {
   SalesFunnelProductsHistoryResponse,
   SalesFunnelGroupedHistoryRequest,
   SalesFunnelGroupedHistoryResponse,
-} from 'daytona-wildberries-typescript-sdk';
+} from 'daytona-wildberries-typescript-sdk/analytics';
 ```
 
 ---

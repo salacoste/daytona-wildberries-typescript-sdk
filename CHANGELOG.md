@@ -657,6 +657,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **analytics** — The [v2.7 migration guide](docs/guides/migration-v2.7-analytics-v3.md)
+  reads `history` from the direct product array and handles both WB’s grouped
+  `{ data: [...] }` response and the array declared by SDK 7.x. The method signature
+  is unchanged. All six Sales Funnel types are available from `/analytics` since v3.6.1.
 - **promotion** — The guides now distinguish v3.0.0 and v4.0.0 removals and list all seven
   methods removed in v4.0.0. Campaign listings take comma-separated IDs in `ids` on
   7.0.0 and `advertIds` with `getAdvertsV3()` in the release after 7.0.0.
