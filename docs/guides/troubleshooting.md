@@ -234,39 +234,22 @@ const sdk = new WildberriesSDK({
 
 | Level | When to Use | What You'll See |
 |-------|------------|-----------------|
-| `debug` | Development/troubleshooting | All SDK operations, requests, responses |
+| `debug` | Development/troubleshooting | Request method, URL and response status |
 | `info` | Normal operation | Important events, successful operations |
 | `warn` | Production | Warnings, retries, recoverable errors |
 | `error` | Production | Errors only |
 
 ### Debug Output Example
 
-```
-[2024-10-27T10:30:45.123Z] [DEBUG] API call started: GET /content/v2/object/parent/all
-[2024-10-27T10:30:45.124Z] [DEBUG] Request headers: {
-  "Authorization": "Bearer ey***",
-  "Content-Type": "application/json",
-  "User-Agent": "wildberries-sdk/1.0.0"
-}
-[2024-10-27T10:30:45.368Z] [DEBUG] Response status: 200
-[2024-10-27T10:30:45.368Z] [DEBUG] Response time: 245ms
-[2024-10-27T10:30:45.369Z] [INFO] Successfully fetched parent categories
+A filtered debug entry might look like this.
+
+```json
+{ "level": "debug", "message": "GET response", "meta": { "status": 200 } }
 ```
 
-### Enable Request/Response Logging
+### Safe Request Diagnostics
 
-For even more detail, enable full request/response logging:
-
-```typescript
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  logLevel: 'debug',
-  logRequests: true,   // Log full request bodies
-  logResponses: true   // Log full response bodies
-});
-```
-
-⚠️ **Warning:** Never enable request/response logging in production - logs may contain sensitive data.
+Use `logLevel` for SDK diagnostics. In application logs, record only the operation name, HTTP status and elapsed time. Never log headers, credentials, request or response bodies, or raw errors. Review logs before sharing them.
 
 ### Debugging Workflow
 
@@ -303,19 +286,16 @@ AuthenticationError: Invalid API key
 
 1. **Verify API key is set:**
    ```bash
-   echo $WB_API_KEY
-   # Should output a 64-character string
+   node -e "console.log(Boolean(process.env.WB_API_KEY))"
    ```
 
 2. **Check key format:**
    ```typescript
-   // ❌ WRONG - Extra quotes or whitespace
-   const sdk = new WildberriesSDK({ apiKey: ' eyJhbG... ' });
-
-   // ✅ CORRECT - Clean API key
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!
-   });
+   const apiKey = process.env.WB_API_KEY;
+   if (!apiKey || /[\s'"]/.test(apiKey)) {
+     throw new Error('Missing API key or unexpected whitespace or quotes');
+   }
+   const sdk = new WildberriesSDK({ apiKey });
    ```
 
 3. **Verify key is active:**
@@ -368,12 +348,7 @@ AuthenticationError: 401 Unauthorized - Missing or invalid authorization header
 **Solution:**
 
 ```typescript
-// ❌ WRONG - API key is undefined
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WRONG_VAR_NAME  // Returns undefined
-});
-
-// ✅ CORRECT - Verify key exists
+// A misspelled variable can return undefined. Check before constructing the SDK.
 const apiKey = process.env.WB_API_KEY;
 if (!apiKey) {
   throw new Error('WB_API_KEY environment variable is required');
@@ -409,7 +384,7 @@ Error: WB_API_KEY environment variable is not set
 1. **Create `.env` file in project root:**
    ```bash
    # .env
-   WB_API_KEY=your_64_character_api_key_here
+   WB_API_KEY=your_api_key_here
    ```
 
 2. **Load environment variables:**
@@ -514,30 +489,21 @@ AuthenticationError: 401 Unauthorized - Token has expired
    - Navigate to Settings → API Keys
    - Check "Expires" column
 
-2. **Generate new key:**
-   ```bash
-   # Update environment variable with new key
-   export WB_API_KEY=new_api_key
+2. **Rotate the key.** Store the replacement in your secret manager and recreate the SDK with the new key.
 
-   # Or update .env file
-   echo "WB_API_KEY=new_api_key" > .env
-   ```
-
-3. **Implement key rotation:**
+3. **Handle authentication failures in the application.** Check the key status before assuming it expired.
    ```typescript
-   // Monitor key expiration
-   import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+   import { WildberriesSDK, AuthenticationError } from 'daytona-wildberries-typescript-sdk';
 
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     onAuthError: async (error) => {
-       if (error.message.includes('expired')) {
-         // Alert operations team
-         console.error('⚠️ API key expired - rotation required');
-         // Send notification
-       }
+   const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+   try {
+     await sdk.general.ping();
+   } catch (error) {
+     if (error instanceof AuthenticationError) {
+       console.error('Authentication failed. Check key status and permissions.');
      }
-   });
+     throw error;
+   }
    ```
 
 **How to Prevent:**
@@ -762,13 +728,7 @@ RateLimitError: Too many concurrent requests (max: 10)
    }
    ```
 
-3. **Configure SDK concurrency:**
-   ```typescript
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     maxConcurrentRequests: 10  // Limit concurrent requests
-   });
-   ```
+3. **Set a shared limit in the application.** Reuse the same queue across callers. The SDK’s `rateLimitConfig` limits attempts per time window. It does not cap simultaneous requests.
 
 **How to Prevent:**
 - Always limit concurrency in parallel operations
@@ -868,19 +828,8 @@ NetworkError: connect ECONNREFUSED 185.12.34.56:443
 
 2. **Verify SDK configuration:**
    ```typescript
-   // ❌ WRONG - Incorrect base URL
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     baseUrls: {
-       products: 'https://wrong-api.wildberries.ru'  // Typo!
-     }
-   });
-
-   // ✅ CORRECT - Use default URLs or verify custom URLs
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!
-     // Uses correct default URLs
-   });
+   // A typo in a custom origin can send credentials to the wrong host. Use the defaults.
+   const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
    ```
 
 3. **Check firewall rules:**
@@ -1011,41 +960,19 @@ Error: unable to verify the first certificate
    brew install openssl
    ```
 
-2. **Configure proxy certificates:**
-   ```typescript
-   import https from 'https';
-   import fs from 'fs';
+2. **Check the trust chain.** Verify the hostname, certificate expiry and intermediate certificates. Ask the proxy administrator to fix an incomplete chain.
 
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     httpsAgent: new https.Agent({
-       ca: fs.readFileSync('./corporate-ca.crt')
-     })
-   });
-   ```
+3. **Configure Node.js trust for an approved proxy.** If your organization requires a private CA, verify its PEM file with the administrator and set `NODE_EXTRA_CA_CERTS` before starting Node.js. This extends trust for the entire process. `SDKConfig` does not accept an HTTPS agent.
 
-3. **Disable certificate validation (dev only):**
-   ```typescript
-   // ⚠️ WARNING: NEVER use in production!
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     httpsAgent: new https.Agent({
-       rejectUnauthorized: false  // DEV ONLY!
-     })
-   });
-   ```
-
-4. **Verify certificate:**
    ```bash
-   # Check certificate
-   openssl s_client -connect content-api.wildberries.ru:443 -showcerts
+   NODE_EXTRA_CA_CERTS=./corporate-ca.pem node app.js
    ```
 
 **How to Prevent:**
 - Keep CA certificates updated
 - Document proxy requirements
 - Use proper certificates in all environments
-- Never disable certificate validation in production
+- Keep certificate and hostname verification enabled in every environment.
 
 ---
 
@@ -1364,12 +1291,7 @@ Expected property 'items' to be array, got undefined
    ```
 
 2. **Verify API version:**
-   ```typescript
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     apiVersion: 'v2'  // Specify API version
-   });
-   ```
+   Compare the endpoint path and response schema for the SDK method with the WB documentation. Each method selects its own endpoint version. `SDKConfig` has no global `apiVersion` switch.
 
 3. **Handle schema mismatches:**
    ```typescript
@@ -1379,20 +1301,20 @@ Expected property 'items' to be array, got undefined
 
        // Defensive programming - check structure
        if (!result.cards || !Array.isArray(result.cards)) {
-         console.error('Unexpected response structure:', result);
+         console.error('Unexpected response structure');
          throw new Error('Invalid response format');
        }
 
        return result.cards;
      } catch (error) {
-       console.error('Schema mismatch:', error);
+       console.error('Schema mismatch');
        // Fallback behavior
      }
    }
    ```
 
 4. **Report to SDK maintainers:**
-   - Open GitHub issue with response example
+   - Show the response structure with synthetic data
    - Include SDK version and API endpoint
    - Provide minimal reproduction case
 
@@ -1628,7 +1550,7 @@ TypeError: sdk.products.creatCardsUpload is not a function
    - Open [GitHub Issue](https://github.com/salacoste/daytona-wildberries-typescript-sdk/issues)
    - Include reproduction code
    - Provide SDK version, Node version
-   - Include debug logs
+   - Include only sanitized diagnostic metadata
 
 **How to Prevent:**
 - Read documentation thoroughly
@@ -1677,7 +1599,7 @@ try {
   await sdk.products.getCardsList({ settings: { cursor: { limit: 100 } } });
 } catch (error) {
   if (error instanceof AuthenticationError) {
-    console.error('Auth failed:', error.message);
+    console.error('Auth failed', error.statusCode);
     // Check: API key valid? Permissions correct? Key not expired?
   }
 }
@@ -1701,10 +1623,7 @@ try {
   await sdk.products.createCardsUpload(data);
 } catch (error) {
   if (error instanceof ValidationError) {
-    console.error('Validation failed:');
-    for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
-      console.error(`  - ${field}: ${message}`);
-    }
+    console.error('Validation failed', { fieldCount: Object.keys(error.fieldErrors ?? {}).length });
     // Fix the specific fields mentioned in error.fieldErrors
   }
 }
@@ -1720,7 +1639,7 @@ try {
       console.error('Request timed out');
       // Increase timeout or optimize query
     } else {
-      console.error('Network error:', error.message);
+      console.error('Network error', error.statusCode);
       // Check connectivity, firewall, DNS
     }
   }

@@ -461,6 +461,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **English and Russian guides** for troubleshooting, security and best practices
+  now show supported `SDKConfig` options, separate application connection pools
+  from SDK settings, keep TLS verification enabled and omit sensitive payloads
+  from logs. This documentation update ships in the release after 7.0.0 (task-364).
+
 - **Seller stock guides** in English and Russian now show the 7.0.0 numeric
   size IDs (`chrtIds` for reads and deletion, `chrtId` for each stock item).
   The documentation update in the release after 7.0.0 also shows how to

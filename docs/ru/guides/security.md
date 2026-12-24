@@ -40,7 +40,7 @@ layout: doc
 ```typescript
 // НЕ жестко кодируйте API ключи
 const sdk = new WildberriesSDK({
-  apiKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' // ❌ ПЛОХО!
+  apiKey: 'hardcoded-example' // ❌ ПЛОХО!
 });
 
 // НЕ коммитьте ключи в систему контроля версий
@@ -167,7 +167,7 @@ class SecureSDKManager {
 
       console.log('API ключ успешно ротирован');
     } catch (error) {
-      console.error('Не удалось ротировать API ключ:', error);
+      console.error('Не удалось заменить ключ API');
     }
   }
 
@@ -231,35 +231,17 @@ const sdk = new WildberriesSDK({
 
 ### Только HTTPS
 
-```typescript
-// SDK принудительно использует HTTPS по умолчанию
-// Все API вызовы используют зашифрованные соединения
-
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  // HTTPS всегда принудительно применяется - не может быть отключен
-});
-```
-
-### Закрепление сертификатов (расширенная настройка)
+Стандартные адреса SDK используют HTTPS. Оставляйте проверку сертификатов и имени хоста включённой, в том числе при разработке.
 
 ```typescript
-import https from 'https';
-import axios from 'axios';
-
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpClient: axios.create({
-    httpsAgent: new https.Agent({
-      // Включить валидацию сертификата
-      rejectUnauthorized: true,
-
-      // Опционально: Закрепление сертификата
-      ca: [fs.readFileSync('wildberries-ca-cert.pem')]
-    })
-  })
-});
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 ```
+
+### Проверка сертификатов
+
+Node.js проверяет сертификат сервера по списку доверенных центров сертификации. Если корпоративный прокси использует собственный центр, проверьте его сертификат с администратором перед [настройкой доверия в Node.js](./troubleshooting.md#проблема-12-ошибка-ssl-сертификата). Изменение действует на весь процесс.
+
+`SDKConfig` не принимает пользовательский HTTP-клиент или HTTPS-агент. Агент отдельного клиента приложения влияет только на запросы этого клиента.
 
 ### Конфигурация межсетевого экрана
 
@@ -402,8 +384,7 @@ function hashCustomerId(customerId: string): string {
 ```typescript
 class SecureErrorHandler {
   handleError(error: any): never {
-    // Логировать подробную ошибку внутренне
-    console.error('[Внутренняя] Полная ошибка:', error);
+    console.error('Ошибка операции', error instanceof Error ? error.name : 'unknown');
 
     // Возвращать санитизированную ошибку пользователю
     if (error instanceof AuthenticationError) {
@@ -459,7 +440,7 @@ const logger = winston.createLogger({
 logger.info('API запрос', {
   endpoint: '/api/products',
   userId: hashUserId(userId),
-  // Никогда не логируйте API ключи или токены
+  // Не записывайте ключи, заголовки, тела запросов и ответов и полные объекты ошибок.
 });
 ```
 
@@ -535,7 +516,7 @@ class AuditLogger {
 - [ ] Настроен мониторинг и оповещения
 - [ ] Включен аудит логирования
 - [ ] Настроены правила межсетевого экрана
-- [ ] Закрепление сертификатов (если требуется)
+- [ ] Включена проверка сертификата TLS и имени хоста
 - [ ] Шифрование данных в покое
 - [ ] Соответствие обработки персональных данных (GDPR и т.д.)
 - [ ] Настроены заголовки безопасности

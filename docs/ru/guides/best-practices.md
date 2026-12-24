@@ -79,37 +79,34 @@ async function robustAPICall() {
 
     } else if (error instanceof AuthenticationError) {
       // НЕ повторяйте ошибки аутентификации
-      logger.error('Аутентификация не удалась', { error });
+      logger.error('Аутентификация не удалась');
       // Оповестите команду операций - недействительный API ключ
       throw new Error('Недействительные учетные данные API - проверьте WB_API_KEY');
 
     } else if (error instanceof ValidationError) {
       // Логируйте детали валидации для отладки
       logger.error('Ошибка валидации', {
-        message: error.message,
-        statusCode: error.statusCode,
-        response: error.response
+        statusCode: error.statusCode
       });
       // Исправьте данные запроса и повторите
       throw error;
 
     } else if (error instanceof NetworkError) {
       // Реализуйте повтор с экспоненциальной задержкой
-      logger.error('Ошибка сети', { error });
+      logger.error('Ошибка сети');
       // SDK автоматически повторяет сетевые ошибки
       // Рассмотрите реализацию circuit breaker для устойчивых сбоев
 
     } else if (error instanceof WBAPIError) {
       // Другие ошибки API (5xx и т.д.)
       logger.error('Ошибка API', {
-        statusCode: error.statusCode,
-        message: error.message
+        statusCode: error.statusCode
       });
       throw error;
 
     } else {
       // Неожиданная ошибка
-      logger.error('Неожиданная ошибка', { error });
+      logger.error('Неожиданная ошибка');
       throw error;
     }
   }
@@ -125,7 +122,7 @@ async function getCategories() {
   try {
     return await sdk.products.getParentAll();
   } catch (error) {
-    logger.warn('Не удалось получить категории, используется кэш', { error });
+    logger.warn('Не удалось получить категории, используется кэш');
     return getCategoriesFromCache();
   }
 }
@@ -163,15 +160,13 @@ function getCategoriesFromCache(): any {
 ```typescript
 // ✅ ХОРОШО: Структурированное логирование с контекстом
 logger.error('Обработка заказа не удалась', {
-  orderId: 12345,
-  error: error.message,
+  operation: 'processOrder',
   statusCode: error.statusCode,
-  timestamp: new Date().toISOString(),
-  userId: 'seller-123'
+  timestamp: new Date().toISOString()
 });
 
 // ❌ ПЛОХО: Нет контекста
-logger.error(error.message);
+logger.error('Error');
 ```
 
 **@see** [`examples/tariffs-pricing-calculator.ts`](../../../examples/tariffs-pricing-calculator.ts) - Полный пример обработки ошибок
@@ -461,7 +456,6 @@ const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
   format: winston.format.combine(
     winston.format.timestamp(),
-    winston.format.errors({ stack: true }),
     winston.format.json()
   ),
   defaultMeta: {
@@ -513,11 +507,9 @@ logger.info('Начат API вызов', {
 **Ошибки с контекстом:**
 ```typescript
 logger.error('Обработка заказа не удалась', {
-  orderId: 12345,
-  error: error.message,
-  stack: error.stack,
+  operation: 'processOrder',
   statusCode: error.statusCode,
-  userId: 'seller-123'
+  timestamp: Date.now()
 });
 ```
 
@@ -551,7 +543,7 @@ logger.info('Заказ выполнен', {
 - ❌ Персональные данные клиентов (PII)
 - ❌ Платежную информацию
 - ❌ Пароли или учетные данные
-- ❌ Полные тела запросов/ответов в production (используйте режим отладки экономно)
+- ❌ Тела запросов и ответов, заголовки авторизации и полные объекты ошибок даже при отладке
 
 ### Уровни логов
 
@@ -698,7 +690,7 @@ async function getAPIKey(): Promise<string> {
     return secret.apiKey;
 
   } catch (error) {
-    logger.error('Не удалось получить API ключ из Secrets Manager', { error });
+    logger.error('Не удалось получить API ключ из Secrets Manager');
     throw new Error('Не удалось загрузить учетные данные API');
   }
 }
@@ -802,7 +794,7 @@ async function rotateAPIKey() {
     scheduleKeyRevocation(oldKey, 24 * 60 * 60 * 1000); // 24 часа
 
   } catch (error) {
-    logger.error('Валидация нового API ключа не удалась', { error });
+    logger.error('Валидация нового API ключа не удалась');
     // Откатиться к старому ключу
     throw error;
   }
@@ -1200,10 +1192,11 @@ async function getCategoriesWithCache() {
 
 ### Пулинг соединений
 
-Для высокопроизводительных приложений:
+Для прямых запросов приложения через Axios используйте один HTTPS-агент. Этот пул обслуживает только `appClient`. SDK управляет соединениями самостоятельно и не принимает агент через `SDKConfig`.
 
 ```typescript
-import { Agent } from 'https';
+import { Agent } from 'node:https';
+import axios from 'axios';
 
 // Создать постоянный пул соединений
 const httpsAgent = new Agent({
@@ -1214,11 +1207,9 @@ const httpsAgent = new Agent({
   timeout: 30000
 });
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  // Передать агента в конфигурацию Axios (если SDK поддерживает)
-  httpAgent: httpsAgent
-});
+const appClient = axios.create({ httpsAgent });
+
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 ```
 
 ### Дедупликация запросов
@@ -1282,8 +1273,7 @@ async function timedOperation<T>(
     logger.error('Операция не удалась', {
       operation: name,
       duration,
-      success: false,
-      error
+      success: false
     });
 
     throw error;

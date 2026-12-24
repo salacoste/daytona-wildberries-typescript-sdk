@@ -79,37 +79,34 @@ async function robustAPICall() {
 
     } else if (error instanceof AuthenticationError) {
       // DON'T retry authentication errors
-      logger.error('Authentication failed', { error });
+      logger.error('Authentication failed');
       // Alert ops team - invalid API key
       throw new Error('Invalid API credentials - check WB_API_KEY');
 
     } else if (error instanceof ValidationError) {
       // Log validation details for debugging
       logger.error('Validation error', {
-        message: error.message,
-        statusCode: error.statusCode,
-        response: error.response
+        statusCode: error.statusCode
       });
       // Fix the request data and retry
       throw error;
 
     } else if (error instanceof NetworkError) {
       // Implement retry with exponential backoff
-      logger.error('Network error', { error });
+      logger.error('Network error');
       // SDK retries network errors automatically
       // Consider implementing circuit breaker for sustained failures
 
     } else if (error instanceof WBAPIError) {
       // Other API errors (5xx, etc.)
       logger.error('API error', {
-        statusCode: error.statusCode,
-        message: error.message
+        statusCode: error.statusCode
       });
       throw error;
 
     } else {
       // Unexpected error
-      logger.error('Unexpected error', { error });
+      logger.error('Unexpected error');
       throw error;
     }
   }
@@ -125,7 +122,7 @@ async function getCategories() {
   try {
     return await sdk.products.getParentAll();
   } catch (error) {
-    logger.warn('Failed to fetch categories, using cache', { error });
+    logger.warn('Failed to fetch categories, using cache');
     return getCategoriesFromCache();
   }
 }
@@ -163,15 +160,13 @@ function getCategoriesFromCache(): any {
 ```typescript
 // ✅ GOOD: Structured logging with context
 logger.error('Order processing failed', {
-  orderId: 12345,
-  error: error.message,
+  operation: 'processOrder',
   statusCode: error.statusCode,
-  timestamp: new Date().toISOString(),
-  userId: 'seller-123'
+  timestamp: new Date().toISOString()
 });
 
 // ❌ BAD: No context
-logger.error(error.message);
+logger.error('Error');
 ```
 
 **@see** [`examples/tariffs-pricing-calculator.ts`](../../examples/tariffs-pricing-calculator.ts) - Comprehensive error handling example
@@ -461,7 +456,6 @@ const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
   format: winston.format.combine(
     winston.format.timestamp(),
-    winston.format.errors({ stack: true }),
     winston.format.json()
   ),
   defaultMeta: {
@@ -513,11 +507,9 @@ logger.info('API call started', {
 **Errors with Context:**
 ```typescript
 logger.error('Order processing failed', {
-  orderId: 12345,
-  error: error.message,
-  stack: error.stack,
+  operation: 'processOrder',
   statusCode: error.statusCode,
-  userId: 'seller-123'
+  timestamp: Date.now()
 });
 ```
 
@@ -551,7 +543,7 @@ logger.info('Order fulfilled', {
 - ❌ Customer personal data (PII)
 - ❌ Payment information
 - ❌ Passwords or credentials
-- ❌ Full request/response bodies in production (use debug mode sparingly)
+- ❌ Request and response bodies, authorization headers and raw errors, even during debugging
 
 ### Log Levels
 
@@ -698,7 +690,7 @@ async function getAPIKey(): Promise<string> {
     return secret.apiKey;
 
   } catch (error) {
-    logger.error('Failed to retrieve API key from Secrets Manager', { error });
+    logger.error('Failed to retrieve API key from Secrets Manager');
     throw new Error('Could not load API credentials');
   }
 }
@@ -802,7 +794,7 @@ async function rotateAPIKey() {
     scheduleKeyRevocation(oldKey, 24 * 60 * 60 * 1000); // 24 hours
 
   } catch (error) {
-    logger.error('New API key validation failed', { error });
+    logger.error('New API key validation failed');
     // Rollback to old key
     throw error;
   }
@@ -1200,10 +1192,11 @@ async function getCategoriesWithCache() {
 
 ### Connection Pooling
 
-For high-throughput applications:
+For requests your application sends directly through Axios, reuse an HTTPS agent. Only `appClient` uses this pool. The SDK manages its own transport and `SDKConfig` has no agent option.
 
 ```typescript
-import { Agent } from 'https';
+import { Agent } from 'node:https';
+import axios from 'axios';
 
 // Create persistent connection pool
 const httpsAgent = new Agent({
@@ -1214,11 +1207,9 @@ const httpsAgent = new Agent({
   timeout: 30000
 });
 
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  // Pass agent to Axios config (if SDK supports)
-  httpAgent: httpsAgent
-});
+const appClient = axios.create({ httpsAgent });
+
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 ```
 
 ### Request Deduplication
@@ -1282,8 +1273,7 @@ async function timedOperation<T>(
     logger.error('Operation failed', {
       operation: name,
       duration,
-      success: false,
-      error
+      success: false
     });
 
     throw error;

@@ -17,6 +17,8 @@ const guides = [
 ];
 const markdown = new MarkdownIt({ html: true });
 const sdkPackage = 'daytona-wildberries-typescript-sdk';
+/** @since task-364 */
+const configGuides = new Set(['troubleshooting', 'security', 'best-practices']);
 
 // Application inputs and optional third-party packages only. All SDK types come from src.
 const inputs = `
@@ -40,6 +42,14 @@ declare function chunk<T>(items: T[], size: number): T[][];
 declare const logger: Pick<Console, 'info' | 'error' | 'warn' | 'debug'>;
 declare function updateSecret(key: string, value: string): Promise<void>;
 declare function scheduleKeyRevocation(key: string, ms: number): void;
+declare function getApiKey(): Promise<string>;
+declare module '@aws-sdk/client-secrets-manager' {
+  export class GetSecretValueCommand {constructor(input: {SecretId: string})}
+  export class SecretsManagerClient {
+    constructor(options: {region?: string});
+    send(command: GetSecretValueCommand): Promise<{SecretString?: string}>;
+  }
+}
 declare module 'node-cache' {
   export default class NodeCache {
     constructor(options?: object);
@@ -128,8 +138,23 @@ it.each(['docs/guides', 'docs/ru/guides'])(
   }
 );
 
-// Compile every fence containing an SDK module call, plus the test harness and
-// supporting examples. Never run the snippets, create an SDK or start MSW.
+/** @since task-364 */
+it.each(['docs/guides', 'docs/ru/guides'])(
+  'keeps TLS verification on and request bodies out of diagnostics in %s',
+  (root) => {
+    for (const guide of configGuides) {
+      const page = readFileSync(resolve(root, guide + '.md'), 'utf8');
+      const unsafeTls = /rejectUnauthorized\s*:\s*false|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]?0/;
+      const unsafeLog =
+        /\blog(?:Requests|Responses)\s*:|(?:console|logger)\.\w+\([^)]*\b(?:(?:req|res|request|response)\.body|error\.response)/;
+      expect(unsafeTls.exec(page), guide).toBeNull();
+      expect(unsafeLog.exec(page), guide).toBeNull();
+    }
+  }
+);
+
+// Compile SDK calls, scoped SDKConfig examples, the test harness and supporting
+// examples. Never run the snippets, create an SDK or start MSW.
 it('checks cross-module examples against the public SDK with strict noEmit', () => {
   const files = new Map<string, string>([[resolve('inputs.d.ts'), inputs]]);
   for (const root of ['docs/guides', 'docs/ru/guides']) {
@@ -148,7 +173,9 @@ it('checks cross-module examples against the public SDK with strict noEmit', () 
         return match;
       };
       let checked = 0;
+      let constructors = 0;
       for (const [index, code] of blocks.entries()) {
+        const hasConstructor = configGuides.has(guide) && /\bnew\s+WildberriesSDK\s*\(/.test(code);
         const helper = [
           'function unsafeResponse',
           'class CustomerPrivacyService',
@@ -163,7 +190,13 @@ it('checks cross-module examples against the public SDK with strict noEmit', () 
           'const initStart',
           'const httpAgent = new http.Agent',
         ].some((name) => code.includes(name));
-        if (!sdkCalls(code).length && guide !== 'testing' && guide !== 'performance' && !helper)
+        if (
+          !sdkCalls(code).length &&
+          guide !== 'testing' &&
+          guide !== 'performance' &&
+          !helper &&
+          !hasConstructor
+        )
           continue;
         const context = ['export {};'];
         if (
@@ -175,7 +208,7 @@ it('checks cross-module examples against the public SDK with strict noEmit', () 
         if (guide === 'testing' && code.includes('class TestDataManager'))
           context.push("import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';");
         if (
-          guide === 'troubleshooting' ||
+          (guide === 'troubleshooting' && !/import\s*\{[^}]*\bAuthenticationError\b/.test(code)) ||
           (guide === 'best-practices' && !code.includes('class ProductService'))
         )
           context.push(
@@ -189,9 +222,11 @@ it('checks cross-module examples against the public SDK with strict noEmit', () 
         if (code.includes('// tests/setup/msw.ts')) name = 'setup/msw.ts';
         if (code.includes('// tests/e2e/setup.ts')) name = 'setup.ts';
         files.set(resolve(root, name), [...context, code].join('\n'));
+        if (hasConstructor) constructors++;
         checked++;
       }
       expect(checked, guide).toBeGreaterThan(0);
+      if (configGuides.has(guide)) expect(constructors, guide).toBeGreaterThan(0);
     }
   }
   const options: ts.CompilerOptions = {

@@ -231,39 +231,22 @@ const sdk = new WildberriesSDK({
 
 | Уровень | Когда использовать | Что вы увидите |
 |---------|-------------------|----------------|
-| `debug` | Разработка/устранение неполадок | Все операции SDK, запросы, ответы |
+| `debug` | Разработка и диагностика | Метод запроса, URL и статус ответа |
 | `info` | Обычная работа | Важные события, успешные операции |
 | `warn` | Продакшн | Предупреждения, повторы, восстановимые ошибки |
 | `error` | Продакшн | Только ошибки |
 
 ### Пример вывода отладки
 
-```
-[2024-10-27T10:30:45.123Z] [DEBUG] Начат API вызов: GET /content/v2/object/parent/all
-[2024-10-27T10:30:45.124Z] [DEBUG] Заголовки запроса: {
-  "Authorization": "Bearer ey***",
-  "Content-Type": "application/json",
-  "User-Agent": "wildberries-sdk/4.1.0"
-}
-[2024-10-27T10:30:45.368Z] [DEBUG] Статус ответа: 200
-[2024-10-27T10:30:45.368Z] [DEBUG] Время ответа: 245ms
-[2024-10-27T10:30:45.369Z] [INFO] Родительские категории успешно получены
+Пример записи после отбора безопасных полей.
+
+```json
+{ "level": "debug", "message": "GET response", "meta": { "status": 200 } }
 ```
 
-### Включить логирование запросов/ответов
+### Безопасная диагностика запросов
 
-Для еще больших деталей включите полное логирование запросов/ответов:
-
-```typescript
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  logLevel: 'debug',
-  logRequests: true,   // Логировать полные тела запросов
-  logResponses: true   // Логировать полные тела ответов
-});
-```
-
-⚠️ **Предупреждение:** Никогда не включайте логирование запросов/ответов в продакшн - логи могут содержать конфиденциальные данные.
+Для диагностики SDK используйте `logLevel`. В журнал приложения записывайте только название операции, HTTP-статус и время выполнения. Исключите заголовки, ключи, тела запросов и ответов, а также полные объекты ошибок. Перед отправкой проверьте журнал.
 
 ### Рабочий процесс отладки
 
@@ -300,19 +283,16 @@ AuthenticationError: Invalid API key
 
 1. **Проверить, что API ключ установлен:**
    ```bash
-   echo $WB_API_KEY
-   # Должен вывести строку из 64 символов
+   node -e "console.log(Boolean(process.env.WB_API_KEY))"
    ```
 
 2. **Проверить формат ключа:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Лишние кавычки или пробелы
-   const sdk = new WildberriesSDK({ apiKey: ' eyJhbG... ' });
-
-   // ✅ ПРАВИЛЬНО - Чистый API ключ
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!
-   });
+   const apiKey = process.env.WB_API_KEY;
+   if (!apiKey || /[\s'"]/.test(apiKey)) {
+     throw new Error('Ключ отсутствует или содержит пробелы либо кавычки');
+   }
+   const sdk = new WildberriesSDK({ apiKey });
    ```
 
 3. **Проверить, что ключ активен:**
@@ -365,12 +345,7 @@ AuthenticationError: 401 Unauthorized - Missing or invalid authorization header
 **Решение:**
 
 ```typescript
-// ❌ НЕПРАВИЛЬНО - API ключ undefined
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WRONG_VAR_NAME  // Возвращает undefined
-});
-
-// ✅ ПРАВИЛЬНО - Проверка существования ключа
+// Из-за опечатки переменная может вернуть undefined. Проверьте ключ до создания SDK.
 const apiKey = process.env.WB_API_KEY;
 if (!apiKey) {
   throw new Error('Требуется переменная окружения WB_API_KEY');
@@ -406,7 +381,7 @@ Error: WB_API_KEY environment variable is not set
 1. **Создать файл `.env` в корне проекта:**
    ```bash
    # .env
-   WB_API_KEY=your_64_character_api_key_here
+   WB_API_KEY=your_api_key_here
    ```
 
 2. **Загрузить переменные окружения:**
@@ -511,30 +486,21 @@ AuthenticationError: 401 Unauthorized - Token has expired
    - Перейдите в Настройки → API ключи
    - Проверьте колонку "Истекает"
 
-2. **Сгенерировать новый ключ:**
-   ```bash
-   # Обновить переменную окружения с новым ключом
-   export WB_API_KEY=new_api_key
+2. **Замените ключ.** Сохраните новый ключ в хранилище секретов и создайте с ним новый экземпляр SDK.
 
-   # Или обновить файл .env
-   echo "WB_API_KEY=new_api_key" > .env
-   ```
-
-3. **Реализовать ротацию ключей:**
+3. **Обработайте ошибку аутентификации в приложении.** Проверьте статус ключа, прежде чем считать его просроченным.
    ```typescript
-   // Мониторинг истечения ключа
-   import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+   import { WildberriesSDK, AuthenticationError } from 'daytona-wildberries-typescript-sdk';
 
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     onAuthError: async (error) => {
-       if (error.message.includes('expired')) {
-         // Оповестить операционную команду
-         console.error('⚠️ API ключ истек - требуется ротация');
-         // Отправить уведомление
-       }
+   const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+   try {
+     await sdk.general.ping();
+   } catch (error) {
+     if (error instanceof AuthenticationError) {
+       console.error('Ошибка аутентификации. Проверьте статус ключа и права доступа.');
      }
-   });
+     throw error;
+   }
    ```
 
 **Как предотвратить:**
@@ -759,13 +725,7 @@ RateLimitError: Too many concurrent requests (max: 10)
    }
    ```
 
-3. **Настроить параллельность SDK:**
-   ```typescript
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     maxConcurrentRequests: 10  // Ограничить одновременные запросы
-   });
-   ```
+3. **Задайте общий лимит в приложении.** Используйте одну очередь для всех вызывающих функций. Параметр `rateLimitConfig` в SDK ограничивает число попыток за интервал времени. Число одновременных запросов контролирует приложение.
 
 **Как предотвратить:**
 - Всегда ограничивать параллельность в параллельных операциях
@@ -865,19 +825,8 @@ NetworkError: connect ECONNREFUSED 185.12.34.56:443
 
 2. **Проверить конфигурацию SDK:**
    ```typescript
-   // ❌ НЕПРАВИЛЬНО - Неправильный базовый URL
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     baseUrls: {
-       products: 'https://wrong-api.wildberries.ru'  // Опечатка!
-     }
-   });
-
-   // ✅ ПРАВИЛЬНО - Использовать URL по умолчанию или проверить пользовательские URL
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!
-     // Использует правильные URL по умолчанию
-   });
+   // Опечатка в адресе может направить ключ на чужой сервер. Используйте адреса SDK.
+   const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
    ```
 
 3. **Проверить правила межсетевого экрана:**
@@ -1008,41 +957,19 @@ Error: unable to verify the first certificate
    brew install openssl
    ```
 
-2. **Настроить прокси сертификаты:**
-   ```typescript
-   import https from 'https';
-   import fs from 'fs';
+2. **Проверьте цепочку доверия.** Сверьте имя хоста, срок действия сертификата и промежуточные сертификаты. Если цепочка неполная, обратитесь к администратору прокси.
 
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     httpsAgent: new https.Agent({
-       ca: fs.readFileSync('./corporate-ca.crt')
-     })
-   });
-   ```
+3. **Настройте доверие к корпоративному прокси в Node.js.** Если организация использует собственный центр сертификации, проверьте его PEM-файл с администратором и задайте `NODE_EXTRA_CA_CERTS` до запуска Node.js. Файл расширяет список доверенных сертификатов для всего процесса. Передать HTTPS-агент через `SDKConfig` нельзя.
 
-3. **Отключить валидацию сертификата (только dev):**
-   ```typescript
-   // ⚠️ ПРЕДУПРЕЖДЕНИЕ: НИКОГДА не используйте в продакшн!
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     httpsAgent: new https.Agent({
-       rejectUnauthorized: false  // ТОЛЬКО DEV!
-     })
-   });
-   ```
-
-4. **Проверить сертификат:**
    ```bash
-   # Проверить сертификат
-   openssl s_client -connect content-api.wildberries.ru:443 -showcerts
+   NODE_EXTRA_CA_CERTS=./corporate-ca.pem node app.js
    ```
 
 **Как предотвратить:**
 - Держать CA сертификаты обновленными
 - Документировать требования прокси
 - Использовать правильные сертификаты во всех окружениях
-- Никогда не отключать валидацию сертификатов в продакшн
+- Проверяйте сертификат и имя хоста во всех окружениях, включая разработку.
 
 ---
 
@@ -1232,12 +1159,7 @@ Expected property 'items' to be array, got undefined
    ```
 
 2. **Проверить версию API:**
-   ```typescript
-   const sdk = new WildberriesSDK({
-     apiKey: process.env.WB_API_KEY!,
-     apiVersion: 'v2'  // Указать версию API
-   });
-   ```
+   Сверьте путь и схему ответа для метода SDK с документацией WB. У каждого метода своя версия эндпоинта. В `SDKConfig` нет общей настройки `apiVersion`.
 
 3. **Обработать несоответствия схемы:**
    ```typescript
@@ -1247,20 +1169,20 @@ Expected property 'items' to be array, got undefined
 
        // Защитное программирование - проверить структуру
        if (!result.cards || !Array.isArray(result.cards)) {
-         console.error('Неожиданная структура ответа:', result);
+         console.error('Неожиданная структура ответа');
          throw new Error('Неверный формат ответа');
        }
 
        return result.cards;
      } catch (error) {
-       console.error('Несоответствие схемы:', error);
+       console.error('Несоответствие схемы');
        // Поведение fallback
      }
    }
    ```
 
 4. **Сообщить разработчикам SDK:**
-   - Открыть GitHub issue с примером ответа
+   - Покажите структуру ответа на вымышленных данных
    - Включить версию SDK и конечную точку API
    - Предоставить минимальный случай воспроизведения
 
@@ -1496,7 +1418,7 @@ TypeError: sdk.products.creatCardsUpload is not a function
    - Открыть [GitHub Issue](https://github.com/salacoste/daytona-wildberries-typescript-sdk/issues)
    - Включить код воспроизведения
    - Предоставить версию SDK, версию Node
-   - Включить логи отладки
+   - Приложите только обезличенные диагностические данные
 
 **Как предотвратить:**
 - Тщательно читать документацию
@@ -1545,7 +1467,7 @@ try {
   await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
 } catch (error) {
   if (error instanceof AuthenticationError) {
-    console.error('Ошибка аутентификации:', error.message);
+    console.error('Ошибка аутентификации', error.statusCode);
     // Проверить: API ключ валиден? Разрешения правильные? Ключ не истек?
   }
 }
@@ -1569,10 +1491,7 @@ try {
   await sdk.products.createCardsUpload(data);
 } catch (error) {
   if (error instanceof ValidationError) {
-    console.error('Валидация не прошла:');
-    for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
-      console.error(`  - ${field}: ${message}`);
-    }
+    console.error('Валидация не прошла', { fieldCount: Object.keys(error.fieldErrors ?? {}).length });
     // Исправить конкретные поля, упомянутые в error.fieldErrors
   }
 }
@@ -1588,7 +1507,7 @@ try {
       console.error('Тайм-аут запроса');
       // Увеличить тайм-аут или оптимизировать запрос
     } else {
-      console.error('Сетевая ошибка:', error.message);
+      console.error('Сетевая ошибка', error.statusCode);
       // Проверить подключение, межсетевой экран, DNS
     }
   }

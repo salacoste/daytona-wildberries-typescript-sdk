@@ -40,7 +40,7 @@ Security is paramount when integrating with the Wildberries API. This guide cove
 ```typescript
 // DON'T hardcode API keys
 const sdk = new WildberriesSDK({
-  apiKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' // ❌ BAD!
+  apiKey: 'hardcoded-example' // ❌ BAD!
 });
 
 // DON'T commit keys to version control
@@ -167,7 +167,7 @@ class SecureSDKManager {
 
       console.log('API key rotated successfully');
     } catch (error) {
-      console.error('Failed to rotate API key:', error);
+      console.error('API key rotation failed');
     }
   }
 
@@ -231,35 +231,17 @@ const sdk = new WildberriesSDK({
 
 ### HTTPS Only
 
-```typescript
-// SDK enforces HTTPS by default
-// All API calls use encrypted connections
-
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  // HTTPS is always enforced - cannot be disabled
-});
-```
-
-### Certificate Pinning (Advanced)
+The SDK uses HTTPS for its default endpoints. Keep certificate and hostname verification enabled, including in development.
 
 ```typescript
-import https from 'https';
-import axios from 'axios';
-
-const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
-  httpClient: axios.create({
-    httpsAgent: new https.Agent({
-      // Enable certificate validation
-      rejectUnauthorized: true,
-
-      // Optional: Certificate pinning
-      ca: [fs.readFileSync('wildberries-ca-cert.pem')]
-    })
-  })
-});
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 ```
+
+### Certificate Validation
+
+Node.js checks the server certificate against its trusted authorities. If an approved corporate proxy uses a private CA, verify the CA with your administrator before extending [the Node.js trust store](./troubleshooting.md#issue-12-ssl-certificate-error). This affects the whole process.
+
+`SDKConfig` accepts neither a custom HTTP client nor an HTTPS agent. An agent attached to a separate application client applies only to that client's requests.
 
 ### Firewall Configuration
 
@@ -402,8 +384,7 @@ function hashCustomerId(customerId: string): string {
 ```typescript
 class SecureErrorHandler {
   handleError(error: any): never {
-    // Log detailed error internally
-    console.error('[Internal] Full error:', error);
+    console.error('Operation failed', error instanceof Error ? error.name : 'unknown');
 
     // Return sanitized error to user
     if (error instanceof AuthenticationError) {
@@ -459,7 +440,7 @@ const logger = winston.createLogger({
 logger.info('API request', {
   endpoint: '/api/products',
   userId: hashUserId(userId),
-  // Never log API keys or tokens
+  // Omit credentials, headers, request and response bodies, and raw errors.
 });
 ```
 
@@ -535,7 +516,7 @@ class AuditLogger {
 - [ ] Monitoring and alerting set up
 - [ ] Audit logging enabled
 - [ ] Firewall rules configured
-- [ ] Certificate pinning (if required)
+- [ ] TLS certificate and hostname verification enabled
 - [ ] Data encryption at rest
 - [ ] PII handling compliance (GDPR, etc.)
 - [ ] Security headers configured
