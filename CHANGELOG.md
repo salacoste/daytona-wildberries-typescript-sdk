@@ -58,10 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The 7.x method keeps its array declaration and runtime behavior.
   See the [payment history migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
 
-- **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` for the
-  documented WB response. Both 7.x methods keep their signatures and pass the body
-  through unchanged. Use `checkMetaValidation` for marking values and decisions.
-  See the [proposed migration plan](docs/guides/sdk-type-migration-next-major.md#pickup-marking-details).
+- **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` at
+  the package root for the documented WB marking details response.
 
 - **analytics**: `countryName` + `cargoType` in Stocks Report responses (WB news 2026-12-21). Two optional
   fields added to the response items of `getWbWarehousesStock()` (`WbWarehouseStockItem`),
@@ -294,6 +292,12 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   slugify in parity with the TS helper (task-288).
 
 ### Changed
+
+- **Breaking change targeting 8.x (task-325)** — `inStorePickup.getMetaBulk()`
+  and `inStorePickup.checkMetaValidation()` both declare `Promise<PickupMetaDetailsResponse>`.
+  Replace flat fields with `isError`, optional `errors` and `metaDetails` per order.
+  Each entry requires a string or `null` for `value`. Arguments, response bodies,
+  quotas and read retries are unchanged. See the [pickup migration examples](docs/guides/sdk-type-migration-next-major.md#pickup-marking-details).
 
 - **promotion** now exports named types for the remaining 12 inline method signatures from the
   package root. `getPromotionsDetails()` returns `Promise<PromotionsDetailsResponse>` and

@@ -18,15 +18,14 @@ import type {
   ApiOrders,
   ApiOrdersRequest,
   BulkStatusChangeResponse,
-  CheckMetaValidationResponse,
   CustomsDeclarationSetResponse,
   DeleteMetaBulkRequest,
   DeleteMetaBulkResponse,
   GetMetaBulkRequest,
-  GetOrderMetaBulkResponse,
   GetStatusInfoResponse,
   OrdersFinalPriceRequest,
   OrdersFinalPriceResponse,
+  PickupMetaDetailsResponse,
   PickupPrepareResponse,
   SetCustomsDeclarationBulkRequest,
   SetGtinBulkRequest,
@@ -341,12 +340,12 @@ export class InStorePickupModule {
    * Получить идентификаторы маркировки сборочных заданий (batch)
    *
    * WB returns the same nested metaDetails as checkMetaValidation for up to 1000 orders.
-   * The flat 7.x return type is historical. Use checkMetaValidation for values and decisions.
+   * Check isError first. Each detail has a string or null value and keys can repeat.
    * Shares the marking quota with checkMetaValidation and deleteMetaBulk.
    * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
    *
    * @param request - Request with order IDs (max 1000)
-   * @returns Unmodified WB response. Only rely on requestId and orderId via this 7.x type.
+   * @returns Unmodified WB marking decisions and per-order errors.
    * @throws {ValidationError} When ordersIds array is empty or exceeds 1000
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
@@ -355,17 +354,19 @@ export class InStorePickupModule {
    * @example
    * ```typescript
    * const result = await sdk.inStorePickup.getMetaBulk({ ordersIds: [123456] });
-   * const returnedIds = result.orders.map(order => order.orderId);
+   * const order = result.orders.find(item => item.orderId === 123456);
+   * if (!order || order.isError) throw new Error('Cannot read markings');
+   * const codes = order.metaDetails.filter(detail => detail.key === 'sgtin');
    * ```
    */
-  async getMetaBulk(request: GetMetaBulkRequest): Promise<GetOrderMetaBulkResponse> {
+  async getMetaBulk(request: GetMetaBulkRequest): Promise<PickupMetaDetailsResponse> {
     if (request.ordersIds.length === 0) {
       throw new ValidationError('ordersIds array cannot be empty');
     }
     if (request.ordersIds.length > 1000) {
       throw new ValidationError('ordersIds array cannot exceed 1000 items');
     }
-    return this.client.post<GetOrderMetaBulkResponse>(
+    return this.client.post<PickupMetaDetailsResponse>(
       `${BASE_URL}/api/marketplace/v3/click-collect/orders/meta/details`,
       request,
       { rateLimitKey: 'in-store-pickup.getMetaBulk' }
@@ -530,7 +531,7 @@ export class InStorePickupModule {
    * transferring an order to `prepare` to identify orders that would get 409
    * MetaValidationFail. WB deprecated bulk `POST .../meta/info` on July 15 —
    * use this `meta/details` method instead. WB requires each detail's value (string or null).
-   * The 7.x type also allows undefined. Check isError and review decisions per key.
+   * Check isError and review every decision, including repeated keys.
    *
    * Shares the marking quota with getMetaBulk and deleteMetaBulk.
    * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
@@ -547,18 +548,18 @@ export class InStorePickupModule {
    * for (const order of result.orders) {
    *   if (order.isError) continue;
    *   for (const { key, value, decision } of order.metaDetails)
-   *     console.log(key, decision, value != null);
+   *     console.log(key, decision, value !== null);
    * }
    * ```
    */
-  async checkMetaValidation(orders: number[]): Promise<CheckMetaValidationResponse> {
+  async checkMetaValidation(orders: number[]): Promise<PickupMetaDetailsResponse> {
     if (orders.length === 0) {
       throw new ValidationError('orders array cannot be empty');
     }
     if (orders.length > 1000) {
       throw new ValidationError('orders array cannot exceed 1000 items');
     }
-    return this.client.post<CheckMetaValidationResponse>(
+    return this.client.post<PickupMetaDetailsResponse>(
       'https://marketplace-api.wildberries.ru/api/marketplace/v3/click-collect/orders/meta/details',
       { ordersIds: orders },
       { rateLimitKey: 'in-store-pickup.checkMetaValidation' }

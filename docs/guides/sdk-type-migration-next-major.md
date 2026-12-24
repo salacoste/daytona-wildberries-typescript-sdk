@@ -53,28 +53,40 @@ const sample: PickupMetaDetailsResponse = {
 };
 ```
 
-### 7.x consumption
+### Migrating pickup reads from 7.x to 8.x
 
-Both methods pass the body through unchanged. Pick one call per batch of
-1–1000 IDs. Both reads share the marking quota with `deleteMetaBulk` and keep
-their read retry policy.
+In 8.x both methods return `Promise<PickupMetaDetailsResponse>`. Pick one
+call per batch of 1–1000 IDs. Both reads still pass the WB body through
+unchanged, share the marking quota with `deleteMetaBulk` and keep their read
+retry policy. The SDK performs no runtime validation.
 
-| Call | 7.x declaration | What to use |
+| Unchanged call | 7.x result | Caller changes for 8.x |
 | --- | --- | --- |
-| `getMetaBulk({ ordersIds })` | `GetOrderMetaBulkResponse` with flat `OrderMetaV2` items | Use only `requestId` and `orders[].orderId` through this declaration. The SDK never creates flat fields. |
-| `checkMetaValidation(ordersIds)` | `CheckMetaValidationResponse` with nested details and optional `value` | Use for values, decisions and errors. Handle `undefined` as well as `null` in 7.x. |
+| `getMetaBulk({ ordersIds })` | `GetOrderMetaBulkResponse` with flat `OrderMetaV2` items | Read `isError`, optional `errors` and nested `metaDetails` on each order. |
+| `checkMetaValidation(ordersIds)` | `CheckMetaValidationResponse` with optional `value` | Supply a string or explicit `null` for every detail in mocks and wrappers. |
 
-For a list of returned IDs, keep the existing object argument. An ID can also
-belong to a failed order.
+The old types remain available for historical data. Use the root export
+`PickupMetaDetailsResponse` for wrappers returning the 8.x response.
+Replace `order.error` with `order.isError` and `order.errors`. Replace
+`order.sgtin` with all matching entries, keeping each decision. Apply the
+same pattern to `gtin`, `imei`, `uin` and `customsDeclaration`.
 
 ```typescript
 const batch = await sdk.inStorePickup.getMetaBulk({ ordersIds: [123456, 234567] });
-const returnedIds = batch.orders.map(order => order.orderId);
+for (const order of batch.orders) {
+  if (order.isError) {
+    console.warn('Order unavailable', order.errors?.map(error => error.code) ?? []);
+    continue;
+  }
+  const markings = order.metaDetails.filter(detail => detail.key === 'sgtin');
+  for (const { value, decision } of markings) {
+    console.log(decision, value === null ? 'no value' : 'value supplied');
+  }
+}
 ```
 
-For marking data, replace the call above with the array form below. Match by ID,
-keep repeated keys and review each decision. A supplied value can still be
-pending. Avoid logging marking values.
+If you already pass an array, keep that call. Match results by ID and handle
+missing orders. A supplied value can still be pending. Avoid logging marking values.
 
 ```typescript
 const ids = [123456, 234567];
@@ -86,23 +98,13 @@ for (const id of ids) {
     continue;
   }
   for (const { key, value, decision } of order.metaDetails) {
-    console.log(key, decision, value == null ? 'no value' : 'value supplied');
+    console.log(key, decision, value === null ? 'no value' : 'value supplied');
   }
 }
 ```
 
-### Proposed next major
-
-1. Keep both names and request arguments. Declare both results as
-   `Promise<PickupMetaDetailsResponse>` after rechecking the WB schema.
-   Keep the same transport, retries and quota.
-2. Replace reads of `order.error` with `order.isError` and `order.errors`.
-   Replace `order.sgtin` with `order.metaDetails.filter(d => d.key === 'sgtin')`
-   and review each entry. Apply the same pattern to `gtin`, `imei`, `uin` and
-   `customsDeclaration`. Avoid converting entries into a single value per key.
-3. Update mocks that omit `value` to supply a string or explicit `null`.
-   Compile consumers in strict mode and test mixed batches, absent error lists,
-   repeated keys and pending decisions before upgrading.
+Compile consumers in strict mode and test mixed batches, absent error lists,
+repeated keys and pending decisions before upgrading.
 
 ## Promotion payment history
 

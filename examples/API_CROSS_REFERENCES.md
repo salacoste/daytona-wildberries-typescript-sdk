@@ -226,22 +226,22 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [InStorePickupModule#getOrdersNew](../src/modules/in-store-pickup/index.ts#L59)
-- [InStorePickupModule#confirmBulk](../src/modules/in-store-pickup/index.ts#L84)
-- [InStorePickupModule#setSgtinBulk](../src/modules/in-store-pickup/index.ts#L430)
-- [InStorePickupModule#setImeiBulk](../src/modules/in-store-pickup/index.ts#L486)
-- [InStorePickupModule#prepareBulk](../src/modules/in-store-pickup/index.ts#L118)
-- [InStorePickupModule#createClientIdentity](../src/modules/in-store-pickup/index.ts#L172)
-- [InStorePickupModule#receiveBulk](../src/modules/in-store-pickup/index.ts#L200)
-- [InStorePickupModule#createOrdersClient](../src/modules/in-store-pickup/index.ts#L148)
-- [InStorePickupModule#checkMetaValidation](../src/modules/in-store-pickup/index.ts#L554)
-- [InStorePickupModule#setUinBulk](../src/modules/in-store-pickup/index.ts#L458)
-- [InStorePickupModule#setGtinBulk](../src/modules/in-store-pickup/index.ts#L514)
-- [InStorePickupModule#deleteMetaBulk](../src/modules/in-store-pickup/index.ts#L396)
-- [InStorePickupModule#getClickCollectOrders](../src/modules/in-store-pickup/index.ts#L296)
-- [InStorePickupModule#getStatusesBulk](../src/modules/in-store-pickup/index.ts#L266)
-- [InStorePickupModule#rejectBulk](../src/modules/in-store-pickup/index.ts#L234)
-- [InStorePickupModule#cancelBulk](../src/modules/in-store-pickup/index.ts#L326)
+- [InStorePickupModule#getOrdersNew](../src/modules/in-store-pickup/index.ts#L58)
+- [InStorePickupModule#confirmBulk](../src/modules/in-store-pickup/index.ts#L83)
+- [InStorePickupModule#setSgtinBulk](../src/modules/in-store-pickup/index.ts#L431)
+- [InStorePickupModule#setImeiBulk](../src/modules/in-store-pickup/index.ts#L487)
+- [InStorePickupModule#prepareBulk](../src/modules/in-store-pickup/index.ts#L117)
+- [InStorePickupModule#createClientIdentity](../src/modules/in-store-pickup/index.ts#L171)
+- [InStorePickupModule#receiveBulk](../src/modules/in-store-pickup/index.ts#L199)
+- [InStorePickupModule#createOrdersClient](../src/modules/in-store-pickup/index.ts#L147)
+- [InStorePickupModule#checkMetaValidation](../src/modules/in-store-pickup/index.ts#L555)
+- [InStorePickupModule#setUinBulk](../src/modules/in-store-pickup/index.ts#L459)
+- [InStorePickupModule#setGtinBulk](../src/modules/in-store-pickup/index.ts#L515)
+- [InStorePickupModule#deleteMetaBulk](../src/modules/in-store-pickup/index.ts#L397)
+- [InStorePickupModule#getClickCollectOrders](../src/modules/in-store-pickup/index.ts#L295)
+- [InStorePickupModule#getStatusesBulk](../src/modules/in-store-pickup/index.ts#L265)
+- [InStorePickupModule#rejectBulk](../src/modules/in-store-pickup/index.ts#L233)
+- [InStorePickupModule#cancelBulk](../src/modules/in-store-pickup/index.ts#L325)
 
 **Related examples**
 

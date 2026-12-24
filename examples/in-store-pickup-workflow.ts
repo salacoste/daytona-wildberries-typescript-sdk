@@ -82,7 +82,6 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-// The release after 7.0.0 adds PickupMetaDetailsResponse for WB's documented body.
 
 // ============================================================================
 // SETUP
@@ -233,7 +232,7 @@ async function metadataManagementWorkflow(): Promise<void> {
   const orderId = 12345;
 
   try {
-    // Step 1: Read nested markings. getMetaBulk has a legacy flat type in 7.x.
+    // Step 1: Both pickup reads return PickupMetaDetailsResponse in 8.x. Keep repeated keys.
     async function readDecisions() {
       const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
       const order = orders.find((item) => item.orderId === orderId);

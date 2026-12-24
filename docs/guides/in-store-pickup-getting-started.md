@@ -124,7 +124,7 @@ WB_API_KEY=your_api_key_here
 
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
-| `getMetaBulk(request)` | Read marking details (legacy flat 7.x type) | Shared (150 rpm) |
+| `getMetaBulk(request)` | Read marking values, decisions and errors | Shared (150 rpm) |
 | `deleteMetaBulk(request)` | Delete metadata for orders by key | Shared (150 rpm) |
 | `checkMetaValidation(orders)` | Read marking values, decisions and errors | Shared (150 rpm) |
 | `setSgtinBulk(request)` | Set SGTIN marking codes | T4 (20 rpm) |
@@ -284,17 +284,17 @@ await sdk.inStorePickup.setGtinBulk({
 
 ### Verifying Metadata (Batch)
 
-Use `checkMetaValidation()` for marking values and decisions in 7.x.
-`getMetaBulk()` reads the same response but declares flat fields that WB does
-not promise. See the [pickup type migration plan](/guides/sdk-type-migration-next-major#pickup-marking-details)
-for examples of both calls.
+In 8.x, `getMetaBulk({ ordersIds })` and `checkMetaValidation(ordersIds)` both
+return `Promise<PickupMetaDetailsResponse>`. Choose one call and check each
+order for errors. Keys can repeat and each `value` is a string or `null`.
+See [how to migrate both calls from 7.x](/guides/sdk-type-migration-next-major#pickup-marking-details).
 
 ```typescript
 const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
 const order = orders.find(item => item.orderId === orderId);
 if (!order || order.isError) throw new Error('Cannot read markings');
 for (const { key, value, decision } of order.metaDetails) {
-  console.log(key, decision, value == null ? 'no value' : 'value supplied');
+  console.log(key, decision, value === null ? 'no value' : 'value supplied');
 }
 ```
 

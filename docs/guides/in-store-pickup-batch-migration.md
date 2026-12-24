@@ -53,9 +53,9 @@ In v3.17.0 and v3.18.0, each shim warned once per process. Eleven shims passed a
 | `updateMetaImei(orderId,data)` | `setImeiBulk({orders})` | `…/meta/imei` | `SetImeiBulkRequest` |
 | `updateMetaGtin(orderId,data)` | `setGtinBulk({orders})` | `…/meta/gtin` | `SetGtinBulkRequest` |
 
-`getMetaBulk({ ordersIds })` and `checkMetaValidation(ordersIds)` read the same
-nested response. In 7.x, use `checkMetaValidation` for marking values and
-decisions. See the [7.x examples and proposed type migration](/guides/sdk-type-migration-next-major#pickup-marking-details).
+In 8.x, `getMetaBulk({ ordersIds })` and `checkMetaValidation(ordersIds)` both
+return `Promise<PickupMetaDetailsResponse>`. Keep your existing argument shape.
+See the [pickup migration examples](/guides/sdk-type-migration-next-major#pickup-marking-details).
 
 ## Rate Limits
 
@@ -120,18 +120,18 @@ const meta = await sdk.inStorePickup.getOrdersMeta(orderId);
 const imei = meta.meta?.imei?.value;
 ```
 
-**After (7.x):**
+**After (8.x)**
 ```typescript
 const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
 const order = orders.find(item => item.orderId === orderId);
 if (!order || order.isError) throw new Error('Cannot read markings');
 for (const detail of order.metaDetails.filter(item => item.key === 'imei')) {
-  console.log(detail.decision, detail.value != null);
+  console.log(detail.decision, detail.value !== null);
 }
 ```
 
-The flat `OrderMetaV2` fields in the 7.x `getMetaBulk` declaration are historical.
-WB supplies `metaDetails` entries. The SDK passes them through unchanged.
+Inspect every matching entry in `metaDetails`. Keys can repeat and each entry
+requires a `value` of type `string | null`, including in mocks.
 
 ### Set SGTIN / UIN / IMEI / GTIN
 

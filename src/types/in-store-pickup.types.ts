@@ -198,7 +198,7 @@ export interface ApiOrdersRequest {
 // Bulk B2B marking validation + customs-declaration (task-158, since 3.16.0)
 // ============================================================================
 
-/** Per-order label-identifier validation detail (meta/details response). */
+/** Legacy 7.x marking detail for CheckMetaValidationResponse. */
 export interface PickupMetaDetail {
   /** Identifier name: imei | uin | gtin | sgtin | customsDeclaration | originCountryCode. */
   key: string;
@@ -208,7 +208,7 @@ export interface PickupMetaDetail {
   decision: string;
 }
 
-/** Per-order result in the meta/details response. */
+/** Legacy 7.x order for CheckMetaValidationResponse. */
 export interface PickupMetaDetailsOrder {
   orderId: number;
   isError: boolean;
@@ -216,7 +216,7 @@ export interface PickupMetaDetailsOrder {
   metaDetails: PickupMetaDetail[];
 }
 
-/** Response from {@link InStorePickupModule.checkMetaValidation}. */
+/** Historical 7.x return type of {@link InStorePickupModule.checkMetaValidation}. */
 export interface CheckMetaValidationResponse {
   requestId: string;
   orders: PickupMetaDetailsOrder[];
@@ -224,7 +224,8 @@ export interface CheckMetaValidationResponse {
 
 /**
  * Documented WB 200 body for pickup POST orders/meta/details (api.OrdersMetaDetailsResponse).
- * Both 7.x methods pass the body through. Their historical declarations differ from this schema.
+ * Returned unchanged by both getMetaBulk and checkMetaValidation in 8.x.
+ * @since task-325
  */
 export interface PickupMetaDetailsResponse {
   requestId: string;

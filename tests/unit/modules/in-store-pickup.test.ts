@@ -313,8 +313,16 @@ describe('InStorePickupModule', () => {
       );
       expect(result).toBe(details);
       expect(result.orders.map((order) => order.orderId)).toEqual([123456, 234567]);
-      expect(result.orders[0]).not.toHaveProperty('sgtin');
-      expect(result.orders[1]).not.toHaveProperty('error');
+      const [order, failed] = result.orders;
+      expect(order.metaDetails.filter((d) => d.key === 'sgtin').map((d) => d.value)).toEqual([
+        'sample-a',
+        'sample-b',
+      ]);
+      expect(order.metaDetails.find((d) => d.key === 'imei')?.value).toBeNull();
+      expect(failed.isError).toBe(true);
+      expect(failed.errors).toEqual([{ code: 404, detail: 'NotFound' }]);
+      expect(order).not.toHaveProperty('sgtin');
+      expect(failed).not.toHaveProperty('error');
     });
 
     it('should throw ValidationError on empty array', async () => {
@@ -420,7 +428,7 @@ describe('InStorePickupModule', () => {
       expect(failed.errors?.map((error) => error.code)).toEqual([404]);
     });
 
-    it('keeps omitted 7.x values distinct from supplied strings without inventing error lists', async () => {
+    it('passes through a legacy payload outside the 8.x contract without filling missing fields', async () => {
       mockClient.post.mockResolvedValue({
         requestId: 'legacy-fixture',
         orders: [
@@ -429,7 +437,7 @@ describe('InStorePickupModule', () => {
         ],
       });
       const { orders } = await module.checkMetaValidation([1, 2]);
-      expect(orders[0].metaDetails.filter((detail) => detail.value != null)).toEqual([]);
+      expect(orders[0].metaDetails[0]).not.toHaveProperty('value');
       expect(orders[1].isError).toBe(true);
       expect(orders[1].errors ?? []).toEqual([]);
     });
