@@ -37,38 +37,56 @@ npm run generate:types
 npm run generate:types -- wildberries_api_doc/02-products.yaml
 ```
 
-### Review and apply generation changes
+### Output ownership and drift checks
 
 ```bash
 npm run generate -- --check --verbose
 npm run generate:types -- --check
+npm run generate -- --audit --verbose
 ```
 
-The CLI generates into a temporary directory and compares the output byte for
-byte with the checkout. The summary counts changed files, missing files to
-create, conflicting paths such as directories or symlinks, and obsolete files.
-An obsolete file occupies an output path for a selected module but is no longer
-emitted in the selected mode. Types-only runs inspect type files only. The CLI
-shows up to 10 paths by default and lists every path with `--verbose`.
+All three commands stage real output in a temporary directory and leave the
+checkout untouched. The default inventory in [generate-sdk.ts](./generate-sdk.ts)
+covers 13 inputs. None of their 38 outputs currently reproduce the maintained
+files byte for byte. The SDK reserves the entire module name in each row,
+including paths that a later spec might omit.
 
-`--check` always leaves the checkout untouched and exits with status 1 if the
-comparison finds differences. Regular generation also exits with status 1 and
-leaves the checkout untouched when it finds differences.
+| Protected module names | Types | Module classes | Rate-limit configs |
+| --- | ---: | ---: | ---: |
+| general, products, orders-fbs, orders-dbs, in-store-pickup, orders-fbw, promotion, communications, tariffs, analytics, reports, finances | 12 | 12 | 12 |
+| 1_0_0 (supplemental) | 0 | 1 | 1 |
+| user-management (outside defaults) | 1 | 1 | 1 |
+| returns (outside defaults) | 1 | 1 | 0 |
+| sandbox-dbs (outside defaults) | 0 | 0 | 1 |
 
-The checked-in SDK contains maintained code beyond the generator output, and the
-default modules differ from it. `--force` therefore requires explicit spec
-paths. `npm run generate -- --force` exits with status 2 without writing
-anything, and `npm run generate -- --force wildberries_api_doc/01-general.yaml`
-applies overwrites, additions, and removal of obsolete files for General only.
-Modules you do not name keep their maintained code. Resolve conflicting paths
-before applying. Combining `--check` and `--force` exits with status 2.
+- `--check` verifies that the default inputs still produce the expected modules
+  and paths. Missing or conflicting checkout targets fail the check. It compares
+  bytes only for generator-owned files. The current default reports
+  `38 protected, 0 generated` (12 protected for types only).
+- `--audit` additionally compares protected files byte for byte. It exits 1 on
+  differences, which are expected for the maintained SDK. Use explicit YAML
+  paths to narrow either check. `--verbose` lists protected paths and all
+  differences, including changed, missing, conflicting and obsolete files.
+- Regular generation of protected modules is a preview. Both the CLI and
+  `generateFromSwagger` resolve ownership by output module, case-insensitively,
+  even for renamed inputs. A forced request containing any protected output
+  fails as a whole. The API returns `written: false` and lists `protectedPaths`.
 
-Run `--check` with the same spec paths first and review the differences in a
-disposable checkout. After `--force` applies at least one difference, the CLI
-runs the project type-check (`tsc --noEmit` with the nearest `tsconfig.json`)
-and exits with status 1 when it fails. The files stay written, so inspect
-`git status` and revert unintended changes. Pass `--skip-typecheck` to omit
-the type-check.
+### Applying custom output
+
+An explicit YAML input for a new module may create files with `--force`.
+Existing custom files must retain the exact generator header for that output
+and YAML basename. Removing the header protects the file. The SDK reservations
+always take precedence over headers. A directory, symlink or hard-linked file
+at an output path blocks application.
+
+Review the same inputs with `--check` first. Differences exit 1 without writing.
+In an isolated checkout, `--force` applies changes and removes obsolete generated
+files for the selected modules. Types-only runs inspect only type files.
+Combining `--check`, `--audit` or `--force`, or using `--force` without explicit
+paths, exits 2. After applying changes the CLI runs `tsc --noEmit` with the
+nearest `tsconfig.json` unless given `--skip-typecheck`. Compilation failure
+exits 1 and leaves the changes available for review.
 
 ## Architecture
 
@@ -96,7 +114,7 @@ the type-check.
 
 ## Output
 
-The generator writes these files for each input where applicable:
+The generator stages these files for each input where applicable:
 
 - `src/types/<module>.types.ts` with source attribution, JSDoc, and exported types
 - `src/modules/<module>/index.ts` with the generated API client methods

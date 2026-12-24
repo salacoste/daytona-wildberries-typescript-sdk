@@ -414,6 +414,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **SDK generator** protects hand-maintained modules, types and rate limits even
+  with explicit YAML paths and `--force`. The read-only `--check` validates the
+  output inventory and checks generated files for drift. Use `--audit` to
+  include maintained files in the comparison.
 - **DBS** now shares one marking quota between `checkMetaValidation()` and
   `deleteMetaBulk()` per client. WB lists 300/min for reads and 150/min for deletion
   under one seller quota. The SDK uses the stricter 150/min for both by default

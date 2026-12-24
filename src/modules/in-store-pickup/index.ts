@@ -1,6 +1,6 @@
 /**
  * In-Store Pickup Module
- * Generated from: wildberries_api_doc/06-in-store-pickup.yaml
+ * Hand-maintained against: wildberries_api_doc/06-in-store-pickup.yaml
  *
  * Provides methods for managing click-and-collect (self-pickup) orders,
  * including assembly task lifecycle, customer verification, and metadata management.

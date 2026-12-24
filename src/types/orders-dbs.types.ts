@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for orders-dbs module
- * Generated from: wildberries_api_doc/04-orders-dbs.yaml
+ * Hand-maintained TypeScript types for orders-dbs module
+ * OpenAPI reference: wildberries_api_doc/04-orders-dbs.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2026-02-02
+ * Original generation: 2026-02-02
  */
 
 // ============================================================================

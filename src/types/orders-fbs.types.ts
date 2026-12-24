@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for orders-fbs module
- * Generated from: wildberries_api_doc/03-orders-fbs.yaml
+ * Hand-maintained TypeScript types for orders-fbs module
+ * OpenAPI reference: wildberries_api_doc/03-orders-fbs.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-14T23:02:33.780Z
+ * Original generation: 2025-12-14T23:02:33.780Z
  */
 
 // ============================================================================

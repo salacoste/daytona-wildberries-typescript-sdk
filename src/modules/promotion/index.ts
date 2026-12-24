@@ -21,9 +21,9 @@ function minusClusterKeys(request: {
 }
 
 /**
- * Auto-generated module
- * Generated from: wildberries_api_doc/08-promotion.yaml
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Hand-maintained module
+ * OpenAPI reference: wildberries_api_doc/08-promotion.yaml
+ * Protected from SDK generator writes.
  */
 
 import { BaseClient } from '../../client/base-client';

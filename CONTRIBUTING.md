@@ -208,34 +208,22 @@ wb-api-sdk/
 
 ### SDK Generation
 
-- `npm run generate` generates types, API modules, and rate-limit configs from the
-  default OpenAPI inputs in `tools/generate-sdk.ts`.
-- `npm run generate:types` generates only schema types. The default run skips the
-  supplemental spec, which contains endpoints only.
-- `npm run generate:general` selects General. To select other inputs, pass one or
-  more YAML paths, for example `npm run generate -- wildberries_api_doc/08-promotion.yaml`.
-- `npm run generate -- --check --verbose` compares the selected output byte for
-  byte with the checkout and lists all differences without applying them. Pass
-  explicit YAML paths to narrow the check or use `npm run generate:types -- --check`
-  for types only.
-- `npm run generate -- --force wildberries_api_doc/08-promotion.yaml` applies the
-  generated output for the listed inputs only.
+Run `npm run generate` to preview all 13 active inputs, `npm run generate:types`
+for the 12 schema inputs, or `npm run generate:general` for General. To select
+other specs, pass YAML paths after `--`.
 
-Regular generation stops without changing the checkout when the comparison finds
-differences. The checked-in SDK includes hand-maintained code that the generator
-does not reproduce, and the default modules differ from the generated output.
-`--force` therefore requires explicit YAML paths and exits with status 2 without
-writing anything when none are given. Start with `--check` for the same paths,
-then run the same command with `--force` in a disposable checkout and review
-`git diff` and any new files. After reviewing the diff, use `--force` in your
-working checkout to apply the intended changes. It can overwrite existing files,
-create missing ones, and delete obsolete output for the selected modules.
-Modules that are not listed keep their maintained code.
-After `--force` applies at least one difference, the CLI runs the project
-type-check and exits with status 1 when it fails; the files stay written, so
-inspect `git status` and revert unintended changes. Pass `--skip-typecheck` to
-omit the step, and run `npm run type-check` after generating in any other way.
-CI reports drift on Node 20 without blocking on the existing differences.
+The checked-in modules, types and rate limits are hand-maintained. Edit them
+directly when updating a contract. The generator protects them even with
+explicit paths and `--force`.
+
+- `npm run generate -- --check --verbose` stages output, validates the default
+  inventory and checks generated files for drift. The current default reports
+  38 protected paths and zero generator-owned files.
+- `npm run generate -- --audit --verbose` also compares the maintained source
+  and exits 1 on differences. Use it for read-only diagnostics.
+
+See [output ownership and drift checks](tools/README.md#output-ownership-and-drift-checks)
+for the full inventory and rules for applying custom inputs.
 
 ---
 

@@ -193,22 +193,22 @@ components:
       try {
         generateFromSwagger(testYamlPath, { outputRoot: checkout, force: true });
         const typesPath = join(checkout, 'src/types/test.types.ts');
-        const original = readFileSync(typesPath);
-        writeFileSync(typesPath, '// local content');
+        const original = readFileSync(typesPath, 'utf8');
+        writeFileSync(typesPath, original + '// local content');
 
         const held = generateFromSwagger(testYamlPath, { outputRoot: checkout });
         expect(held.written).toBe(false);
         expect(held.differences).toEqual([
           { kind: 'changed', path: join('src', 'types', 'test.types.ts') },
         ]);
-        expect(readFileSync(typesPath, 'utf8')).toBe('// local content');
+        expect(readFileSync(typesPath, 'utf8')).toBe(original + '// local content');
 
         const reapplied = generateFromSwagger(testYamlPath, {
           outputRoot: checkout,
           force: true,
         });
         expect(reapplied.written).toBe(true);
-        expect(readFileSync(typesPath)).toEqual(original);
+        expect(readFileSync(typesPath, 'utf8')).toEqual(original);
       } finally {
         rmSync(checkout, { recursive: true, force: true });
       }

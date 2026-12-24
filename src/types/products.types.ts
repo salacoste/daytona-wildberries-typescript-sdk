@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for products module
- * Generated from: wildberries_api_doc/02-products.yaml
+ * Hand-maintained TypeScript types for products module
+ * OpenAPI reference: wildberries_api_doc/02-products.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-14T23:02:33.773Z
+ * Original generation: 2025-12-14T23:02:33.773Z
  */
 
 /**

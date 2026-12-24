@@ -2,12 +2,10 @@
 /**
  * Wildberries SDK Code Generator
  *
- * Usage: npm run generate -- [--types-only] [--check | --force] [--skip-typecheck] [--verbose] [spec.yaml ...]
+ * Usage: npm run generate -- [--types-only] [--check | --audit | --force] [--skip-typecheck] [--verbose] [spec.yaml ...]
  *
- * `--force` needs explicit spec paths. The default inputs include modules with
- * maintained code that the generator does not reproduce, so they are never
- * overwritten implicitly. A forced run that changes files ends with the
- * project type-check.
+ * SDK modules are staged for diagnostics only. Even explicit --force cannot
+ * change protected paths. Custom generated outputs share the CLI and API gate.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -30,21 +28,24 @@ import { parseArgs } from 'node:util';
 import { parseOpenAPISpec, extractSchemas, getModuleName } from './generators/yaml-parser.js';
 import type { OpenAPISpec } from './generators/yaml-parser.js';
 import { generateTypeScriptInterface } from './generators/schema-to-interface.js';
-import { writeTypesToFile } from './generators/file-writer.js';
+import { generateFileHeader as typeHeader, writeTypesToFile } from './generators/file-writer.js';
 import { parsePaths } from './generators/path-parser.js';
-import { generateModuleClass } from './generators/module-class-generator.js';
+import {
+  generateFileHeader as moduleHeader,
+  generateModuleClass,
+} from './generators/module-class-generator.js';
 import { getModuleFilePath, writeGeneratedModule } from './generators/module-file-writer.js';
 import { generateRateLimitMap } from './generators/rate-limit-parser.js';
 import {
+  generateRateLimitConfigCode,
   getRateLimitConfigFilePath,
   writeRateLimitConfig,
 } from './generators/rate-limit-file-writer.js';
 
 const USAGE = [
-  'Usage: npm run generate -- [--types-only] [--check | --force] [--skip-typecheck] [--verbose] [spec.yaml ...]',
-  '  --force applies generated files over the checkout and needs explicit spec paths:',
-  '    npm run generate -- --force wildberries_api_doc/01-general.yaml',
-  '  Modules that are not listed keep their maintained code.',
+  'Usage: npm run generate -- [--types-only] [--check | --audit | --force] [--skip-typecheck] [--verbose] [spec.yaml ...]',
+  '  --check verifies output scope and generated files. --audit also compares protected bytes.',
+  '  --force needs explicit spec paths and cannot replace protected SDK sources.',
   '  A forced run that changes files ends with the project type-check; --skip-typecheck omits it.',
 ].join('\n');
 const PREVIEW_LIMIT = 10;
@@ -52,22 +53,34 @@ const TYPECHECK_ERROR_LIMIT = 20;
 const TYPECHECK_OUTPUT_LIMIT = 16 * 1024 * 1024;
 const requireFromTool = createRequire(import.meta.url);
 
-const DEFAULT_SCHEMA_FILES = [
-  'wildberries_api_doc/01-general.yaml',
-  'wildberries_api_doc/02-products.yaml',
-  'wildberries_api_doc/03-orders-fbs.yaml',
-  'wildberries_api_doc/04-orders-dbs.yaml',
-  'wildberries_api_doc/06-in-store-pickup.yaml',
-  'wildberries_api_doc/07-orders-fbw.yaml',
-  'wildberries_api_doc/08-promotion.yaml',
-  'wildberries_api_doc/09-communications.yaml',
-  'wildberries_api_doc/10-tariffs.yaml',
-  'wildberries_api_doc/11-analytics.yaml',
-  'wildberries_api_doc/12-reports.yaml',
-  'wildberries_api_doc/13-finances.yaml',
-];
-
-const DEFAULT_FILES = [...DEFAULT_SCHEMA_FILES, 'wildberries_api_doc/99-supplemental.yaml'];
+// Inventory by output identity. A renamed spec, shard or archived input can
+// address the same SDK files as the active spec. Reserve the entire namespace,
+// including paths a spec no longer emits (otherwise force could delete them).
+const SUPPLEMENTAL = '1_0_0';
+const DEFAULT_INPUTS = new Map([
+  ['wildberries_api_doc/01-general.yaml', 'general'],
+  ['wildberries_api_doc/02-products.yaml', 'products'],
+  ['wildberries_api_doc/03-orders-fbs.yaml', 'orders-fbs'],
+  ['wildberries_api_doc/04-orders-dbs.yaml', 'orders-dbs'],
+  ['wildberries_api_doc/06-in-store-pickup.yaml', 'in-store-pickup'],
+  ['wildberries_api_doc/07-orders-fbw.yaml', 'orders-fbw'],
+  ['wildberries_api_doc/08-promotion.yaml', 'promotion'],
+  ['wildberries_api_doc/09-communications.yaml', 'communications'],
+  ['wildberries_api_doc/10-tariffs.yaml', 'tariffs'],
+  ['wildberries_api_doc/11-analytics.yaml', 'analytics'],
+  ['wildberries_api_doc/12-reports.yaml', 'reports'],
+  ['wildberries_api_doc/13-finances.yaml', 'finances'],
+  ['wildberries_api_doc/99-supplemental.yaml', SUPPLEMENTAL],
+]);
+const DEFAULT_SCHEMA_FILES = [...DEFAULT_INPUTS.keys()].filter(
+  (file) => DEFAULT_INPUTS.get(file) !== SUPPLEMENTAL
+);
+const PROTECTED_MODULES = new Set([
+  ...DEFAULT_INPUTS.values(),
+  'user-management',
+  'returns',
+  'sandbox-dbs',
+]);
 
 interface GenerationCounts {
   types: number;
@@ -92,7 +105,7 @@ export interface GenerateFromSwaggerOptions {
   typesOnly?: boolean;
   /**
    * Apply differences to the checkout, like the CLI does with `--force`. Without it a
-   * checkout that differs from the generated output is left untouched.
+   * checkout that differs from the generated output is left untouched. Protected paths always win.
    */
   force?: boolean;
 }
@@ -102,6 +115,8 @@ export interface GenerationResult extends GenerationCounts {
   written: boolean;
   /** Differences between the generated output and the checkout, before anything was applied. */
   differences: readonly FileDifference[];
+  /** Hand-maintained paths excluded from byte comparison and application. */
+  protectedPaths: readonly string[];
 }
 
 const EMPTY_RESULT: GenerationResult = {
@@ -110,6 +125,7 @@ const EMPTY_RESULT: GenerationResult = {
   endpoints: 0,
   written: false,
   differences: [],
+  protectedPaths: [],
 };
 
 /**
@@ -117,7 +133,7 @@ const EMPTY_RESULT: GenerationResult = {
  *
  * The output goes through the same write gate as the CLI: it is generated in a temporary
  * directory and copied into the checkout only when the checkout already matches or when
- * `force` is set. Conflicting paths are never overwritten. Unlike the CLI, this function
+ * `force` is set. Protected and conflicting paths are never overwritten. Unlike the CLI, this function
  * runs no type-check afterwards.
  *
  * @param swaggerPath - Path to the OpenAPI YAML file
@@ -125,7 +141,7 @@ const EMPTY_RESULT: GenerationResult = {
  * @returns Counts, the write decision, and the differences, or all zeros on error
  * @example
  * ```typescript
- * const result = generateFromSwagger('wildberries_api_doc/01-general.yaml', { force: true });
+ * const result = generateFromSwagger('custom.yaml', { force: true });
  * if (!result.written) console.error(result.differences);
  * ```
  */
@@ -138,17 +154,22 @@ export function generateFromSwagger(
   const stagingRoot = mkdtempSync(join(tmpdir(), 'wb-sdk-generate-'));
   try {
     const generated = generateSwagger(swaggerPath, { outputRoot: stagingRoot, typesOnly });
-    const files = listGeneratedFiles(stagingRoot)
-      .map((file) => relative(stagingRoot, file))
-      .sort();
-    const selectedPaths = selectedOutputPaths([generated.moduleName], typesOnly);
-    const differences = compareGeneratedFiles(stagingRoot, outputRoot, files, selectedPaths);
-    const written = decideWrite(differences, options.force ?? false) === 'apply';
+    if (generated.types === 0 && generated.methods === 0) return EMPTY_RESULT;
+    const scope = inspectOutputs(
+      stagingRoot,
+      outputRoot,
+      new Map([[generated.moduleName, swaggerPath]]),
+      typesOnly
+    );
+    const { differences, protectedPaths } = scope;
+    const written = decideWrite(scope, options.force ?? false) === 'apply';
     if (written) {
-      applyGeneratedFiles(stagingRoot, outputRoot, files, differences);
+      applyGeneratedFiles(stagingRoot, outputRoot, scope.files, differences);
+    } else if (protectedPaths.length) {
+      process.stderr.write(`No files written for ${swaggerPath}: protected source.\n`);
     } else if (differences.length > 0) {
       process.stderr.write(
-        `No files written for ${swaggerPath}. Pass force: true to apply ${differences.length} differences.\n`
+        `No files written for ${swaggerPath}. Review ${differences.length} differences.\n`
       );
     }
     return {
@@ -157,6 +178,7 @@ export function generateFromSwagger(
       endpoints: generated.endpoints,
       written,
       differences,
+      protectedPaths,
     };
   } catch (error: unknown) {
     reportInputError(swaggerPath, error);
@@ -407,53 +429,87 @@ function checkoutPathKind(
 
   const entry = lstatSync(join(checkoutRoot, path), { throwIfNoEntry: false });
   if (!entry) return 'missing';
-  return (directory ? entry.isDirectory() : entry.isFile()) ? 'present' : 'conflicting';
+  return (directory ? entry.isDirectory() : entry.isFile() && entry.nlink === 1)
+    ? 'present'
+    : 'conflicting';
 }
 
-function compareGeneratedFiles(
+// Reuse the writers' exact attribution even when a file is no longer emitted.
+function customHeader(path: string, name: string, source: string): string {
+  const file = basename(source);
+  if (path === normalize(getModuleFilePath(name))) return moduleHeader(file);
+  if (path === normalize(getRateLimitConfigFilePath(name))) {
+    return generateRateLimitConfigCode({}, name, file).split(' */', 1)[0] + ' */';
+  }
+  return typeHeader(name, file);
+}
+
+interface OutputScope {
+  files: string[];
+  protectedPaths: string[];
+  differences: FileDifference[];
+}
+
+/** Only explicit custom inputs may claim new files. Existing custom files
+ * must still carry the generator banner for that input, even for deletion.
+ * The SDK reservation takes precedence over any historical banner. */
+function inspectOutputs(
   stagingRoot: string,
   checkoutRoot: string,
-  files: string[],
-  selectedPaths: string[]
-): FileDifference[] {
+  sources: Map<string, string>,
+  typesOnly: boolean,
+  audit = false
+): OutputScope {
+  const files = listGeneratedFiles(stagingRoot)
+    .map((file) => relative(stagingRoot, file))
+    .sort();
+  if (files.length === 0) throw new Error('No generator output to inspect');
+  const selected = new Set<string>();
+  const names = new Set<string>();
+  const emitted = new Set(files);
+  const protectedPaths: string[] = [];
   const differences: FileDifference[] = [];
-  for (const file of files) {
-    const kind = checkoutPathKind(checkoutRoot, file);
-    if (kind !== 'present') {
-      differences.push({ kind, path: file });
-    } else if (
-      !readFileSync(join(stagingRoot, file)).equals(readFileSync(join(checkoutRoot, file)))
-    ) {
-      differences.push({ kind: 'changed', path: file });
+  for (const [name, source] of sources) {
+    if (names.has(name.toLowerCase())) throw new Error(`Overlapping module: ${name}`);
+    names.add(name.toLowerCase());
+    const reserved = PROTECTED_MODULES.has(name.toLowerCase());
+    for (const path of selectedOutputPaths([name], typesOnly)) {
+      selected.add(path);
+      const kind = checkoutPathKind(checkoutRoot, path);
+      if (!emitted.has(path) && kind === 'missing') continue;
+      if (reserved) protectedPaths.push(path);
+      if (kind !== 'present') {
+        differences.push({ kind, path });
+        continue;
+      }
+      if (reserved && !audit) continue;
+      const contents = readFileSync(join(checkoutRoot, path));
+      if (!reserved && !contents.toString('utf8').startsWith(customHeader(path, name, source))) {
+        protectedPaths.push(path);
+        if (!audit) {
+          differences.push({ kind: 'conflicting', path });
+          continue;
+        }
+      }
+      if (!emitted.has(path)) {
+        differences.push({ kind: 'obsolete', path });
+      } else if (!contents.equals(readFileSync(join(stagingRoot, path)))) {
+        differences.push({ kind: 'changed', path });
+      }
     }
   }
-
-  const generatedPaths = new Set(files);
-  for (const path of selectedPaths) {
-    if (generatedPaths.has(path)) continue;
-    const kind = checkoutPathKind(checkoutRoot, path);
-    if (kind !== 'missing') {
-      differences.push({ kind: kind === 'present' ? 'obsolete' : kind, path });
-    }
+  for (const path of files) {
+    if (!selected.has(path)) throw new Error(`Unclassified generator output: ${path}`);
   }
-  return differences;
+  return { files, protectedPaths, differences };
 }
 
-type WriteDecision = 'apply' | 'conflict' | 'blocked';
+type WriteDecision = 'apply' | 'conflict' | 'protected' | 'blocked';
 
-/**
- * Write gate shared by the CLI and `generateFromSwagger`.
- *
- * Generated files reach a checkout only when it already matches byte for byte or when
- * `force` is set. Conflicting paths are never overwritten, with or without `force`.
- *
- * @param differences - Differences between the generated output and the checkout
- * @param force - Whether differences may be applied
- * @returns Whether to apply, refuse because of a conflicting path, or hold the differences
- */
-function decideWrite(differences: readonly FileDifference[], force: boolean): WriteDecision {
-  if (differences.some(({ kind }) => kind === 'conflicting')) return 'conflict';
-  return force || differences.length === 0 ? 'apply' : 'blocked';
+function decideWrite(scope: OutputScope, force: boolean): WriteDecision {
+  if (scope.differences.some(({ kind }) => kind === 'conflicting')) return 'conflict';
+  if (scope.protectedPaths.length) return 'protected';
+  return force || scope.differences.length === 0 ? 'apply' : 'blocked';
 }
 
 function applyGeneratedFiles(
@@ -559,12 +615,17 @@ function main(args: string[]): number {
     allowPositionals: true,
     options: {
       'types-only': { type: 'boolean', default: false },
+      audit: { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
       'skip-typecheck': { type: 'boolean', default: false },
       verbose: { type: 'boolean', default: false },
     },
   });
+  if (values.audit && (values.force || values.check)) {
+    process.stderr.write('--audit cannot be combined with --check or --force.\n');
+    return 2;
+  }
   if (values.check && values.force) {
     process.stderr.write('--check and --force cannot be used together.\n');
     return 2;
@@ -582,7 +643,7 @@ function main(args: string[]): number {
     throw new Error(`Invalid input argument "${invalidPath}". Expected a .yaml or .yml path.`);
   }
 
-  const defaultFiles = typesOnly ? DEFAULT_SCHEMA_FILES : DEFAULT_FILES;
+  const defaultFiles = typesOnly ? DEFAULT_SCHEMA_FILES : [...DEFAULT_INPUTS.keys()];
   const inputs = positionals.length > 0 ? positionals : defaultFiles;
   const outputRoot = mkdtempSync(join(tmpdir(), 'wb-sdk-generate-'));
 
@@ -599,6 +660,12 @@ function main(args: string[]): number {
             typesOnly ? 'No types to generate' : 'No types or operations to generate'
           );
         }
+        if (positionals.length === 0) {
+          const expected = DEFAULT_INPUTS.get(file);
+          if (result.moduleName !== expected) {
+            throw new Error(`Unexpected output scope for ${file} (expected ${expected})`);
+          }
+        }
         totals.types += result.types;
         totals.methods += result.methods;
         totals.endpoints += result.endpoints;
@@ -613,19 +680,36 @@ function main(args: string[]): number {
       return 1;
     }
 
-    const files = listGeneratedFiles(outputRoot)
-      .map((file) => relative(outputRoot, file))
-      .sort();
-
-    const selectedPaths = selectedOutputPaths(options.sourceByModule.keys(), typesOnly);
-    const differences = compareGeneratedFiles(outputRoot, '.', files, selectedPaths);
+    const scope = inspectOutputs(outputRoot, '.', options.sourceByModule, typesOnly, values.audit);
+    const { files, protectedPaths, differences } = scope;
+    if (positionals.length === 0) {
+      const expected = selectedOutputPaths(options.sourceByModule.keys(), typesOnly).filter(
+        (path) => path !== join('src', 'types', `${SUPPLEMENTAL}.types.ts`)
+      );
+      if (files.length !== expected.length || expected.some((path) => !files.includes(path))) {
+        throw new Error('Default output inventory changed. Review generation ownership.');
+      }
+    }
+    const generated = files.filter((path) => !protectedPaths.includes(path)).length;
+    process.stdout.write(
+      `Output scope: ${protectedPaths.length} protected, ${generated} generated.\n`
+    );
+    if (values.verbose) {
+      for (const path of protectedPaths) process.stdout.write(`  protected: ${path}\n`);
+    }
     if (values.force || differences.length > 0) reportDifferences(differences, values.verbose);
 
-    if (values.check) {
+    if (values.check || values.audit) {
       if (differences.length > 0) return 1;
-      process.stdout.write('Generated files match.\n');
+      if (generated) process.stdout.write('Generated files match.\n');
     } else {
-      const decision = decideWrite(differences, values.force);
+      const decision = decideWrite(scope, values.force);
+      if (decision === 'protected') {
+        process.stderr.write(
+          'No files written. Protected sources cannot be replaced with --force.\n'
+        );
+        if (values.force || differences.length) return 1;
+      }
       if (decision === 'conflict') {
         process.stderr.write(
           'No files written. Resolve conflicting paths and rerun the generator.\n'
@@ -638,8 +722,10 @@ function main(args: string[]): number {
         );
         return 1;
       }
-      if (values.force) process.stderr.write('Applying generated files with --force.\n');
-      applyGeneratedFiles(outputRoot, '.', files, differences);
+      if (decision === 'apply') {
+        if (values.force) process.stderr.write('Applying generated files with --force.\n');
+        applyGeneratedFiles(outputRoot, '.', files, differences);
+      }
     }
 
     process.stdout.write(

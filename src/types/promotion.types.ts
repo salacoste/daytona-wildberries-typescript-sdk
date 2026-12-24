@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for promotion module
- * Generated from: wildberries_api_doc/08-promotion.yaml
+ * Hand-maintained TypeScript types for promotion module
+ * OpenAPI reference: wildberries_api_doc/08-promotion.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-25T16:51:03.204Z
+ * Original generation: 2025-12-25T16:51:03.204Z
  */
 
 /**

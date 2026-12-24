@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for in-store-pickup module
- * Generated from: wildberries_api_doc/06-in-store-pickup.yaml
+ * Hand-maintained TypeScript types for in-store-pickup module
+ * OpenAPI reference: wildberries_api_doc/06-in-store-pickup.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-14T23:02:33.784Z
+ * Original generation: 2025-12-14T23:02:33.784Z
  */
 
 export interface ApiCheckedIdentity {

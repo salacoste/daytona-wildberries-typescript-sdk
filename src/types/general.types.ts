@@ -1,7 +1,7 @@
 /**
- * Auto-generated types for general module
- * Generated from: wildberries_api_doc/01-general.yaml
- * DO NOT EDIT MANUALLY - Changes will be overwritten on regeneration
+ * Hand-maintained types for general module
+ * OpenAPI reference: wildberries_api_doc/01-general.yaml
+ * Protected from SDK generator writes.
  */
 
 /**

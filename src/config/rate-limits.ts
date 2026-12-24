@@ -2,16 +2,16 @@
  * Aggregated Rate Limit Configuration
  *
  * Central export of all module-specific rate limit configurations.
- * This file combines auto-generated rate limits from all SDK modules for use by the RateLimiter.
+ * This file combines hand-maintained rate limits from all SDK modules for use by the RateLimiter.
  *
- * **Auto-Generation (Story 1.8):**
- * Individual module configs are automatically generated from OpenAPI specifications.
+ * **Maintenance:**
+ * Individual module configs are maintained against OpenAPI specifications.
  * This aggregator imports and combines them into a single configuration object.
  *
  * **Module Structure:**
  * - Each module has its own rate limit file: `{module}-rate-limits.ts`
- * - Rate limits are parsed from OpenAPI operation descriptions (Russian rate limit tables)
- * - Conservative defaults (10 req/min, 6s interval, burst: 5) used when parsing fails
+ * - Review quotas against OpenAPI operation descriptions (Russian rate limit tables)
+ * - Conservative defaults (10 req/min, 6s interval, burst: 5) are generator suggestions
  *
  * @module config/rate-limits
  * @see {@link ../client/rate-limiter!RateLimiter RateLimiter Documentation}
@@ -39,7 +39,7 @@ import { var100RateLimits } from './1_0_0-rate-limits';
 /**
  * Aggregated rate limit configuration for all SDK modules.
  *
- * Combines rate limits from all generated modules into a single object.
+ * Combines rate limits from all included modules into a single object.
  * Endpoint keys follow the format: `{moduleName}.{methodName}`
  *
  * **Current Modules:**
@@ -48,7 +48,7 @@ import { var100RateLimits } from './1_0_0-rate-limits';
  * - ordersFBS: FBS order retrieval and status management endpoints
  * - ordersFBW: FBW warehouse supply and acceptance endpoints
  *
- * **Future Modules (will be added as generated):**
+ * **Other Modules:**
  * - finances: Financial reporting endpoints
  * - analytics: Sales analytics endpoints
  * - reports: Async report generation endpoints

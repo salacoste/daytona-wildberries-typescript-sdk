@@ -1,11 +1,11 @@
 /**
- * Auto-generated module
- * Generated from: wildberries_api_doc/99-supplemental.yaml
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Hand-maintained module
+ * OpenAPI reference: wildberries_api_doc/99-supplemental.yaml
+ * Protected from SDK generator writes.
  *
- * Hand-maintained exception (task-271): `getAdvFullstats` carries a `@deprecated` JSDoc and a
- * `warnOnce()` call that the generator does not emit. Re-apply them after regenerating this file.
- * Preserve all five supplemental rateLimitKey options when regenerating (task-305).
+ * Compatibility note (task-271): `getAdvFullstats` carries a `@deprecated` JSDoc and a
+ * `warnOnce()` call that the generator does not emit. Keep both when updating this file.
+ * Preserve all five supplemental rateLimitKey options when updating this module (task-305).
  */
 
 import { BaseClient } from '../../client/base-client';
@@ -13,7 +13,7 @@ import type { ResponseFullStats } from '../../types/promotion.types';
 import { warnOnce } from '../../utils/deprecation';
 
 /**
- * Supplemental legacy module (generated from `wildberries_api_doc/99-supplemental.yaml`).
+ * Supplemental legacy module (based on `wildberries_api_doc/99-supplemental.yaml`).
  *
  * It is not a public `sdk.*` property — none of these methods exist on `sdk.general`.
  * Instantiate it directly with a {@link BaseClient}:

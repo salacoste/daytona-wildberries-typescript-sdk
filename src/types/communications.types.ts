@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for communications module
- * Generated from: wildberries_api_doc/09-communications.yaml
+ * Hand-maintained TypeScript types for communications module
+ * OpenAPI reference: wildberries_api_doc/09-communications.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-14T23:02:33.797Z
+ * Original generation: 2025-12-14T23:02:33.797Z
  * Updated: 2026-02-06 - Added Pinned Reviews types from EPIC 36
  */
 

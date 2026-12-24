@@ -1,14 +1,14 @@
 /**
- * Auto-generated rate limit configuration for analytics module
- * Generated from: wildberries_api_doc/11-analytics.yaml
- * DO NOT EDIT MANUALLY - Changes will be overwritten on regeneration
+ * Hand-maintained rate limit configuration for analytics module
+ * OpenAPI reference: wildberries_api_doc/11-analytics.yaml
+ * Protected from SDK generator writes.
  *
  * This file contains rate limit configurations extracted from OpenAPI operation descriptions.
  * Rate limits are enforced by the RateLimiter (Story 1.4) using the token bucket algorithm.
  *
  * @see {@link ../../src/client/rate-limiter!RateLimiter RateLimiter Documentation}
  * @module config/analytics-rate-limits
- * @generated
+ *
  */
 
 import type { RateLimitConfig } from '../client/rate-limiter';

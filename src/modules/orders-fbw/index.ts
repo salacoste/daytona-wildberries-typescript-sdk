@@ -4,7 +4,7 @@
  * Manages Fulfillment by Wildberries (FBW) supply operations including
  * acceptance coefficients, warehouse info, transit tariffs, and supply management.
  *
- * Generated from: wildberries_api_doc/07-orders-fbw.yaml
+ * Hand-maintained against: wildberries_api_doc/07-orders-fbw.yaml
  *
  * @module modules/orders-fbw
  */

@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for finances module
- * Generated from: wildberries_api_doc/13-finances.yaml
+ * Hand-maintained TypeScript types for finances module
+ * OpenAPI reference: wildberries_api_doc/13-finances.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-14T23:02:33.810Z
+ * Original generation: 2025-12-14T23:02:33.810Z
  */
 
 /** Response from the balance endpoint */

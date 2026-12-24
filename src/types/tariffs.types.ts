@@ -1,10 +1,10 @@
 /**
- * Auto-generated TypeScript types for tariffs module
- * Generated from: wildberries_api_doc/10-tariffs.yaml
+ * Hand-maintained TypeScript types for tariffs module
+ * OpenAPI reference: wildberries_api_doc/10-tariffs.yaml
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ * Protected from SDK generator writes.
  *
- * Generated: 2025-12-14T23:02:33.799Z
+ * Original generation: 2025-12-14T23:02:33.799Z
  */
 
 export interface ModelsTariffsBoxResponse {

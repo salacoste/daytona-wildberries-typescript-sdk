@@ -1,11 +1,11 @@
 /**
- * Auto-generated types for user-management module
- * Generated from: wildberries_api_doc/01-general.yaml (components/schemas, lines 658-967)
+ * Hand-maintained types for user-management module
+ * OpenAPI reference: wildberries_api_doc/01-general.yaml (components/schemas, lines 658-967)
  *
  * Manages seller team members: invitations, access rights, user listing, and deletion.
  * Domain: https://user-management-api.wildberries.ru
  *
- * DO NOT EDIT MANUALLY - Changes will be overwritten on regeneration
+ * Protected from SDK generator writes.
  */
 
 /**

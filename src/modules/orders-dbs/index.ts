@@ -1,6 +1,6 @@
 /**
  * Orders DBS Module - Delivery by Seller
- * Generated from: wildberries_api_doc/04-orders-dbs.yaml
+ * Hand-maintained against: wildberries_api_doc/04-orders-dbs.yaml
  *
  * Provides methods for managing DBS (Delivery by Seller) orders where
  * sellers handle both storage AND delivery directly to customers.
