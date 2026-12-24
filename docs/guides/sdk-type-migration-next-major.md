@@ -374,3 +374,68 @@ skips the check and `clampBid` returns the original bid.
    accept the new result before switching callers.
 3. Compile consumers in strict mode. Test full and sparse responses for both
    models, including missing reaches, minimum-only bids, zero and empty ranges.
+
+## Grouped sales funnel history
+
+The [WB Analytics schema](https://dev.wildberries.ru/api/swagger/yaml/ru/11-analytics.yaml)
+describes two different HTTP 200 bodies under `/api/analytics/v3/sales-funnel`.
+
+| POST path | Body | Where to read rows |
+| --- | --- | --- |
+| `/grouped/history` | Object with required `data` referencing `GroupedHistoryResponse` | `body.data` |
+| `/products/history` | Direct `ItemHistoryResponse` array | `body` |
+
+The Russian snapshot has SHA-256
+`9bc5f7ca8498fe08e0e899d931817023f30da2a3ec506534c70a076ea56edf9c`.
+The older local Russian schema calls the direct array `ProductHistoryResponse`.
+Both schemas place only the grouped array inside `data`.
+
+### Reading grouped results in 7.x
+
+`getSalesFunnelGroupedHistory` declares `Promise<SalesFunnelGroupedHistoryResponse>`
+and passes the body through unchanged. Calling `forEach` on the WB object can
+throw. The release after 7.0.0 adds the type `SalesFunnelGroupedHistoryWireResponse`
+at the package root and in `daytona-wildberries-typescript-sdk/analytics`.
+Its required `data` field uses the existing array type. The type adds no
+runtime validation.
+
+This example works on 7.0.0. It accepts both the documented body and direct
+arrays from existing mocks. It checks the fields needed to count history
+entries per subject and distinguishes an empty array from a malformed result.
+
+```typescript
+type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;
+
+function readGroups(body: Rows | { data: Rows }): Rows {
+  const rows = Array.isArray(body) ? body : body?.data;
+  if (!Array.isArray(rows) || !rows.every(row =>
+    typeof row?.product?.subjectName === 'string' && Array.isArray(row.history)
+  )) {
+    throw new TypeError('Invalid grouped history response');
+  }
+  return rows;
+}
+
+const body = await sdk.analytics.getSalesFunnelGroupedHistory({
+  selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
+  aggregationLevel: 'day',
+});
+for (const row of readGroups(body)) {
+  console.log(row.product.subjectName, row.history.length);
+}
+```
+
+Once you upgrade to the release after 7.0.0, you can replace `{ data: Rows }`
+in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
+
+### Proposed next major for grouped history
+
+1. Recheck the WB schema before changing the signature to
+   `getSalesFunnelGroupedHistory(data: SalesFunnelGroupedHistoryRequest): Promise<SalesFunnelGroupedHistoryWireResponse>`.
+   Keep the same request and transport. Keep `SalesFunnelGroupedHistoryResponse`
+   as the array type and leave `getSalesFunnelProductsHistory` unchanged.
+2. Wrappers expecting an array will fail strict compilation. Return `body.data`
+   from array-based wrappers and move indexing, iteration and length checks to
+   that array. Change grouped mocks from `rows` to `{ data: rows }`.
+3. Compile consumers in strict mode and test populated, empty and malformed
+   bodies before dropping support for direct arrays in the grouped helper.

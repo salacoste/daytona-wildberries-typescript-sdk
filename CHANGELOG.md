@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **analytics** adds `SalesFunnelGroupedHistoryWireResponse` to the package root
+  and `/analytics` in the release after 7.0.0. WB returns grouped rows in `data`
+  and product history as a direct array. The 7.x signatures and transport stay
+  unchanged. See the [grouped history migration plan](docs/guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history).
+
 - **promotion** accepts 1–100 distinct safe integer IDs in `getPromotionsDetails()`
   and exports `GetPromotionsDetailsQuery`. Arrays use a repeated `promotionIDs` key
   for each ID. Invalid arrays throw `ValidationError` before dispatch.

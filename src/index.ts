@@ -908,6 +908,7 @@ export type {
   NmReportGetReportsResponse,
   SearchReportTextReq,
   SalesFunnelProductsResponse,
+  SalesFunnelGroupedHistoryWireResponse,
 } from './types/analytics.types';
 
 // Reports types (task-284 — async report task status union)

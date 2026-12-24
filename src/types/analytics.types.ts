@@ -1757,7 +1757,7 @@ export type SalesFunnelProductsHistoryResponse = {
   currency?: string;
 }[];
 
-/** Ответ сгруппированной истории воронки продаж v3 (Swagger: GroupedHistoryResponse) */
+/** Строки сгруппированной истории v3 (GroupedHistoryResponse) внутри поля data. */
 export type SalesFunnelGroupedHistoryResponse = {
   /** Карточка товара */
   product: SalesFunnelHistoryProduct;
@@ -1766,6 +1766,15 @@ export type SalesFunnelGroupedHistoryResponse = {
   /** Валюта (например, "RUB") */
   currency?: string;
 }[];
+
+/**
+ * Тело ответа HTTP 200 для /api/analytics/v3/sales-funnel/grouped/history.
+ * В SDK 7.x метод объявлен как возвращающий массив, но передаёт тело без изменений.
+ * @since task-348
+ */
+export interface SalesFunnelGroupedHistoryWireResponse {
+  data: SalesFunnelGroupedHistoryResponse;
+}
 
 // ============================================================================
 // WB Warehouses Inventory Types (v1)

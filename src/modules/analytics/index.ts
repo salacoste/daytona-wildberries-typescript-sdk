@@ -587,7 +587,7 @@ export class AnalyticsModule {
    * Rate limit: 3 requests/minute, 20-second interval, 3-request burst
    *
    * @param data - Request parameters
-   * @returns Grouped history statistics
+   * @returns Unchanged WB body with rows in `data` (SalesFunnelGroupedHistoryWireResponse). The 7.x declaration retains the array type.
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -1017,6 +1017,7 @@ export type {
   SalesFunnelProductsResponse,
   SalesFunnelProductsHistoryResponse,
   SalesFunnelGroupedHistoryResponse,
+  SalesFunnelGroupedHistoryWireResponse,
   WbWarehousesStockRequest,
   WbWarehouseStockItem,
   WbWarehousesStockResponse,
