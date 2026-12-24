@@ -93,6 +93,8 @@ import {
 import type {
   InventoryHistoryReportReq,
   NmReportGetReportsResponse,
+  SalesFunnelGroupedHistoryResponse as GroupRows,
+  SalesFunnelHistory,
   SalesFunnelProductReq,
   SearchReportTextReq,
   TableGroupItem,
@@ -427,11 +429,43 @@ async function analyzeProductHistory(sdk: WildberriesSDK): Promise<void> {
 }
 
 /**
+ * WB wraps grouped rows in data. Existing 7.x fixtures can return the array directly.
+ * Validate all displayed fields before printing the first group.
+ * This example update ships in the release after 7.0.0.
+ * @since task-349
+ */
+function readGroups(body: GroupRows | { data: GroupRows } | null): GroupRows {
+  const rows = Array.isArray(body) ? body : body?.data;
+  if (
+    !Array.isArray(rows) ||
+    !rows.every(
+      (row: Partial<GroupRows[number]> | null) =>
+        typeof row?.product?.brandName === 'string' &&
+        typeof row.product.subjectName === 'string' &&
+        Number.isFinite(row.product.nmId) &&
+        Array.isArray(row.history) &&
+        row.history.every(
+          (day: SalesFunnelHistory | null) =>
+            typeof day?.date === 'string' &&
+            Number.isFinite(day.openCount) &&
+            Number.isFinite(day.cartCount) &&
+            Number.isFinite(day.orderCount) &&
+            Number.isFinite(day.buyoutCount) &&
+            Number.isFinite(day.buyoutSum)
+        )
+    )
+  ) {
+    throw new TypeError('Invalid grouped history response');
+  }
+  return rows;
+}
+
+/**
  * Example 5b: Grouped History Analysis (v3)
  *
  * Analyze aggregated performance trends by brand/category/tag using v3 Sales Funnel
  */
-async function analyzeGroupedHistory(sdk: WildberriesSDK): Promise<void> {
+async function analyzeGroupedHistory(sdk: Pick<WildberriesSDK, 'analytics'>): Promise<void> {
   console.log('\n=== Grouped History Analysis (v3) ===\n');
 
   try {
@@ -444,7 +478,7 @@ async function analyzeGroupedHistory(sdk: WildberriesSDK): Promise<void> {
       skipDeletedNm: true,
     });
 
-    grouped.forEach((entry) => {
+    readGroups(grouped).forEach((entry) => {
       console.log(`Group: ${entry.product.brandName} — ${entry.product.subjectName}`);
       console.log(`  Product ID: ${entry.product.nmId}\n`);
 
