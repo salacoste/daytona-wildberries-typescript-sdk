@@ -948,15 +948,19 @@ export class OrdersDbsModule {
    * - sums charged to the buyer including ALL discounts and cashback
    *   (`originalFinalPrice`/`convertedOriginalFinalPrice`)
    *
-   * **Calculation guidance (WB news 2026-09):** use `originalFinalPrice`/
-   * `convertedOriginalFinalPrice` for calculations. Fall back to
-   * `finalPrice`/`convertedFinalPrice` from `getNewOrders()`/`getOrders()`
-   * responses ONLY when this method returns `"data": null` for those order IDs.
+   * For calculations, use `originalFinalPrice`/`convertedOriginalFinalPrice`.
+   * The September 2026 WB news described missing data as `null`. The DBS
+   * schema (`api.OrderFinalPriceResult` in `wildberries_api_doc/04-orders-dbs/_schemas.yaml`)
+   * makes `data` optional and disallows `null`.
    *
-   * - `"data": {}` (empty object) — data is still being generated, retry later
-   *   (maximum generation time is approximately 1 minute).
-   * - per-order `errors[]`: `404` NotFound, `400` StatusMismatch,
+   * - Check for failures first. `isError: true` or a non-empty `errors` array
+   *   indicates a failed order even when `data` is absent. Known errors include
+   *   `404` NotFound, `400` StatusMismatch,
    *   `422` PriceNotCalculated (orders created before 23.07.2026).
+   * - Only when a successful result omits `data`, use that order's
+   *   `finalPrice`/`convertedFinalPrice` from `getNewOrders()` or `getOrders()`.
+   * - `"data": {}` means generation is pending. Retry later (up to about a minute).
+   * - Treat a missing result or explicit `"data": null` as incomplete.
    *
    * Rate limit: 150 req/min, 400ms interval, burst 20; a request with a 4XX
    * response code is counted as 10 requests.

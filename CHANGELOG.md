@@ -741,6 +741,10 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Documentation
 
+- **ordersDBS** — In the release after 7.0.0, the `getOrdersFinalPrice()` and
+  `OrderFinalPriceResult` docs clarify that listing prices apply only when a
+  successful result omits `data`. An empty object means pending, and explicit
+  `null` falls outside the DBS schema (task-387).
 - **ordersDBS** — In the release after 7.0.0, the `getB2BInfo()` and
   `createOrdersStickers()` examples count orders and stickers without logging
   order IDs, buyer details, tax information or sticker files.

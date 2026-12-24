@@ -762,9 +762,14 @@ export interface FinalPriceError {
 /**
  * Per-order result in the final-price response.
  *
- * - `data` is `{}` → data is still being generated, retry later (max ~1 minute).
- * - `data` is absent (`null`) → fall back to `finalPrice`/`convertedFinalPrice`
- *   from `getNewOrders()`/`getOrders()` responses for those order IDs.
+ * The DBS schema (`api.OrderFinalPriceResult` in `wildberries_api_doc/04-orders-dbs/_schemas.yaml`)
+ * makes `data` optional and disallows `null`.
+ *
+ * - If `isError` is true or `errors` is non-empty, the order failed even if `data` is absent.
+ * - Only when a successful result omits `data`, use that order's `finalPrice`/
+ *   `convertedFinalPrice` from `getNewOrders()` or `getOrders()`.
+ * - `data: {}` means generation is pending. Retry later (up to about a minute).
+ * - Treat a missing result or explicit `data: null` as incomplete.
  *
  * @since task-203
  */
