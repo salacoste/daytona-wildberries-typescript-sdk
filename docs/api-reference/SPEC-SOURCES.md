@@ -1,6 +1,6 @@
 # WB OpenAPI Etalon — Spec Sources & Refresh
 
-The SDK's reference (etalon) is the WB OpenAPI 3.0 spec, stored under `docs/api-reference/raw-yaml/` (raw) and `docs/api-reference/parsed/` (structured). This file documents where each module's spec comes from and how to refresh it.
+The SDK's reference (etalon) is the WB OpenAPI 3.0 spec, stored under `docs/api-reference/raw-yaml/` (raw) and `docs/api-reference/parsed/` (structured). This file documents each module's source and the historical refresh procedure.
 
 ## Source URL pattern
 
@@ -56,7 +56,7 @@ v2 and neighboring Analytics operations in the local specification. No live API 
 
 ## Fetch method (the endpoint is antibot-protected)
 
-A direct `curl`/`fetch` returns **HTTP 498** (antibot "Почти готово..." challenge). Working procedure:
+During the July 2026 fetch, direct `curl`/`fetch` requests returned **HTTP 498** (antibot "Почти готово..." challenge). The following steps document how the nine live specs were obtained.
 
 1. **Playwright passes the challenge.** The `/docs/openapi/*` pages are challenged, but `/swagger/*` is not:
    ```bash
@@ -78,15 +78,12 @@ The 9 live specs above were fetched this way on 2026-07-08.
 
 ## Refresh procedure
 
-```bash
-# 1. capture cookie (steps above) → state.json
-# 2. bulk-download all known-live modules into docs/api-reference/raw-yaml/
-node scripts/refresh-wb-specs.cjs   # (TODO: commit the fetch script)
-# 3. re-parse into docs/api-reference/parsed/
-node tools/parse-etalon.cjs
-# 4. re-run the conformance matcher
-node tools/wb-conformance.cjs       # → docs/api-reference/conformance-report.md
-```
+**Automated refresh is unavailable in this checkout.** The repository contains the frozen
+snapshot and reports but omits all three scripts from the historical workflow.
+
+1. `scripts/refresh-wb-specs.cjs` used the saved browser session to download the live specs into `raw-yaml/`.
+2. `tools/parse-etalon.cjs` converted the raw YAML into per-module JSON in `parsed/`.
+3. `tools/wb-conformance.cjs` generated `conformance-report.md` from the parsed specs.
 
 ## Artifacts in this directory
 
