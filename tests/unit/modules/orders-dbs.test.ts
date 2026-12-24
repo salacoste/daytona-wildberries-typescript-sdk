@@ -686,17 +686,29 @@ describe('OrdersDbsModule', () => {
   // ==========================================================================
 
   describe('deleteMetaBulk()', () => {
-    it('should call correct endpoint with rateLimitKey', async () => {
+    it('maps orders to orderIds without changing the caller input', async () => {
       mockClient.post.mockResolvedValue({ orders: [] });
-      const request = { orders: [123456], key: 'imei' as const };
+      const request = { orders: [234567, 123456], key: 'customsDeclaration' };
 
       await ordersDbsModule.deleteMetaBulk(request);
 
+      expect(request).toStrictEqual({ orders: [234567, 123456], key: 'customsDeclaration' });
+      expect(mockClient.post).toHaveBeenCalledTimes(1);
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/delete`,
-        request,
+        { key: 'customsDeclaration', orderIds: [234567, 123456] },
         { rateLimitKey: 'orders-dbs.deleteMetaBulk' }
       );
+    });
+
+    it('propagates the original deletion error', async () => {
+      const error = new NetworkError('Deletion failed', false, 503);
+      mockClient.post.mockRejectedValueOnce(error);
+
+      await expect(ordersDbsModule.deleteMetaBulk({ orders: [123456], key: 'imei' })).rejects.toBe(
+        error
+      );
+      expect(mockClient.post).toHaveBeenCalledTimes(1);
     });
 
     it('should return delete response', async () => {

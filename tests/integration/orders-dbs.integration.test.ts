@@ -98,3 +98,20 @@ it('posts the DBS details wire format and preserves nullable values, unknown dec
   expect(bodies).toEqual([{ ordersIds: [1, 2] }]);
   expect(result).toEqual(response);
 });
+
+it('posts only key and orderIds for DBS marking deletion and surfaces HTTP 400', async () => {
+  const dbs = new OrdersDbsModule(new BaseClient({ apiKey: 'synthetic' }));
+  const url = 'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbs/orders/meta/delete';
+  const requests: unknown[] = [];
+  server.use(
+    http.post(url, async ({ request }) => {
+      requests.push({ url: request.url, body: await request.json() });
+      return HttpResponse.json({ title: 'Invalid order' }, { status: 400 });
+    })
+  );
+
+  await expect(dbs.deleteMetaBulk({ orders: [7, 3], key: 'imei' })).rejects.toMatchObject({
+    statusCode: 400,
+  });
+  expect(requests).toStrictEqual([{ url, body: { key: 'imei', orderIds: [7, 3] } }]);
+});

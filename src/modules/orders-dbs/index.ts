@@ -407,7 +407,7 @@ export class OrdersDbsModule {
   async deleteMetaBulk(request: DeleteMetaBulkRequest): Promise<DeleteMetaBulkResponse> {
     return this.client.post<DeleteMetaBulkResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/delete`,
-      request,
+      { key: request.key, orderIds: request.orders },
       { rateLimitKey: 'orders-dbs.deleteMetaBulk' }
     );
   }

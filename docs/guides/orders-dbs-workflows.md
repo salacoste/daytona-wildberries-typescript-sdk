@@ -321,7 +321,9 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
 
 ### Bulk Delete and Re-Set Metadata
 
-> **Check the contract before deleting.** The SDK passes `orders` through, while the local WB schema specifies `orderIds`. For deletion and the IMEI, SGTIN, GTIN and UIN setters, SDK types describe `orders[].success` and the schema describes `results[].isError`. Use this example only with a mock until the contracts agree. Stop if any deletion is unconfirmed.
+> In the release after 7.0.0, keep calling `deleteMetaBulk({ orders, key })`. The SDK sends `{ key, orderIds }` to WB.
+>
+> **Use this example only with a mock.** For deletion and the IMEI, SGTIN, GTIN and UIN setters, SDK response types describe `orders[].success`, while the WB schema specifies `results[].isError`. Stop if any deletion is unconfirmed.
 
 ```typescript
 // Requires the release after 7.0.0.

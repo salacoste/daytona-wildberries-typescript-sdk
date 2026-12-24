@@ -452,6 +452,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **DBS** keeps the `deleteMetaBulk({ orders, key })` call unchanged and sends
+  `{ key, orderIds }` to WB in the release after 7.0.0 (task-359).
+
 - **Migration guides** in the release after 7.0.0 separate removed SDK calls
   from checked examples in English and Russian. DBS marking reads and typed
   calendar responses now identify which release they require (task-324).
