@@ -8,6 +8,7 @@
 
 import type { ModelsWarehouseBoxRates } from '../types/tariffs.types';
 import type { ModelsAcceptanceCoefficient } from '../types/tariffs.types';
+import { parseTariffNumber } from './parseTariffNumber';
 import { pickCoefficientBySupplyType } from './supplyType';
 
 /**
@@ -67,20 +68,6 @@ export interface TariffComparison {
   difference: TariffDifference;
   /** Recommendation based on which source has lower overall costs */
   recommendation: TariffRecommendation;
-}
-
-/**
- * Safely parse a numeric string value, returning 0 for undefined/null/invalid values
- *
- * @param value - String value to parse
- * @returns Parsed number or 0
- */
-function parseNumericValue(value: string | undefined | null): number {
-  if (value === undefined || value === null || value === '') {
-    return 0;
-  }
-  const parsed = parseFloat(value);
-  return isNaN(parsed) ? 0 : parsed;
 }
 
 /**
@@ -166,10 +153,10 @@ function extractInventoryTariff(tariff: ModelsWarehouseBoxRates | undefined): Ta
   }
 
   return {
-    deliveryBase: parseNumericValue(tariff.boxDeliveryBase),
-    deliveryCoef: parseNumericValue(tariff.boxDeliveryCoefExpr),
-    storageBase: parseNumericValue(tariff.boxStorageBase),
-    storageCoef: parseNumericValue(tariff.boxStorageCoefExpr),
+    deliveryBase: parseTariffNumber(tariff.boxDeliveryBase),
+    deliveryCoef: parseTariffNumber(tariff.boxDeliveryCoefExpr),
+    storageBase: parseTariffNumber(tariff.boxStorageBase),
+    storageCoef: parseTariffNumber(tariff.boxStorageCoefExpr),
     found: true,
   };
 }
@@ -192,10 +179,10 @@ function extractSupplyTariff(coefficient: ModelsAcceptanceCoefficient | undefine
   }
 
   return {
-    deliveryBase: parseNumericValue(coefficient.deliveryBaseLiter),
-    deliveryCoef: parseNumericValue(coefficient.deliveryCoef),
-    storageBase: parseNumericValue(coefficient.storageBaseLiter),
-    storageCoef: parseNumericValue(coefficient.storageCoef),
+    deliveryBase: parseTariffNumber(coefficient.deliveryBaseLiter),
+    deliveryCoef: parseTariffNumber(coefficient.deliveryCoef),
+    storageBase: parseTariffNumber(coefficient.storageBaseLiter),
+    storageCoef: parseTariffNumber(coefficient.storageCoef),
     found: true,
   };
 }

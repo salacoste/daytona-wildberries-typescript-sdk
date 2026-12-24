@@ -106,6 +106,108 @@ describe('compareTariffs', () => {
     });
   });
 
+  describe('Tariff number formats', () => {
+    const input = { warehouseName: 'Коледино', date: '2025-01-25' };
+
+    it.each([
+      ['.', '.'],
+      [',', '.'],
+      ['.', ','],
+      [',', ','],
+    ])('compares inventory (%s) and supply (%s) decimals', async (inventory, supply) => {
+      mockGetBoxTariffs.mockResolvedValue([
+        createMockBoxTariff({
+          boxDeliveryBase: `0${inventory}50`,
+          boxDeliveryCoefExpr: `110${inventory}5`,
+          boxStorageBase: `0${inventory}13`,
+          boxStorageCoefExpr: `120${inventory}5`,
+        }),
+      ]);
+      mockGetAcceptanceCoefficients.mockResolvedValue([
+        createMockAcceptanceCoefficient({
+          deliveryBaseLiter: `0${supply}25`,
+          deliveryCoef: `130${supply}5`,
+          storageBaseLiter: `0${supply}26`,
+          storageCoef: `140${supply}5`,
+        }),
+      ]);
+
+      expect(await compareTariffs(input, mockGetBoxTariffs, mockGetAcceptanceCoefficients)).toEqual(
+        {
+          ...input,
+          inventory: {
+            deliveryBase: 0.5,
+            deliveryCoef: 110.5,
+            storageBase: 0.13,
+            storageCoef: 120.5,
+            found: true,
+          },
+          supply: {
+            deliveryBase: 0.25,
+            deliveryCoef: 130.5,
+            storageBase: 0.26,
+            storageCoef: 140.5,
+            found: true,
+          },
+          difference: { deliveryBasePercent: -50, storageBasePercent: 100 },
+          recommendation: 'SUPPLY_CHEAPER',
+        }
+      );
+    });
+
+    it.each(['0', '0,00', undefined, '', 'invalid'])(
+      'keeps zero comparison defaults for %s',
+      async (value) => {
+        mockGetBoxTariffs.mockResolvedValue([
+          createMockBoxTariff({
+            boxDeliveryBase: value,
+            boxDeliveryCoefExpr: value,
+            boxStorageBase: value,
+            boxStorageCoefExpr: value,
+          }),
+        ]);
+        mockGetAcceptanceCoefficients.mockResolvedValue([
+          createMockAcceptanceCoefficient({
+            deliveryBaseLiter: value,
+            deliveryCoef: value,
+            storageBaseLiter: value,
+            storageCoef: value,
+          }),
+        ]);
+
+        const zero = {
+          deliveryBase: 0,
+          deliveryCoef: 0,
+          storageBase: 0,
+          storageCoef: 0,
+          found: true,
+        };
+        expect(
+          await compareTariffs(input, mockGetBoxTariffs, mockGetAcceptanceCoefficients)
+        ).toEqual({
+          ...input,
+          inventory: zero,
+          supply: zero,
+          difference: { deliveryBasePercent: 0, storageBasePercent: 0 },
+          recommendation: 'EQUAL',
+        });
+      }
+    );
+
+    it('preserves infinite percentages parsed by the comparison', async () => {
+      mockGetBoxTariffs.mockResolvedValue([
+        createMockBoxTariff({ boxStorageCoefExpr: 'Infinity' }),
+      ]);
+      mockGetAcceptanceCoefficients.mockResolvedValue([
+        createMockAcceptanceCoefficient({ deliveryCoef: 'Infinity' }),
+      ]);
+
+      const result = await compareTariffs(input, mockGetBoxTariffs, mockGetAcceptanceCoefficients);
+      expect(result.inventory.storageCoef).toBe(Infinity);
+      expect(result.supply.deliveryCoef).toBe(Infinity);
+    });
+  });
+
   describe('Response Structure', () => {
     it('should return all required fields', async () => {
       mockGetBoxTariffs.mockResolvedValue([createMockBoxTariff()]);

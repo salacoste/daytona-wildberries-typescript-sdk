@@ -14,6 +14,7 @@
  */
 
 import type { ModelsAcceptanceCoefficient } from '../types/tariffs.types';
+import { parseTariffNumber } from './parseTariffNumber';
 import { getSupplyType, pickCoefficientBySupplyType, type SupplyType } from './supplyType';
 
 /**
@@ -69,19 +70,6 @@ const DEFAULT_STORAGE_COEF = 100;
 const DEFAULT_DELIVERY_COEF = 100;
 
 /**
- * Safely parses a string to number, returns default if undefined/null/invalid
- * @since task-378 Decimal commas are supported for rates and percentages.
- */
-function parseNumeric(value: string | undefined | null, defaultValue = 0): number {
-  if (value === undefined || value === null) {
-    return defaultValue;
-  }
-  const normalized = /^\s*[+-]?\d+,\d+\s*$/.test(value) ? value.replace(',', '.') : value;
-  const parsed = parseFloat(normalized);
-  return Number.isFinite(parsed) ? parsed : defaultValue;
-}
-
-/**
  * Rounds a number to 2 decimal places
  * Uses toFixed for consistent rounding behavior with floating-point numbers
  */
@@ -101,9 +89,9 @@ function calculateStorageCost(
   coefficient: ModelsAcceptanceCoefficient,
   isPallet: boolean
 ): number {
-  const storageBaseLiter = parseNumeric(coefficient.storageBaseLiter, 0);
-  const storageAdditionalLiter = parseNumeric(coefficient.storageAdditionalLiter, 0);
-  const storageCoef = parseNumeric(coefficient.storageCoef, DEFAULT_STORAGE_COEF);
+  const storageBaseLiter = parseTariffNumber(coefficient.storageBaseLiter, 0);
+  const storageAdditionalLiter = parseTariffNumber(coefficient.storageAdditionalLiter, 0);
+  const storageCoef = parseTariffNumber(coefficient.storageCoef, DEFAULT_STORAGE_COEF);
 
   let baseCost: number;
 
@@ -130,9 +118,9 @@ function calculateLogisticsCost(
   coefficient: ModelsAcceptanceCoefficient,
   isPallet: boolean
 ): number {
-  const deliveryBaseLiter = parseNumeric(coefficient.deliveryBaseLiter, 0);
-  const deliveryAdditionalLiter = parseNumeric(coefficient.deliveryAdditionalLiter, 0);
-  const deliveryCoef = parseNumeric(coefficient.deliveryCoef, DEFAULT_DELIVERY_COEF);
+  const deliveryBaseLiter = parseTariffNumber(coefficient.deliveryBaseLiter, 0);
+  const deliveryAdditionalLiter = parseTariffNumber(coefficient.deliveryAdditionalLiter, 0);
+  const deliveryCoef = parseTariffNumber(coefficient.deliveryCoef, DEFAULT_DELIVERY_COEF);
 
   let baseCost: number;
 
@@ -273,8 +261,8 @@ export async function calculateSupplyCost(
     warehouseName: matchingCoefficient.warehouseName ?? '',
     appliedCoefficients: {
       acceptance: acceptanceCoefficient,
-      storage: parseNumeric(matchingCoefficient.storageCoef, DEFAULT_STORAGE_COEF),
-      delivery: parseNumeric(matchingCoefficient.deliveryCoef, DEFAULT_DELIVERY_COEF),
+      storage: parseTariffNumber(matchingCoefficient.storageCoef, DEFAULT_STORAGE_COEF),
+      delivery: parseTariffNumber(matchingCoefficient.deliveryCoef, DEFAULT_DELIVERY_COEF),
     },
   };
 }

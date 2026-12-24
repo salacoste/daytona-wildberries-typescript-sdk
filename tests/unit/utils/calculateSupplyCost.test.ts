@@ -139,6 +139,7 @@ describe('calculateSupplyCost', () => {
       { value: null, percent: 100 },
       { value: '', percent: 100 },
       { value: 'invalid', percent: 100 },
+      { value: 'Infinity', percent: 100 },
     ])('applies $percent% for coefficients set to $value', async ({ value, percent }) => {
       mockGetCoefficients.mockResolvedValue([
         createMockCoefficient({

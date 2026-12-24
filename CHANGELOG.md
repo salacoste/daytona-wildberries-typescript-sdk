@@ -460,6 +460,10 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Fixed
 
+- **`compareTariffs()`** in the release after 7.0.0 reads decimal commas in
+  inventory and supply rates and percentages. Values such as `0,13` and `0.13`
+  now give the same differences and recommendation (task-385).
+
 - **`calculateSupplyCost()`** in the release after 7.0.0 accepts decimal commas
   in storage and delivery rates and percentages. For a 50 L box stored for
   30 days at 165%, first and additional liter rates of `0,13` now give the
