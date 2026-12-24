@@ -94,7 +94,7 @@ if (!apiKey) throw new Error('Set WB_API_KEY before running the pickup example')
 const sdk = new WildberriesSDK({
   apiKey,
   timeout: 30000,
-  // Retry warnings can echo a marking from the API error detail.
+  // Keep this guard for SDK 7.0.0, whose retry warnings can echo marking details.
   logLevel: 'error',
 });
 

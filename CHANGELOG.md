@@ -452,6 +452,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Retry diagnostics** in the release after 7.0.0 omit error messages, response
+  bodies and free-form operation labels at every log level. Logs retain HTTP
+  methods or registered operation keys, status codes, retry counts and delays.
+  Retry timing and errors returned to callers are unchanged (task-358).
+
 - **Promotion guides** correct the English and Russian v2.4.0 campaign examples
   in the release after 7.0.0. They pass `ids` as a string and read the campaign
   name from `adverts.settings.name` and product IDs from `adverts.nm_settings`.

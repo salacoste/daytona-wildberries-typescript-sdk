@@ -4,7 +4,11 @@
  * Tests retry logic, error classification, and exponential backoff calculation.
  */
 
+import { inspect } from 'node:util';
+import axios from 'axios';
+import MockAdapter from 'axios-mock-adapter';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { WildberriesSDK } from '../../../src';
 import { RetryHandler } from '../../../src/client/retry-handler';
 import {
   AuthenticationError,
@@ -385,6 +389,130 @@ describe('RetryHandler', () => {
     });
   });
 
+  describe.each([undefined, 'warn', 'info', 'debug', 'error'] as const)(
+    'Retry diagnostics at level %s',
+    (logLevel) => {
+      const verbose = logLevel === 'debug' || logLevel === 'info';
+
+      function captureConsole() {
+        const channels = ['log', 'info', 'debug', 'warn', 'error'] as const;
+        const spies = channels.map((channel) =>
+          vi.spyOn(console, channel).mockImplementation(() => undefined)
+        );
+        return () => {
+          const calls = spies.flatMap((spy) => spy.mock.calls);
+          expect(
+            inspect(calls, { depth: null, maxArrayLength: null, maxStringLength: null })
+          ).not.toMatch(/fixture-|PrivateSubclass/);
+          return calls.flatMap(([line]) =>
+            typeof line === 'string' && line.includes('"service":"RetryHandler"')
+              ? [JSON.parse(line) as Record<string, unknown>]
+              : []
+          );
+        };
+      }
+
+      it('keeps 429 and 400 details private while returning the final SDK error', async () => {
+        const diagnostics = captureConsole();
+        const transport = axios.create();
+        const mock = new MockAdapter(transport, { onNoMatch: 'throwException' });
+        vi.spyOn(axios, 'create').mockReturnValue(transport);
+        const sdk = new WildberriesSDK({
+          apiKey: 'offline-example',
+          logLevel,
+          retryConfig: { maxRetries: 2, retryDelay: 0 },
+        });
+        const endpoint = /\/click-collect\/orders\/meta\/details$/;
+        const headers = { 'content-type': 'application/problem+json', 'retry-after': '1' };
+        const body = { detail: 'fixture-validation', extra: { value: 'fixture-body' } };
+        mock.onPost(endpoint).replyOnce(429, { detail: 'fixture-throttled' }, headers);
+        mock.onPost(endpoint).replyOnce(400, body, headers);
+
+        const request = sdk.inStorePickup.checkMetaValidation([12345]);
+        const rejected = expect(request).rejects.toMatchObject({
+          statusCode: 400,
+          message: body.detail,
+          response: body,
+        });
+        await vi.advanceTimersByTimeAsync(999);
+        expect(mock.history.post).toHaveLength(1);
+        await vi.runAllTimersAsync();
+        await rejected;
+        expect(mock.history.post).toHaveLength(2);
+        const logs = diagnostics();
+        const warning = logs.find((log) => log.level === 'warn');
+        if (logLevel === 'error') expect(logs).toEqual([]);
+        else expect(warning).toMatchObject({ operationName: 'POST', statusCode: 400, attempts: 1 });
+        expect(logs.some((log) => log.level === 'info')).toBe(verbose);
+        const debug = logs.find((log) => log.level === 'debug');
+        if (logLevel === 'debug') {
+          expect(debug).toMatchObject({ statusCode: 429, attempt: 1, delay: 1000 });
+        } else expect(debug).toBeUndefined();
+      });
+
+      it('omits arbitrary operation and error text on successful retry', async () => {
+        const diagnostics = captureConsole();
+        class PrivateSubclass extends NetworkError {}
+        const operation = vi
+          .fn()
+          .mockRejectedValueOnce(
+            new PrivateSubclass('fixture-server', false, 503, new Error('fixture-cause'))
+          )
+          .mockResolvedValueOnce('fixture-result');
+        const handler = new RetryHandler({ maxRetries: 1, retryDelay: 0 }, logLevel);
+        const result = handler.executeWithRetry(operation, 'GET /fixture-path?fixture-query');
+        await vi.runAllTimersAsync();
+        await expect(result).resolves.toBe('fixture-result');
+        expect(operation).toHaveBeenCalledTimes(2);
+        const logs = diagnostics();
+        if (verbose) {
+          expect(logs.filter((log) => log.level === 'info')).toHaveLength(2);
+          expect(logs.every((log) => log.operationName === 'GET')).toBe(true);
+        } else expect(logs).toEqual([]);
+      });
+
+      it('preserves the exhausted error and backoff without logging payloads', async () => {
+        const diagnostics = captureConsole();
+        vi.spyOn(Math, 'random').mockReturnValue(0.5);
+        const handler = new RetryHandler({ maxRetries: 2, retryDelay: 50 }, logLevel);
+        const failure = new RateLimitError('fixture-final', 0, { detail: 'fixture-response' });
+        const operation = vi.fn().mockRejectedValue(failure);
+        const start = Date.now();
+        const result = handler.executeWithRetry(operation, 'fixture-label', {
+          operationKey: 'inStorePickup.checkMetaValidation',
+        });
+        await Promise.all([expect(result).rejects.toBe(failure), vi.runAllTimersAsync()]);
+        expect(Date.now() - start).toBe(150);
+        expect(operation).toHaveBeenCalledTimes(3);
+        const logs = diagnostics();
+        if (logLevel === 'error') expect(logs).toEqual([]);
+        else {
+          expect(logs[logs.length - 1]).toMatchObject({
+            level: 'warn',
+            operationName: 'inStorePickup.checkMetaValidation',
+            attempts: 2,
+            maxRetries: 2,
+            statusCode: 429,
+          });
+        }
+      });
+
+      it('never coerces an unknown rejection while logging', async () => {
+        const diagnostics = captureConsole();
+        const failure = { toString: vi.fn(() => 'fixture-coerced') };
+        const operation = vi
+          .fn()
+          .mockRejectedValueOnce(new NetworkError('fixture-first', false, 503))
+          .mockRejectedValueOnce(failure);
+        const handler = new RetryHandler({ maxRetries: 1, retryDelay: 0 }, logLevel);
+        const result = handler.executeWithRetry(operation, 'fixture-label');
+        await Promise.all([expect(result).rejects.toBe(failure), vi.runAllTimersAsync()]);
+        expect(failure.toString).not.toHaveBeenCalled();
+        diagnostics();
+      });
+    }
+  );
+
   describe('Log level filtering', () => {
     it('should log retry attempts at info level when logLevel=info', async () => {
       const handler = new RetryHandler({ maxRetries: 1, retryDelay: 10 }, 'info');
@@ -404,7 +532,8 @@ describe('RetryHandler', () => {
       const infoLogs = infoSpy.mock.calls.map((c) => c[0] as string);
       const retryLog = infoLogs.find((l) => l.includes('Retrying'));
       expect(retryLog).toBeDefined();
-      expect(retryLog).toContain('GET /api/test');
+      expect(retryLog).toContain('Retrying GET');
+      expect(retryLog).not.toContain('/api/test');
       expect(retryLog).toContain('attempt 1/1');
 
       infoSpy.mockRestore();
@@ -520,7 +649,8 @@ describe('RetryHandler', () => {
       const warnLogs = warnSpy.mock.calls.map((c) => c[0] as string);
       const exhaustedLog = warnLogs.find((l) => l.includes('All retries exhausted'));
       expect(exhaustedLog).toBeDefined();
-      expect(exhaustedLog).toContain('GET /api/fail');
+      expect(exhaustedLog).toContain('for GET');
+      expect(exhaustedLog).not.toContain('/api/fail');
 
       warnSpy.mockRestore();
     });

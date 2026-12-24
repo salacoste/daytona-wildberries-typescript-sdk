@@ -13,11 +13,12 @@ import {
   RateLimitError,
   NetworkError,
   MetaValidationFailError,
+  WBAPIError,
 } from '../errors';
 import { MAX_TIMER_DELAY_MS, RequestDeadlineError } from './request-timing';
 import type { OperationEffect } from './operation-effect';
 import { RedirectError } from '../errors/network-error';
-import { isOperationReadonly } from '../config/operation-metadata';
+import { isOperationReadonly, operationMetadata } from '../config/operation-metadata';
 
 /**
  * Configuration options for retry behavior
@@ -213,6 +214,25 @@ function isPreConnectFailure(error: NetworkError): boolean {
 }
 
 /**
+ * Only registered keys and HTTP verbs are safe to log. Labels can contain request data.
+ * @since task-358
+ */
+function retryOperationName(label: string, key?: string): string {
+  if (typeof key === 'string' && Object.prototype.hasOwnProperty.call(operationMetadata, key)) {
+    return key;
+  }
+  if (typeof label !== 'string') return 'operation';
+  return /^(GET|POST|PUT|PATCH|DELETE)(?: |$)/.exec(label)?.[1] ?? 'operation';
+}
+
+/** @since task-358 */
+function retryStatus(error: unknown): number | undefined {
+  const status = error instanceof WBAPIError ? error.statusCode : undefined;
+  if (status === undefined || !Number.isInteger(status)) return undefined;
+  return status === 0 || (status >= 100 && status <= 599) ? status : undefined;
+}
+
+/**
  * RetryHandler - Automatic retry with exponential backoff
  *
  * Provides resilience against transient failures by automatically retrying
@@ -289,7 +309,7 @@ export class RetryHandler {
    *
    * @typeParam T - The return type of the operation
    * @param operation - Async function to execute (and retry on failure)
-   * @param operationName - Description of operation for logging (optional)
+   * @param operationLabel - Optional label. Only its HTTP verb or a registered operation key is logged.
    * @returns The result of the successful operation
    * @throws The final error if all retry attempts are exhausted
    *
@@ -324,7 +344,7 @@ export class RetryHandler {
    */
   async executeWithRetry<T>(
     operation: () => Promise<T>,
-    operationName = 'operation',
+    operationLabel = 'operation',
     options?: RetryOptions
   ): Promise<T> {
     let lastError: Error | undefined;
@@ -334,6 +354,7 @@ export class RetryHandler {
       : Boolean(options?.operationKey && !isOperationReadonly(options.operationKey));
     const retryWrites = options?.retryWrites ?? this.config.retryWrites;
     const protectWrite = isWrite && !options?.forceRetry && !retryWrites;
+    const operationName = retryOperationName(operationLabel, options?.operationKey);
 
     for (let attempt = 0; attempt <= this.config.maxRetries; attempt++) {
       let dispatched = false;
@@ -362,16 +383,14 @@ export class RetryHandler {
         // Check if we should retry this error
         if (!this.shouldRetry(error, attempt, protectWrite && dispatched)) {
           if (attempt > 0) {
-            this.log(
-              'warn',
-              `All retries exhausted for ${operationName} after ${String(attempt)} attempts`,
-              {
-                operationName,
-                attempts: attempt,
-                maxRetries: this.config.maxRetries,
-                finalError: error instanceof Error ? error.message : String(error),
-              }
-            );
+            const reason =
+              attempt >= this.config.maxRetries ? 'All retries exhausted' : 'Retries stopped';
+            this.log('warn', `${reason} for ${operationName}`, {
+              operationName,
+              attempts: attempt,
+              maxRetries: this.config.maxRetries,
+              statusCode: retryStatus(error),
+            });
           }
           throw error;
         }
@@ -398,16 +417,16 @@ export class RetryHandler {
           }
         );
 
-        // Debug-level: full error context for developers
+        // Never serialize the rejection, its message, or dynamic class names.
+        const isTimeout = error instanceof NetworkError ? error.isTimeout : undefined;
         this.log('debug', `Retry context for ${operationName}`, {
           operationName,
           attempt: attempt + 1,
           maxRetries: this.config.maxRetries,
           delay: Math.round(delay),
-          errorMessage: error instanceof Error ? error.message : String(error),
-          errorType: error instanceof Error ? error.constructor.name : typeof error,
-          statusCode: error instanceof NetworkError ? error.statusCode : undefined,
-          isTimeout: error instanceof NetworkError ? error.isTimeout : undefined,
+          errorType: error instanceof NetworkError ? 'NetworkError' : 'RateLimitError',
+          statusCode: retryStatus(error),
+          isTimeout: typeof isTimeout === 'boolean' ? isTimeout : undefined,
         });
 
         await this.sleep(delay);

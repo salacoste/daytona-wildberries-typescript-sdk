@@ -114,6 +114,9 @@ it('keeps HTTP error details out of SDK retry warnings and example logs after 42
 
   const output = await runExample('metadataManagementWorkflow', transport);
   expect(mock.history.post).toHaveLength(2);
+  // Keep the example safe when run with 7.0.0, even after the SDK fix.
+  expect(output).not.toContain('HTTP error response');
+  expect(output).not.toContain('RetryHandler');
   expect(output).toContain('Error managing metadata');
   expect(output).not.toContain('private-marking');
 });
