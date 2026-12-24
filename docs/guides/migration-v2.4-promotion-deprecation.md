@@ -35,7 +35,7 @@ Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Gui
 
 ### Step 1: Identify Type 8 Campaigns (2 minutes)
 
-Run this script to find all type 8 campaigns in your account:
+In SDK v2.4.0, `getPromotionCount()` groups campaigns in `adverts` by type and status. The script sums `count` across statuses for each type, falling back to the length of `advert_list` when `count` is missing. The list may omit campaign IDs. This method does not return campaign names.
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
@@ -45,24 +45,33 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 async function findType8Campaigns() {
   const campaigns = await sdk.promotion.getPromotionCount();
 
-  const type8 = campaigns.adverts?.filter(advert => advert.type === 8) || [];
-  const type9 = campaigns.adverts?.filter(advert => advert.type === 9) || [];
+  const type8Ids: number[] = [];
+  let type8Count = 0;
+  let type9Count = 0;
 
-  console.log(`\n📊 Campaign Analysis:`);
-  console.log(`✅ Type 9 campaigns (safe): ${type9.length}`);
-  console.log(`⚠️  Type 8 campaigns (need migration): ${type8.length}\n`);
-
-  if (type8.length > 0) {
-    console.log('Type 8 campaigns that need migration:');
-    type8.forEach(camp => {
-      console.log(`  - Campaign ID ${camp.advertId}: ${camp.name || 'Unnamed'}`);
-    });
-    console.log(`\n⏰ Deadline: February 2, 2026\n`);
-  } else {
-    console.log('✅ All your campaigns are already type 9. No migration needed!');
+  for (const group of campaigns.adverts ?? []) {
+    const list = group.advert_list ?? [];
+    const count = group.count ?? list.length;
+    if (group.type === 8) {
+      type8Count += count;
+      for (const { advertId } of list) {
+        if (advertId !== undefined) type8Ids.push(advertId);
+      }
+    } else if (group.type === 9) {
+      type9Count += count;
+    }
   }
 
-  return type8;
+  console.log(`\n📊 Campaign Analysis:`);
+  console.log(`✅ Type 9 campaigns (safe): ${type9Count}`);
+  console.log(`⚠️  Type 8 campaigns (need migration): ${type8Count}\n`);
+
+  if (type8Count > 0) {
+    console.log('Available type 8 campaign IDs:', type8Ids);
+    console.log(`\n⏰ Deadline: February 2, 2026\n`);
+  }
+
+  return type8Ids;
 }
 
 // Run the check
@@ -245,13 +254,16 @@ await sdk.promotion.createAutoSetExcluded({
 ```typescript
 const campaigns = await sdk.promotion.getPromotionCount();
 
-campaigns.adverts?.forEach(advert => {
-  if (advert.type === 8) {
-    console.warn('⚠️ Type 8 campaign detected - migrate to type 9!');
-  } else if (advert.type === 9) {
-    console.log('✅ Type 9 campaign - no migration needed');
+for (const group of campaigns.adverts ?? []) {
+  for (const { advertId } of group.advert_list ?? []) {
+    if (advertId === undefined) continue;
+    if (group.type === 8) {
+      console.warn(`Campaign ${advertId} is type 8. Migrate it to type 9.`);
+    } else if (group.type === 9) {
+      console.log(`Campaign ${advertId} is already type 9.`);
+    }
   }
-});
+}
 ```
 
 ---
@@ -269,8 +281,10 @@ campaigns.adverts?.forEach(advert => {
 - [ ] **Identify type 8 campaigns** using `getPromotionCount()`:
   ```typescript
   const campaigns = await sdk.promotion.getPromotionCount();
-  const type8Campaigns = campaigns.adverts?.filter(a => a.type === 8);
-  console.log(`Found ${type8Campaigns?.length} type 8 campaigns`);
+  const type8Count = (campaigns.adverts ?? [])
+    .filter((group) => group.type === 8)
+    .reduce((sum, group) => sum + (group.count ?? group.advert_list?.length ?? 0), 0);
+  console.log(`Found ${type8Count} type 8 campaigns`);
   ```
 
 - [ ] **Migrate to type 9 alternatives**:
@@ -467,23 +481,25 @@ async function getCampaignStats(campaignId: number) {
 async function getProducts(campaignId: number): Promise<number[]> {
   // Step 1: Check campaign type
   const allCampaigns = await sdk.promotion.getPromotionCount();
-  const campaign = allCampaigns.adverts?.find(c => c.advertId === campaignId);
+  const group = allCampaigns.adverts?.find((candidate) =>
+    candidate.advert_list?.some((item) => item.advertId === campaignId)
+  );
 
-  if (!campaign) {
+  if (!group) {
     throw new Error(`Campaign ${campaignId} not found`);
   }
 
   // Step 2: Use appropriate method based on type
-  if (campaign.type === 8) {
+  if (group.type === 8) {
     console.warn(`⚠️  Campaign ${campaignId} is type 8 (deprecated). Please migrate to type 9!`);
     // Still works until Feb 2, 2026, but show warning
     return await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
-  } else if (campaign.type === 9) {
+  } else if (group.type === 9) {
     // Use modern type 9 method
     const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
     return campaigns.adverts.nm_settings.map(item => item.nm_id);
   } else {
-    throw new Error(`Unknown campaign type: ${campaign.type}`);
+    throw new Error(`Unknown campaign type: ${group.type}`);
   }
 }
 ```

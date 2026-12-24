@@ -455,6 +455,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Promotion guides** correct the English and Russian v2.4.0 campaign examples
   in the release after 7.0.0. They pass `ids` as a string and read the campaign
   name from `adverts.settings.name` and product IDs from `adverts.nm_settings`.
+  The `getPromotionCount()` examples sum campaign counts across status groups
+  and look up campaign IDs in each group’s `advert_list`.
 
 - **Analytics guides** now read grouped sales funnel history from WB’s `data` field
   and accept direct arrays from 7.x fixtures. The English and Russian examples

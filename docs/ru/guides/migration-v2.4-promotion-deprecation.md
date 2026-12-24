@@ -35,7 +35,7 @@
 
 ### Шаг 1: Определите кампании типа 8 (2 минуты)
 
-Запустите этот скрипт, чтобы найти все кампании типа 8 в вашем аккаунте:
+В SDK v2.4.0 метод `getPromotionCount()` группирует кампании в `adverts` по типу и статусу. Скрипт суммирует `count` по всем статусам каждого типа. Если `count` отсутствует, он учитывает длину `advert_list`. В списке могут отсутствовать ID кампаний. Названия кампаний метод не возвращает.
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
@@ -45,24 +45,33 @@ const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 async function findType8Campaigns() {
   const campaigns = await sdk.promotion.getPromotionCount();
 
-  const type8 = campaigns.adverts?.filter(advert => advert.type === 8) || [];
-  const type9 = campaigns.adverts?.filter(advert => advert.type === 9) || [];
+  const type8Ids: number[] = [];
+  let type8Count = 0;
+  let type9Count = 0;
 
-  console.log(`\n📊 Анализ кампаний:`);
-  console.log(`✅ Кампании типа 9 (безопасные): ${type9.length}`);
-  console.log(`⚠️  Кампании типа 8 (требуют миграции): ${type8.length}\n`);
-
-  if (type8.length > 0) {
-    console.log('Кампании типа 8, требующие миграции:');
-    type8.forEach(camp => {
-      console.log(`  - ID кампании ${camp.advertId}: ${camp.name || 'Без названия'}`);
-    });
-    console.log(`\n⏰ Крайний срок: 2 февраля 2026 года\n`);
-  } else {
-    console.log('✅ Все ваши кампании уже типа 9. Миграция не требуется!');
+  for (const group of campaigns.adverts ?? []) {
+    const list = group.advert_list ?? [];
+    const count = group.count ?? list.length;
+    if (group.type === 8) {
+      type8Count += count;
+      for (const { advertId } of list) {
+        if (advertId !== undefined) type8Ids.push(advertId);
+      }
+    } else if (group.type === 9) {
+      type9Count += count;
+    }
   }
 
-  return type8;
+  console.log(`\n📊 Анализ кампаний:`);
+  console.log(`✅ Кампании типа 9 (безопасные): ${type9Count}`);
+  console.log(`⚠️  Кампании типа 8 (требуют миграции): ${type8Count}\n`);
+
+  if (type8Count > 0) {
+    console.log('Доступные ID кампаний типа 8:', type8Ids);
+    console.log(`\n⏰ Крайний срок: 2 февраля 2026 года\n`);
+  }
+
+  return type8Ids;
 }
 
 // Запускаем проверку
@@ -245,13 +254,16 @@ await sdk.promotion.createAutoSetExcluded({
 ```typescript
 const campaigns = await sdk.promotion.getPromotionCount();
 
-campaigns.adverts?.forEach(advert => {
-  if (advert.type === 8) {
-    console.warn('⚠️ Обнаружена кампания типа 8 — мигрируйте на тип 9!');
-  } else if (advert.type === 9) {
-    console.log('✅ Кампания типа 9 — миграция не требуется');
+for (const group of campaigns.adverts ?? []) {
+  for (const { advertId } of group.advert_list ?? []) {
+    if (advertId === undefined) continue;
+    if (group.type === 8) {
+      console.warn(`Кампания ${advertId} относится к типу 8. Перенесите её на тип 9.`);
+    } else if (group.type === 9) {
+      console.log(`Кампания ${advertId} уже относится к типу 9.`);
+    }
   }
-});
+}
 ```
 
 ---
@@ -269,8 +281,10 @@ campaigns.adverts?.forEach(advert => {
 - [ ] **Определите кампании типа 8** с помощью `getPromotionCount()`:
   ```typescript
   const campaigns = await sdk.promotion.getPromotionCount();
-  const type8Campaigns = campaigns.adverts?.filter(a => a.type === 8);
-  console.log(`Найдено ${type8Campaigns?.length} кампаний типа 8`);
+  const type8Count = (campaigns.adverts ?? [])
+    .filter((group) => group.type === 8)
+    .reduce((sum, group) => sum + (group.count ?? group.advert_list?.length ?? 0), 0);
+  console.log(`Найдено ${type8Count} кампаний типа 8`);
   ```
 
 - [ ] **Выполните миграцию на альтернативы типа 9**:
@@ -467,23 +481,25 @@ async function getCampaignStats(campaignId: number) {
 async function getProducts(campaignId: number): Promise<number[]> {
   // Шаг 1: Проверяем тип кампании
   const allCampaigns = await sdk.promotion.getPromotionCount();
-  const campaign = allCampaigns.adverts?.find(c => c.advertId === campaignId);
+  const group = allCampaigns.adverts?.find((candidate) =>
+    candidate.advert_list?.some((item) => item.advertId === campaignId)
+  );
 
-  if (!campaign) {
+  if (!group) {
     throw new Error(`Кампания ${campaignId} не найдена`);
   }
 
   // Шаг 2: Используем соответствующий метод в зависимости от типа
-  if (campaign.type === 8) {
+  if (group.type === 8) {
     console.warn(`⚠️  Кампания ${campaignId} имеет тип 8 (устаревший). Пожалуйста, мигрируйте на тип 9!`);
     // Работает до 2 февраля 2026, но показываем предупреждение
     return await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
-  } else if (campaign.type === 9) {
+  } else if (group.type === 9) {
     // Используем современный метод типа 9
     const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
     return campaigns.adverts.nm_settings.map(item => item.nm_id);
   } else {
-    throw new Error(`Неизвестный тип кампании: ${campaign.type}`);
+    throw new Error(`Неизвестный тип кампании: ${group.type}`);
   }
 }
 ```
