@@ -59,9 +59,10 @@ decisions. See the [7.x examples and proposed type migration](/guides/sdk-type-m
 
 ## Rate Limits
 
-On one SDK client, both marking reads and the deletion share a burst and any 429
-cooldown. Each HTTP 4xx costs **10 requests** against that quota. Status and marking
-set operations have separate limits and charge 10 requests for a 409.
+In the release after 7.0.0, both marking reads and the deletion share a burst and
+any 429 cooldown on the same SDK client. Each HTTP 4xx costs **10 requests** against
+that quota. Status methods and marking setters each have their own limits and
+charge 10 requests for a 409.
 
 | Bucket | Methods | RPM | Interval | Burst |
 |---|---|---|---|---|

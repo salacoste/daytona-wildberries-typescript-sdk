@@ -123,7 +123,8 @@ multiplied by 100.
 
 ## Rate Limits
 
-WB sets one quota per seller profile for marking reads and deletions. On the same SDK client,
+WB sets one quota per seller profile for marking reads and deletions. In the release
+after 7.0.0, the SDK enforces that quota on each client.
 `getMetaBulk()`, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 requests
 and any server-directed 429 cooldown. The default quota refills one slot every 400 ms
 (150 requests/min). Basic and Test tokens keep the SDK's reduced estimate of one request
@@ -133,13 +134,19 @@ Each HTTP 4xx response on these three methods costs **10 requests**. The same pe
 applies to `getOrdersFinalPrice()` under its own quota. Other methods charge this penalty
 on 409 Conflict.
 
+Status lookup and each marking setter have separate quotas. For these methods the
+rate key is `in-store-pickup.` followed by the method name, as in
+`in-store-pickup.getStatusesBulk` and `in-store-pickup.setSgtinBulk`.
+The shared quota uses `in-store-pickup.getMetaBulk` for both reads and deletion.
+
 | Tier | Operations | Limit | Interval |
 |------|-----------|-------|----------|
 | T1 | Assembly reads | 300 req/min | 200ms |
+| Status | Status lookup (`getStatusesBulk`) | 150 req/min | 400ms |
 | T2 | State transitions | 100 req/min | 600ms |
 | T3 | Identity check | 30 req/min | 2s |
-| T4 | Metadata set (PUT) | 1000 req/min | 60ms |
-| Shared | Marking reads and deletions | 150 req/min | 400ms |
+| T4 | Marking setters (`setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`) | 20 req/min | 3s |
+| Shared | Marking reads and deletions (`getMetaBulk`, `checkMetaValidation`, `deleteMetaBulk`) | 150 req/min | 400ms |
 
 ---
 

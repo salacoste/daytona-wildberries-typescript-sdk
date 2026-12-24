@@ -111,7 +111,7 @@ WB_API_KEY=your_api_key_here
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
 | `getClickCollectOrders(params)` | List completed orders with pagination | T1 (300 rpm) |
-| `getStatusesBulk(orderIds)` | Get order statuses by IDs | T1 (300 rpm) |
+| `getStatusesBulk(orderIds)` | Get order statuses by IDs | Status (150 rpm) |
 
 ### Customer Interaction (2 methods)
 
@@ -127,10 +127,10 @@ WB_API_KEY=your_api_key_here
 | `getMetaBulk(request)` | Read marking details (legacy flat 7.x type) | Shared (150 rpm) |
 | `deleteMetaBulk(request)` | Delete metadata for orders by key | Shared (150 rpm) |
 | `checkMetaValidation(orders)` | Read marking values, decisions and errors | Shared (150 rpm) |
-| `setSgtinBulk(request)` | Set SGTIN marking codes | T4 (1000 rpm) |
-| `setUinBulk(request)` | Set UIN codes | T4 (1000 rpm) |
-| `setImeiBulk(request)` | Set IMEI codes | T4 (1000 rpm) |
-| `setGtinBulk(request)` | Set GTIN codes | T4 (1000 rpm) |
+| `setSgtinBulk(request)` | Set SGTIN marking codes | T4 (20 rpm) |
+| `setUinBulk(request)` | Set UIN codes | T4 (20 rpm) |
+| `setImeiBulk(request)` | Set IMEI codes | T4 (20 rpm) |
+| `setGtinBulk(request)` | Set GTIN codes | T4 (20 rpm) |
 
 ## Order Lifecycle
 
@@ -317,20 +317,24 @@ await sdk.inStorePickup.setImeiBulk({
 
 ## Rate Limits
 
-Reuse one SDK client per seller profile so marking reads and deletions share their
-quota. For example, after a burst of 20 calls to `getMetaBulk()`, a call to
+Starting with the release after 7.0.0, marking reads and deletions share one quota per SDK client.
+Reuse one client per seller profile. After a burst of 20 calls to `getMetaBulk()`, a call to
 `deleteMetaBulk()` or `checkMetaValidation()` waits for the next slot. All three
 methods share any server-directed 429 cooldown. Each HTTP 4xx costs 10 requests.
 
 ### Rate Limit Tiers
 
+The table shows default refill rates. `getStatusesBulk` and each marking setter
+have separate quotas. Only the three methods in the **Shared** row use the same quota.
+
 | Tier | Name | Requests/Min | Interval | Applies To |
 |------|------|-------------|----------|------------|
-| **T1** | Assembly Reads | 300 | 200ms | `getOrdersNew`, `getClickCollectOrders`, `getStatusesBulk`, `createOrdersClient` |
+| **T1** | Assembly Reads | 300 | 200ms | `getOrdersNew`, `getClickCollectOrders`, `createOrdersClient` |
+| **Status** | Status lookup | 150 | 400ms | `getStatusesBulk` |
 | **Shared** | Marking reads and deletions | 150 | 400ms | `getMetaBulk`, `deleteMetaBulk`, `checkMetaValidation` |
 | **T2** | State Transitions | 100 | 600ms | `confirmBulk`, `prepareBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
 | **T3** | Identity Check | 30 | 2s | `createClientIdentity` |
-| **T4** | Metadata Set | 1000 | 60ms | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk` |
+| **T4** | Marking setters | 20 | 3s | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk` |
 
 ### 409 Penalty Multiplier (CRITICAL)
 
@@ -353,7 +357,7 @@ try {
 ### Rate Limit Tips
 
 - **Check order status before state transitions** to avoid 409 errors
-- **T3 (Identity Check)** is the most restrictive at 30 requests/minute. Do not retry failed verifications in a loop
+- **T3 (Identity Check)** allows 30 requests/minute. Do not retry failed verifications in a loop
 - The SDK handles rate limiting automatically. If a limit is hit, the request is queued and retried after the required interval
 
 ## Error Handling
