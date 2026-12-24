@@ -41,6 +41,15 @@ afterEach(async () => {
   );
 });
 
+it('links the Russian withPhoto guide to the root release notes before site rewrites', async () => {
+  const guide = new URL('../../../docs/ru/guides/withphoto-semantic-migration.md', import.meta.url);
+  const source = await readFile(guide, 'utf8');
+  const href = /\[CHANGELOG — v3\.14\.0\]\(([^)]+)\)/.exec(source)?.[1];
+  const changelog = new URL('../../../CHANGELOG.md', import.meta.url);
+  expect(new URL(href ?? '', guide).href).toBe(`${changelog.href}#3140---2026-05-15`);
+  expect(await readFile(changelog, 'utf8')).toMatch(/^## \[3\.14\.0\] - 2026-05-15$/m);
+});
+
 describe('vitePressSlugify', () => {
   it('stays identical to the slugify the docs site applies to fragments', () => {
     const headings = [

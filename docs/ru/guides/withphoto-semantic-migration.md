@@ -156,6 +156,6 @@ See docs/guides/withphoto-semantic-migration.md.
 
 ## Дополнительные ресурсы
 
-- [CHANGELOG — v3.14.0](../../CHANGELOG.md#3140---2026-05-15)
+- [CHANGELOG — v3.14.0](../../../CHANGELOG.md#3140---2026-05-15)
 - [WB API: Работа с карточками товаров](https://dev.wildberries.ru/openapi/work-with-products)
 - [Миграция stocks sku→chrtId](./stocks-sku-to-chrtid-migration.md) — аналогичная миграция с дедлайном для справки
