@@ -1,8 +1,11 @@
-// Strict compile-only consumer of the unchanged 7.x result and the proposed WB result.
+// Pin the 8.x method result and the separate legacy 7.x shape.
 import { expectTypeOf } from 'vitest';
 import type { PromotionModule, V1GetNormQueryStatsWireResponse } from '../../src';
+import type { V1GetNormQueryStatsResponse } from '../../src/types/promotion.types';
 
-type Result = Awaited<ReturnType<PromotionModule['getNormqueryStatsV1']>>;
+type Response = ReturnType<PromotionModule['getNormqueryStatsV1']>;
+type Result = Awaited<Response>;
+expectTypeOf<Response>().toEqualTypeOf<Promise<V1GetNormQueryStatsWireResponse>>();
 interface RequiredMetrics {
   normQuery: string;
   clicks: number;
@@ -24,12 +27,11 @@ interface WireStat extends RequiredMetrics {
   cpm?: number | null;
 }
 
-expectTypeOf<Result>().toEqualTypeOf<{
+expectTypeOf<V1GetNormQueryStatsResponse>().toEqualTypeOf<{
   items: { advertId: number; nmId: number; dailyStats: { date: string; stat: LegacyStat }[] }[];
 }>();
 
-type Wire = V1GetNormQueryStatsWireResponse;
-expectTypeOf<Wire>().toEqualTypeOf<{
+expectTypeOf<Result>().toEqualTypeOf<{
   items: { advertId: number; nmId: number; dailyStats?: { date: string; stat?: WireStat }[] }[];
 }>();
 
@@ -47,16 +49,18 @@ const metrics = {
 };
 const sparse = {
   items: [ids, { ...ids, dailyStats: [{ date }, { date, stat: metrics }] }],
-} satisfies Wire;
-const cpc = { ...metrics, views: null, ctr: null, cpm: null };
+} satisfies Result;
+const cpc = { ...metrics, clicks: 0, spend: 0, views: null, ctr: null, cpm: null };
 const cpm = { ...metrics, views: 100, ctr: 2, cpm: 60 };
-const byClick = { items: [{ ...ids, dailyStats: [{ date, stat: cpc }] }] } satisfies Wire;
-const byView = { items: [{ ...ids, dailyStats: [{ date, stat: cpm }] }] } satisfies Wire;
-expectTypeOf(sparse).not.toExtend<Result>();
-expectTypeOf(byClick).not.toExtend<Result>();
+const byClick = { items: [{ ...ids, dailyStats: [{ date, stat: cpc }] }] } satisfies Result;
+const byView = { items: [{ ...ids, dailyStats: [{ date, stat: cpm }] }] } satisfies Result;
+expectTypeOf(sparse).not.toExtend<V1GetNormQueryStatsResponse>();
+expectTypeOf(byClick).not.toExtend<V1GetNormQueryStatsResponse>();
+expectTypeOf(sparse).toExtend<Result>();
+expectTypeOf(byClick).toExtend<Result>();
 expectTypeOf(byView).toExtend<Result>();
 
-function display(body: Result | Wire) {
+function display(body: Result) {
   return body.items.flatMap((item) =>
     (item.dailyStats ?? []).flatMap(({ stat }) =>
       stat ? [stat.views ?? 'N/A', stat.ctr ?? 'N/A', stat.cpm ?? 'N/A'] : []

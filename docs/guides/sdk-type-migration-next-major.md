@@ -247,20 +247,22 @@ const sample: V1GetNormQueryStatsWireResponse = {
 };
 ```
 
-### 7.x daily statistics
+### Migrating daily statistics from 7.x to 8.x
 
-`getNormqueryStatsV1` passes the body through unchanged. Its 7.x return type
-`Promise<V1GetNormQueryStatsResponse>` requires both `dailyStats` and `stat`,
-makes every field inside `stat` optional and excludes explicit `null` for the
-three metrics. Neither response type is assignable to the other. A helper
-accepting both types lets strict linters see why the guards are necessary.
-Use `??` to keep zero distinct from unavailable data.
+In 7.x, `getNormqueryStatsV1` declares `Promise<V1GetNormQueryStatsResponse>`.
+That type requires both `dailyStats` and `stat`, makes every field in `stat`
+optional and excludes explicit `null` for the three metrics.
+
+In 8.x, the method returns `Promise<V1GetNormQueryStatsWireResponse>`. The
+request and response body are unchanged. Update wrappers to use the root
+export below. For mocks, supply all eight required fields or omit `stat`.
+Skip missing details and use `??` to preserve zero. Before formatting a metric
+with `value.toFixed(2)`, check `value != null`.
 
 ```typescript
 import type { V1GetNormQueryStatsWireResponse } from 'daytona-wildberries-typescript-sdk';
 
-type Stats = Awaited<ReturnType<typeof sdk.promotion.getNormqueryStatsV1>>;
-function showStats(result: Stats | V1GetNormQueryStatsWireResponse) {
+function showStats(result: V1GetNormQueryStatsWireResponse) {
   for (const item of result.items) {
     for (const { date, stat } of item.dailyStats ?? []) {
       if (!stat) continue;
@@ -277,16 +279,8 @@ const result = await sdk.promotion.getNormqueryStatsV1({
 showStats(result);
 ```
 
-### Proposed next major for daily statistics
-
-1. Recheck the WB schema and change the declared result to
-   `Promise<V1GetNormQueryStatsWireResponse>`. Keep the request and transport unchanged.
-2. Update wrappers that expose the result. Replace direct array access and
-   metric formatting with the guards above. Check `value != null` before
-   calling `value.toFixed(2)` on a metric.
-3. Replace partial `stat` mocks with all eight required fields or omit `stat`.
-   Compile consumers in strict mode and test missing details, absent metrics,
-   CPC nulls and populated cost-per-thousand-impressions (CPM) data including zero.
+Compile consumers in strict mode. Test missing details, omitted metrics,
+CPC nulls and populated cost-per-thousand-impressions (CPM) data including zero.
 
 ## Promotion bid recommendations
 

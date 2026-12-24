@@ -1207,6 +1207,7 @@ export interface V1GetNormQueryStatsResponseItemStat {
 /**
  * Схема ответа WB для POST /adv/v1/normquery/stats.
  * Для CPC значения views, ctr и cpm могут быть null.
+ * @since task-331
  */
 export interface V1GetNormQueryStatsWireResponse {
   items: {

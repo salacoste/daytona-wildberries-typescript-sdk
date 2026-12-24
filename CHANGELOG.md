@@ -44,8 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   See the [bid recommendations migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
 - **promotion** adds the type-only export `V1GetNormQueryStatsWireResponse`
-  for optional daily details and nullable CPC metrics. The 7.x signature and
-  behavior of `getNormqueryStatsV1()` are unchanged.
+  for optional daily details and nullable CPC metrics.
   See the [daily statistics migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
 
 - **promotion** exposes `normQueries.archived?: string[]` on `getNormqueryList()`
@@ -292,6 +291,12 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   slugify in parity with the TS helper (task-288).
 
 ### Changed
+
+- **Breaking change targeting 8.x (task-331)** — `promotion.getNormqueryStatsV1()`
+  now declares `Promise<V1GetNormQueryStatsWireResponse>`. Guard missing `dailyStats`
+  and `stat`. For CPC campaigns, `views`, `ctr` and `cpm` may be null. Use `??`
+  to preserve zero. The request and response body are unchanged.
+  See the [daily statistics migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
 
 - **Breaking change targeting 8.x (task-327)** — `promotion.getAdvPayments()`
   now declares `Promise<AdvPaymentsResponse>`. HTTP 200 returns an array

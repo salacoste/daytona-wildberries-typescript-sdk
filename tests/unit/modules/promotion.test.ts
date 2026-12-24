@@ -893,10 +893,16 @@ describe('PromotionModule', () => {
       });
       expect(result).toBe(body);
       expect(result.items[0]).not.toHaveProperty('dailyStats');
-      const days = body.items.flatMap((item) => item.dailyStats ?? []);
+      const days = result.items.flatMap((item) => item.dailyStats ?? []);
       expect(days[0]).not.toHaveProperty('stat');
       expect(days[1].stat).not.toHaveProperty('views');
-      expect(days[2].stat).toMatchObject({ views: null, ctr: null, cpm: null });
+      expect(days[2].stat).toMatchObject({
+        views: null,
+        ctr: null,
+        cpm: null,
+        clicks: 0,
+        spend: 0,
+      });
       expect(
         days.flatMap(({ stat }) =>
           stat ? [[stat.views ?? 'N/A', stat.ctr ?? 'N/A', stat.cpm ?? 'N/A']] : []
