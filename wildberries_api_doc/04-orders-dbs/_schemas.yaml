@@ -669,7 +669,7 @@ components:
               type: string
               example: 10704010/010624/0000302
               nullable: true
-          description: Номер грузовой таможенной декларации
+          description: Номер декларации на товары
     api.OrdersMetaDeleteRequest:
       type: object
       required:
@@ -679,7 +679,7 @@ components:
         key:
           type: string
           example: imei
-          description: Название метаданных для удаления (**imei**, **uin**, **gtin**, **sgtin**). Передаётся только одно значение
+          description: Название идентификаторов маркировки для удаления (**imei**, **uin**, **gtin**, **sgtin**). Передаётся только одно значение
         orderIds:
           type: array
           description: Список ID сборочных заданий
@@ -833,7 +833,7 @@ components:
           example: true
         orderId:
           type: integer
-          description: ID сборочного задания с успешно обновлёнными метаданными
+          description: ID сборочного задания с успешно обновлёнными идентификаторами маркировки
           example: 123456
     api.OrdersMetaDetailsResponse:
       type: object
