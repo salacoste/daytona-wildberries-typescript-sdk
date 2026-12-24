@@ -228,7 +228,31 @@ for (const item of history) {
 
 **Rate-лимит**: 3 запроса/мин, интервал 20 секунд, всплеск 3
 
+WB возвращает историю по товарам массивом, а сгруппированную историю в поле `data`. SDK 7.x передаёт ответ без изменений, хотя тип метода указывает на массив. Функция `readGroups` принимает обе формы, пропускает пустой список и отклоняет некорректные данные до вывода первой группы.
+
 ```typescript
+type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;
+
+/** @since task-350 */
+function readGroups(body: Rows | { data: Rows }): Rows {
+  const rows = Array.isArray(body) ? body : body?.data;
+  if (!Array.isArray(rows) || !rows.every(row =>
+    typeof row?.product?.subjectName === 'string' &&
+    typeof row.product.brandName === 'string' &&
+    (row.currency === undefined || typeof row.currency === 'string') &&
+    Array.isArray(row.history) && row.history.every(day =>
+      typeof day?.date === 'string' &&
+      Number.isFinite(day.orderCount) &&
+      Number.isFinite(day.openCount) &&
+      Number.isFinite(day.orderSum) &&
+      Number.isFinite(day.buyoutPercent)
+    )
+  )) {
+    throw new TypeError('Invalid grouped history response');
+  }
+  return rows;
+}
+
 const grouped = await sdk.analytics.getSalesFunnelGroupedHistory({
   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
   brandNames: ['BrandA'],
@@ -238,10 +262,10 @@ const grouped = await sdk.analytics.getSalesFunnelGroupedHistory({
   skipDeletedNm: true
 });
 
-for (const entry of grouped) {
+for (const entry of readGroups(grouped)) {
   console.log(`Группа: ${entry.product.brandName} - ${entry.product.subjectName}`);
   for (const day of entry.history) {
-    console.log(`  ${day.date}: ${day.openCount} просмотров, ${day.orderCount} заказов, ${day.orderSum} руб.`);
+    console.log(`  ${day.date}: ${day.openCount} просмотров, ${day.orderCount} заказов, ${day.orderSum} ${entry.currency ?? 'валюта не указана'}`);
   }
 }
 ```
@@ -667,11 +691,11 @@ const tagData = await sdk.analytics.getSalesFunnelProducts({
 
 ### Предварительно агрегированная групповая история
 
-Используйте `getSalesFunnelGroupedHistory()` для получения агрегированных трендов без загрузки данных по отдельным товарам:
+Используйте `getSalesFunnelGroupedHistory()` для получения агрегированных трендов без загрузки данных по отдельным товарам. Используйте функцию `readGroups` из примера сгруппированной истории выше.
 
 ```typescript
 const groupedTrends = await sdk.analytics.getSalesFunnelGroupedHistory({
-  selectedPeriod: { start: '2026-01-01', end: '2026-01-31' },
+  selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
   brandNames: ['BrandA', 'BrandB'],
   subjectIds: [],
   tagIds: [],
@@ -679,10 +703,10 @@ const groupedTrends = await sdk.analytics.getSalesFunnelGroupedHistory({
   skipDeletedNm: true,
 });
 
-for (const group of groupedTrends) {
+for (const group of readGroups(groupedTrends)) {
   console.log(`\nГруппа: ${group.product.brandName} - ${group.product.subjectName}`);
   for (const week of group.history) {
-    console.log(`  ${week.date}: ${week.orderCount} заказов, ${week.orderSum} руб., выкуп ${week.buyoutPercent}%`);
+    console.log(`  ${week.date}: ${week.orderCount} заказов, ${week.orderSum} ${group.currency ?? 'валюта не указана'}, выкуп ${week.buyoutPercent}%`);
   }
 }
 ```

@@ -108,7 +108,7 @@ const download = await sdk.analytics.createNmReportDownload({ ... });
 | `getSalesFunnelGroupedHistory()` | POST | `/api/analytics/v3/sales-funnel/grouped/history` | Grouped product statistics by day |
 
 ::: info Currency Field (v3.4.0)
-All three Sales Funnel v3 responses now include an optional `currency` field (e.g., `"RUB"`) indicating the currency of monetary values in the response.
+The optional `currency` (for example, `"RUB"`) belongs to the response for product statistics and to each row for product and grouped history.
 :::
 
 ### CSV Reports (4 methods)
@@ -428,6 +428,12 @@ if (first.data.orders.length === 1000) {
 
 ### Sales Funnel v3
 
+Product history is a direct array. WB wraps grouped history in `data`. SDK 7.x
+declares an array but passes the body through unchanged. The helper below
+works on 7.0.0. The release after 7.0.0 adds the optional type import
+[`SalesFunnelGroupedHistoryWireResponse`](../guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history)
+for the object with required `data`.
+
 ```typescript
 // Get product card statistics (v3)
 const stats = await sdk.analytics.getSalesFunnelProducts({
@@ -436,9 +442,9 @@ const stats = await sdk.analytics.getSalesFunnelProducts({
   limit: 10,
   offset: 0,
 });
-console.log('Currency:', stats.currency); // "RUB"
+console.log('Currency:', stats.currency ?? 'unavailable');
 for (const { product, statistic } of stats.products) {
-  console.log(`${product.nmId}: ${statistic.orderCount} orders`);
+  console.log(`${product.nmId}: ${statistic.selected.orderCount} orders`);
 }
 
 // Product statistics by day
@@ -447,14 +453,34 @@ const history = await sdk.analytics.getSalesFunnelProductsHistory({
   nmIds: [268913787],
   aggregationLevel: 'day',
 });
-// history[0].currency is now available
+console.log('Product currency:', history[0]?.currency ?? 'unavailable');
+
+type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;
+
+/** @since task-350 */
+function readGroups(body: Rows | { data: Rows }): Rows {
+  const rows = Array.isArray(body) ? body : body?.data;
+  if (!Array.isArray(rows) || !rows.every(row =>
+    typeof row?.product?.subjectName === 'string' &&
+    typeof row.product.brandName === 'string' &&
+    (row.currency === undefined || typeof row.currency === 'string') &&
+    Array.isArray(row.history) && row.history.every(day =>
+      typeof day?.date === 'string' &&
+      Number.isFinite(day.orderCount)
+    )
+  )) {
+    throw new TypeError('Invalid grouped history response');
+  }
+  return rows;
+}
 
 // Grouped statistics by day
 const grouped = await sdk.analytics.getSalesFunnelGroupedHistory({
   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
   aggregationLevel: 'day',
 });
-// grouped[0].currency is now available
+const groups = readGroups(grouped);
+console.log('Group currency:', groups[0]?.currency ?? 'unavailable');
 ```
 
 ### CSV Report Generation

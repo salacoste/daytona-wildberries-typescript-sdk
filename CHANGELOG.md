@@ -452,6 +452,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Analytics guides** now read grouped sales funnel history from WB’s `data` field
+  and accept direct arrays from 7.x fixtures. The English and Russian examples
+  handle empty results and missing currency without assuming RUB. Product history
+  stays a direct array. These documentation fixes ship in the release after 7.0.0.
+
 - **promotion** fixes `extractBidRange`, `validateBid` and `clampBid` for sparse
   CPM recommendations. Only clusters with both recommended bounds contribute
   to the range. Zero is valid. Without a usable pair, the range is `null`,

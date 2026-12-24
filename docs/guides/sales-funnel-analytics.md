@@ -190,10 +190,30 @@ Returns daily or weekly statistics grouped by subjects, brands, or tags rather t
 
 **Period limit**: maximum 7 days.
 
-```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+WB returns product history as an array and grouped history in `data`. SDK 7.x passes the body through unchanged even though the method declares an array. The `readGroups` helper accepts both shapes, skips empty results and rejects invalid data before printing any groups.
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+Reuse the `sdk` instance above and replace the sample dates with dates from the past week.
+
+```typescript
+type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;
+
+/** @since task-350 */
+function readGroups(body: Rows | { data: Rows }): Rows {
+  const rows = Array.isArray(body) ? body : body?.data;
+  if (!Array.isArray(rows) || !rows.every(row =>
+    typeof row?.product?.subjectName === 'string' &&
+    typeof row.product.brandName === 'string' &&
+    (row.currency === undefined || typeof row.currency === 'string') &&
+    Array.isArray(row.history) && row.history.every(day =>
+      typeof day?.date === 'string' &&
+      Number.isFinite(day.orderCount) &&
+      Number.isFinite(day.buyoutPercent)
+    )
+  )) {
+    throw new TypeError('Invalid grouped history response');
+  }
+  return rows;
+}
 
 const grouped = await sdk.analytics.getSalesFunnelGroupedHistory({
   selectedPeriod: {
@@ -205,7 +225,7 @@ const grouped = await sdk.analytics.getSalesFunnelGroupedHistory({
   skipDeletedNm: true,
 });
 
-for (const group of grouped) {
+for (const group of readGroups(grouped)) {
   console.log(`Group: ${group.product.subjectName} / ${group.product.brandName}`);
   for (const day of group.history) {
     console.log(
@@ -342,12 +362,15 @@ const report = await sdk.analytics.getSalesFunnelProducts({
 
 Subject IDs correspond to Wildberries product categories (e.g., T-shirts, Sneakers). Use this when comparing performance across categories.
 
+Reuse `readGroups` from the grouped history example above.
+
 ```typescript
-const grouped = await sdk.analytics.getSalesFunnelGroupedHistory({
+const bySubject = await sdk.analytics.getSalesFunnelGroupedHistory({
   selectedPeriod: { start: '2026-03-22', end: '2026-03-28' },
   subjectIds: [105, 210],   // Two categories
   aggregationLevel: 'day',
 });
+console.log(readGroups(bySubject).length);
 ```
 
 **Supported by**: `getSalesFunnelProducts`, `getSalesFunnelGroupedHistory`
