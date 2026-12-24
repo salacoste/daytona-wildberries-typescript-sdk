@@ -124,7 +124,14 @@ async function testMigration() {
     beginDate: '2026-01-01',
     endDate: '2026-01-31'
   });
-  console.log('✅ Statistics fetch works:', stats);
+  const result = Array.isArray(stats)
+    ? stats.find((item) => item?.advertId === your_campaign_id)
+    : undefined;
+  if (result) {
+    console.log('Campaign statistics', result);
+  } else {
+    console.warn('No statistics for this campaign');
+  }
 }
 ```
 
@@ -203,9 +210,14 @@ const fullStats = await sdk.promotion.getAdvFullstats({
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
 });
-
-// getAdvFullstats() provides comprehensive statistics for ALL campaign types
-console.log('Campaign stats:', fullStats);
+const result = Array.isArray(fullStats)
+  ? fullStats.find((item) => item?.advertId === campaignId)
+  : undefined;
+if (result) {
+  console.log('Campaign statistics', result);
+} else {
+  console.warn('No statistics for this campaign');
+}
 ```
 
 **Note**: `getAdvFullstats()` provides more detailed statistics than `getAutoStatWords()`, including:
@@ -424,7 +436,7 @@ async function removeProducts(campaignId: number, productIds: number[]) {
 
 ### Pattern 4: Getting Campaign Statistics
 
-**Scenario**: You need to analyze campaign performance and keyword clusters.
+Compare campaign totals with orders by day, platform and SKU.
 
 ```typescript
 // ❌ OLD CODE (Type 8) - Limited statistics
@@ -435,40 +447,73 @@ async function getCampaignStats(campaignId: number) {
   console.log('Excluded phrases:', stats.excluded);
   // ⚠️ Missing: views, clicks, orders, revenue, CTR, conversion rate
 }
-
-// ✅ NEW CODE (Type 9) - Comprehensive statistics
-async function getCampaignStats(campaignId: number) {
-  const stats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
-    beginDate: '2026-01-01',
-    endDate: '2026-01-31'
-  });
-
-  // ✅ Access to MUCH MORE data:
-  console.log('Views:', stats.views);
-  console.log('Clicks:', stats.clicks);
-  console.log('Orders:', stats.orders);
-  console.log('Revenue:', stats.sum);
-  console.log('CTR:', stats.ctr);
-  console.log('Conversion Rate:', stats.cr);
-
-  // ✅ Daily breakdown by SKU
-  stats.days?.forEach(day => {
-    console.log(`Date ${day.date}:`, {
-      views: day.views,
-      clicks: day.clicks,
-      orders: day.orders
-    });
-
-    // Per-SKU statistics
-    day.apps?.forEach(sku => {
-      console.log(`  SKU ${sku.nm_id}: ${sku.views} views, ${sku.clicks} clicks`);
-    });
-  });
-}
 ```
 
-**Major improvement**: `getAdvFullstats()` provides 10x more data than `getAutoStatWords()`!
+In v2.4.0, `getAdvFullstats()` returns an array. Match `advertId` even when requesting one campaign. The SDK types `days` as `unknown`, so check each level before displaying any SKU rows.
+
+```typescript
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasRows(value: unknown): value is unknown[] {
+  return Array.isArray(value) && value.length > 0;
+}
+
+function readOrders(days: unknown) {
+  if (!hasRows(days)) return;
+  const rows: { date: string; appType: number; nmId: number; orders: number }[] = [];
+
+  for (const day of days) {
+    if (!isRecord(day) || !hasRows(day.apps)) return;
+    if (typeof day.date !== 'string' || !Number.isFinite(Date.parse(day.date))) return;
+    for (const app of day.apps) {
+      if (!isRecord(app) || !hasRows(app.nms)) return;
+      const { appType } = app;
+      if (appType !== 1 && appType !== 32 && appType !== 64) return;
+      for (const sku of app.nms) {
+        if (!isRecord(sku)) return;
+        const { nmId, orders } = sku;
+        if (typeof nmId !== 'number' || !Number.isSafeInteger(nmId) || nmId <= 0) return;
+        if (typeof orders !== 'number' || !Number.isSafeInteger(orders) || orders < 0) return;
+        rows.push({ date: day.date, appType, nmId, orders });
+      }
+    }
+  }
+  return rows;
+}
+
+async function getCampaignStats(campaignId: number) {
+  const results = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: '2026-01-01',
+    endDate: '2026-01-31',
+  });
+  const stats = Array.isArray(results)
+    ? results.find((item) => item?.advertId === campaignId)
+    : undefined;
+  if (!stats) {
+    console.warn('No statistics for this campaign');
+    return;
+  }
+
+  console.log('Views', stats.views);
+  console.log('Clicks', stats.clicks);
+  console.log('Orders', stats.orders);
+  console.log('Ad spend', stats.sum);
+  console.log('Order value', stats.sum_price);
+  console.log('CTR', stats.ctr);
+  console.log('CR', stats.cr);
+
+  const rows = readOrders(stats.days);
+  if (!rows) {
+    console.warn('Missing or invalid SKU details');
+    return;
+  }
+  console.table(rows);
+  return rows;
+}
+```
 
 ---
 
@@ -508,61 +553,24 @@ async function getProducts(campaignId: number): Promise<number[]> {
 
 ---
 
-### Pattern 6: Complete Campaign Management Workflow
+### Pattern 6: Review Campaign Products
 
-**Scenario**: Complete workflow for managing campaign products (check, add, remove, verify).
+Reuse `getCampaignStats` from Pattern 4 to sum reported orders across days and platforms.
+One row with zero orders can coexist with sales on another platform. Even valid rows
+may cover only part of the period, so this example leaves campaign products unchanged.
 
 ```typescript
-// ✅ MODERN WORKFLOW (Type 9)
-async function manageCampaignProducts() {
-  const campaignId = 12345;
+async function reviewCampaignProducts(campaignId: number) {
+  const rows = await getCampaignStats(campaignId);
+  if (!rows) return;
 
-  // 1. Get current campaign state
-  const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
-  const campaign = campaigns.adverts;
-
-  console.log(`Campaign: ${campaign.settings.name}`);
-  console.log(`Current products: ${campaign.nm_settings.length}`);
-
-  // 2. Add new products
-  const newProducts = [111111, 222222, 333333];
-  await sdk.promotion.updateAuctionNm({
-    nms: [{
-      advert_id: campaignId,
-      nms: { add: newProducts }
-    }]
-  });
-  console.log(`✅ Added ${newProducts.length} products`);
-
-  // 3. Remove underperforming products (based on statistics)
-  const stats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
-    beginDate: '2026-01-01',
-    endDate: '2026-01-31'
-  });
-
-  // Find SKUs with zero orders
-  const underperforming = stats.days?.flatMap(day =>
-    day.apps?.filter(sku => sku.orders === 0).map(sku => sku.nm_id) || []
-  ) || [];
-
-  if (underperforming.length > 0) {
-    await sdk.promotion.updateAuctionNm({
-      nms: [{
-        advert_id: campaignId,
-        nms: { delete: underperforming }
-      }]
-    });
-    console.log(`✅ Removed ${underperforming.length} underperforming products`);
+  const reportedOrders = new Map<number, number>();
+  for (const { nmId, orders } of rows) {
+    reportedOrders.set(nmId, (reportedOrders.get(nmId) ?? 0) + orders);
   }
-
-  // 4. Verify final state
-  const updated = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
-  console.log(`Final product count: ${updated.adverts.nm_settings.length}`);
+  console.table(Array.from(reportedOrders, ([nmId, orders]) => ({ nmId, orders })));
 }
 ```
-
-This demonstrates the **power of type 9 campaigns**: unified API, batch operations, rich statistics!
 
 ---
 
@@ -629,7 +637,14 @@ const fullStats = await sdk.promotion.getAdvFullstats({
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
 });
-console.log('Full statistics:', fullStats);
+const result = Array.isArray(fullStats)
+  ? fullStats.find((item) => item?.advertId === campaignId)
+  : undefined;
+if (result) {
+  console.log('Campaign statistics', result);
+} else {
+  console.warn('No statistics for this campaign');
+}
 
 // Minus-phrases configuration for type 9
 // (Consult Wildberries documentation for current type 9 API)

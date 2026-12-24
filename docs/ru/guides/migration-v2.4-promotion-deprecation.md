@@ -124,7 +124,14 @@ async function testMigration() {
     beginDate: '2026-01-01',
     endDate: '2026-01-31'
   });
-  console.log('✅ Получение статистики работает:', stats);
+  const result = Array.isArray(stats)
+    ? stats.find((item) => item?.advertId === your_campaign_id)
+    : undefined;
+  if (result) {
+    console.log('Статистика кампании', result);
+  } else {
+    console.warn('Нет статистики по этой кампании');
+  }
 }
 ```
 
@@ -203,9 +210,14 @@ const fullStats = await sdk.promotion.getAdvFullstats({
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
 });
-
-// getAdvFullstats() предоставляет комплексную статистику для ВСЕХ типов кампаний
-console.log('Статистика кампании:', fullStats);
+const result = Array.isArray(fullStats)
+  ? fullStats.find((item) => item?.advertId === campaignId)
+  : undefined;
+if (result) {
+  console.log('Статистика кампании', result);
+} else {
+  console.warn('Нет статистики по этой кампании');
+}
 ```
 
 **Примечание**: `getAdvFullstats()` предоставляет более детальную статистику, чем `getAutoStatWords()`, включая:
@@ -424,7 +436,7 @@ async function removeProducts(campaignId: number, productIds: number[]) {
 
 ### Паттерн 4: Получение статистики кампании
 
-**Сценарий**: Вам нужно проанализировать эффективность кампании и кластеры ключевых слов.
+Сопоставьте итоговые показатели кампании с заказами по дням, платформам и артикулам.
 
 ```typescript
 // ❌ СТАРЫЙ КОД (Тип 8) — ограниченная статистика
@@ -435,40 +447,73 @@ async function getCampaignStats(campaignId: number) {
   console.log('Исключённые фразы:', stats.excluded);
   // ⚠️ Отсутствуют: показы, клики, заказы, выручка, CTR, коэффициент конверсии
 }
-
-// ✅ НОВЫЙ КОД (Тип 9) — комплексная статистика
-async function getCampaignStats(campaignId: number) {
-  const stats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
-    beginDate: '2026-01-01',
-    endDate: '2026-01-31'
-  });
-
-  // ✅ Доступ к ГОРАЗДО БОЛЬШЕМУ объёму данных:
-  console.log('Показы:', stats.views);
-  console.log('Клики:', stats.clicks);
-  console.log('Заказы:', stats.orders);
-  console.log('Выручка:', stats.sum);
-  console.log('CTR:', stats.ctr);
-  console.log('Коэффициент конверсии:', stats.cr);
-
-  // ✅ Ежедневная разбивка по SKU
-  stats.days?.forEach(day => {
-    console.log(`Дата ${day.date}:`, {
-      views: day.views,
-      clicks: day.clicks,
-      orders: day.orders
-    });
-
-    // Статистика по каждому SKU
-    day.apps?.forEach(sku => {
-      console.log(`  SKU ${sku.nm_id}: ${sku.views} показов, ${sku.clicks} кликов`);
-    });
-  });
-}
 ```
 
-**Значительное улучшение**: `getAdvFullstats()` предоставляет в 10 раз больше данных, чем `getAutoStatWords()`!
+В v2.4.0 метод `getAdvFullstats()` возвращает массив. Найдите запись по `advertId`, даже если запросили одну кампанию. Поле `days` имеет тип `unknown`, поэтому перед выводом данных по артикулам проверьте каждый уровень вложенности.
+
+```typescript
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasRows(value: unknown): value is unknown[] {
+  return Array.isArray(value) && value.length > 0;
+}
+
+function readOrders(days: unknown) {
+  if (!hasRows(days)) return;
+  const rows: { date: string; appType: number; nmId: number; orders: number }[] = [];
+
+  for (const day of days) {
+    if (!isRecord(day) || !hasRows(day.apps)) return;
+    if (typeof day.date !== 'string' || !Number.isFinite(Date.parse(day.date))) return;
+    for (const app of day.apps) {
+      if (!isRecord(app) || !hasRows(app.nms)) return;
+      const { appType } = app;
+      if (appType !== 1 && appType !== 32 && appType !== 64) return;
+      for (const sku of app.nms) {
+        if (!isRecord(sku)) return;
+        const { nmId, orders } = sku;
+        if (typeof nmId !== 'number' || !Number.isSafeInteger(nmId) || nmId <= 0) return;
+        if (typeof orders !== 'number' || !Number.isSafeInteger(orders) || orders < 0) return;
+        rows.push({ date: day.date, appType, nmId, orders });
+      }
+    }
+  }
+  return rows;
+}
+
+async function getCampaignStats(campaignId: number) {
+  const results = await sdk.promotion.getAdvFullstats({
+    ids: String(campaignId),
+    beginDate: '2026-01-01',
+    endDate: '2026-01-31',
+  });
+  const stats = Array.isArray(results)
+    ? results.find((item) => item?.advertId === campaignId)
+    : undefined;
+  if (!stats) {
+    console.warn('Нет статистики по этой кампании');
+    return;
+  }
+
+  console.log('Показы', stats.views);
+  console.log('Клики', stats.clicks);
+  console.log('Заказы', stats.orders);
+  console.log('Расходы на рекламу', stats.sum);
+  console.log('Сумма заказов', stats.sum_price);
+  console.log('CTR', stats.ctr);
+  console.log('CR', stats.cr);
+
+  const rows = readOrders(stats.days);
+  if (!rows) {
+    console.warn('Данные по артикулам отсутствуют или некорректны');
+    return;
+  }
+  console.table(rows);
+  return rows;
+}
+```
 
 ---
 
@@ -508,61 +553,24 @@ async function getProducts(campaignId: number): Promise<number[]> {
 
 ---
 
-### Паттерн 6: Полный рабочий процесс управления кампанией
+### Паттерн 6: Проверка товаров кампании
 
-**Сценарий**: Полный рабочий процесс управления товарами кампании (проверка, добавление, удаление, верификация).
+Используйте `getCampaignStats` из паттерна 4, чтобы суммировать заказы по дням и платформам.
+Если на одной платформе заказов не было, на другой они могли быть. Даже корректные строки
+могут охватывать лишь часть периода, поэтому пример оставляет состав кампании без изменений.
 
 ```typescript
-// ✅ СОВРЕМЕННЫЙ РАБОЧИЙ ПРОЦЕСС (Тип 9)
-async function manageCampaignProducts() {
-  const campaignId = 12345;
+async function reviewCampaignProducts(campaignId: number) {
+  const rows = await getCampaignStats(campaignId);
+  if (!rows) return;
 
-  // 1. Получаем текущее состояние кампании
-  const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
-  const campaign = campaigns.adverts;
-
-  console.log(`Кампания: ${campaign.settings.name}`);
-  console.log(`Текущее количество товаров: ${campaign.nm_settings.length}`);
-
-  // 2. Добавляем новые товары
-  const newProducts = [111111, 222222, 333333];
-  await sdk.promotion.updateAuctionNm({
-    nms: [{
-      advert_id: campaignId,
-      nms: { add: newProducts }
-    }]
-  });
-  console.log(`✅ Добавлено ${newProducts.length} товаров`);
-
-  // 3. Удаляем неэффективные товары (на основе статистики)
-  const stats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
-    beginDate: '2026-01-01',
-    endDate: '2026-01-31'
-  });
-
-  // Находим SKU без заказов
-  const underperforming = stats.days?.flatMap(day =>
-    day.apps?.filter(sku => sku.orders === 0).map(sku => sku.nm_id) || []
-  ) || [];
-
-  if (underperforming.length > 0) {
-    await sdk.promotion.updateAuctionNm({
-      nms: [{
-        advert_id: campaignId,
-        nms: { delete: underperforming }
-      }]
-    });
-    console.log(`✅ Удалено ${underperforming.length} неэффективных товаров`);
+  const reportedOrders = new Map<number, number>();
+  for (const { nmId, orders } of rows) {
+    reportedOrders.set(nmId, (reportedOrders.get(nmId) ?? 0) + orders);
   }
-
-  // 4. Проверяем итоговое состояние
-  const updated = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
-  console.log(`Итоговое количество товаров: ${updated.adverts.nm_settings.length}`);
+  console.table(Array.from(reportedOrders, ([nmId, orders]) => ({ nmId, orders })));
 }
 ```
-
-Это демонстрирует **возможности кампаний типа 9**: единый API, пакетные операции, детальная статистика!
 
 ---
 
@@ -629,7 +637,14 @@ const fullStats = await sdk.promotion.getAdvFullstats({
   beginDate: '2025-01-01',
   endDate: '2025-01-31'
 });
-console.log('Полная статистика:', fullStats);
+const result = Array.isArray(fullStats)
+  ? fullStats.find((item) => item?.advertId === campaignId)
+  : undefined;
+if (result) {
+  console.log('Статистика кампании', result);
+} else {
+  console.warn('Нет статистики по этой кампании');
+}
 
 // Настройка минус-фраз для типа 9
 // (Обратитесь к документации Wildberries для актуального API типа 9)

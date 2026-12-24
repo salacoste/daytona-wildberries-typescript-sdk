@@ -457,6 +457,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name from `adverts.settings.name` and product IDs from `adverts.nm_settings`.
   The `getPromotionCount()` examples sum campaign counts across status groups
   and look up campaign IDs in each group’s `advert_list`.
+  The `getAdvFullstats()` examples match `advertId` and check daily SKU data.
+  The product review sums reported orders without deleting products.
 
 - **Analytics guides** now read grouped sales funnel history from WB’s `data` field
   and accept direct arrays from 7.x fixtures. The English and Russian examples
