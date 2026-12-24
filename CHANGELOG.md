@@ -657,6 +657,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **promotion** — The guides now distinguish v3.0.0 and v4.0.0 removals and list all seven
+  methods removed in v4.0.0. Campaign listings take comma-separated IDs in `ids` on
+  7.0.0 and `advertIds` with `getAdvertsV3()` in the release after 7.0.0.
 - **promotion** — Clarified the WB response schemas for ISO 4217 currency codes.
   Payment history items may omit `currency`. Each minimum bid in `bids[].bids[]`
   requires it. Both SDK fields remain optional in 7.x for compatibility.

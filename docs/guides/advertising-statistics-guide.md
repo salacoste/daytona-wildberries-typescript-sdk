@@ -12,7 +12,7 @@ This page lives in the English docs tree (`docs/guides/`) but its text is **Russ
 
 ## Карта методов
 
-Все методы для получения рекламных данных:
+В SDK 7.0.0 для статистики кампаний используйте `getAdvFullstats()`. Методы `getAdvV4Fullstats()` и `getAdvertsV3()` появятся в релизе после 7.0.0.
 
 | Метод | Что возвращает | Rate Limit | HTTP |
 |-------|---------------|------------|------|
@@ -32,8 +32,10 @@ Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До эт
 | [`getAdvPayments()`](#getadvpayments) | История пополнений | 60 req/min | GET |
 | [`getCampaignCount()`](#getcampaigncount) | Список всех кампаний с ID | 300 req/min | GET |
 
-::: danger Методы удалены в v4.0.0
-Методы `createAdvFullstat()` (v2, POST), `getStatsKeywords()`, `getStatWords()`, `getAutoStatWords()`, `getPromotionCount()` и `getAuctionAdverts()` **удалены в v4.0.0**. Используйте `getAdvFullstats()` (v3, GET; сам метод депрекирован — для новых интеграций `getAdvV4Fullstats()`) для статистики и `getCampaignCount()` / `getAdvertsV2()` для списка кампаний.
+::: danger Удалённые методы SDK
+В v3.0.0 удалили `createAdvFullstat()`, `getStatWords()`, `getAutoStatWords()` и `getPromotionCount()`. В v4.0.0 удалили `getStatsKeywords()` и повторно удалили `getAuctionAdverts()`.
+
+Для подсчёта кампаний используйте `getCampaignCount()`. Для [данных кампаний](#getauctionadverts-удалён-в-v4-0-0) в SDK 7.0.0 используйте `getAdvertsV2()` до 10 января 2027 года, а в релизе после 7.0.0 — `getAdvertsV3()`.
 :::
 
 ---
@@ -332,20 +334,20 @@ for (const campaign of stats) {
 
 ---
 
-## getStatWords (удалён в v4.0.0)
+## getStatWords (удалён в v3.0.0)
 
-::: danger Удалено в v4.0.0
-Метод `getStatWords()` **удалён в v4.0.0**. Для статистики по ключевым словам/SKU используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)).
+::: danger Удалено в v3.0.0
+Метод `getStatWords()` **удалён в v3.0.0**. Для статистики по ключевым словам/SKU используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)).
 :::
 
 Ранее метод возвращал статистику по ключевым словам для кампаний с ручной ставкой (параметр `id`, обновление каждые 30 минут). Замена — `getAdvFullstats()`, который возвращает универсальную статистику по дням, платформам и SKU.
 
 ---
 
-## getAutoStatWords (удалён в v4.0.0)
+## getAutoStatWords (удалён в v3.0.0)
 
-::: danger Удалено в v4.0.0
-Метод `getAutoStatWords()` **удалён в v4.0.0**. Используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)).
+::: danger Удалено в v3.0.0
+Метод `getAutoStatWords()` **удалён в v3.0.0**. Используйте [`getAdvFullstats()`](#getadvfullstats) (сам метод депрекирован — переходите на [`getAdvV4Fullstats()`](#getadvv4fullstats-новый-плоский-формат)).
 :::
 
 Ранее метод возвращал кластеры ключевых фраз для кампаний с единой ставкой (type 8). Замена — `getAdvFullstats()`.
@@ -653,10 +655,10 @@ Array<{
 
 ---
 
-## createAdvFullstat (удалён в v4.0.0)
+## createAdvFullstat (удалён в v3.0.0)
 
-::: danger Удалено в v4.0.0
-Метод `createAdvFullstat()` (v2, POST) **удалён в v4.0.0**. Используйте [`getAdvFullstats()`](#getadvfullstats) (v3, GET).
+::: danger Удалено в v3.0.0
+Метод `createAdvFullstat()` (v2, POST) **удалён в v3.0.0**. Используйте [`getAdvFullstats()`](#getadvfullstats) (v3, GET).
 :::
 
 ```typescript
@@ -777,7 +779,7 @@ for (const p of payments) {
 
 ## getCampaignCount
 
-Список всех кампаний с ID, типами и статусами. Используйте для получения ID кампаний перед запросом статистики. (Переименован из `getPromotionCount()` в v4.0.0 — тот же endpoint.)
+Метод возвращает список кампаний с ID, типами и статусами. Используйте его перед запросом статистики. Старый метод `getPromotionCount()` удалили в v3.0.0.
 
 ```typescript
 const campaigns = await sdk.promotion.getCampaignCount();
@@ -804,14 +806,14 @@ console.log(`ID кампаний: ${allIds.join(', ')}`);
 ## getAuctionAdverts (удалён в v4.0.0)
 
 ::: danger Удалено в v4.0.0
-Метод `getAuctionAdverts()` **удалён в v4.0.0**. Используйте `getAdvertsV2()` для получения деталей кампаний любого типа.
+Метод `getAuctionAdverts()` удалили в v3.0.0, вернули с новой сигнатурой к v3.1.0 и снова удалили в v4.0.0. В SDK 7.0.0 используйте `getAdvertsV2({ ids: '24483511,23332267' })` до отключения 10 января 2027 года. В релизе после 7.0.0 используйте `getAdvertsV3()`. Передавайте `advertIds` отдельно от других параметров, иначе API вернёт HTTP 400 (`ConflictingModes`).
 :::
 
 ```typescript
-// ✅ ИСПОЛЬЗУЙТЕ getAdvertsV2:
-const active = await sdk.promotion.getAdvertsV2({ statuses: '9' });
-const specific = await sdk.promotion.getAdvertsV2({ ids: '24483511,23332267' });
-const cpmCampaigns = await sdk.promotion.getAdvertsV2({ payment_type: 'cpm' });
+// Релиз после 7.0.0
+const active = await sdk.promotion.getAdvertsV3({ statuses: '9' });
+const specific = await sdk.promotion.getAdvertsV3({ advertIds: '24483511,23332267' });
+const cpmCampaigns = await sdk.promotion.getAdvertsV3({ paymentType: 'cpm' });
 ```
 
 ---
@@ -1219,7 +1221,7 @@ await sdk.promotion.getAdvFullstats({
 | `getAdvPayments()` | `from` | `to` | — | 31 день |
 
 ::: danger ЗАПОМНИТЕ
-У каждого метода **свои имена параметров**! Это самая частая причина ошибок HTTP 400. Не путайте `beginDate` с `from`, `ids` (строка, v3) с `advertIds` (массив, v4 и `getAdvertsV3`), `advert_id` с `id`.
+В `getAdvFullstats()` и `getAdvertsV2()` передавайте `ids` строкой через запятую. В `getAdvertsV3()` параметр `advertIds` тоже принимает строку через запятую. Для `getAdvV4Fullstats()` передавайте `advertIds` как массив чисел (1–50 ID). Не путайте `beginDate` с `from` и `advert_id` с `id`.
 :::
 
 ---
@@ -1256,7 +1258,7 @@ await sdk.promotion.getAdvFullstats({
 
 | Домен | Методы |
 |-------|--------|
-| `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvV4Fullstats`, `getAdvBalance`, `postV2Budget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2` |
+| `advert-api.wildberries.ru` | `getAdvFullstats`, `getAdvV4Fullstats`, `getAdvBalance`, `postV2Budget`, `getAdvUpd`, `getAdvPayments`, `getCampaignCount`, `getAdvertsV2`, `getAdvertsV3` |
 | `advert-media-api.wildberries.ru` | `createAdvStat` (deprecated), `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats`, `getAdvCount`, `getAdvAdverts`, `getAdvAdvert` |
 
 ::: info

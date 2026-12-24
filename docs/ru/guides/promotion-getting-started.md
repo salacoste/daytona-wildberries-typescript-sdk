@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с рекламными кампаниями и продвижением в TypeScript SDK для Wildberries.
 
-> **Уведомление о миграции**: Методы кампаний типа 8 (v0/v1 advert API) отключены Wildberries 2 февраля 2026 года и **удалены в v4.0.0**. Используйте методы V2/V3 и кампании типа 9, описанные в этом руководстве. Подробности см. в [Руководстве по миграции](/guides/migration-v2.4-promotion-deprecation).
+> **Версии SDK** — В 7.0.0 для получения данных кампаний используйте `getAdvertsV2()` до отключения 10 января 2027 года. Для примеров с `getAdvertsV3()` и `getAdvV4Fullstats()` нужен релиз после 7.0.0. См. [миграцию на v4.0.0](/guides/migration-v4) и [переход с типа 8 на тип 9](/guides/migration-v2.4-promotion-deprecation).
 
 ## Содержание
 
@@ -21,6 +21,7 @@ layout: doc
 - [Операции со ставками](#операции-со-ставками)
 - [Финансы кампаний](#финансы-кампаний)
 - [Статистика и аналитика](#статистика-и-аналитика)
+- [Удалённые методы (v3.0.0)](#удалённые-методы-v3-0-0)
 - [Удалённые методы (v4.0.0)](#удалённые-методы-v4-0-0)
 - [Обработка ошибок](#обработка-ошибок)
 - [Лимиты запросов](#лимиты-запросов)
@@ -130,11 +131,11 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV3({
 ```
 
 ::: warning getAdvertsV2() устарел — WB отключает его 2027-01-10
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). До этой даты `getAdvertsV2()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). В релизе после 7.0.0 вызов `getAdvertsV2()` выводит предупреждение один раз за процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Примечание |
 |------------------|------------------|-----------|
-| `ids` | `advertIds` | Нельзя совмещать с `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `ids: string` | `advertIds: string` | ID через запятую. В V3 передавайте `advertIds` без других параметров, иначе получите HTTP 400 (`ConflictingModes`). |
 | `payment_type` | `paymentType` | camelCase |
 | `adverts[].id` | `adverts[].advertId` | camelCase |
 | статусы `-1`, `8` | — | Удалены; V3 возвращает только `4`, `7`, `9`, `11` |
@@ -155,7 +156,7 @@ do {
 Лимит: 5 req/s (интервал 200 мс, всплеск 5) для токенов Personal / Service / Base with secret; для класса токенов **Base** — всего 1 req/час.
 :::
 
-Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
+Примеры с `getAdvertsV2()` ниже рассчитаны на SDK 7.0.0 и работают до 10 января 2027 года.
 
 ::: warning createAdvStat() устарел — WB отключает его 2027-02-15
 Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. До этой даты `createAdvStat()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на новую статистику WB Медиа — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** или **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
@@ -560,38 +561,47 @@ for (const campaign of stats) {
 }
 ```
 
-## Удалённые методы (v4.0.0)
+## Удалённые методы (v3.0.0)
 
-Следующие методы были **удалены в v4.0.0** (Wildberries отключил базовый v0/v1 advert API 2 февраля 2026 года). Используйте указанные замены.
+В таблице приведены замены для методов, удалённых в v3.0.0. В этой версии также удалили `getAuctionAdverts()`, но к v3.1.0 метод вернулся.
 
 | Удалённый метод | Замена | Примечания |
 |-------------------|-------------|-------|
-| `getPromotionCount()` | `getCampaignCount()` | Тот же эндпоинт, переименован |
-| `getAuctionAdverts()` | `getAdvertsV2()` | Единый метод V2 |
+| `getPromotionCount()` | `getCampaignCount()` | Количество по типу и статусу |
 | `createBidsMin()` | `getBidsMinV2()` | V2 работает в копейках |
 | `updateAdvBid()` | `updateBids()` | Копейки |
-| `updateBidsV2()` | `updateBids()` | Переименован |
-| `updateAuctionBid()` | `updateBids()` | Рубли → копейки |
 | `getAdvStart()` | `startCampaign(id)` | Переименован |
 | `getAdvPause()` | `pauseCampaign(id)` | Переименован |
 | `createSeacatSaveAd()` | `createCampaign(data)` | Переименован |
 | `getAutoGetnmtoadd()` | `getSupplierNms(subjectIds)` | Кампании типа 9 |
-| `createAutoUpdatenm()` | `updateCampaignProducts()` | Кампании типа 9 |
 | `getAutoStatWords()` | `getAdvFullstats()` | Универсальная статистика |
-| `createAutoSetExcluded()` | `setMinusPhrases()` | Управление минус-фразами |
-| `getStatsKeywords()` | `getAdvFullstats()` | Статистика через полную статистику |
 | `getStatWords()` | `getAdvFullstats()` | Статистика через полную статистику |
 | `createAdvFullstat()` | `getAdvFullstats()` | v2 POST → v3 GET |
+
+## Удалённые методы (v4.0.0)
+
+В SDK 7.0.0 запрашивайте данные кампаний через `getAdvertsV2({ ids: '12345,23456' })` до отключения 10 января 2027 года. В релизе после 7.0.0 появится `getAdvertsV3({ advertIds: '12345,23456' })`.
+
+| Удалённый метод | Замена | Примечания |
+|-------------------|-------------|-------|
+| `getAuctionAdverts()` | `getAdvertsV3()` | К v3.1.0 вернулся с новой сигнатурой, в v4.0.0 снова удалён |
+| `getPromotionAdverts()` | `getAdvertsV3()` | Данные кампаний |
+| `updateBidsV2()` | `updateBids()` | Удалённый псевдоним |
+| `updateAuctionBid()` | `updateBids()` | Рубли → копейки |
+| `createAutoUpdatenm()` | `updateCampaignProducts()` | Кампании типа 9 |
+| `createAutoSetExcluded()` | `setMinusPhrases()` | Управление минус-фразами |
+| `getStatsKeywords()` | `getAdvFullstats()` | Статистика через полную статистику |
 
 ### Пример миграции
 
 ```typescript
-// ❌ СТАРЫЙ (удалён в v4.0.0)
+// Удалён в v3.0.0
 // const oldCampaigns = await sdk.promotion.getPromotionCount();
 
-// ✅ НОВЫЙ
+// Количество кампаний
 const counts = await sdk.promotion.getCampaignCount();
-const campaigns = await sdk.promotion.getAdvertsV2();
+// Данные кампаний в релизе после 7.0.0
+const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: '12345,23456' });
 ```
 
 ```typescript
@@ -702,7 +712,7 @@ API рекламы использует различные лимиты запр
 - **Методы статистики самые медленные** — `getAdvFullstats()` и `getAdvV4Fullstats()` допускают всего 3 запроса в минуту
 - **Статистика NormQuery** также ограничена 10 запросами в минуту
 - **Объединяйте операции в пакеты** по возможности для сокращения обращений к API
-- Используйте фильтрацию `getAdvertsV2()` для уменьшения количества возвращаемых кампаний
+- Фильтруйте кампании на сервере. Пример для SDK 7.0.0 использует `getAdvertsV2()`. В релизе после 7.0.0 используйте `getAdvertsV3()` с параметром `paymentType`.
 
 ```typescript
 // Эффективно: фильтрация на стороне сервера
@@ -720,17 +730,17 @@ const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
 
 ### 1. Используйте актуальные методы
 
-Всегда предпочитайте актуальные методы удалённым аналогам:
+Начиная с релиза после 7.0.0 получайте данные кампаний через `getAdvertsV3()`.
 
 ```typescript
 // ✅ Рекомендуется
-const campaigns = await sdk.promotion.getAdvertsV2();
-const minBids = await sdk.promotion.getBidsMinV2({ ... });
-await sdk.promotion.updateBids({ ... });
+const campaigns = await sdk.promotion.getAdvertsV3();
+// Минимальные ставки — getBidsMinV2(), обновление ставок — updateBids().
 
-// ❌ Удалены в v4.0.0
+// Удалены в v3.0.0
 // const oldCampaigns = await sdk.promotion.getPromotionCount();
 // const oldMinBids = await sdk.promotion.createBidsMin({ ... });
+// Удалён в v4.0.0
 // await sdk.promotion.updateBidsV2({ ... });
 ```
 
@@ -738,7 +748,7 @@ await sdk.promotion.updateBids({ ... });
 
 ```typescript
 // Используйте фильтрацию для сокращения обращений
-const campaigns = await sdk.promotion.getAdvertsV2({
+const campaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9,11' // Только активные и на паузе
 });
 

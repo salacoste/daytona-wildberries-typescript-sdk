@@ -354,7 +354,7 @@ minBids.bids.forEach(item => {
 
 ### Updating Bids (Kopecks)
 
-`updateBids()` is the single bid-update method (kopecks-based). It handles both unified and manual bid campaigns — the rubles-based `updateAdvBid()` and `updateAuctionBid()` were removed in v4.0.0.
+Use `updateBids()` for both unified and manual bids, in kopecks. The SDK removed the ruble-based methods `updateAdvBid()` in v3.0.0 and `updateAuctionBid()` in v4.0.0.
 
 For campaigns with `bid_type: 'manual'` — set per-product, per-placement bids:
 
@@ -556,7 +556,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> The bid-type-specific stats methods `getStatWords()` (manual bid) and `getAutoStatWords()` (unified bid) were also **removed in v4.0.0**. `getAdvFullstats()` is now the universal statistics method for all campaign types — and is itself deprecated (WB disables it on 2027-02-08), so migrate to `getAdvV4Fullstats()`.
+> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with the release after 7.0.0.
 
 ### Rate-Limit-Safe Polling Pattern
 

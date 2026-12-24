@@ -135,7 +135,7 @@ const specificCampaigns = await sdk.promotion.getAdvertsV3({
 ```
 
 ::: tip getAdvertsV2() депрекирован — дедлайн 2027-01-10
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Для новых интеграций используйте `getAdvertsV3()`: `ids` становится `advertIds`, `payment_type` — `paymentType`, ответ постраничный (курсор `next`, `limit` 1–50), поля в camelCase (`advertId`, `settings.name`, `settings.placements`).
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Для новых интеграций используйте `getAdvertsV3()`: `ids` становится `advertIds` (в обоих случаях ID передаются строкой через запятую), `payment_type` — `paymentType`, ответ постраничный (курсор `next`, `limit` 1–50), поля в camelCase (`advertId`, `settings.name`, `settings.placements`).
 :::
 
 #### Полный воркфлоу: получение ВСЕХ деталей кампаний
@@ -301,7 +301,7 @@ minBids.bids.forEach(item => {
 
 ### Обновление ставок (в копейках)
 
-`updateBids()` — единственный метод обновления ставок (значения в копейках). Он работает и с единой, и с ручной ставкой; методы `updateAdvBid()` и `updateAuctionBid()` (значения в рублях) удалены в v4.0.0.
+Для единой и ручной ставки используйте `updateBids()` и передавайте значения в копейках. Из методов со ставками в рублях `updateAdvBid()` удалили в v3.0.0, а `updateAuctionBid()` — в v4.0.0.
 
 ```typescript
 // Для кампаний с ручной ставкой (bid_type: 'manual') — по товару и месту размещения
@@ -378,7 +378,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> Методы статистики по типу ставки `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка) тоже **удалены в v4.0.0**. `getAdvFullstats()` — универсальный метод статистики для всех типов кампаний.
+> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний в SDK 7.0.0 используйте `getAdvFullstats()`, а начиная с релиза после 7.0.0 — `getAdvV4Fullstats()`.
 
 ### Полная статистика кампании (getAdvFullstats)
 

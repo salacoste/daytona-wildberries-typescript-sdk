@@ -373,7 +373,7 @@ New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), 
 
 ## Removed Methods (v4.0.0)
 
-The following 6 legacy advert methods were **removed in v4.0.0** (WB disabled the v0/v1 advert API on 2026-02-02). They are no longer in the SDK — each is now a compile error pointing at its replacement. See `docs/guides/migration-v4.md`.
+The SDK removed 7 promotion methods in **v4.0.0**, including the deprecated `updateBidsV2()` alias. See `docs/guides/migration-v4.md`.
 
 For campaign listings, `getAdvertsV3()` ships in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables the endpoint on 2027-01-10.
 
@@ -382,6 +382,7 @@ For campaign listings, `getAdvertsV3()` ships in the release after 7.0.0. On 7.0
 | `getPromotionAdverts()` | `getAdvertsV3()` |
 | `getAuctionAdverts()` | `getAdvertsV3()` |
 | `updateAuctionBid()` | `updateBids()` (kopeck-based) |
+| `updateBidsV2()` | `updateBids()` |
 | `getStatsKeywords()` | `getAdvFullstats()` (itself deprecated since WB disables it on 2027-02-08 — use `getAdvV4Fullstats()`) |
 | `createAutoSetExcluded()` | `setMinusPhrases()` / `setNormqueryMinus()` |
 | `createAutoUpdatenm()` | `updateCampaignProducts()` / `updateAuctionNm()` |
@@ -622,7 +623,7 @@ if (page.next !== '') {
 
 | getAdvertsV2() | getAdvertsV3() | Notes |
 |----------------|----------------|-------|
-| `ids` | `advertIds` | Cannot be combined with `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `ids: string` | `advertIds: string` | Comma-separated IDs. Pass `advertIds` alone in V3 to avoid HTTP 400 (`ConflictingModes`). |
 | `payment_type` | `paymentType` | Query parameters are camelCase |
 | `statuses` incl. `-1`, `8` | `statuses` = `4`, `7`, `9`, `11` only | Deleted (`-1`) and cancelled (`8`) campaigns are no longer returned |
 | `adverts[].id` | `adverts[].advertId` | Response fields are camelCase |

@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with advertising campaigns and promotion features in the Wildberries TypeScript SDK.
 
-> **v4.0.0**: Several legacy promotion methods (type 8 campaigns and the v0/v1 advert API) were **removed**. Use the V2 methods and type 9 campaigns described in this guide. See the [v4.0.0 Migration Guide](/guides/migration-v4) and the [Type 8→9 Migration Guide](/guides/migration-v2.4-promotion-deprecation) for details.
+> **SDK versions** — In 7.0.0, use `getAdvertsV2()` for campaign details until WB disables it on 2027-01-10. The examples using `getAdvertsV3()` and `getAdvV4Fullstats()` require the release after 7.0.0. See the [v4.0.0 Migration Guide](/guides/migration-v4) and the [Type 8→9 Migration Guide](/guides/migration-v2.4-promotion-deprecation).
 
 ## Table of Contents
 
@@ -21,7 +21,8 @@ This guide covers everything you need to know to work with advertising campaigns
 - [Bidding Operations](#bidding-operations)
 - [Campaign Finances](#campaign-finances)
 - [Statistics and Analytics](#statistics-and-analytics)
-- [Deprecated Methods](#removed-methods-v4-0-0)
+- [Removed Methods (v3.0.0)](#removed-methods-v3-0-0)
+- [Removed Methods (v4.0.0)](#removed-methods-v4-0-0)
 - [Error Handling](#error-handling)
 - [Rate Limits](#rate-limits)
 - [Best Practices](#best-practices)
@@ -130,11 +131,11 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV3({
 ```
 
 ::: warning getAdvertsV2() is deprecated — WB disables it on 2027-01-10
-`GET /api/advert/v2/adverts` is switched off by Wildberries on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). Until then `getAdvertsV2()` keeps working and logs a once-per-process deprecation warning. Migrate to **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+`GET /api/advert/v2/adverts` is switched off by Wildberries on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). The release after 7.0.0 warns once per process when you call `getAdvertsV2()`. Migrate to **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Notes |
 |------------------|------------------|-------|
-| `ids` | `advertIds` | Cannot be combined with `statuses` / `paymentType` (400 `ConflictingModes`) |
+| `ids: string` | `advertIds: string` | Comma-separated IDs. Pass `advertIds` alone in V3 to avoid HTTP 400 (`ConflictingModes`). |
 | `payment_type` | `paymentType` | camelCase |
 | `adverts[].id` | `adverts[].advertId` | camelCase |
 | statuses `-1`, `8` | — | Removed; V3 returns only `4`, `7`, `9`, `11` |
@@ -155,7 +156,7 @@ do {
 Rate limit: 5 req/s (200ms interval, burst 5) for Personal / Service / Base-with-secret tokens; the **Base token class** gets only 1 req/hour. Details: [Promotion module — getAdvertsV3()](/modules/promotion#getadvertsV3-get-campaigns-info-v3).
 :::
 
-The examples below still show `getAdvertsV2()` until the V2 method is removed; they keep working until 2027-01-10.
+The remaining `getAdvertsV2()` examples target SDK 7.0.0 and work until 2027-01-10.
 
 ::: warning createAdvStat() is deprecated — WB disables it on 2027-02-15
 `POST /adv/v1/stats` is switched off by Wildberries on **2027-02-15**. Until then `createAdvStat()` keeps working and logs a once-per-process deprecation warning. Migrate to the new WB Media statistics API — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** or **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
@@ -558,38 +559,47 @@ for (const campaign of stats) {
 }
 ```
 
-## Removed Methods (v4.0.0)
+## Removed Methods (v3.0.0)
 
-The following methods were **removed in v4.0.0** (WB disabled the underlying v0/v1 advert API on 2026-02-02). Use the replacements listed.
+The table lists replacements for methods removed in v3.0.0. The SDK also removed `getAuctionAdverts()` in that release and restored it by v3.1.0.
 
 | Removed Method | Replacement | Notes |
 |-------------------|-------------|-------|
-| `getPromotionCount()` | `getCampaignCount()` | Same endpoint, renamed |
-| `getAuctionAdverts()` | `getAdvertsV2()` | V2 unified method |
+| `getPromotionCount()` | `getCampaignCount()` | Counts by type and status |
 | `createBidsMin()` | `getBidsMinV2()` | V2 uses kopecks |
 | `updateAdvBid()` | `updateBids()` | Uses kopecks |
-| `updateBidsV2()` | `updateBids()` | Renamed |
-| `updateAuctionBid()` | `updateBids()` | Rubles→kopecks |
 | `getAdvStart()` | `startCampaign(id)` | Renamed |
 | `getAdvPause()` | `pauseCampaign(id)` | Renamed |
 | `createSeacatSaveAd()` | `createCampaign(data)` | Renamed |
 | `getAutoGetnmtoadd()` | `getSupplierNms(subjectIds)` | Type 9 campaigns |
-| `createAutoUpdatenm()` | `updateCampaignProducts()` | Type 9 campaigns |
 | `getAutoStatWords()` | `getAdvFullstats()` | Universal statistics |
-| `createAutoSetExcluded()` | `setMinusPhrases()` | Minus-phrase management |
-| `getStatsKeywords()` | `getAdvFullstats()` | Keyword stats via full stats |
 | `getStatWords()` | `getAdvFullstats()` | Keyword stats via full stats |
 | `createAdvFullstat()` | `getAdvFullstats()` | v2 POST → v3 GET |
+
+## Removed Methods (v4.0.0)
+
+For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until WB disables it on 2027-01-10. The release after 7.0.0 adds `getAdvertsV3({ advertIds: '12345,23456' })`.
+
+| Removed Method | Replacement | Notes |
+|-------------------|-------------|-------|
+| `getAuctionAdverts()` | `getAdvertsV3()` | Returned with a new signature by v3.1.0, removed again in v4.0.0 |
+| `getPromotionAdverts()` | `getAdvertsV3()` | Campaign details |
+| `updateBidsV2()` | `updateBids()` | Removed alias |
+| `updateAuctionBid()` | `updateBids()` | Rubles→kopecks |
+| `createAutoUpdatenm()` | `updateCampaignProducts()` | Type 9 campaigns |
+| `createAutoSetExcluded()` | `setMinusPhrases()` | Minus-phrase management |
+| `getStatsKeywords()` | `getAdvFullstats()` | Keyword stats via full stats |
 
 ### Migration Example
 
 ```typescript
-// ❌ OLD (removed in v4.0.0)
+// Removed in v3.0.0
 // const oldCampaigns = await sdk.promotion.getPromotionCount();
 
-// ✅ NEW
+// Campaign counts
 const counts = await sdk.promotion.getCampaignCount();
-const campaigns = await sdk.promotion.getAdvertsV2();
+// Campaign details in the release after 7.0.0
+const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: '12345,23456' });
 ```
 
 ```typescript
@@ -700,7 +710,7 @@ The Promotion API uses different rate limits for different endpoint categories:
 - **Statistics methods are slowest** - `getAdvFullstats()` and `getAdvV4Fullstats()` allow only 3 requests per minute
 - **NormQuery stats** are also limited at 10 requests per minute
 - **Batch your operations** when possible to reduce API calls
-- Use `getAdvertsV2()` filtering to reduce the number of campaigns returned
+- Filter campaigns on the server. This example uses `getAdvertsV2()` on SDK 7.0.0. In the release after 7.0.0, use `getAdvertsV3()` with `paymentType`.
 
 ```typescript
 // Efficient: Filter on server side
@@ -716,19 +726,19 @@ const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
 
 ## Best Practices
 
-### 1. Use V2 Methods
+### 1. Use Current Methods
 
-Always prefer V2 methods over deprecated equivalents:
+Use `getAdvertsV3()` for campaign details starting with the release after 7.0.0.
 
 ```typescript
 // ✅ Recommended
-const campaigns = await sdk.promotion.getAdvertsV2();
-const minBids = await sdk.promotion.getBidsMinV2({ ... });
-await sdk.promotion.updateBids({ ... });
+const campaigns = await sdk.promotion.getAdvertsV3();
+// Read minimum bids with getBidsMinV2() and change bids with updateBids().
 
-// ❌ Removed in v4.0.0
+// Removed in v3.0.0
 // const oldCampaigns = await sdk.promotion.getPromotionCount();
 // const oldMinBids = await sdk.promotion.createBidsMin({ ... });
+// Removed in v4.0.0
 // await sdk.promotion.updateBidsV2({ ... });
 ```
 
@@ -736,7 +746,7 @@ await sdk.promotion.updateBids({ ... });
 
 ```typescript
 // Use filtering to reduce calls
-const campaigns = await sdk.promotion.getAdvertsV2({
+const campaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9,11' // Only active and paused
 });
 
