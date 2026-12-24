@@ -73,6 +73,25 @@ it('resolves DBS metadata example references from the shared shard with monolith
   }
 });
 
+it('keeps the DBS customs origin code required only for B2B orders in the metadata shard', () => {
+  const route = '/api/marketplace/v3/dbs/orders/meta/customs-declaration';
+  function orderItem(spec: DbsSpec) {
+    const body = spec.paths![route].post!.requestBody!;
+    return body.content['application/json'].schema.properties!.orders.items!;
+  }
+
+  const root = orderItem(readSpec('wildberries_api_doc/04-orders-dbs.yaml'));
+  const shard = orderItem(readSpec('wildberries_api_doc/04-orders-dbs/metadannye-dbs.yaml'));
+  expect(root.properties!.originCountryCode).toMatchObject({
+    type: 'integer',
+    example: 643,
+    description: expect.stringContaining('Обязателен для B2B-заказов с 2026-07-08'),
+  });
+  expect(root.required).toEqual(['customsDeclaration', 'orderId']);
+  expect(shard.properties!.originCountryCode).toEqual(root.properties!.originCountryCode);
+  expect(shard.required).toEqual(root.required);
+});
+
 describe('Orders DBS OpenAPI October 2026 contracts', () => {
   it('keeps nullable client-info orders aligned across root, shard, and raw copies', () => {
     const specs = [
