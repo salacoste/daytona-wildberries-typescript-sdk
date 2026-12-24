@@ -116,15 +116,36 @@ async function createWarehouse(
 
 ### Обновление и удаление склада
 
-```typescript
-// Обновить склад
-await sdk.products.updateWarehouse(warehouseId, {
-  name: 'Новое название',
-  officeId: 12345
-});
+Оба примера только объявляют функции. Выберите одну операцию и передайте ей
+`warehouseId` из списка складов продавца. Для обновления вызывать удаление не нужно.
 
-// Удалить склад
-await sdk.products.deleteWarehouse(warehouseId);
+**Обновление.** Вызов `updateSellerWarehouse` изменяет название склада и привязку
+к офису WB. Проверьте `warehouseId` и `officeId` перед вызовом.
+
+```typescript
+async function updateSellerWarehouse(
+  sdk: WildberriesSDK,
+  warehouseId: number,
+  name: string,
+  officeId: number
+) {
+  if (!Number.isSafeInteger(warehouseId) || warehouseId <= 0) {
+    throw new RangeError('Укажите ID склада продавца');
+  }
+  await sdk.products.updateWarehouse(warehouseId, { name, officeId });
+}
+```
+
+**Удаление.** Вызов `deleteSellerWarehouse` удаляет сам склад продавца.
+Перед удалением ещё раз сверьте название и ID склада в выбранном кабинете.
+
+```typescript
+async function deleteSellerWarehouse(sdk: WildberriesSDK, warehouseId: number) {
+  if (!Number.isSafeInteger(warehouseId) || warehouseId <= 0) {
+    throw new RangeError('Укажите ID склада продавца');
+  }
+  await sdk.products.deleteWarehouse(warehouseId);
+}
 ```
 
 ---

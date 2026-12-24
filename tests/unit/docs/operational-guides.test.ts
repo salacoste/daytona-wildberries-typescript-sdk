@@ -82,6 +82,29 @@ function sellerStockExamples(root: string) {
   return source;
 }
 
+/** @since task-374 */
+function warehouseExamples(blocks: string[]) {
+  const examples = blocks.filter((code) => /(?:update|delete)(?:Seller)?Warehouse\b/.test(code));
+  expect(examples).toHaveLength(2);
+  for (const operation of ['update', 'delete']) {
+    const code = find(examples, `function ${operation}SellerWarehouse(`);
+    const file = ts.createSourceFile('warehouse.ts', code, ts.ScriptTarget.Latest);
+    expect(file.statements).toHaveLength(1);
+    const declaration = file.statements[0];
+    if (!ts.isFunctionDeclaration(declaration)) throw new Error('Expected only a warehouse helper');
+    expect(declaration.name?.text).toBe(`${operation}SellerWarehouse`);
+    expect(declaration.parameters[1].getText(file)).toBe('warehouseId: number');
+    const statements = declaration.body?.statements.map((node) => node.getText(file));
+    expect(statements).toHaveLength(2);
+    expect(statements?.[0]).toMatch(
+      /^if \(!Number\.isSafeInteger\(warehouseId\) \|\| warehouseId <= 0\) \{\s*throw new RangeError\('[^']+'\);\s*\}$/
+    );
+    const args = operation === 'update' ? 'warehouseId, { name, officeId }' : 'warehouseId';
+    expect(statements?.[1]).toBe(`await sdk.products.${operation}Warehouse(${args});`);
+  }
+  return examples;
+}
+
 // Compile the actual snippets with the helpers they reference. Never run examples.
 it('checks seller stock, report, finance and subscription examples against public source types', () => {
   const files = new Map<string, string>();
@@ -101,6 +124,7 @@ it('checks seller stock, report, finance and subscription examples against publi
       // This guide also covers seller stock writes in products. Here we check the
       // reports calls and their downstream summaries, including the synchronous flow.
       const stocks = snippets(root, 'stock-management');
+      pages.set('seller-warehouses', warehouseExamples(stocks));
       pages.set(
         'stock-management',
         stocks.filter(
