@@ -30,6 +30,7 @@ This project and everyone participating in it is governed by our [Code of Conduc
 Before creating bug reports, please check existing issues to avoid duplicates. When you create a bug report, include as many details as possible:
 
 **Use the bug report template** and provide:
+
 - Clear, descriptive title
 - Exact steps to reproduce the issue
 - Expected vs. actual behavior
@@ -57,6 +58,7 @@ Documentation improvements are always welcome! This includes:
 - Translating documentation
 
 **Documentation Types:**
+
 - **README.md**: High-level overview and quick start
 - **Documentation Hub** (docs/index.md): Central navigation for all documentation
 - **Getting Started** (docs/getting-started/): Installation, quickstart, tutorials
@@ -128,6 +130,7 @@ docs/PROJECT_STATUS_SUMMARY.md
 **Completion:** 25% (was 0%)
 
 **Changes:**
+
 - ✅ Story 10.1: Web API Foundation completed
 - 🔄 Story 10.2: Gem Subscription Check in progress
 ```
@@ -232,6 +235,7 @@ for the full inventory and rules for applying custom inputs.
 ### TypeScript Guidelines
 
 **1. Strict Type Safety**
+
 ```typescript
 // ✅ GOOD: Explicit types
 function processOrder(orderId: number): Promise<Order> {
@@ -245,6 +249,7 @@ function processOrder(orderId) {
 ```
 
 **2. Use Interface over Type**
+
 ```typescript
 // ✅ GOOD: Interface for object shapes
 interface Product {
@@ -258,6 +263,7 @@ type Status = 'active' | 'inactive' | 'pending';
 ```
 
 **3. Async/Await (No Callbacks)**
+
 ```typescript
 // ✅ GOOD: async/await
 async function fetchProduct(id: number): Promise<Product> {
@@ -271,6 +277,7 @@ function fetchProduct(id: number, callback: (err, product) => void) {
 ```
 
 **4. Error Handling**
+
 ```typescript
 // ✅ GOOD: Typed errors with context
 try {
@@ -296,6 +303,7 @@ try {
 ### Code Formatting
 
 **Automated with Prettier:**
+
 ```bash
 # Format all files
 npm run format
@@ -305,6 +313,7 @@ npm run format:check
 ```
 
 **Key Settings:**
+
 - **Indent**: 2 spaces (no tabs)
 - **Semicolons**: Required
 - **Quotes**: Single quotes for strings
@@ -313,22 +322,22 @@ npm run format:check
 
 ### Naming Conventions
 
-| Type | Convention | Example |
-|------|------------|---------|
-| **Class** | PascalCase | `ProductsModule`, `RateLimiter` |
-| **Interface** | PascalCase | `ProductCard`, `OrderStatus` |
-| **Type Alias** | PascalCase | `APIResponse`, `ErrorCode` |
-| **Function** | camelCase | `getProducts()`, `createOrder()` |
-| **Variable** | camelCase | `productList`, `orderCount` |
-| **Constant** | SCREAMING_SNAKE | `MAX_RETRIES`, `DEFAULT_TIMEOUT` |
-| **Enum** | PascalCase | `OrderStatus.CONFIRMED` |
-| **Private** | camelCase with _ | `_internalMethod()` |
+| Type           | Convention        | Example                          |
+| -------------- | ----------------- | -------------------------------- |
+| **Class**      | PascalCase        | `ProductsModule`, `RateLimiter`  |
+| **Interface**  | PascalCase        | `ProductCard`, `OrderStatus`     |
+| **Type Alias** | PascalCase        | `APIResponse`, `ErrorCode`       |
+| **Function**   | camelCase         | `getProducts()`, `createOrder()` |
+| **Variable**   | camelCase         | `productList`, `orderCount`      |
+| **Constant**   | SCREAMING_SNAKE   | `MAX_RETRIES`, `DEFAULT_TIMEOUT` |
+| **Enum**       | PascalCase        | `OrderStatus.CONFIRMED`          |
+| **Private**    | camelCase with \_ | `_internalMethod()`              |
 
 ### JSDoc Comments
 
 **All public methods MUST have JSDoc:**
 
-```typescript
+````typescript
 /**
  * Create a new product card
  *
@@ -358,7 +367,7 @@ npm run format:check
 async createProduct(data: CreateProductRequest): Promise<CreateProductResponse> {
   // Implementation
 }
-```
+````
 
 ---
 
@@ -368,13 +377,14 @@ async createProduct(data: CreateProductRequest): Promise<CreateProductResponse> 
 
 All contributions **MUST** meet these coverage requirements:
 
-| Module | Statements | Branches | Functions | Lines |
-|--------|-----------|----------|-----------|-------|
-| **src/client/** | 90% | 85% | 90% | 90% |
-| **src/modules/** | 80% | 75% | 64% | 80% |
-| **Global** | 80% | 75% | 65% | 80% |
+| Module           | Statements | Branches | Functions | Lines |
+| ---------------- | ---------- | -------- | --------- | ----- |
+| **src/client/**  | 90%        | 85%      | 90%       | 90%   |
+| **src/modules/** | 80%        | 75%      | 64%       | 80%   |
+| **Global**       | 80%        | 75%      | 65%       | 80%   |
 
 Run coverage report:
+
 ```bash
 npm run test:coverage
 ```
@@ -392,7 +402,7 @@ import { ProductsModule } from '../../../src/modules/products';
 describe('ProductsModule', () => {
   it('should fetch parent categories', async () => {
     const mockClient = {
-      get: vi.fn().mockResolvedValue({ data: [{ id: 1, name: 'Electronics' }] })
+      get: vi.fn().mockResolvedValue({ data: [{ id: 1, name: 'Electronics' }] }),
     };
 
     const products = new ProductsModule(mockClient as any);
@@ -417,7 +427,7 @@ import { http, HttpResponse } from 'msw';
 const server = setupServer(
   http.get('https://content-api.wildberries.ru/content/v2/object/parent/all', () => {
     return HttpResponse.json({
-      data: [{ id: 1, name: 'Electronics' }]
+      data: [{ id: 1, name: 'Electronics' }],
     });
   })
 );
@@ -486,6 +496,7 @@ canonical mapping table.
 ### Sharded vs unsharded swagger sync
 
 Swagger source files in `wildberries_api_doc/` exist in two forms:
+
 - Single-file: `<NN>-<module>.yaml`
 - Sharded: `<NN>-<module>/<tag>.yaml` + `_index.yaml` + `_schemas.yaml`
 
@@ -501,6 +512,7 @@ to the script's `modules` array in the same PR.
 ### Before Submitting
 
 **Checklist:**
+
 - [ ] Code follows TypeScript coding standards
 - [ ] All tests pass (`npm test`)
 - [ ] Type checking passes (`npm run type-check`)
@@ -528,6 +540,7 @@ refactor(client): improve retry logic performance
 ```
 
 **Types:**
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation changes
@@ -541,24 +554,30 @@ refactor(client): improve retry logic performance
 
 ```markdown
 ## Description
+
 <!-- Describe your changes in detail -->
 
 ## Motivation and Context
+
 <!-- Why is this change required? What problem does it solve? -->
 
 ## Related Issue
+
 <!-- Link to the issue: Fixes #123 -->
 
 ## Type of Change
+
 - [ ] Bug fix (non-breaking change which fixes an issue)
 - [ ] New feature (non-breaking change which adds functionality)
 - [ ] Breaking change (fix or feature that would cause existing functionality to change)
 - [ ] Documentation update
 
 ## Testing
+
 <!-- Describe the tests you ran and how to reproduce them -->
 
 ## Checklist
+
 - [ ] My code follows the code style of this project
 - [ ] I have updated the documentation accordingly
 - [ ] I have added tests to cover my changes
@@ -575,6 +594,7 @@ refactor(client): improve retry logic performance
 5. **Merge**: Maintainer merges to main branch
 
 **Response Time SLA:**
+
 - Initial review: Within 3 business days
 - Follow-up reviews: Within 2 business days
 
@@ -587,6 +607,7 @@ refactor(client): improve retry logic performance
 **Use the bug report template** with:
 
 1. **Environment Information**
+
 ```
 SDK Version: 4.1.0
 Node.js Version: 20.10.0
@@ -594,6 +615,7 @@ Operating System: macOS 14.0
 ```
 
 2. **Steps to Reproduce**
+
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
@@ -604,6 +626,7 @@ const result = await sdk.products.getProduct(12345);
 ```
 
 3. **Error Output**
+
 ```
 RateLimitError: Rate limit exceeded
   at RateLimiter.waitForSlot (/path/to/rate-limiter.ts:45)
@@ -613,6 +636,7 @@ RateLimitError: Rate limit exceeded
 ### Feature Requests
 
 **Include:**
+
 - Use case and motivation
 - Proposed solution (if any)
 - Alternatives considered
@@ -631,6 +655,7 @@ RateLimitError: Rate limit exceeded
 ### Recognition
 
 Contributors are recognized in:
+
 - **CHANGELOG.md**: Notable contributions credited
 - **README.md**: Top contributors listed
 - **GitHub Insights**: Contributor graphs and stats

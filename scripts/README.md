@@ -114,6 +114,7 @@ Anchor links outside the docs site (not checked): 71
 **Purpose**: Resolves `#fragment` links of the docs site pages. Called by `validate-links.js`; no separate npm script.
 
 **How it works:**
+
 1. Parses each site page with markdown-it (the parser VitePress uses) and collects its ids: heading slugs, with `-1`, `-2` suffixes for repeated headings, plus explicit `<a id="..."></a>` anchors.
 2. For every link with a fragment it resolves the target page the way VitePress does (`/guides/foo`, `../bar.html`, `../../api/modules`) and accepts the fragment when it is an id of that page, directly or after slugification.
 3. Links to or from files outside the docs site, external links and links without a fragment are not checked.
@@ -129,11 +130,13 @@ Unit tests: `tests/unit/scripts/validate-anchors.test.ts`.
 **Purpose**: Measures API response latency across different SDK methods.
 
 **Usage:**
+
 ```bash
 tsx scripts/benchmark-latency.ts
 ```
 
 **Metrics:**
+
 - P50, P95, P99 latencies
 - Average response time
 - Min/max latency
@@ -146,11 +149,13 @@ tsx scripts/benchmark-latency.ts
 **Purpose**: Measures SDK throughput (requests per second).
 
 **Usage:**
+
 ```bash
 tsx scripts/benchmark-throughput.ts
 ```
 
 **Metrics:**
+
 - Total requests/second
 - Concurrent request handling
 - Rate limit compliance
@@ -163,11 +168,13 @@ tsx scripts/benchmark-throughput.ts
 **Purpose**: Tracks memory usage patterns during SDK operations.
 
 **Usage:**
+
 ```bash
 tsx scripts/benchmark-memory.ts
 ```
 
 **Metrics:**
+
 - Memory allocation per operation
 - Memory leaks detection
 - Heap usage patterns

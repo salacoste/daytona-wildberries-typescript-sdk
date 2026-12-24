@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write  # Required for gh-pages deployment
+  contents: write # Required for gh-pages deployment
 
 jobs:
   # ============================================================================
@@ -128,7 +128,7 @@ jobs:
   # ============================================================================
   deploy:
     name: Deploy Documentation
-    needs: ci  # Wait for CI to complete successfully
+    needs: ci # Wait for CI to complete successfully
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Serialize gh-pages pushes (shared group with docs.yml) — prevents

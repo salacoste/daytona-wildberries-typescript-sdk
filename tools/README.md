@@ -51,13 +51,13 @@ covers 13 inputs. None of their 38 outputs currently reproduce the maintained
 files byte for byte. The SDK reserves the entire module name in each row,
 including paths that a later spec might omit.
 
-| Protected module names | Types | Module classes | Rate-limit configs |
-| --- | ---: | ---: | ---: |
-| general, products, orders-fbs, orders-dbs, in-store-pickup, orders-fbw, promotion, communications, tariffs, analytics, reports, finances | 12 | 12 | 12 |
-| 1_0_0 (supplemental) | 0 | 1 | 1 |
-| user-management (outside defaults) | 1 | 1 | 1 |
-| returns (outside defaults) | 1 | 1 | 0 |
-| sandbox-dbs (outside defaults) | 0 | 0 | 1 |
+| Protected module names                                                                                                                   | Types | Module classes | Rate-limit configs |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ----: | -------------: | -----------------: |
+| general, products, orders-fbs, orders-dbs, in-store-pickup, orders-fbw, promotion, communications, tariffs, analytics, reports, finances |    12 |             12 |                 12 |
+| 1_0_0 (supplemental)                                                                                                                     |     0 |              1 |                  1 |
+| user-management (outside defaults)                                                                                                       |     1 |              1 |                  1 |
+| returns (outside defaults)                                                                                                               |     1 |              1 |                  0 |
+| sandbox-dbs (outside defaults)                                                                                                           |     0 |              0 |                  1 |
 
 - `--check` verifies that the default inputs still produce the expected modules
   and paths. Missing or conflicting checkout targets fail the check. It compares
@@ -112,16 +112,16 @@ exits 1 and leaves the changes available for review.
 
 ### Type Mapping Rules
 
-| OpenAPI Type | OpenAPI Format | TypeScript Type | Example |
-|--------------|----------------|-----------------|---------|
-| `string` | - | `string` | `name: string` |
-| `string` | `date-time` | `string` | `createdAt: string` (ISO 8601) |
-| `string` | `enum` | Union type | `status: 'new' \| 'confirmed'` |
-| `integer`, `number` | - | `number` | `count: number` |
-| `boolean` | - | `boolean` | `isActive: boolean` |
-| `array` | - | `T[]` | `tags: string[]` |
-| `object` | - | Interface | `metadata: Metadata` |
-| `$ref` | - | Interface reference | `product: ProductCard` |
+| OpenAPI Type        | OpenAPI Format | TypeScript Type     | Example                        |
+| ------------------- | -------------- | ------------------- | ------------------------------ |
+| `string`            | -              | `string`            | `name: string`                 |
+| `string`            | `date-time`    | `string`            | `createdAt: string` (ISO 8601) |
+| `string`            | `enum`         | Union type          | `status: 'new' \| 'confirmed'` |
+| `integer`, `number` | -              | `number`            | `count: number`                |
+| `boolean`           | -              | `boolean`           | `isActive: boolean`            |
+| `array`             | -              | `T[]`               | `tags: string[]`               |
+| `object`            | -              | Interface           | `metadata: Metadata`           |
+| `$ref`              | -              | Interface reference | `product: ProductCard`         |
 
 Array brackets apply to the entire item type. For example, an array of
 `oneOf` items becomes `(A | B)[]`. A choice between a single value and
@@ -153,6 +153,7 @@ The timestamp-free type headers allow repeated runs to produce identical bytes.
 ## Example
 
 **Input** (OpenAPI YAML):
+
 ```yaml
 components:
   schemas:
@@ -173,6 +174,7 @@ components:
 ```
 
 **Output** (TypeScript):
+
 ```typescript
 /**
  * Product information
