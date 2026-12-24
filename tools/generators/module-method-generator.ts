@@ -7,6 +7,7 @@
  * @module module-method-generator
  */
 
+import type { SchemaSource } from './type-mapper.js';
 import type { ParsedOperation, ServerObject } from './path-parser.js';
 import { generateMethodName } from './method-name-generator.js';
 import { extractParameters, generateParameterSignature } from './parameter-extractor.js';
@@ -67,16 +68,17 @@ export interface GeneratedMethod {
  */
 export function generateMethod(
   operation: ParsedOperation,
-  specServers: ServerObject[] = []
+  specServers: ServerObject[] = [],
+  schemas: SchemaSource = {}
 ): GeneratedMethod {
   // Step 1: Generate method name
   const methodName = generateMethodName(operation);
 
   // Step 2: Extract parameters
-  const parameters = extractParameters(operation);
+  const parameters = extractParameters(operation, schemas);
 
   // Step 3: Extract response type
-  const returnType = extractResponseType(operation);
+  const returnType = extractResponseType(operation, schemas);
 
   // Step 4: Generate JSDoc
   const jsdoc = generateMethodJSDoc(operation, parameters, methodName, returnType);
@@ -244,9 +246,7 @@ export function generateMethodBody(
         `  return this.client.${httpMethod}${genericArg}(${urlExpression}, ${dataArg}, { params: ${paramName} });`
       );
     } else {
-      lines.push(
-        `  return this.client.${httpMethod}${genericArg}(${urlExpression}, ${dataArg});`
-      );
+      lines.push(`  return this.client.${httpMethod}${genericArg}(${urlExpression}, ${dataArg});`);
     }
   }
 

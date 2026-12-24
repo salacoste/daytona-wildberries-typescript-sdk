@@ -8,7 +8,7 @@
  */
 
 import type { ParsedOperation, ResponseObject } from './path-parser.js';
-import { mapOpenAPIType } from './type-mapper.js';
+import { mapOpenAPIType, type SchemaSource } from './type-mapper.js';
 import type { SchemaObject } from './yaml-parser.js';
 
 /**
@@ -56,14 +56,17 @@ const RESPONSE_PRIORITY = ['200', '201', '202', '204'];
  * // Returns: 'Promise<unknown>'
  * ```
  */
-export function extractResponseType(operation: ParsedOperation): string {
+export function extractResponseType(
+  operation: ParsedOperation,
+  schemas: SchemaSource = {}
+): string {
   const { responses } = operation;
 
   // Try priority response codes first
   for (const statusCode of RESPONSE_PRIORITY) {
     if (statusCode in responses) {
       const response = responses[statusCode];
-      const tsType = extractTypeFromResponse(response, statusCode);
+      const tsType = extractTypeFromResponse(response, statusCode, schemas);
       return `Promise<${tsType}>`;
     }
   }
@@ -76,7 +79,7 @@ export function extractResponseType(operation: ParsedOperation): string {
 
   if (successResponse) {
     const [statusCode, response] = successResponse;
-    const tsType = extractTypeFromResponse(response, statusCode);
+    const tsType = extractTypeFromResponse(response, statusCode, schemas);
     return `Promise<${tsType}>`;
   }
 
@@ -106,7 +109,11 @@ export function extractResponseType(operation: ParsedOperation): string {
  * // Returns: 'unknown'
  * ```
  */
-export function extractTypeFromResponse(response: ResponseObject, statusCode: string): string {
+export function extractTypeFromResponse(
+  response: ResponseObject,
+  statusCode: string,
+  schemas: SchemaSource = {}
+): string {
   // 204 No Content always returns void
   if (statusCode === '204') {
     return 'void';
@@ -122,7 +129,7 @@ export function extractTypeFromResponse(response: ResponseObject, statusCode: st
   const schema = jsonContent.schema;
 
   // Use type mapper to generate TypeScript type (skip comments for inline types)
-  return mapOpenAPIType(schema as SchemaObject, {}, true);
+  return mapOpenAPIType(schema as SchemaObject, schemas, true);
 }
 
 /**

@@ -13,6 +13,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  createSchemaResolver,
   mapOpenAPIType,
   generateInterface,
   resolveRef,
@@ -375,6 +376,67 @@ describe('type-mapper', () => {
       expect(result).toContain('tags?: string[]');
       expect(result).toContain("status?: 'active' | 'inactive'");
     });
+  });
+
+  describe('array item precedence', () => {
+    const a = { $ref: '#/components/schemas/A' };
+    const b = { $ref: '#/components/schemas/B' };
+    const c = { $ref: '#/components/schemas/C' };
+    const array = (items: SchemaObject): SchemaObject => ({ type: 'array', items });
+
+    it('groups only the composed element type, including nested arrays', () => {
+      expect(mapOpenAPIType(array({ oneOf: [a, b, c] }))).toBe('(A | B | C)[]');
+      expect(mapOpenAPIType(array(array({ anyOf: [a, b] })))).toBe('(A | B)[][]');
+      expect(mapOpenAPIType(array({ allOf: [{ oneOf: [a, b] }, c] }))).toBe('((A | B) & C)[]');
+      expect(mapOpenAPIType(array({ enum: ['a', 'b'] }))).toBe("('a' | 'b')[]");
+      expect(mapOpenAPIType(array({ oneOf: [{ anyOf: [a, b] }] }))).toBe('(A | B)[]');
+    });
+
+    it('preserves independent arrays, literals and nested object fields', () => {
+      expect(mapOpenAPIType({ oneOf: [a, array(b)] })).toBe('A | B[]');
+      expect(mapOpenAPIType(array({ enum: ['a | b'] }))).toBe("'a | b'[]");
+      const object: SchemaObject = { type: 'object', properties: { value: { oneOf: [a, b] } } };
+      expect(mapOpenAPIType(array(object), {}, true)).toBe('{ value?: A | B }[]');
+    });
+  });
+
+  it('resolves exact keys deterministically and reserves existing suffixed names', () => {
+    const keys = ['response400', '400Response', 'Response4002', '4xx@error', '---'];
+    for (const order of [keys, [...keys].reverse()]) {
+      const schemas = Object.fromEntries(order.map((key) => [key, { type: 'object' }]));
+      const resolve = createSchemaResolver(schemas);
+      const names = keys.map((key) => resolveRef('#/components/schemas/' + key, resolve));
+      expect(names.slice(0, 3)).toEqual(['Response4003', 'Response400', 'Response4002']);
+      expect(new Set(names).size).toBe(keys.length);
+      for (const name of names) expect(name).toMatch(/^[a-zA-Z_]\w*$/);
+      expect(resolveRef('#/components/schemas/Response400', resolve)).toBe('unknown');
+      expect(resolveRef('elsewhere.yaml#/components/schemas/400Response', schemas)).toBe('unknown');
+    }
+  });
+
+  it('avoids generated identifiers and resolves only local component tokens', () => {
+    const resolve = createSchemaResolver(
+      {
+        Record: {},
+        Promise: {},
+        BaseClient: {},
+        SampleModule: {},
+        'a/b': {},
+        'a~b': {},
+      },
+      'sample'
+    );
+    expect(['Record', 'Promise', 'BaseClient', 'SampleModule'].map(resolve)).toEqual([
+      'Record2',
+      'Promise2',
+      'BaseClient2',
+      'SampleModule2',
+    ]);
+    expect(resolveRef('#/components/schemas/a~1b', resolve)).toBe('A_b');
+    expect(resolveRef('#/components/schemas/a%7E0b', resolve)).toBe('A_b2');
+    for (const token of ['a/b', 'a%2Fb', 'a~b', '%ZZ']) {
+      expect(resolveRef('#/components/schemas/' + token, resolve)).toBe('unknown');
+    }
   });
 
   describe('resolveRef', () => {

@@ -19,17 +19,68 @@ import type { SchemaObject } from './yaml-parser.js';
  * @returns Sanitized text
  */
 export function sanitizeWhitespace(text: string): string {
-  return text
-    // Replace non-breaking spaces with regular spaces
-    .replace(/\u00A0/g, ' ')
-    // Replace zero-width spaces
-    .replace(/\u200B/g, '')
-    // Replace other Unicode whitespace with regular spaces
-    .replace(/[\u2000-\u200F\u202F\u205F\u3000]/g, ' ')
-    // Replace multiple spaces with single space
-    .replace(/\s+/g, ' ')
-    // Trim leading/trailing whitespace
-    .trim();
+  return (
+    text
+      // Replace non-breaking spaces with regular spaces
+      .replace(/\u00A0/g, ' ')
+      // Replace zero-width spaces
+      .replace(/\u200B/g, '')
+      // Replace other Unicode whitespace with regular spaces
+      .replace(/[\u2000-\u200F\u202F\u205F\u3000]/g, ' ')
+      // Replace multiple spaces with single space
+      .replace(/\s+/g, ' ')
+      // Trim leading/trailing whitespace
+      .trim()
+  );
+}
+
+export type SchemaResolver = (key: string) => string;
+export type SchemaSource = Record<string, unknown> | SchemaResolver;
+
+/** Allocate once per spec. Reserve natural names before assigning numeric suffixes. */
+export function createSchemaResolver(
+  schemas: Record<string, unknown>,
+  moduleName?: string
+): SchemaResolver {
+  const keys = Object.keys(schemas).sort();
+  const names = new Map<string, string>();
+  const used = new Set(['BaseClient', 'Promise', 'Record']);
+  if (moduleName) used.add(`${sanitizeTypeName(moduleName)}Module`);
+  const collisions = new Map<string, string>();
+
+  for (const key of keys) {
+    const base = sanitizeTypeName(key);
+    if (used.has(base)) {
+      collisions.set(key, base);
+    } else {
+      names.set(key, base);
+      used.add(base);
+    }
+  }
+
+  for (const [key, base] of collisions) {
+    let suffix = 2;
+    while (used.has(`${base}${suffix}`)) suffix++;
+    const name = `${base}${suffix}`;
+    names.set(key, name);
+    used.add(name);
+    process.stderr.write(
+      `Schema name collision: ${JSON.stringify(key)} maps to ${base}, using ${name}\n`
+    );
+  }
+
+  return (key) => {
+    const name = names.get(key);
+    if (name) return name;
+    process.stderr.write(`Unresolved schema reference: ${JSON.stringify(key)}, using unknown\n`);
+    return 'unknown';
+  };
+}
+
+/** Standalone helpers may be called without a specification. */
+export function schemaResolver(source: SchemaSource): SchemaResolver {
+  if (typeof source === 'function') return source;
+  return Object.keys(source).length ? createSchemaResolver(source) : sanitizeTypeName;
 }
 
 /**
@@ -50,33 +101,39 @@ export function sanitizeWhitespace(text: string): string {
  */
 export function mapOpenAPIType(
   schema: SchemaObject,
-  allSchemas: Record<string, SchemaObject> = {},
+  allSchemas: SchemaSource = {},
   skipComments = false
 ): string {
-  // Handle $ref references first
-  if (schema.$ref) {
-    return resolveRef(schema.$ref, allSchemas);
+  return renderType(schema, schemaResolver(allSchemas), skipComments);
+}
+
+// Only group operators at the current schema level. A pipe in a literal,
+// description or nested property does not change the outer precedence.
+function renderType(
+  schema: SchemaObject,
+  resolve: SchemaResolver,
+  skipComments: boolean,
+  parent: 'union' | 'intersection' | 'array' = 'union'
+): string {
+  if (schema.$ref) return resolveRef(schema.$ref, resolve);
+
+  const members = schema.allOf ?? schema.oneOf ?? schema.anyOf;
+  if (members) {
+    if (!members.length) return 'unknown';
+    if (members.length === 1) return renderType(members[0], resolve, skipComments, parent);
+    const operator = schema.allOf ? 'intersection' : 'union';
+    const text = members
+      .map((member) => renderType(member, resolve, skipComments, operator))
+      .join(schema.allOf ? ' & ' : ' | ');
+    return parent === 'array' || (parent === 'intersection' && operator === 'union')
+      ? `(${text})`
+      : text;
   }
 
-  // Handle allOf, oneOf, anyOf compositions
-  if (schema.allOf) {
-    const types = schema.allOf.map((s) => mapOpenAPIType(s, allSchemas, skipComments));
-    return types.join(' & ');
-  }
-
-  if (schema.oneOf) {
-    const types = schema.oneOf.map((s) => mapOpenAPIType(s, allSchemas, skipComments));
-    return types.join(' | ');
-  }
-
-  if (schema.anyOf) {
-    const types = schema.anyOf.map((s) => mapOpenAPIType(s, allSchemas, skipComments));
-    return types.join(' | ');
-  }
-
-  // Handle enum (union of literal types)
   if (schema.enum) {
-    return schema.enum.map((v) => (typeof v === 'string' ? `'${v}'` : v)).join(' | ');
+    if (!schema.enum.length) return 'unknown';
+    const text = schema.enum.map((v) => (typeof v === 'string' ? `'${v}'` : v)).join(' | ');
+    return schema.enum.length > 1 && parent !== 'union' ? `(${text})` : text;
   }
 
   // Handle arrays
@@ -84,13 +141,13 @@ export function mapOpenAPIType(
     if (!schema.items) {
       return 'unknown[]';
     }
-    const itemType = mapOpenAPIType(schema.items, allSchemas, skipComments);
+    const itemType = renderType(schema.items, resolve, skipComments, 'array');
     return `${itemType}[]`;
   }
 
   // Handle objects
   if (schema.type === 'object') {
-    return generateInterface(schema, allSchemas, skipComments);
+    return generateInterface(schema, resolve, skipComments);
   }
 
   // Handle primitive types
@@ -134,7 +191,7 @@ export function mapOpenAPIType(
  */
 export function generateInterface(
   schema: SchemaObject,
-  allSchemas: Record<string, SchemaObject> = {},
+  allSchemas: SchemaSource = {},
   skipComments = false
 ): string {
   if (!schema.properties || Object.keys(schema.properties).length === 0) {
@@ -181,7 +238,7 @@ export function generateInterface(
  * Resolves $ref reference to TypeScript type name
  *
  * Parses OpenAPI $ref format (#/components/schemas/SchemaName) and converts
- * schema name to PascalCase type reference.
+ * looks up the exact key before applying any name transformation.
  *
  * @param ref - OpenAPI $ref string
  * @param allSchemas - All schemas from spec (for validation)
@@ -193,23 +250,18 @@ export function generateInterface(
  * resolveRef('#/components/schemas/order_status') // 'OrderStatus'
  * ```
  */
-export function resolveRef(
-  ref: string,
-  _allSchemas: Record<string, SchemaObject> = {}
-): string {
-  // Parse $ref format: #/components/schemas/SchemaName
-  const refPattern = /#\/components\/schemas\/(.+)/;
-  const match = refPattern.exec(ref);
-
-  if (!match?.[1]) {
-    // Invalid $ref format - return unknown type
+export function resolveRef(ref: string, allSchemas: SchemaSource = {}): string {
+  const match = /^#\/components\/schemas\/([^/]+)$/.exec(ref);
+  if (!match) return 'unknown';
+  // Decode the JSON Pointer token only after validating the local component path.
+  let token: string;
+  try {
+    token = decodeURIComponent(match[1]);
+  } catch {
     return 'unknown';
   }
-
-  const schemaName = match[1];
-
-  // Sanitize to valid TypeScript identifier (handles names starting with numbers)
-  return sanitizeTypeName(schemaName);
+  if (token.includes('/') || /~(?![01])/.test(token)) return 'unknown';
+  return schemaResolver(allSchemas)(token.replace(/~1/g, '/').replace(/~0/g, '~'));
 }
 
 /**
@@ -267,18 +319,21 @@ export function sanitizeTypeName(name: string): string {
     }
     if (/^\dxx/i.test(result)) {
       // 4xxResponse → Response4xx, 4xx → Response4xx
-      return `Response${result}`;
+      result = `Response${result}`;
+    } else {
+      // Generic numeric prefix: prefix with 'Type'
+      result = `Type${result}`;
+      // Log warning about transformation
+      process.stderr.write(
+        `⚠ Warning: Type name starting with number transformed: ${name} → ${result}\n`
+      );
     }
-    // Generic numeric prefix: prefix with 'Type'
-    result = `Type${result}`;
-    // Log warning about transformation
-    process.stderr.write(`⚠ Warning: Type name starting with number transformed: ${name} → ${result}\n`);
   }
 
   // Replace any remaining invalid characters with underscores
   result = result.replace(/[^a-zA-Z0-9_]/g, '_');
 
-  return result;
+  return result || 'Schema';
 }
 
 /**
@@ -327,7 +382,9 @@ export function sanitizeIdentifier(name: string): string {
   // If starts with number, prefix with 'var'
   if (/^\d/.test(result)) {
     result = `var${result}`;
-    process.stderr.write(`⚠ Warning: Identifier starting with number transformed: ${name} → ${result}\n`);
+    process.stderr.write(
+      `⚠ Warning: Identifier starting with number transformed: ${name} → ${result}\n`
+    );
   }
 
   // Replace any remaining invalid characters

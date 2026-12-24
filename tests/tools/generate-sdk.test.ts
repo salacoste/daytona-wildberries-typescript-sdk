@@ -403,6 +403,84 @@ export interface Example {
     );
   }
 
+  it('compiles distinct schema references in declarations, imports and method signatures', () => {
+    write(
+      'custom.yaml',
+      `openapi: 3.0.1
+info: { title: Custom, version: "1.0.0", x-file-name: custom }
+servers: [{ url: 'https://example.invalid' }]
+paths:
+  /sample/{id}:
+    post:
+      parameters:
+        - { name: id, in: path, required: true, schema: { $ref: '#/components/schemas/response400' } }
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/Type' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                oneOf:
+                  - { $ref: '#/components/schemas/400Response' }
+                  - { $ref: '#/components/schemas/response400' }
+      responses:
+        '206':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  anyOf:
+                    - { $ref: '#/components/schemas/Status' }
+                    - { $ref: '#/components/schemas/a@b' }
+components:
+  schemas:
+    response400:
+      type: object
+      properties:
+        nested: { $ref: '#/components/schemas/400Response' }
+    400Response: { type: object, properties: { first: { type: string } } }
+    Type: { type: string }
+    Status: { type: number }
+    a@b: { type: boolean }
+    Alias: { $ref: '#/components/schemas/response400' }
+    Dictionary: { type: object, additionalProperties: { $ref: '#/components/schemas/response400' } }
+    Unused: { type: string }
+`
+    );
+    write(
+      'src/client/base-client.ts',
+      'export declare class BaseClient { post<T>(...args: unknown[]): Promise<T> }'
+    );
+    write(
+      'tsconfig.json',
+      JSON.stringify({
+        compilerOptions: { strict: true, noEmit: true, target: 'ES2020' },
+        files: [modulePath, typesPath],
+      })
+    );
+
+    const result = run('custom.yaml', '--force');
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stderr).toContain(
+      'Schema name collision: "response400" maps to Response400, using Response4002'
+    );
+    const types = read(typesPath);
+    expect(types).toContain('interface Response4002 {\n  nested?: Response400;');
+    expect(types).toContain('type Alias = Response4002;');
+    expect(types).toContain('type Dictionary = Record<string, Response4002>;');
+    const code = read(modulePath);
+    expect(code).toContain('import type { A_b, Response400, Response4002, Status, Type }');
+    expect(code).toContain(
+      'id: Response4002, data: (Response400 | Response4002)[], options?: { kind?: Type }'
+    );
+    expect(code).toContain('Promise<(Status | A_b)[]>');
+    expect(code).toContain('this.client.post<(Status | A_b)[]>');
+  });
+
   it('type-checks the checkout after --force applies changes and passes when it compiles', () => {
     writeSpec('custom.yaml', 'custom');
     writeTsconfig([typesPath]);

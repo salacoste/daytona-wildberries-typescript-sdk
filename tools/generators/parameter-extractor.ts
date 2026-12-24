@@ -8,7 +8,7 @@
  */
 
 import type { ParsedOperation } from './path-parser.js';
-import { mapOpenAPIType, sanitizeObjectKey } from './type-mapper.js';
+import { mapOpenAPIType, sanitizeObjectKey, type SchemaSource } from './type-mapper.js';
 import type { SchemaObject as TypeMapperSchema } from './yaml-parser.js';
 
 /**
@@ -57,16 +57,16 @@ export interface MethodParameter {
  */
 export function extractParameters(
   operation: ParsedOperation,
-  schemas?: Record<string, unknown>
+  schemas: SchemaSource = {}
 ): MethodParameter[] {
   const parameters: MethodParameter[] = [];
 
   // Extract path parameters (always required, appear first)
-  const pathParams = extractPathParameters(operation);
+  const pathParams = extractPathParameters(operation, schemas);
   parameters.push(...pathParams);
 
   // Extract query parameters (optional, grouped into options object)
-  const queryParams = extractQueryParameters(operation);
+  const queryParams = extractQueryParameters(operation, schemas);
 
   // Extract request body (typed data parameter)
   const bodyParam = extractRequestBody(operation, schemas);
@@ -103,7 +103,10 @@ export function extractParameters(
  * // Returns: [{ name: 'id', type: 'string', required: true, location: 'path' }]
  * ```
  */
-export function extractPathParameters(operation: ParsedOperation): MethodParameter[] {
+export function extractPathParameters(
+  operation: ParsedOperation,
+  schemas: SchemaSource = {}
+): MethodParameter[] {
   if (!operation.parameters) {
     return [];
   }
@@ -112,7 +115,9 @@ export function extractPathParameters(operation: ParsedOperation): MethodParamet
     .filter((param) => param.in === 'path')
     .map((param) => ({
       name: param.name,
-      type: param.schema ? mapOpenAPIType(param.schema as TypeMapperSchema, {}, true) : 'string',
+      type: param.schema
+        ? mapOpenAPIType(param.schema as TypeMapperSchema, schemas, true)
+        : 'string',
       required: true, // Path parameters are always required
       description: param.description,
       location: 'path' as const,
@@ -137,7 +142,10 @@ export function extractPathParameters(operation: ParsedOperation): MethodParamet
  * // Returns: { name: 'options', type: '{ from?: string; limit?: number }', required: false, location: 'query' }
  * ```
  */
-export function extractQueryParameters(operation: ParsedOperation): MethodParameter | undefined {
+export function extractQueryParameters(
+  operation: ParsedOperation,
+  schemas: SchemaSource = {}
+): MethodParameter | undefined {
   if (!operation.parameters) {
     return undefined;
   }
@@ -150,7 +158,9 @@ export function extractQueryParameters(operation: ParsedOperation): MethodParame
 
   // Generate type for options object
   const properties = queryParams.map((param) => {
-    const tsType = param.schema ? mapOpenAPIType(param.schema as TypeMapperSchema, {}, true) : 'string';
+    const tsType = param.schema
+      ? mapOpenAPIType(param.schema as TypeMapperSchema, schemas, true)
+      : 'string';
     const optional = !param.required;
     const optionalMarker = optional ? '?' : '';
 
@@ -198,7 +208,7 @@ export function extractQueryParameters(operation: ParsedOperation): MethodParame
  */
 export function extractRequestBody(
   operation: ParsedOperation,
-  _schemas?: Record<string, unknown>
+  schemas: SchemaSource = {}
 ): MethodParameter | undefined {
   if (!operation.requestBody) {
     return undefined;
@@ -215,7 +225,7 @@ export function extractRequestBody(
   const schema = jsonContent.schema;
 
   // Generate TypeScript type from schema (skip comments for inline types)
-  const typeName = mapOpenAPIType(schema as TypeMapperSchema, {}, true);
+  const typeName = mapOpenAPIType(schema as TypeMapperSchema, schemas, true);
 
   return {
     name: 'data',

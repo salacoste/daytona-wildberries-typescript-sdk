@@ -123,6 +123,23 @@ exits 1 and leaves the changes available for review.
 | `object` | - | Interface | `metadata: Metadata` |
 | `$ref` | - | Interface reference | `product: ProductCard` |
 
+Array brackets apply to the entire item type. For example, an array of
+`oneOf` items becomes `(A | B)[]`. A choice between a single value and
+an array stays `A | B[]`. The same grouping applies to `anyOf`, `allOf`
+and multi-value enums.
+
+Each spec has one name table for declarations, local schema references and
+method imports. Raw keys are sorted by UTF-16 code unit. The first key keeps
+the normalized name unless the generator already uses it. Other keys get the
+first available suffix starting at 2, skipping names claimed by any schema.
+For example, promotion's `400Response` and `response400` become `Response400`
+and `Response4002`. The generator reports collisions and missing local schema
+keys on stderr. Missing keys produce `unknown` so they cannot refer to a
+different schema with the same normalized name.
+
+These rules apply to generator output. The maintained SDK retains its own
+contracts, including the deprecated promotion statistics method.
+
 ## Output
 
 The generator stages these files for each input where applicable:

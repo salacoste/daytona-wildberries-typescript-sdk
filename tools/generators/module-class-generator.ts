@@ -10,7 +10,7 @@
 import type { ParsedOperation, ServerObject } from './path-parser.js';
 import { generateMethod, type GeneratedMethod } from './module-method-generator.js';
 import { MethodNameTracker } from './method-name-generator.js';
-import { sanitizeTypeName } from './type-mapper.js';
+import { sanitizeTypeName, schemaResolver, type SchemaSource } from './type-mapper.js';
 
 /**
  * Generated module class with all components
@@ -71,9 +71,11 @@ export function generateModuleClass(
   operations: ParsedOperation[],
   moduleName: string,
   sourceFileName: string,
-  specServers: ServerObject[] = []
+  specServers: ServerObject[] = [],
+  schemas: SchemaSource = {}
 ): GeneratedModule {
   const className = `${sanitizeTypeName(moduleName)}Module`;
+  const resolve = schemaResolver(schemas);
   const tracker = new MethodNameTracker();
   const generatedMethods: GeneratedMethod[] = [];
   const typeNames = new Set<string>();
@@ -81,7 +83,13 @@ export function generateModuleClass(
   // Generate all methods
   for (const operation of operations) {
     try {
-      const method = generateMethod(operation, specServers);
+      // Collect only references actually emitted by this successful method.
+      const imports = new Set<string>();
+      const method = generateMethod(operation, specServers, (key) => {
+        const name = resolve(key);
+        if (name !== 'unknown') imports.add(name);
+        return name;
+      });
 
       // Ensure unique method name
       const uniqueName = tracker.register(method.name);
@@ -96,11 +104,7 @@ export function generateModuleClass(
 
       generatedMethods.push(method);
 
-      // Extract type names from return type
-      extractTypeNames(method.returnType, typeNames);
-
-      // Extract type names from method code (parameters and body)
-      extractTypeNamesFromCode(method.code, typeNames);
+      for (const name of imports) typeNames.add(name);
     } catch (error) {
       // Log error but continue with other methods
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -207,10 +211,7 @@ export function generateImports(moduleName: string, typeNames: Set<string>): str
  * // }
  * ```
  */
-export function generateClassStructure(
-  className: string,
-  methods: GeneratedMethod[]
-): string {
+export function generateClassStructure(className: string, methods: GeneratedMethod[]): string {
   const lines: string[] = [];
 
   // Class declaration
@@ -241,168 +242,4 @@ export function generateClassStructure(
   lines.push('}');
 
   return lines.join('\n');
-}
-
-/**
- * Removes all inline object types from a string, handling nested braces
- *
- * @param str - String containing inline types
- * @returns String with inline object types removed
- *
- * @example
- * ```typescript
- * removeInlineTypes('Promise<{ foo: string }>') // 'Promise<>'
- * removeInlineTypes('Promise<{ nested: { deep: string }[] }>') // 'Promise<>'
- * removeInlineTypes('Promise<NamedType>') // 'Promise<NamedType>'
- * ```
- */
-function removeInlineTypes(str: string): string {
-  let result = '';
-  let depth = 0;
-
-  for (const char of str) {
-    if (char === '{') {
-      depth++;
-    } else if (char === '}') {
-      depth--;
-    } else if (depth === 0) {
-      result += char;
-    }
-  }
-
-  return result;
-}
-
-/**
- * Extracts type names from TypeScript type string
- *
- * Parses return types to find interface/type references for imports.
- * Skips inline object types (types starting with {) and only extracts named types.
- *
- * @param typeString - TypeScript type (e.g., 'Promise<PingResponse>')
- * @param typeNames - Set to add extracted type names
- *
- * @example
- * ```typescript
- * const types = new Set<string>();
- * extractTypeNames('Promise<PingResponse>', types);
- * // types now contains: 'PingResponse'
- *
- * extractTypeNames('Promise<NewsItem[]>', types);
- * // types now contains: 'PingResponse', 'NewsItem'
- *
- * extractTypeNames('Promise<{ inline: string }>', types);
- * // types remains empty (inline types are skipped)
- * ```
- */
-export function extractTypeNames(typeString: string, typeNames: Set<string>): void {
-  // First remove all inline object types (handles nested braces)
-  const withoutInline = removeInlineTypes(typeString);
-
-  // Remove Promise<>, array brackets, and optional markers
-  const cleaned = withoutInline
-    .replace(/Promise<|>/g, '')
-    .replace(/\[\]/g, '')
-    .replace(/\?/g, '')
-    .trim();
-
-  // Skip primitive types and special types
-  const primitives = new Set(['string', 'number', 'boolean', 'void', 'unknown', 'any', 'null', 'undefined']);
-  if (primitives.has(cleaned) || cleaned.length === 0) {
-    return;
-  }
-
-  // Handle union types (e.g., 'Type1 | Type2')
-  if (cleaned.includes('|')) {
-    const types = cleaned.split('|').map((t) => t.trim());
-    for (const type of types) {
-      if (!primitives.has(type) && type.length > 0 && /^[A-Z][a-zA-Z0-9]*$/.test(type)) {
-        typeNames.add(type);
-      }
-    }
-    return;
-  }
-
-  // Handle intersection types (e.g., 'Type1 & Type2')
-  if (cleaned.includes('&')) {
-    const types = cleaned.split('&').map((t) => t.trim());
-    for (const type of types) {
-      if (!primitives.has(type) && type.length > 0 && /^[A-Z][a-zA-Z0-9]*$/.test(type)) {
-        typeNames.add(type);
-      }
-    }
-    return;
-  }
-
-  // Single type - only add if it's a valid PascalCase identifier (not an inline type)
-  if (/^[A-Z][a-zA-Z0-9]*$/.test(cleaned)) {
-    typeNames.add(cleaned);
-  }
-}
-
-/**
- * Extracts type names from method code (parameters and inline types)
- *
- * Scans method code to find all type references used in parameters and method body.
- * Handles inline object types (including nested), union types, and extracts named types for imports.
- * Excludes types found in JSDoc comments.
- *
- * @param code - Method code
- * @param typeNames - Set to add extracted type names
- *
- * @example
- * ```typescript
- * const types = new Set<string>();
- * extractTypeNamesFromCode('async foo(data: RequestBody): Promise<ResponseType>', types);
- * // types now contains: 'RequestBody', 'ResponseType'
- *
- * extractTypeNamesFromCode('async bar(data: TypeA | TypeB)', types);
- * // types now contains: 'TypeA', 'TypeB'
- *
- * extractTypeNamesFromCode('async baz(): Promise<{ nested: { deep: string } }>', types);
- * // types remains empty (inline types are skipped)
- * ```
- */
-export function extractTypeNamesFromCode(code: string, typeNames: Set<string>): void {
-  // Remove JSDoc comments first to avoid extracting types from descriptions
-  const codeWithoutComments = code.replace(/\/\*\*[\s\S]*?\*\//g, '');
-
-  // Types we should never try to import (built-ins, utility types, primitives that look like types)
-  const excludedTypes = new Set([
-    // TypeScript utility types
-    'Promise', 'Record', 'Array', 'Partial', 'Required', 'Pick', 'Omit',
-    'Readonly', 'NonNullable', 'ReturnType', 'InstanceType', 'Parameters',
-    // Common property names that look like types
-    'OK', 'Status', 'TS', 'ID', 'Error', 'Date', 'URL', 'JSON',
-    'Erid', 'From', 'To', 'Type', 'Name', 'Data', 'Result', 'Response',
-    'Request', 'Body', 'Query', 'Params', 'Options', 'Config', 'Settings',
-    // Short uppercase words that are likely property names
-    'NM', 'WB', 'FBS', 'FBW', 'API', 'CSV', 'XML', 'HTTP', 'GET', 'POST',
-  ]);
-
-  // Match type annotations after colons and in generics
-  // Pattern 1: `: TypeName` - type annotations
-  // Pattern 2: `<TypeName>` - generic type parameters
-  // Pattern 3: `TypeName[]` - array types
-  // Pattern 4: `TypeName |` or `| TypeName` - union types
-  // Pattern 5: `TypeName &` or `& TypeName` - intersection types
-  const patterns = [
-    /:\s*([A-Z][a-zA-Z0-9]*)\b/g,           // : TypeName
-    /<([A-Z][a-zA-Z0-9]*)\b/g,              // <TypeName
-    /([A-Z][a-zA-Z0-9]*)\[\]/g,             // TypeName[]
-    /\|\s*([A-Z][a-zA-Z0-9]*)\b/g,          // | TypeName
-    /([A-Z][a-zA-Z0-9]*)\s*\|/g,            // TypeName |
-    /&\s*([A-Z][a-zA-Z0-9]*)\b/g,           // & TypeName
-    /([A-Z][a-zA-Z0-9]*)\s*&/g,             // TypeName &
-  ];
-
-  for (const pattern of patterns) {
-    let match;
-    while ((match = pattern.exec(codeWithoutComments)) !== null) {
-      const typeName = match[1];
-      if (typeName && !excludedTypes.has(typeName)) {
-        typeNames.add(typeName);
-      }
-    }
-  }
 }

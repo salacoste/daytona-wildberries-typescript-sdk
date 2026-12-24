@@ -5,8 +5,19 @@
  */
 
 import type { SchemaObject } from './yaml-parser.js';
-import { mapOpenAPIType, sanitizeTypeName, sanitizeWhitespace } from './type-mapper.js';
+import {
+  mapOpenAPIType,
+  schemaResolver,
+  sanitizeWhitespace,
+  type SchemaSource,
+} from './type-mapper.js';
 import { generateJSDoc, generateExampleTag } from './jsdoc-generator.js';
+
+function declarationResolver(name: string, schema: SchemaObject, source: SchemaSource) {
+  // Standalone callers can supply only the dependencies of the current declaration.
+  if (typeof source === 'function' || !Object.keys(source).length) return schemaResolver(source);
+  return schemaResolver({ ...source, [name]: schema });
+}
 
 /**
  * Generates complete TypeScript interface from schema
@@ -48,9 +59,10 @@ import { generateJSDoc, generateExampleTag } from './jsdoc-generator.js';
 export function generateTypeScriptInterface(
   schemaName: string,
   schema: SchemaObject,
-  allSchemas: Record<string, SchemaObject> = {}
+  allSchemas: SchemaSource = {}
 ): string {
-  const interfaceName = sanitizeTypeName(schemaName);
+  const resolve = declarationResolver(schemaName, schema, allSchemas);
+  const interfaceName = resolve(schemaName);
 
   // Generate JSDoc comment
   const jsdocTags: string[] = [];
@@ -63,7 +75,7 @@ export function generateTypeScriptInterface(
 
   // Handle non-object schemas (type aliases)
   if (schema.type !== 'object' && !schema.properties) {
-    const typeAlias = mapOpenAPIType(schema, allSchemas);
+    const typeAlias = mapOpenAPIType(schema, resolve);
     const output: string[] = [];
 
     if (jsdoc) {
@@ -82,7 +94,7 @@ export function generateTypeScriptInterface(
 
   for (const [propName, propSchema] of Object.entries(properties)) {
     const isRequired = required.includes(propName);
-    const propType = mapOpenAPIType(propSchema, allSchemas);
+    const propType = mapOpenAPIType(propSchema, resolve);
     const optionalMarker = isRequired ? '' : '?';
 
     // Add inline JSDoc for property if it has a description
@@ -107,7 +119,7 @@ export function generateTypeScriptInterface(
       output.push(`export type ${interfaceName} = ${typeAlias};`);
       return output.join('\n');
     }
-    const valueType = mapOpenAPIType(schema.additionalProperties, allSchemas);
+    const valueType = mapOpenAPIType(schema.additionalProperties, resolve);
     const typeAlias = `Record<string, ${valueType}>`;
     const output: string[] = [];
 
@@ -159,10 +171,11 @@ export function generateTypeScriptInterface(
 export function generateTypeAlias(
   schemaName: string,
   schema: SchemaObject,
-  allSchemas: Record<string, SchemaObject> = {}
+  allSchemas: SchemaSource = {}
 ): string {
-  const typeName = sanitizeTypeName(schemaName);
-  const typeDefinition = mapOpenAPIType(schema, allSchemas);
+  const resolve = declarationResolver(schemaName, schema, allSchemas);
+  const typeName = resolve(schemaName);
+  const typeDefinition = mapOpenAPIType(schema, resolve);
 
   const jsdoc = generateJSDoc(schema.description);
 

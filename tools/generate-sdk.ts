@@ -26,7 +26,7 @@ import { basename, dirname, join, normalize, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { parseOpenAPISpec, extractSchemas, getModuleName } from './generators/yaml-parser.js';
-import type { OpenAPISpec } from './generators/yaml-parser.js';
+import { createSchemaResolver, type SchemaResolver } from './generators/type-mapper.js';
 import { generateTypeScriptInterface } from './generators/schema-to-interface.js';
 import { generateFileHeader as typeHeader, writeTypesToFile } from './generators/file-writer.js';
 import { parsePaths } from './generators/path-parser.js';
@@ -211,10 +211,12 @@ function generateSwagger(swaggerPath: string, options: GenerationOptions): Gener
   sourceByModule?.set(moduleName, swaggerPath);
 
   const sourceFileName = basename(swaggerPath);
-  const types = generateTypes(spec, moduleName, sourceFileName, outputRoot);
+  const schemas = extractSchemas(spec);
+  const resolve = createSchemaResolver(schemas, moduleName);
+  const types = generateTypes(schemas, moduleName, sourceFileName, outputRoot, resolve);
   if (typesOnly) return { moduleName, types, methods: 0, endpoints: 0 };
 
-  const methods = generateModule(spec, moduleName, sourceFileName, outputRoot);
+  const methods = generateModule(spec, moduleName, sourceFileName, outputRoot, resolve);
   const endpoints = generateRateLimits(spec, moduleName, sourceFileName, outputRoot);
   return { moduleName, types, methods, endpoints };
 }
@@ -222,25 +224,25 @@ function generateSwagger(swaggerPath: string, options: GenerationOptions): Gener
 /**
  * Generates TypeScript types from OpenAPI specification
  *
- * @param spec - Parsed OpenAPI specification
+ * @param schemas - Schema definitions
  * @param moduleName - Module name
  * @param sourceFileName - Source file name
  * @param outputRoot - Root directory for generated files
+ * @param resolve - Component name lookup for this spec
  * @returns Number of interfaces generated
  */
 function generateTypes(
-  spec: OpenAPISpec,
+  schemas: ReturnType<typeof extractSchemas>,
   moduleName: string,
   sourceFileName: string,
-  outputRoot: string
+  outputRoot: string,
+  resolve: SchemaResolver
 ): number {
-  const schemas = extractSchemas(spec);
-
   // Generate TypeScript interfaces
   const interfaces: string[] = [];
 
   for (const [schemaName, schema] of Object.entries(schemas)) {
-    const interfaceCode = generateTypeScriptInterface(schemaName, schema, schemas);
+    const interfaceCode = generateTypeScriptInterface(schemaName, schema, resolve);
     interfaces.push(interfaceCode);
   }
 
@@ -262,6 +264,7 @@ function generateTypes(
  * @param moduleName - Module name
  * @param sourceFileName - Source file name
  * @param outputRoot - Root directory for generated files
+ * @param resolve - Component name lookup for this spec
  * @returns Number of methods generated
  */
 function generateModule(
@@ -269,7 +272,8 @@ function generateModule(
   spec: any,
   moduleName: string,
   sourceFileName: string,
-  outputRoot: string
+  outputRoot: string,
+  resolve: SchemaResolver
 ): number {
   // Extract paths and parse operations
   // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
@@ -289,7 +293,7 @@ function generateModule(
 
   // Generate module class
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-  const module = generateModuleClass(operations, moduleName, sourceFileName, specServers);
+  const module = generateModuleClass(operations, moduleName, sourceFileName, specServers, resolve);
 
   // Write to file
   writeGeneratedModule(module, outputRoot);
