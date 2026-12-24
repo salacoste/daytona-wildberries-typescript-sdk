@@ -78,6 +78,7 @@ import type {
   PromotionsDetailsResponseData,
   PromotionsGoodsList,
   V0GetNormQueryListWireResponse,
+  V1GetNormQueryStatsWireResponse,
 } from '../../../src';
 import type {
   MediaCampaignStats,
@@ -790,6 +791,60 @@ describe('PromotionModule', () => {
         { from: '2026-01-01', to: '2026-01-30', items: [{ advertId: 123, nmId: 456 }] },
         expect.objectContaining({ rateLimitKey: 'promotion.getNormqueryStatsV1' })
       );
+    });
+
+    it('getNormqueryStatsV1 preserves sparse days, CPC nulls and numeric CPM metrics', async () => {
+      const items = [456, 457, 458].map((nmId) => ({ advertId: 123, nmId }));
+      const metrics = {
+        normQuery: 'blue',
+        clicks: 0,
+        atbs: 0,
+        orders: 0,
+        cpc: 0,
+        avgPos: 4,
+        shks: 0,
+        spend: 0,
+      };
+      const body: V1GetNormQueryStatsWireResponse = {
+        items: [
+          items[0],
+          {
+            ...items[1],
+            dailyStats: [
+              { date: '2026-01-01' },
+              { date: '2026-01-02', stat: metrics },
+              { date: '2026-01-03', stat: { ...metrics, views: null, ctr: null, cpm: null } },
+            ],
+          },
+          {
+            ...items[2],
+            dailyStats: [
+              { date: '2026-01-03', stat: { ...metrics, views: 100, ctr: 0, cpm: 60, spend: 6 } },
+            ],
+          },
+        ],
+      };
+      mockClient.post.mockResolvedValue(body);
+      const result = await module.getNormqueryStatsV1({
+        from: '2026-01-01',
+        to: '2026-01-03',
+        items,
+      });
+      expect(result).toBe(body);
+      expect(result.items[0]).not.toHaveProperty('dailyStats');
+      const days = body.items.flatMap((item) => item.dailyStats ?? []);
+      expect(days[0]).not.toHaveProperty('stat');
+      expect(days[1].stat).not.toHaveProperty('views');
+      expect(days[2].stat).toMatchObject({ views: null, ctr: null, cpm: null });
+      expect(
+        days.flatMap(({ stat }) =>
+          stat ? [[stat.views ?? 'N/A', stat.ctr ?? 'N/A', stat.cpm ?? 'N/A']] : []
+        )
+      ).toEqual([
+        ['N/A', 'N/A', 'N/A'],
+        ['N/A', 'N/A', 'N/A'],
+        [100, 0, 60],
+      ]);
     });
 
     it('getNormqueryBids - should get search cluster bids', async () => {

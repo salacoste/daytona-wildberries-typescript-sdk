@@ -1146,7 +1146,8 @@ export interface V1GetNormQueryStatsRequestItem {
 }
 
 /**
- * Ответ с ежедневной статистикой по поисковым кластерам (v1)
+ * Ответ с ежедневной статистикой по поисковым кластерам (v1) в SDK 7.x.
+ * Фактическая схема WB допускает пропуски и null, см. {@link V1GetNormQueryStatsWireResponse}.
  */
 export interface V1GetNormQueryStatsResponse {
   /** Статистика по кампаниям и артикулам */
@@ -1201,6 +1202,33 @@ export interface V1GetNormQueryStatsResponseItemStat {
   spend?: number;
   /** Количество просмотров (null для cpc-кампаний) */
   views?: number;
+}
+
+/**
+ * Схема ответа WB для POST /adv/v1/normquery/stats.
+ * Для CPC значения views, ctr и cpm могут быть null.
+ */
+export interface V1GetNormQueryStatsWireResponse {
+  items: {
+    advertId: number;
+    nmId: number;
+    dailyStats?: {
+      date: string;
+      stat?: {
+        normQuery: string;
+        views?: number | null;
+        clicks: number;
+        atbs: number;
+        orders: number;
+        ctr?: number | null;
+        cpc: number;
+        cpm?: number | null;
+        avgPos: number;
+        shks: number;
+        spend: number;
+      };
+    }[];
+  }[];
 }
 
 /**

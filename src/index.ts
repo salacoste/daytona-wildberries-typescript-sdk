@@ -710,6 +710,7 @@ export type {
   V0DeleteNormQueryBidsRequestItem,
   V0GetNormQueryBidsResponse,
   V0GetNormQueryListWireResponse,
+  V1GetNormQueryStatsWireResponse,
 } from './types/promotion.types';
 // Promotion finance / minimum bids / calendar types (task-295 — named request, query and
 // response types of getAdvBalance, createBudgetDeposit, getAdvUpd, getAdvPayments, getBidsMinV2,

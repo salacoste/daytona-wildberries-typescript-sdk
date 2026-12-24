@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion** adds the type-only export `V1GetNormQueryStatsWireResponse`
+  for optional daily details and nullable CPC metrics. The 7.x signature and
+  behavior of `getNormqueryStatsV1()` are unchanged.
+  See the [daily statistics migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
+
 - **promotion** exposes `normQueries.archived?: string[]` on `getNormqueryList()`
   and exports `V0GetNormQueryListWireResponse` for the WB response schema.
   Existing 7.x fields and runtime behavior are unchanged.

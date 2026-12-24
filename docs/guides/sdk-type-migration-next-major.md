@@ -207,3 +207,80 @@ for (const row of result.items ?? []) {
    for empty `excluded` and `archived` arrays.
 3. Keep the guards for `items` and `active`. Compile callers in strict mode and
    test `items: null`, `items: []` and an archived list alongside `active: null`.
+
+## Promotion daily search cluster statistics
+
+### WB daily statistics response
+
+For HTTP 200 on `POST /adv/v1/normquery/stats`, WB requires an `items` array
+and both `advertId` and `nmId` on each item. An item can omit `dailyStats`.
+Each day requires `date` and can omit `stat`. When present, `stat` requires
+the eight fields shown in `metrics` below. The other three fields (`views`,
+`ctr`, `cpm`) are optional. WB documents explicit `null` for cost-per-click
+(CPC) campaigns. The type-only export `V1GetNormQueryStatsWireResponse` describes
+the WB schema for fixtures and validated data.
+
+```typescript
+import type { V1GetNormQueryStatsWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+const metrics = {
+  normQuery: 'blue', clicks: 2, atbs: 1, orders: 1,
+  cpc: 3, avgPos: 4, shks: 1, spend: 6,
+};
+const date = '2026-01-01';
+const sample: V1GetNormQueryStatsWireResponse = {
+  items: [
+    { advertId: 123, nmId: 456 },
+    { advertId: 123, nmId: 457, dailyStats: [{ date }] },
+    {
+      advertId: 124, nmId: 456,
+      dailyStats: [{ date, stat: { ...metrics, views: null, ctr: null, cpm: null } }],
+    },
+    {
+      advertId: 125, nmId: 456,
+      dailyStats: [{ date, stat: { ...metrics, views: 100, ctr: 2, cpm: 60 } }],
+    },
+  ],
+};
+```
+
+### 7.x daily statistics
+
+`getNormqueryStatsV1` passes the body through unchanged. Its 7.x return type
+`Promise<V1GetNormQueryStatsResponse>` requires both `dailyStats` and `stat`,
+makes every field inside `stat` optional and excludes explicit `null` for the
+three metrics. Neither response type is assignable to the other. A helper
+accepting both types lets strict linters see why the guards are necessary.
+Use `??` to keep zero distinct from unavailable data.
+
+```typescript
+import type { V1GetNormQueryStatsWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+type Stats = Awaited<ReturnType<typeof sdk.promotion.getNormqueryStatsV1>>;
+function showStats(result: Stats | V1GetNormQueryStatsWireResponse) {
+  for (const item of result.items) {
+    for (const { date, stat } of item.dailyStats ?? []) {
+      if (!stat) continue;
+      console.log(date, stat.views ?? 'N/A', stat.ctr ?? 'N/A', stat.cpm ?? 'N/A');
+    }
+  }
+}
+
+const result = await sdk.promotion.getNormqueryStatsV1({
+  from: '2026-01-01',
+  to: '2026-01-30',
+  items: [{ advertId: 123, nmId: 456 }],
+});
+showStats(result);
+```
+
+### Proposed next major for daily statistics
+
+1. Recheck the WB schema and change the declared result to
+   `Promise<V1GetNormQueryStatsWireResponse>`. Keep the request and transport unchanged.
+2. Update wrappers that expose the result. Replace direct array access and
+   metric formatting with the guards above. Check `value != null` before
+   calling `value.toFixed(2)` on a metric.
+3. Replace partial `stat` mocks with all eight required fields or omit `stat`.
+   Compile consumers in strict mode and test missing details, absent metrics,
+   CPC nulls and populated cost-per-thousand-impressions (CPM) data including zero.

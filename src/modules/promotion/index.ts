@@ -1000,6 +1000,8 @@ export class PromotionModule {
    *
    * @param data - Request body with date range and campaign/product items (max 100)
    * @returns Daily-detailed statistics for search clusters
+   * @remarks WB can omit dailyStats or stat and return null for CPC views, ctr and cpm.
+   * The 7.x declaration is unchanged. See V1GetNormQueryStatsWireResponse for the WB schema.
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -1012,7 +1014,11 @@ export class PromotionModule {
    *   to: '2026-01-30',
    *   items: [{ advertId: 123456789, nmId: 987654321 }]
    * });
-   * console.log(stats.items[0]?.dailyStats);
+   * for (const item of stats.items) {
+   *   for (const { date, stat } of item.dailyStats ?? []) {
+   *     if (stat) console.log(date, stat.views ?? 'N/A', stat.ctr ?? 'N/A', stat.cpm ?? 'N/A');
+   *   }
+   * }
    * ```
    */
   async getNormqueryStatsV1(
