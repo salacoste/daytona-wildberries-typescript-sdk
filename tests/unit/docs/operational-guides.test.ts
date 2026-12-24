@@ -36,10 +36,57 @@ it.each(roots)('isolates the two pre-v4 probes from current Jam calls in %s', (r
   }
 });
 
+/** @since task-363 */
+function sellerStockExamples(root: string) {
+  const blocks = snippets(root, 'stock-management').filter((code) =>
+    /sdk\.products\.(getStocks|updateStock|deleteStock)\(|\b(syncStocksFromExternalSystem|updateStocks|deleteStocks|getStocksBySize|checkStock|safeUpdateStock|handleStockChangeWebhook)\(/.test(
+      code
+    )
+  );
+  const source = blocks.join('\n');
+  // Only declarations are safe to copy together. Reject top-level calls, including helpers.
+  const file = ts.createSourceFile('seller-stock.ts', source, ts.ScriptTarget.Latest);
+  for (const statement of file.statements) {
+    expect(
+      ts.isFunctionDeclaration(statement) ||
+        ts.isInterfaceDeclaration(statement) ||
+        (ts.isImportDeclaration(statement) &&
+          statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword),
+      statement.getText(file)
+    ).toBe(true);
+  }
+  // StockItem and StocksRequest have optional fields, so strict tsc alone permits omissions.
+  expect(source).not.toMatch(/sku|\bany\b|@ts-/i);
+  const quick = find(blocks, 'function checkStock(');
+  expect(quick).toContain('chrtIds: [chrtId]');
+  expect(quick).toMatch(
+    /if \(confirmedAmount !== undefined && previous !== undefined && confirmedAmount !== previous\) \{\s*await sdk\.products\.updateStock/
+  );
+  expect(quick).toContain('stocks: [{ chrtId, amount: confirmedAmount }]');
+  const read = find(blocks, 'function getStocksBySize(');
+  expect(read).toMatch(/getStocks\(warehouseId, \{\s*chrtIds: chrtIds\.slice\(/);
+  expect(read).toContain('stockMap.set(item.chrtId, item.amount)');
+  const batch = find(blocks, 'function updateStocks(');
+  expect(batch).toContain('chrtId: number');
+  expect(batch).toMatch(/sdk\.products\.updateStock\(warehouseId, \{\s*stocks: batch/);
+  expect(find(blocks, 'function safeUpdateStock(')).toContain('stocks: StockUpdate[]');
+  const sync = find(blocks, 'function syncStocksFromExternalSystem(');
+  expect(sync).toContain('applyChanges = false');
+  expect(sync).toContain('getStocksBySize(sdk, warehouseId, chrtIds)');
+  expect(sync).toContain('updates.push({ chrtId, amount: quantity })');
+  expect(sync).toMatch(/if \(applyChanges && updates\.length > 0\) \{\s*await updateStocks\(/);
+  if (root === 'docs/guides') {
+    expect(source).toContain('deleteStock(warehouseId, { chrtIds })');
+    expect(source).toContain('chrtId: event.chrtId');
+  }
+  return source;
+}
+
 // Compile the actual snippets with the helpers they reference. Never run examples.
-it('checks report, finance and subscription examples against public source types', () => {
+it('checks seller stock, report, finance and subscription examples against public source types', () => {
   const files = new Map<string, string>();
   for (const root of roots) {
+    files.set(`${root}/seller-stock.ts`, sellerStockExamples(root));
     const finance = snippets(root, 'realization-report');
     const pages = new Map([
       ['realization-report', finance],

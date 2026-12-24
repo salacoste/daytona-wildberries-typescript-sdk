@@ -14,23 +14,30 @@ SDK предоставляет методы для:
 
 ## Quick Start
 
+Use the numeric size ID from the product card's `sizes[].chrtID`.
+Use `chrtIds` for reads and deletions and `chrtId` for updates and response items.
+Select a seller warehouse with `sdk.products.warehouses()`. Verify the warehouse,
+size and quantity before writing. Omit `confirmedAmount` for a read-only call.
+The function returns the previous amount and skips writes if it is unknown.
+
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
-
-// Получить список складов продавца
-const warehouses = await sdk.products.warehouses();
-
-// Получить остатки на складе продавца
-const stocks = await sdk.products.getStocks(warehouseId, {
-  skus: ['sku1', 'sku2']
-});
-
-// Обновить остатки
-await sdk.products.updateStock(warehouseId, {
-  stocks: [{ sku: 'sku1', amount: 100 }]
-});
+async function checkStock(
+  sdk: WildberriesSDK,
+  warehouseId: number,
+  chrtId: number,
+  confirmedAmount?: number
+) {
+  const { stocks } = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtId] });
+  const previous = stocks?.find(item => item.chrtId === chrtId)?.amount;
+  if (confirmedAmount !== undefined && previous !== undefined && confirmedAmount !== previous) {
+    await sdk.products.updateStock(warehouseId, {
+      stocks: [{ chrtId, amount: confirmedAmount }]
+    });
+  }
+  return previous;
+}
 ```
 
 ---
@@ -124,40 +131,34 @@ await sdk.products.deleteWarehouse(warehouseId);
 
 ## Управление остатками на складе продавца
 
-### Получить остатки по SKU
+### Read stock by size ID
 
 ```typescript
-/**
- * Получить текущие остатки по списку SKU
- */
-async function getStocksBySku(
+async function getStocksBySize(
   sdk: WildberriesSDK,
   warehouseId: number,
-  skus: string[]
+  chrtIds: number[]
 ) {
-  const result = await sdk.products.getStocks(warehouseId, { skus });
-
-  const stockMap = new Map<string, number>();
-
-  for (const item of result.stocks || []) {
-    if (item.sku) {
-      stockMap.set(item.sku, item.amount || 0);
+  const stockMap = new Map<number, number>();
+  for (let i = 0; i < chrtIds.length; i += 1000) {
+    const result = await sdk.products.getStocks(warehouseId, {
+      chrtIds: chrtIds.slice(i, i + 1000)
+    });
+    for (const item of result.stocks ?? []) {
+      if (item.chrtId !== undefined && item.amount !== undefined) {
+        stockMap.set(item.chrtId, item.amount);
+      }
     }
   }
-
   return stockMap;
 }
-
-// Использование
-const stocks = await getStocksBySku(sdk, warehouseId, ['sku1', 'sku2', 'sku3']);
-console.log('SKU1:', stocks.get('sku1')); // 50
 ```
 
 ### Обновить остатки
 
 ```typescript
 interface StockUpdate {
-  sku: string;
+  chrtId: number;
   amount: number;
 }
 
@@ -169,7 +170,6 @@ async function updateStocks(
   warehouseId: number,
   updates: StockUpdate[]
 ) {
-  // WB принимает до 1000 SKU за запрос
   const BATCH_SIZE = 1000;
 
   for (let i = 0; i < updates.length; i += BATCH_SIZE) {
@@ -187,28 +187,23 @@ async function updateStocks(
     }
   }
 }
-
-// Использование
-await updateStocks(sdk, warehouseId, [
-  { sku: 'sku1', amount: 100 },
-  { sku: 'sku2', amount: 50 },
-  { sku: 'sku3', amount: 0 }  // Обнулить остаток
-]);
 ```
 
-### Удалить остатки (обнулить)
+### Delete stock records
+
+Deleting a record is irreversible. To keep the record with zero units, send
+`{ chrtId: 12345678, amount: 0 }` to `updateStocks` in the updates array instead.
 
 ```typescript
-/**
- * Удалить остатки по списку SKU
- */
 async function deleteStocks(
   sdk: WildberriesSDK,
   warehouseId: number,
-  skus: string[]
+  chrtIds: number[]
 ) {
-  await sdk.products.deleteStock(warehouseId, { skus });
-  console.log(`Удалены остатки для ${skus.length} SKU`);
+  if (chrtIds.length < 1 || chrtIds.length > 1000) {
+    throw new RangeError('Select 1–1,000 size IDs for deletion');
+  }
+  await sdk.products.deleteStock(warehouseId, { chrtIds });
 }
 ```
 
@@ -443,74 +438,42 @@ async function getOutOfStockItems(
 
 ## Синхронизация с внешней системой
 
-### Полная синхронизация остатков
+### Sync with an external system
+
+Map each external item to a numeric `chrtId` first. This example uses
+`getStocksBySize` and `updateStocks` above. It skips sizes with unknown stock
+and returns the proposed changes by default. Pass `true` as the last argument
+only after reviewing the data.
 
 ```typescript
 interface ExternalStockItem {
-  sku: string;
+  chrtId: number;
   quantity: number;
 }
 
-/**
- * Синхронизация остатков с внешней системой (1С, МойСклад и т.д.)
- */
 async function syncStocksFromExternalSystem(
   sdk: WildberriesSDK,
   warehouseId: number,
-  externalStocks: ExternalStockItem[]
+  externalStocks: ExternalStockItem[],
+  applyChanges = false
 ) {
-  // 1. Получить текущие остатки на WB
-  const currentSkus = externalStocks.map(s => s.sku);
-  const wbStocks = await sdk.products.getStocks(warehouseId, {
-    skus: currentSkus
-  });
+  const updates: StockUpdate[] = [];
+  if (externalStocks.length === 0) return updates;
 
-  const wbStockMap = new Map<string, number>();
-  for (const item of wbStocks.stocks || []) {
-    if (item.sku) {
-      wbStockMap.set(item.sku, item.amount || 0);
+  const chrtIds = externalStocks.map(item => item.chrtId);
+  const current = await getStocksBySize(sdk, warehouseId, chrtIds);
+  for (const { chrtId, quantity } of externalStocks) {
+    const amount = current.get(chrtId);
+    if (amount !== undefined && amount !== quantity) {
+      updates.push({ chrtId, amount: quantity });
     }
   }
 
-  // 2. Найти различия
-  const updates: { sku: string; amount: number }[] = [];
-
-  for (const external of externalStocks) {
-    const wbQuantity = wbStockMap.get(external.sku) || 0;
-
-    if (wbQuantity !== external.quantity) {
-      updates.push({
-        sku: external.sku,
-        amount: external.quantity
-      });
-    }
+  if (applyChanges && updates.length > 0) {
+    await updateStocks(sdk, warehouseId, updates);
   }
-
-  if (updates.length === 0) {
-    console.log('Остатки синхронизированы, изменений нет');
-    return { updated: 0, skipped: externalStocks.length };
-  }
-
-  // 3. Обновить остатки на WB
-  console.log(`Обновление ${updates.length} позиций...`);
-
-  await sdk.products.updateStock(warehouseId, { stocks: updates });
-
-  return {
-    updated: updates.length,
-    skipped: externalStocks.length - updates.length
-  };
+  return updates;
 }
-
-// Использование
-const externalData = [
-  { sku: 'SKU001', quantity: 100 },
-  { sku: 'SKU002', quantity: 50 },
-  { sku: 'SKU003', quantity: 0 }
-];
-
-const result = await syncStocksFromExternalSystem(sdk, warehouseId, externalData);
-console.log(`Обновлено: ${result.updated}, Пропущено: ${result.skipped}`);
 ```
 
 ### Webhook-based синхронизация
@@ -523,7 +486,7 @@ async function handleStockChangeWebhook(
   sdk: WildberriesSDK,
   warehouseId: number,
   event: {
-    sku: string;
+    chrtId: number;
     newQuantity: number;
     timestamp: string;
   }
@@ -531,15 +494,15 @@ async function handleStockChangeWebhook(
   try {
     await sdk.products.updateStock(warehouseId, {
       stocks: [{
-        sku: event.sku,
+        chrtId: event.chrtId,
         amount: event.newQuantity
       }]
     });
 
-    console.log(`[${event.timestamp}] ${event.sku}: обновлено до ${event.newQuantity}`);
+    console.log(`[${event.timestamp}] ${event.chrtId}: обновлено до ${event.newQuantity}`);
     return { success: true };
   } catch (error) {
-    console.error(`Ошибка обновления ${event.sku}:`, error);
+    console.error(`Ошибка обновления ${event.chrtId}:`, error);
     return { success: false, error };
   }
 }
@@ -564,19 +527,8 @@ async function handleStockChangeWebhook(
 
 ### 1. Батчинг обновлений
 
-```typescript
-// ❌ Плохо: много мелких запросов
-for (const item of items) {
-  await sdk.products.updateStock(warehouseId, {
-    stocks: [item]
-  });
-}
-
-// ✅ Хорошо: батч до 1000 элементов
-await sdk.products.updateStock(warehouseId, {
-  stocks: items.slice(0, 1000)
-});
-```
+Pass the full array of `{ chrtId, amount }` items to `updateStocks` above.
+It sends every batch of up to 1,000 sizes, including the final partial batch.
 
 ### 2. Кэширование данных
 
@@ -607,12 +559,13 @@ class StockCache {
 async function safeUpdateStock(
   sdk: WildberriesSDK,
   warehouseId: number,
-  stocks: { sku: string; amount: number }[]
-) {
+  stocks: StockUpdate[]
+): Promise<{ success: boolean; error?: string }> {
   try {
     await sdk.products.updateStock(warehouseId, { stocks });
     return { success: true };
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof Error && 'statusCode' in error)) throw error;
     if (error.statusCode === 429) {
       // Rate limit — повторить позже
       await new Promise(r => setTimeout(r, 60000));

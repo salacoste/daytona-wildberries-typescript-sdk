@@ -14,23 +14,30 @@ SDK предоставляет методы для:
 
 ## Быстрый старт
 
+Возьмите числовой идентификатор размера из `sizes[].chrtID` карточки товара.
+Передайте его в `chrtIds` для чтения и удаления, в `chrtId` для обновления и разбора ответа.
+Выберите склад продавца через `sdk.products.warehouses()`. Проверьте склад,
+размер и количество перед записью. Без `confirmedAmount` функция только читает остатки.
+Она возвращает прежнее количество и пропускает запись, если оно неизвестно.
+
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
-
-// Получить список складов продавца
-const warehouses = await sdk.products.warehouses();
-
-// Получить остатки на складе продавца
-const stocks = await sdk.products.getStocks(warehouseId, {
-  skus: ['sku1', 'sku2']
-});
-
-// Обновить остатки
-await sdk.products.updateStock(warehouseId, {
-  stocks: [{ sku: 'sku1', amount: 100 }]
-});
+async function checkStock(
+  sdk: WildberriesSDK,
+  warehouseId: number,
+  chrtId: number,
+  confirmedAmount?: number
+) {
+  const { stocks } = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtId] });
+  const previous = stocks?.find(item => item.chrtId === chrtId)?.amount;
+  if (confirmedAmount !== undefined && previous !== undefined && confirmedAmount !== previous) {
+    await sdk.products.updateStock(warehouseId, {
+      stocks: [{ chrtId, amount: confirmedAmount }]
+    });
+  }
+  return previous;
+}
 ```
 
 ---
@@ -83,11 +90,34 @@ async function getSellerWarehouses(sdk: WildberriesSDK) {
 }
 ```
 
+### Остатки по размерам
+
+```typescript
+async function getStocksBySize(
+  sdk: WildberriesSDK,
+  warehouseId: number,
+  chrtIds: number[]
+) {
+  const stockMap = new Map<number, number>();
+  for (let i = 0; i < chrtIds.length; i += 1000) {
+    const result = await sdk.products.getStocks(warehouseId, {
+      chrtIds: chrtIds.slice(i, i + 1000)
+    });
+    for (const item of result.stocks ?? []) {
+      if (item.chrtId !== undefined && item.amount !== undefined) {
+        stockMap.set(item.chrtId, item.amount);
+      }
+    }
+  }
+  return stockMap;
+}
+```
+
 ### Массовое обновление остатков
 
 ```typescript
 interface StockUpdate {
-  sku: string;
+  chrtId: number;
   amount: number;
 }
 
@@ -111,6 +141,44 @@ async function updateStocks(
 }
 ```
 
+### Синхронизация с внешней системой
+
+Сопоставьте каждую позицию с числовым `chrtId` заранее. Функция использует
+`getStocksBySize` и `updateStocks` из примеров выше. Она пропускает размеры
+без известного остатка и по умолчанию только возвращает список изменений.
+Передайте `true` последним аргументом только после проверки данных.
+
+```typescript
+interface ExternalStockItem {
+  chrtId: number;
+  quantity: number;
+}
+
+async function syncStocksFromExternalSystem(
+  sdk: WildberriesSDK,
+  warehouseId: number,
+  externalStocks: ExternalStockItem[],
+  applyChanges = false
+) {
+  const updates: StockUpdate[] = [];
+  if (externalStocks.length === 0) return updates;
+
+  const chrtIds = externalStocks.map(item => item.chrtId);
+  const current = await getStocksBySize(sdk, warehouseId, chrtIds);
+  for (const { chrtId, quantity } of externalStocks) {
+    const amount = current.get(chrtId);
+    if (amount !== undefined && amount !== quantity) {
+      updates.push({ chrtId, amount: quantity });
+    }
+  }
+
+  if (applyChanges && updates.length > 0) {
+    await updateStocks(sdk, warehouseId, updates);
+  }
+  return updates;
+}
+```
+
 ---
 
 ## Rate Limits
@@ -130,15 +198,8 @@ async function updateStocks(
 
 ### 1. Батчинг обновлений
 
-```typescript
-// Плохо: много мелких запросов
-for (const item of items) {
-  await sdk.products.updateStock(warehouseId, { stocks: [item] });
-}
-
-// Хорошо: батч до 1000 элементов
-await sdk.products.updateStock(warehouseId, { stocks: items.slice(0, 1000) });
-```
+Передавайте весь массив `{ chrtId, amount }` в `updateStocks` выше.
+Функция отправит все позиции партиями до 1000 размеров за запрос.
 
 ### 2. Обработка ошибок
 
@@ -146,12 +207,13 @@ await sdk.products.updateStock(warehouseId, { stocks: items.slice(0, 1000) });
 async function safeUpdateStock(
   sdk: WildberriesSDK,
   warehouseId: number,
-  stocks: { sku: string; amount: number }[]
-) {
+  stocks: StockUpdate[]
+): Promise<{ success: boolean; error?: string }> {
   try {
     await sdk.products.updateStock(warehouseId, { stocks });
     return { success: true };
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof Error && 'statusCode' in error)) throw error;
     if (error.statusCode === 429) {
       await new Promise(r => setTimeout(r, 60000));
       return safeUpdateStock(sdk, warehouseId, stocks);

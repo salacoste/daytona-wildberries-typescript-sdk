@@ -461,6 +461,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Seller stock guides** in English and Russian now show the 7.0.0 numeric
+  size IDs (`chrtIds` for reads and deletion, `chrtId` for each stock item).
+  The documentation update in the release after 7.0.0 also shows how to
+  preview sync changes before writing (task-363).
+
 - **DBS OpenAPI** in the release after 7.0.0 lists HTTP 402 for all six bulk
   marking writes and removes HTTP 409 only for SGTIN. SDK behavior is unchanged
   (task-369).
