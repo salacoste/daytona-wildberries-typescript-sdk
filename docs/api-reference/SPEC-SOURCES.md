@@ -7,30 +7,33 @@ The SDK's reference (etalon) is the WB OpenAPI 3.0 spec, stored under `docs/api-
 ```
 https://dev.wildberries.ru/api/swagger/yaml/{locale}/{NN-module}.yaml
 ```
+
 - `locale`: `en` | `ru`
 - `NN-module`: numbered kebab-name, e.g. `09-communications.yaml`
 
 ## Modules
 
 ### ✅ Live-fetched (Jul-2026, current)
-| # | Module | URL |
-|---|---|---|
-| 01 | general | `https://dev.wildberries.ru/api/swagger/yaml/en/01-general.yaml` |
-| 03 | orders-fbs | `https://dev.wildberries.ru/api/swagger/yaml/en/03-orders-fbs.yaml` |
-| 06 | in-store-pickup | `https://dev.wildberries.ru/api/swagger/yaml/en/06-in-store-pickup.yaml` |
-| 07 | orders-fbw | `https://dev.wildberries.ru/api/swagger/yaml/en/07-orders-fbw.yaml` |
-| 08 | promotion | `https://dev.wildberries.ru/api/swagger/yaml/en/08-promotion.yaml` |
-| 09 | communications | `https://dev.wildberries.ru/api/swagger/yaml/en/09-communications.yaml` |
-| 11 | analytics ([archived 403 references](#analytics-item-rating-403-responses)) | `https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml` |
-| 12 | reports | `https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml` |
-| 13 | finances | `https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml` |
+
+| #   | Module                                                                      | URL                                                                      |
+| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 01  | general                                                                     | `https://dev.wildberries.ru/api/swagger/yaml/en/01-general.yaml`         |
+| 03  | orders-fbs                                                                  | `https://dev.wildberries.ru/api/swagger/yaml/en/03-orders-fbs.yaml`      |
+| 06  | in-store-pickup                                                             | `https://dev.wildberries.ru/api/swagger/yaml/en/06-in-store-pickup.yaml` |
+| 07  | orders-fbw                                                                  | `https://dev.wildberries.ru/api/swagger/yaml/en/07-orders-fbw.yaml`      |
+| 08  | promotion                                                                   | `https://dev.wildberries.ru/api/swagger/yaml/en/08-promotion.yaml`       |
+| 09  | communications                                                              | `https://dev.wildberries.ru/api/swagger/yaml/en/09-communications.yaml`  |
+| 11  | analytics ([archived 403 references](#analytics-item-rating-403-responses)) | `https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml`       |
+| 12  | reports                                                                     | `https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml`         |
+| 13  | finances                                                                    | `https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml`        |
 
 ### ⚠️ Stopgap — local copy (live slug unknown; WB renamed the file)
-| # | Module | Docs section | Note |
-|---|---|---|---|
-| 02 | products | "Item Management" (`work-with-products`) | local May-2026 copy; live `02-*.yaml` returns 404 |
-| 04 | orders-dbs | "DBS Orders" | local copy; live slug unknown |
-| 10 | tariffs | "Rates" | local copy; live slug unknown |
+
+| #   | Module     | Docs section                             | Note                                              |
+| --- | ---------- | ---------------------------------------- | ------------------------------------------------- |
+| 02  | products   | "Item Management" (`work-with-products`) | local May-2026 copy; live `02-*.yaml` returns 404 |
+| 04  | orders-dbs | "DBS Orders"                             | local copy; live slug unknown                     |
+| 10  | tariffs    | "Rates"                                  | local copy; live slug unknown                     |
 
 The live filenames for these 3 are **not client-discoverable**: the docs portal server-renders spec content into HTML (no YAML request), the `/swagger/<chapter>` UI resolves chapter→file server-side (Next.js RSC), and the client JS bundles contain no module-name→file mapping. To fetch live: open the section's Swagger page in a browser and copy its `/api/swagger/yaml/en/NN-*.yaml` URL, then add it above.
 
@@ -66,8 +69,8 @@ A direct `curl`/`fetch` returns **HTTP 498** (antibot "Почти готово..
    ```
 3. **Bulk-fetch with the cookie** (node-fetch + browser User-Agent):
    ```js
-   const cookie = cookies.map(c => `${c.name}=${c.value}`).join('; ');
-   const r = await fetch(url, { headers: { cookie, 'user-agent': 'Mozilla/5.0 ...' }});
+   const cookie = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+   const r = await fetch(url, { headers: { cookie, 'user-agent': 'Mozilla/5.0 ...' } });
    ```
    (`x_wbaas_token` is short-lived — re-capture if fetches start returning 498.)
 
@@ -86,6 +89,7 @@ node tools/wb-conformance.cjs       # → docs/api-reference/conformance-report.
 ```
 
 ## Artifacts in this directory
+
 - `raw-yaml/` — the 12 OpenAPI specs (9 live + 3 stopgap). **The etalon.**
 - `parsed/` — structured per-module JSON (endpoints, schemas, enums) derived from raw-yaml.
 - `conformance-report.md` — automated endpoint-coverage + enum extraction (matcher output).
