@@ -461,6 +461,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Communications and DBS examples** in the release after 7.0.0 show valid
+  question and review requests, keep chat signatures and buyer details out of
+  logs, and explain how to use bulk status methods for one DBS order (task-372).
+
 - **English and Russian guides** for troubleshooting, security and best practices
   now show supported `SDKConfig` options, separate application connection pools
   from SDK settings, keep TLS verification enabled and omit sensitive payloads

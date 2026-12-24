@@ -382,14 +382,14 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [CommunicationsModule#getSellerChats](../src/modules/communications/index.ts#L561)
-- [CommunicationsModule#getSellerEvents](../src/modules/communications/index.ts#L589)
-- [CommunicationsModule#createSellerMessage](../src/modules/communications/index.ts#L633)
-- [CommunicationsModule#questions](../src/modules/communications/index.ts#L172)
-- [CommunicationsModule#updateQuestion](../src/modules/communications/index.ts#L205)
-- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
-- [CommunicationsModule#createFeedbacksAnswer](../src/modules/communications/index.ts#L348)
-- [CommunicationsModule#updateFeedbacksAnswer](../src/modules/communications/index.ts#L368)
+- [CommunicationsModule#getSellerChats](../src/modules/communications/index.ts#L620)
+- [CommunicationsModule#getSellerEvents](../src/modules/communications/index.ts#L651)
+- [CommunicationsModule#createSellerMessage](../src/modules/communications/index.ts#L696)
+- [CommunicationsModule#questions](../src/modules/communications/index.ts#L185)
+- [CommunicationsModule#updateQuestion](../src/modules/communications/index.ts#L223)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
+- [CommunicationsModule#createFeedbacksAnswer](../src/modules/communications/index.ts#L384)
+- [CommunicationsModule#updateFeedbacksAnswer](../src/modules/communications/index.ts#L410)
 
 **Related examples**
 
@@ -407,8 +407,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
-- [CommunicationsModule#questions](../src/modules/communications/index.ts#L172)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
+- [CommunicationsModule#questions](../src/modules/communications/index.ts#L185)
 
 **Related examples**
 
@@ -425,10 +425,10 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [CommunicationsModule#getSellerChats](../src/modules/communications/index.ts#L561)
-- [CommunicationsModule#getSellerEvents](../src/modules/communications/index.ts#L589)
-- [CommunicationsModule#questions](../src/modules/communications/index.ts#L172)
-- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+- [CommunicationsModule#getSellerChats](../src/modules/communications/index.ts#L620)
+- [CommunicationsModule#getSellerEvents](../src/modules/communications/index.ts#L651)
+- [CommunicationsModule#questions](../src/modules/communications/index.ts#L185)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 
 **Related examples**
 
@@ -524,7 +524,7 @@ Each section lists calls in the example and links to their public declarations i
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
 - [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
 - [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L534)
-- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 
 **Related examples**
 
@@ -545,7 +545,7 @@ Each section lists calls in the example and links to their public declarations i
 
 - [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
 - [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L124)
-- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L316)
+- [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
 
 **Related examples**

@@ -486,7 +486,7 @@ export class WildberriesSDK {
    *
    * **Status Management:**
    * - Bulk status operations: confirm, deliver, receive, reject, cancel
-   * - Legacy single-order status methods (deprecated, disabled 13.04.2026)
+   * - Single-order status methods were removed in v3.0.0. Use bulk calls even for one order.
    * - Status information retrieval for multiple orders
    *
    * **Metadata Operations:**

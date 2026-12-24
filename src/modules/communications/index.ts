@@ -74,8 +74,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.newFeedbacksQuestions();
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.newFeedbacksQuestions();
+   * if (error || !data) throw new Error('Inbox status unavailable');
+   * const { hasNewQuestions, hasNewFeedbacks } = data;
+   * ```
    */
   async newFeedbacksQuestions(): Promise<{
     data?: { hasNewQuestions?: boolean; hasNewFeedbacks?: boolean };
@@ -104,8 +107,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getQuestionsCountUnanswered();
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.getQuestionsCountUnanswered();
+   * if (error) throw new Error('Question counts unavailable');
+   * const unansweredToday = data?.countUnansweredToday;
+   * ```
    */
   async getQuestionsCountUnanswered(): Promise<{
     data?: { countUnanswered?: number; countUnansweredToday?: number };
@@ -135,8 +141,10 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getQuestionsCount({});
-  console.log(result);
+   * ```typescript
+   * const { data: count, error } = await sdk.communications.getQuestionsCount({ isAnswered: true });
+   * if (error || count == null) throw new Error('Answered question count unavailable');
+   * ```
    */
   async getQuestionsCount(options?: {
     dateFrom?: number;
@@ -166,8 +174,13 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.questions({});
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.questions({
+   *   isAnswered: false, take: 10, skip: 0
+   * });
+   * if (error) throw new Error('Questions unavailable');
+   * const pageSize = data?.questions?.length;
+   * ```
    */
   async questions(options?: {
     isAnswered: boolean;
@@ -199,8 +212,13 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.updateQuestion({});
-  console.log(result);
+   * ```typescript
+   * // Use the ID of the question the seller opened.
+   * export async function markViewed(id: string) {
+   *   const { error } = await sdk.communications.updateQuestion({ id, wasViewed: true });
+   *   if (error) throw new Error('Question update failed');
+   * }
+   * ```
    */
   async updateQuestion(data?: QuestionUpdateRequest): Promise<QuestionUpdateResponse> {
     return this.client.patch<QuestionUpdateResponse>(
@@ -224,8 +242,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.question({});
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.question({ id: 'question-id' });
+   * if (error || !data) throw new Error('Question unavailable');
+   * const hasAnswer = data.answer != null;
+   * ```
    */
   async question(options?: { id: string }): Promise<QuestionResponse> {
     return this.client.get<QuestionResponse>(
@@ -248,8 +269,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getFeedbacksCountUnanswered();
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.getFeedbacksCountUnanswered();
+   * if (error) throw new Error('Review counts unavailable');
+   * const unansweredToday = data?.countUnansweredToday;
+   * ```
    */
   async getFeedbacksCountUnanswered(): Promise<{
     data?: { countUnanswered?: number; countUnansweredToday?: number; valuation?: string };
@@ -279,8 +303,10 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getFeedbacksCount({});
-  console.log(result);
+   * ```typescript
+   * const { data: count, error } = await sdk.communications.getFeedbacksCount({ isAnswered: true });
+   * if (error || count == null) throw new Error('Answered review count unavailable');
+   * ```
    */
   async getFeedbacksCount(options?: {
     dateFrom?: number;
@@ -310,8 +336,13 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.feedbacks({});
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.feedbacks({
+   *   isAnswered: false, take: 10, skip: 0
+   * });
+   * if (error) throw new Error('Reviews unavailable');
+   * const pageSize = data?.feedbacks?.length;
+   * ```
    */
   async feedbacks(options?: {
     isAnswered: boolean;
@@ -343,7 +374,12 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.createFeedbacksAnswer({});
+   * ```typescript
+   * // Select an unanswered review first. WB can silently accept an invalid ID.
+   * export async function answerReview(id: string, text: string) {
+   *   await sdk.communications.createFeedbacksAnswer({ id, text });
+   * }
+   * ```
    */
   async createFeedbacksAnswer(data?: { id: string; text: string }): Promise<void> {
     return this.client.post('https://feedbacks-api.wildberries.ru/api/v1/feedbacks/answer', data, {
@@ -363,7 +399,13 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.updateFeedbacksAnswer({});
+   * ```typescript
+   * export async function editReviewAnswer(id: string, text: string) {
+   *   const { data, error } = await sdk.communications.feedback({ id });
+   *   if (error || data?.id !== id || !data.answer?.editable) throw new Error('Answer unavailable');
+   *   await sdk.communications.updateFeedbacksAnswer({ id, text });
+   * }
+   * ```
    */
   async updateFeedbacksAnswer(data?: { id: string; text: string }): Promise<void> {
     return this.client.patch('https://feedbacks-api.wildberries.ru/api/v1/feedbacks/answer', data, {
@@ -383,8 +425,16 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.createOrderReturn({});
-  console.log(result);
+   * ```typescript
+   * export async function requestReturn(feedbackId: string) {
+   *   const review = await sdk.communications.feedback({ id: feedbackId });
+   *   if (review.error || review.data?.id !== feedbackId || !review.data.isAbleReturnProductOrders) {
+   *     throw new Error('Return unavailable');
+   *   }
+   *   const { error } = await sdk.communications.createOrderReturn({ feedbackId });
+   *   if (error) throw new Error('Return request failed');
+   * }
+   * ```
    */
   async createOrderReturn(data: { feedbackId?: string }): Promise<{
     data?: Record<string, never>;
@@ -414,8 +464,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.feedback({});
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.feedback({ id: 'review-id' });
+   * if (error || !data) throw new Error('Review unavailable');
+   * const canEdit = data.answer?.editable === true;
+   * ```
    */
   async feedback(options?: { id: string }): Promise<{
     data?: {
@@ -520,8 +573,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getFeedbacksArchive({});
-  console.log(result);
+   * ```typescript
+   * const { data, error } = await sdk.communications.getFeedbacksArchive({ take: 10, skip: 0 });
+   * if (error) throw new Error('Archived reviews unavailable');
+   * const pageSize = data?.feedbacks?.length;
+   * ```
    */
   async getFeedbacksArchive(options?: {
     nmId?: number;
@@ -555,8 +611,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const chats = await sdk.communications.getSellerChats();
-  console.log(chats.result);
+   * ```typescript
+   * const { result, errors } = await sdk.communications.getSellerChats();
+   * if (errors?.length || !result) throw new Error('Chats unavailable');
+   * const chatCount = result.length;
+   * ```
    */
   async getSellerChats(): Promise<ChatsResponse> {
     return this.client.get<ChatsResponse>(
@@ -583,8 +642,11 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getSellerEvents({});
-  console.log(result);
+   * ```typescript
+   * const { result, errors } = await sdk.communications.getSellerEvents();
+   * if (errors?.length || !result) throw new Error('Chat events unavailable');
+   * const next = result.totalEvents === 0 ? undefined : result.next;
+   * ```
    */
   async getSellerEvents(options?: { next?: number }): Promise<EventsResponse> {
     return this.client.get<EventsResponse>(
@@ -618,17 +680,18 @@ export class CommunicationsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  // 1. Fetch chats to get a fresh replySign
-  const chats = await sdk.communications.getSellerChats();
-  const chat = chats.result?.[0];
-  if (!chat?.replySign) throw new Error('No chat found');
-
-  // 2. Send message (optionally with attachments)
-  const result = await sdk.communications.createSellerMessage({
-    replySign: chat.replySign,
-    message: 'Thank you for your order!',
-  });
-  console.log(result);
+   * ```typescript
+   * export async function replyInChat(chatID: string, message: string) {
+   *   // Refresh the signature for the selected chat just before sending.
+   *   const chats = await sdk.communications.getSellerChats();
+   *   const replySign = chats.result?.find(chat => chat.chatID === chatID)?.replySign;
+   *   if (chats.errors?.length || !replySign) throw new Error('Chat unavailable');
+   *   const sent = await sdk.communications.createSellerMessage({ replySign, message });
+   *   if (sent.errors?.length || sent.result?.chatID !== chatID) {
+   *     throw new Error('Message delivery unconfirmed');
+   *   }
+   * }
+   * ```
    */
   async createSellerMessage(data: SellerMessageRequest): Promise<MessageResponse> {
     // H1: null-guard — JS callers may pass null/undefined; throw documented ValidationError.
@@ -725,8 +788,10 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.getSellerDownload('id-value');
-  console.log(result);
+   * ```typescript
+   * // Use the downloadID from the selected event and keep the attachment private.
+   * const attachment = await sdk.communications.getSellerDownload('download-id');
+   * ```
    */
   async getSellerDownload(id: string): Promise<unknown> {
     return this.client.get<unknown>(

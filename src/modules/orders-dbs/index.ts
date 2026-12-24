@@ -154,16 +154,9 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * const newOrders = await sdk.ordersDBS.getNewOrders();
-   *
-   * for (const order of newOrders.orders ?? []) {
-   *   console.log(`Order ${order.id}: ${order.address?.fullAddress}`);
-   *   console.log(`Delivery: ${order.ddate} ${order.dTimeFrom}-${order.dTimeTo}`);
-   *
-   *   if (order.requiredMeta && order.requiredMeta.length > 0) {
-   *     console.log(`Required metadata: ${order.requiredMeta.join(', ')}`);
-   *   }
-   * }
+   * const { orders } = await sdk.ordersDBS.getNewOrders();
+   * // Count orders without exposing addresses or delivery times.
+   * const newOrderCount = orders?.length;
    * ```
    */
   async getNewOrders(): Promise<GetNewOrdersResponse> {
@@ -265,13 +258,9 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * const clientInfo = await sdk.ordersDBS.getClientInfo([123456, 234567]);
-   *
-   * for (const client of clientInfo.orders ?? []) {
-   *   console.log(`Order ${client.orderID}:`);
-   *   console.log(`  Name: ${client.fullName}`);
-   *   console.log(`  Phone: +${client.phoneCode}${client.phone}`);
-   * }
+   * const { orders } = await sdk.ordersDBS.getClientInfo([123456, 234567]);
+   * // Keep buyer contact details in the delivery workflow.
+   * const contactRecordCount = orders?.length ?? 0;
    * ```
    */
   async getClientInfo(orderIds: number[]): Promise<GetClientInfoResponse> {
