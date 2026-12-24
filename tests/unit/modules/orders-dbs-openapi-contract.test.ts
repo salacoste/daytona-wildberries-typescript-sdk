@@ -36,7 +36,11 @@ interface DbsSpec {
       };
     }
   >;
-  components?: { schemas: Record<string, Schema>; examples?: Record<string, unknown> };
+  components?: {
+    schemas: Record<string, Schema>;
+    examples?: Record<string, unknown>;
+    responses?: Record<string, unknown>;
+  };
   _shards?: { file: string; endpoints: number }[];
   _total_endpoints?: number;
 }
@@ -97,7 +101,61 @@ describe('DBS bulk results (WB RU 05-dbs.yaml, 2026-12-24)', () => {
   const metadata = readSpec('wildberries_api_doc/04-orders-dbs/metadannye-dbs.yaml');
   const status = readSpec('wildberries_api_doc/04-orders-dbs/sborochnye-zadaniya-dbs.yaml');
   const schemas = root.components!.schemas;
-  const shared = readSpec('wildberries_api_doc/04-orders-dbs/_schemas.yaml').components!.schemas;
+  const sharedComponents = readSpec('wildberries_api_doc/04-orders-dbs/_schemas.yaml').components!;
+  const shared = sharedComponents.schemas;
+
+  /** @since task-369 */
+  it.each(['delete', 'sgtin', 'uin', 'imei', 'gtin', 'customs-declaration'])(
+    'matches bulk %s statuses and resolves local response references in both copies',
+    (action) => {
+      const path = `/api/marketplace/v3/dbs/orders/meta/${action}`;
+      const customs = action === 'customs-declaration';
+      const expected = [
+        '200',
+        '400',
+        '401',
+        '402',
+        '403',
+        ...(customs ? ['404'] : []),
+        ...(action === 'sgtin' ? [] : ['409']),
+        '429',
+      ];
+      const refs = {
+        401: '401',
+        402: '402',
+        ...(customs ? { 403: 'AccessDenied', 404: 'NotFound' } : {}),
+        429: '429',
+      };
+      for (const [spec, components] of [
+        [root, root.components!],
+        [metadata, sharedComponents],
+      ] as const) {
+        const responses = spec.paths![path].post!.responses;
+        expect(Object.keys(responses).sort()).toEqual(expected);
+        for (const [code, name] of Object.entries(refs)) {
+          expect(responses[code]).toEqual({ $ref: `#/components/responses/${name}` });
+          const target = components.responses![name];
+          expect(target, name).toBeDefined();
+          expect(target, name).toEqual(root.components!.responses![name]);
+        }
+      }
+    }
+  );
+
+  /** @since task-369 */
+  it('describes the DBS payment error as a problem document', () => {
+    expect(root.components!.responses!['402']).toMatchObject({
+      description: 'Требуется платёж',
+      content: {
+        'application/problem+json': {
+          schema: {
+            type: 'object',
+            properties: { title: { type: 'string' }, detail: { type: 'string' } },
+          },
+        },
+      },
+    });
+  });
 
   it('declares HTTP 200 as the sole success response for marking and status writes', () => {
     for (const [group, shard, actions] of [

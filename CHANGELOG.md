@@ -457,6 +457,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **DBS OpenAPI** in the release after 7.0.0 lists HTTP 402 for all six bulk
+  marking writes and removes HTTP 409 only for SGTIN. SDK behavior is unchanged
+  (task-369).
+
 - **DBS OpenAPI** in the release after 7.0.0 documents HTTP 200 with per-order
   results for bulk customs declarations and marks the required fields in shared
   batch responses. SDK signatures stay unchanged (task-368).

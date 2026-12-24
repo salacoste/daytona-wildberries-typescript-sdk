@@ -1237,6 +1237,8 @@ paths:
                 title: IncorrectRequest
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
         '403':
           description: Доступ запрещён
           content:
@@ -1307,6 +1309,8 @@ paths:
                 title: IncorrectRequest
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
         '403':
           description: Доступ запрещён
           content:
@@ -1318,12 +1322,6 @@ paths:
                 origin: dbs-public-api
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: AccessDenied
-        '409':
-          description: Ошибка обновления идентификаторов маркировки
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/api.Error'
         '429':
           $ref: '#/components/responses/429'
   /api/marketplace/v3/dbs/orders/meta/uin:
@@ -1376,6 +1374,8 @@ paths:
                 title: IncorrectRequest
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
         '403':
           description: Доступ запрещён
           content:
@@ -1445,6 +1445,8 @@ paths:
                 title: IncorrectRequest
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
         '403':
           description: Доступ запрещён
           content:
@@ -1514,6 +1516,8 @@ paths:
                 title: IncorrectRequest
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
         '403':
           description: Доступ запрещён
           content:
@@ -1610,6 +1614,8 @@ paths:
                   $ref: '#/components/examples/IncorrectParameter'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
         '403':
           $ref: '#/components/responses/AccessDenied'
         '404':
