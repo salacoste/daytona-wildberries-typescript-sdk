@@ -38,11 +38,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Checked-in SDK files have existing drift. Surface it before making this a gate.
-      - name: Check generated SDK for drift
+      # The default SDK is maintained by hand. npm test also checks a fixed generated fixture.
+      - name: Check SDK output inventory and generated file drift
         if: matrix.node-version == '20.x'
-        continue-on-error: true
-        run: npm run generate -- --check
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/sdk-generation.log"
+          if ! npm run generate -- --check > "$log" 2>&1; then
+            cat "$log"
+            exit 1
+          fi
+          echo '### SDK generator' >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(Output scope:|No generator-owned files|Generated files match|Generated [0-9]+ types,)' "$log" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # 4. Code quality checks
       - name: Run linting

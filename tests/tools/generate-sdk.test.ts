@@ -202,6 +202,9 @@ paths:
       const result = run(...args);
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain(`${count} protected, 0 generated`);
+      if (args.includes('--check')) {
+        expect(result.stdout).toContain('No generator-owned files to compare.');
+      }
       expect(result.stdout).not.toContain('Generated files match');
       expect(result.stderr).not.toContain('changed:');
     }
@@ -219,6 +222,66 @@ paths:
     writeSpec(schemaInputs[0], 'general');
     write(schemaInputs[0], read(schemaInputs[0]).split('components:')[0]);
     expect(run('--check').status).toBe(1);
+  });
+
+  it('rejects unknown default inputs and output targets without touching them', () => {
+    writeDefaultSpecs();
+    for (const path of defaultPaths) write(path, '// maintained');
+    for (const path of [
+      join(specDirectory, 'new.yml'),
+      ...manualPaths('new'),
+      manualPaths('1_0_0')[0],
+    ]) {
+      write(path, '// unclassified');
+      const result = run('--check');
+      expect(result.status, path).toBe(1);
+      expect(result.stderr).toContain(`Unclassified generator path: ${path}`);
+      expect(read(path)).toBe('// unclassified');
+      rmSync(join(workingDirectory, path));
+    }
+
+    const missing = defaultPaths[0];
+    rmSync(join(workingDirectory, missing));
+    const result = run('--check');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`missing: ${missing}`);
+    expect(pathExists(missing)).toBe(false);
+  });
+
+  it('compares a fixed generated fixture alongside a protected target without applying drift', () => {
+    writeSpec('custom.yaml', 'custom');
+    writeSpec('general.yaml', 'general');
+    const manual = manualPaths('general')[0];
+    write(manual, '// maintained');
+    // Keep this independent of the generator so a changed emitter also fails CI.
+    const fixture = `/**
+ * Auto-generated TypeScript types for custom module
+ * Generated from: wildberries_api_doc/custom.yaml
+ *
+ * DO NOT EDIT MANUALLY - Changes will be overwritten on next generation
+ */
+
+export interface Example {
+  value?: string;
+}`;
+    write(typesPath, fixture);
+    const check = () => run('--check', '--types-only', 'general.yaml', 'custom.yaml');
+    const clean = check();
+    expect(clean.status, clean.stderr).toBe(0);
+    expect(clean.stdout).toContain('1 protected, 1 generated');
+    expect(clean.stdout).toContain('Generated files match');
+
+    write('custom.yaml', read('custom.yaml').replace('type: string', 'type: number'));
+    const drift = check();
+    expect(drift.status).toBe(1);
+    expect(drift.stderr).toContain(`changed: ${typesPath}`);
+    expect(read(typesPath)).toBe(fixture);
+    rmSync(join(workingDirectory, typesPath));
+    const missing = check();
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain(`missing: ${typesPath}`);
+    expect(pathExists(typesPath)).toBe(false);
+    expect(read(manual)).toBe('// maintained');
   });
 
   it.each([

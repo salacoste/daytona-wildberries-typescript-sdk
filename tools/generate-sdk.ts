@@ -408,6 +408,41 @@ function selectedOutputPaths(modules: Iterable<string>, typesOnly: boolean): str
   return paths;
 }
 
+// Staging alone cannot reveal a new input or checkout target that the default
+// run never selects. Check the same file families as the SDK inventory test.
+function checkDefaultCheckout(outputs: string[]): void {
+  const known = new Set([
+    ...outputs,
+    ...[...DEFAULT_INPUTS.keys()].map((path) => normalize(path)),
+    normalize('wildberries_api_doc/11-analytics.v2-deprecated.yaml'),
+    ...selectedOutputPaths(['user-management'], false),
+    normalize('src/types/returns.types.ts'),
+    normalize('src/modules/returns/index.ts'),
+    normalize('src/config/sandbox-dbs-rate-limits.ts'),
+  ]);
+  function check(path: string): void {
+    if (!known.has(path)) throw new Error(`Unclassified generator path: ${path}`);
+  }
+  for (const file of readdirSync('wildberries_api_doc')) {
+    if (/\.ya?ml$/i.test(file)) check(join('wildberries_api_doc', file));
+  }
+  for (const file of readdirSync('src/types')) {
+    if (file.endsWith('.types.ts')) check(join('src/types', file));
+  }
+  for (const file of readdirSync('src/config')) {
+    if (file.endsWith('-rate-limits.ts')) check(join('src/config', file));
+  }
+  for (const entry of readdirSync('src/modules', { withFileTypes: true })) {
+    const path = join('src/modules', entry.name, 'index.ts');
+    if (
+      entry.isSymbolicLink() ||
+      (entry.isDirectory() && checkoutPathKind('.', path) !== 'missing')
+    ) {
+      check(path);
+    }
+  }
+}
+
 /**
  * Classifies one checkout-relative output path without following symlinks.
  *
@@ -701,7 +736,9 @@ function main(args: string[]): number {
 
     if (values.check || values.audit) {
       if (differences.length > 0) return 1;
+      if (values.check && !positionals.length && !typesOnly) checkDefaultCheckout(files);
       if (generated) process.stdout.write('Generated files match.\n');
+      else if (values.check) process.stdout.write('No generator-owned files to compare.\n');
     } else {
       const decision = decideWrite(scope, values.force);
       if (decision === 'protected') {

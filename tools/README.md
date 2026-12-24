@@ -63,6 +63,10 @@ including paths that a later spec might omit.
   and paths. Missing or conflicting checkout targets fail the check. It compares
   bytes only for generator-owned files. The current default reports
   `38 protected, 0 generated` (12 protected for types only).
+  The full default check also rejects unclassified top-level YAML inputs,
+  `src/types/*.types.ts`, `src/modules/*/index.ts` and `src/config/*-rate-limits.ts`.
+  Review ownership before adding a path to the inventory. Explicit inputs and
+  types-only checks stay scoped to the requested files.
 - `--audit` additionally compares protected files byte for byte. It exits 1 on
   differences, which are expected for the maintained SDK. Use explicit YAML
   paths to narrow either check. `--verbose` lists protected paths and all
@@ -71,6 +75,13 @@ including paths that a later spec might omit.
   `generateFromSwagger` resolve ownership by output module, case-insensitively,
   even for renamed inputs. A forced request containing any protected output
   fails as a whole. The API returns `written: false` and lists `protectedPaths`.
+
+The Node 20 CI job requires `npm run generate -- --check` and reports the
+input count and output scope in the job summary. With zero generated SDK files,
+success confirms inventory coverage only. The [CLI tests](../tests/tools/generate-sdk.test.ts)
+also compare a fixed generated type alongside a maintained file in a temporary
+checkout. Changing the schema or removing the generated file must fail the
+check without modifying either target.
 
 ### Applying custom output
 
