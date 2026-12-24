@@ -338,13 +338,13 @@ export class InStorePickupModule {
   /**
    * Получить идентификаторы маркировки сборочных заданий (batch)
    *
-   * Returns label identifiers for up to 1000 assembly orders in a single request.
-   * Replaces the dead single-order GET `.../orders/{id}/meta` path.
+   * WB returns the same nested metaDetails as checkMetaValidation for up to 1000 orders.
+   * The flat 7.x return type is historical. Use checkMetaValidation for values and decisions.
    * Shares the marking quota with checkMetaValidation and deleteMetaBulk.
    * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
    *
    * @param request - Request with order IDs (max 1000)
-   * @returns Label identifiers for each order
+   * @returns Unmodified WB response. Only rely on requestId and orderId via this 7.x type.
    * @throws {ValidationError} When ordersIds array is empty or exceeds 1000
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
@@ -353,6 +353,7 @@ export class InStorePickupModule {
    * @example
    * ```typescript
    * const result = await sdk.inStorePickup.getMetaBulk({ ordersIds: [123456] });
+   * const returnedIds = result.orders.map(order => order.orderId);
    * ```
    */
   async getMetaBulk(request: GetMetaBulkRequest): Promise<GetOrderMetaBulkResponse> {
@@ -526,7 +527,8 @@ export class InStorePickupModule {
    * Returns label-identifier validation statuses for assembly orders. Call BEFORE
    * transferring an order to `prepare` to identify orders that would get 409
    * MetaValidationFail. WB deprecated bulk `POST .../meta/info` on July 15 —
-   * use this `meta/details` method instead.
+   * use this `meta/details` method instead. WB requires each detail's value (string or null).
+   * The 7.x type also allows undefined. Check isError and review decisions per key.
    *
    * Shares the marking quota with getMetaBulk and deleteMetaBulk.
    * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
@@ -540,7 +542,11 @@ export class InStorePickupModule {
    * @example
    * ```typescript
    * const result = await sdk.inStorePickup.checkMetaValidation([123456, 234567]);
-   * const invalid = result.orders.filter(o => o.isError);
+   * for (const order of result.orders) {
+   *   if (order.isError) continue;
+   *   for (const { key, value, decision } of order.metaDetails)
+   *     console.log(key, decision, value != null);
+   * }
    * ```
    */
   async checkMetaValidation(orders: number[]): Promise<CheckMetaValidationResponse> {

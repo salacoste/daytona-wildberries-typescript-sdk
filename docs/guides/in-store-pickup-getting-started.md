@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with In-Store Pickup (click-and-collect) orders in the Wildberries TypeScript SDK.
 
-> **v4.0.0**: The single-order assembly and metadata shims (`updateOrdersConfirm` / `Prepare` / `Receive` / `Reject` / `Cancel`, `createOrdersStatus`, `getOrdersMeta`, `deleteOrdersMeta`, `updateMetaSgtin` / `Uin` / `Imei` / `Gtin`) have been **removed**. Use the batch methods described in this guide (`confirmBulk` / `prepareBulk` / `receiveBulk` / `rejectBulk` / `cancelBulk`, `getStatusesBulk`, `getMetaBulk`, `deleteMetaBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` / `setGtinBulk`). See the [batch migration guide](/guides/in-store-pickup-batch-migration) for the full mapping.
+> **v4.0.0**: The single-order assembly and metadata shims (`updateOrdersConfirm` / `Prepare` / `Receive` / `Reject` / `Cancel`, `createOrdersStatus`, `getOrdersMeta`, `deleteOrdersMeta`, `updateMetaSgtin` / `Uin` / `Imei` / `Gtin`) have been **removed**. Use the batch methods described in this guide (`confirmBulk` / `prepareBulk` / `receiveBulk` / `rejectBulk` / `cancelBulk`, `getStatusesBulk`, `checkMetaValidation`, `deleteMetaBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` / `setGtinBulk`). See the [batch migration guide](/guides/in-store-pickup-batch-migration) for the full mapping.
 
 ## Table of Contents
 
@@ -124,9 +124,9 @@ WB_API_KEY=your_api_key_here
 
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
-| `getMetaBulk(request)` | Get label identifiers for orders | Shared (150 rpm) |
+| `getMetaBulk(request)` | Read marking details (legacy flat 7.x type) | Shared (150 rpm) |
 | `deleteMetaBulk(request)` | Delete metadata for orders by key | Shared (150 rpm) |
-| `checkMetaValidation(orders)` | Check marking-metadata validation status | Shared (150 rpm) |
+| `checkMetaValidation(orders)` | Read marking values, decisions and errors | Shared (150 rpm) |
 | `setSgtinBulk(request)` | Set SGTIN marking codes | T4 (1000 rpm) |
 | `setUinBulk(request)` | Set UIN codes | T4 (1000 rpm) |
 | `setImeiBulk(request)` | Set IMEI codes | T4 (1000 rpm) |
@@ -284,17 +284,17 @@ await sdk.inStorePickup.setGtinBulk({
 
 ### Verifying Metadata (Batch)
 
-Use `getMetaBulk()` to retrieve the label identifiers currently set for one or more orders:
+Use `checkMetaValidation()` for marking values and decisions in 7.x.
+`getMetaBulk()` reads the same response but declares flat fields that WB does
+not promise. See the [pickup type migration plan](/guides/sdk-type-migration-next-major#pickup-marking-details)
+for examples of both calls.
 
 ```typescript
-const meta = await sdk.inStorePickup.getMetaBulk({ ordersIds: [orderId] });
-const orderMeta = meta.orders?.[0];
-
-if (orderMeta?.imei) {
-  console.log(`IMEI: ${orderMeta.imei}`);
-}
-if (orderMeta.sgtin?.length) {
-  console.log(`SGTIN codes: ${orderMeta.sgtin.length}`);
+const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
+const order = orders.find(item => item.orderId === orderId);
+if (!order || order.isError) throw new Error('Cannot read markings');
+for (const { key, value, decision } of order.metaDetails) {
+  console.log(key, decision, value == null ? 'no value' : 'value supplied');
 }
 ```
 
@@ -524,7 +524,8 @@ await sdk.inStorePickup.receiveBulk([orderId]);
 
 ### 4. Set Metadata Before Preparing
 
-Required metadata must be set while the order is in `confirm` status, before calling `prepareBulk()`:
+Required metadata must be set while the order is in `confirm` status, before calling `prepareBulk()`. The application supplies
+`markingsApproved` to check required keys, values and decisions.
 
 ```typescript
 const { orders } = await sdk.inStorePickup.getOrdersNew();
@@ -545,9 +546,11 @@ for (const order of orders ?? []) {
     });
   }
 
-  // Verify metadata was set correctly
-  const meta = await sdk.inStorePickup.getMetaBulk({ ordersIds: [order.id!] });
-  console.log('Metadata:', meta.orders?.[0]);
+  // Check each required marking against your own approval policy.
+  const result = await sdk.inStorePickup.checkMetaValidation([order.id!]);
+  const checked = result.orders.find(item => item.orderId === order.id);
+  if (!checked || checked.isError) continue;
+  if (!markingsApproved(checked.metaDetails, order.requiredMeta)) continue;
 
   // Then prepare for pickup
   await sdk.inStorePickup.prepareBulk([order.id!]);

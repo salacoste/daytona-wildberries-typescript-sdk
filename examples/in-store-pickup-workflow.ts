@@ -82,9 +82,7 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-// Note: In-store pickup types (ApiNewOrder, ApiOrdersMeta, etc.) are not exported
-// from the main SDK entry point. Type inference handles the typing automatically.
-// If you need explicit types, a future SDK version may add a ./in-store-pickup subpath.
+// Infer 7.x method results. PickupMetaDetailsResponse describes WB's documented body.
 
 // ============================================================================
 // SETUP
@@ -231,16 +229,22 @@ async function metadataManagementWorkflow() {
   const orderId = 12345;
 
   try {
-    // Step 1: Get current metadata
-    console.log('→ Fetching order metadata...');
-    const metadata = await sdk.inStorePickup.getMetaBulk({ ordersIds: [orderId] });
-    const meta = metadata.orders[0];
+    // Step 1: Read nested markings. getMetaBulk has a legacy flat type in 7.x.
+    async function showDecisions() {
+      const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
+      const order = orders.find((item) => item.orderId === orderId);
+      if (!order || order.isError) {
+        console.error('Cannot read markings', order?.errors?.map((error) => error.code) ?? []);
+        return false;
+      }
+      for (const { key, value, decision } of order.metaDetails) {
+        console.log(key, decision, value == null ? 'no value' : 'value supplied');
+      }
+      return true;
+    }
 
-    console.log('\nCurrent metadata:');
-    console.log(`  SGTIN codes: ${meta?.sgtin?.length ?? 0} items`);
-    console.log(`  UIN codes: ${meta?.uin ? 1 : 0} items`);
-    console.log(`  IMEI codes: ${meta?.imei ? 1 : 0} items`);
-    console.log(`  GTIN codes: ${meta?.gtin ? 1 : 0} items`);
+    console.log('→ Fetching order metadata...');
+    if (!(await showDecisions())) return;
 
     // Step 2: Set SGTIN codes (Честный знак) for regulated products
     console.log('\n→ Setting SGTIN codes...');
@@ -271,14 +275,8 @@ async function metadataManagementWorkflow() {
     await sdk.inStorePickup.setGtinBulk({ orders: [{ orderId, gtin }] });
     console.log('✓ GTIN code set');
 
-    // Step 6: Verify updated metadata
-    const updatedMetadata = await sdk.inStorePickup.getMetaBulk({ ordersIds: [orderId] });
-    const updatedMeta = updatedMetadata.orders[0];
-    console.log('\n✓ All metadata updated successfully');
-    console.log(`  SGTIN: ${updatedMeta?.sgtin?.length ?? 0} codes`);
-    console.log(`  UIN: ${updatedMeta?.uin ? 1 : 0} codes`);
-    console.log(`  IMEI: ${updatedMeta?.imei ? 1 : 0} codes`);
-    console.log(`  GTIN: ${updatedMeta?.gtin ? 1 : 0} codes`);
+    // Step 6: Review each decision. A supplied value alone does not imply approval.
+    if (!(await showDecisions())) return;
 
     // Step 7: Delete metadata if needed (before assembly completion)
     console.log('\n→ Deleting SGTIN codes...');

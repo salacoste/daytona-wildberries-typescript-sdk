@@ -15,6 +15,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { InStorePickupModule } from '../../../src/modules/in-store-pickup';
+import type { PickupMetaDetailsResponse } from '../../../src';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
@@ -24,6 +25,27 @@ import { WBAPIError } from '../../../src/errors/base-error';
 
 const BASE_URL = 'https://marketplace-api.wildberries.ru';
 const BATCH = `${BASE_URL}/api/marketplace/v3/click-collect`;
+
+const details: PickupMetaDetailsResponse = {
+  requestId: 'pickup-read',
+  orders: [
+    {
+      orderId: 123456,
+      isError: false,
+      metaDetails: [
+        { key: 'sgtin', value: 'sample-a', decision: 'pending' },
+        { key: 'sgtin', value: 'sample-b', decision: 'sgtinIntroduced' },
+        { key: 'imei', value: null, decision: 'required' },
+      ],
+    },
+    {
+      orderId: 234567,
+      isError: true,
+      errors: [{ code: 404, detail: 'NotFound' }],
+      metaDetails: [],
+    },
+  ],
+};
 
 describe('InStorePickupModule', () => {
   let mockClient: {
@@ -224,14 +246,18 @@ describe('InStorePickupModule', () => {
   });
 
   describe('getMetaBulk', () => {
-    it('should POST to meta/details with request + rateLimitKey', async () => {
-      mockClient.post.mockResolvedValue({ requestId: 'r1', orders: [] });
-      await module.getMetaBulk({ ordersIds: [123456] });
+    it('passes through nested markings and per-order errors without synthesizing flat fields', async () => {
+      mockClient.post.mockResolvedValue(details);
+      const result = await module.getMetaBulk({ ordersIds: [123456, 234567] });
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BATCH}/orders/meta/details`,
-        { ordersIds: [123456] },
+        { ordersIds: [123456, 234567] },
         expect.objectContaining({ rateLimitKey: 'in-store-pickup.getMetaBulk' })
       );
+      expect(result).toBe(details);
+      expect(result.orders.map((order) => order.orderId)).toEqual([123456, 234567]);
+      expect(result.orders[0]).not.toHaveProperty('sgtin');
+      expect(result.orders[1]).not.toHaveProperty('error');
     });
 
     it('should throw ValidationError on empty array', async () => {
@@ -317,14 +343,38 @@ describe('InStorePickupModule', () => {
   // ==========================================================================
 
   describe('Bulk B2B marking validation + customs-declaration (task-158)', () => {
-    it('checkMetaValidation - POST meta/details with ordersIds + rateLimitKey', async () => {
-      mockClient.post.mockResolvedValue({ requestId: 'req-1', orders: [] });
-      await module.checkMetaValidation([123456, 234567]);
+    it('checkMetaValidation preserves repeated keys, nullable values and order failures', async () => {
+      mockClient.post.mockResolvedValue(details);
+      const result = await module.checkMetaValidation([123456, 234567]);
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BATCH}/orders/meta/details`,
         { ordersIds: [123456, 234567] },
         expect.objectContaining({ rateLimitKey: 'in-store-pickup.checkMetaValidation' })
       );
+      expect(result).toBe(details);
+      const [order, failed] = result.orders;
+      expect(order.errors).toBeUndefined();
+      expect(order.metaDetails.filter((d) => d.value != null).map((d) => d.decision)).toEqual([
+        'pending',
+        'sgtinIntroduced',
+      ]);
+      expect(order.metaDetails.find((d) => d.key === 'imei')?.value).toBeNull();
+      expect(failed.isError).toBe(true);
+      expect(failed.errors?.map((error) => error.code)).toEqual([404]);
+    });
+
+    it('keeps omitted 7.x values distinct from supplied strings without inventing error lists', async () => {
+      mockClient.post.mockResolvedValue({
+        requestId: 'legacy-fixture',
+        orders: [
+          { orderId: 1, isError: false, metaDetails: [{ key: 'imei', decision: 'required' }] },
+          { orderId: 2, isError: true, metaDetails: [] },
+        ],
+      });
+      const { orders } = await module.checkMetaValidation([1, 2]);
+      expect(orders[0].metaDetails.filter((detail) => detail.value != null)).toEqual([]);
+      expect(orders[1].isError).toBe(true);
+      expect(orders[1].errors ?? []).toEqual([]);
     });
 
     it('checkMetaValidation - throws ValidationError on empty array', async () => {

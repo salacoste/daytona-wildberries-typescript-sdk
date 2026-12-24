@@ -46,16 +46,16 @@ In v3.17.0 and v3.18.0, each shim warned once per process. Eleven shims passed a
 
 | Legacy (deprecated shim) | New batch method | Endpoint | Request |
 |---|---|---|---|
-| `getOrdersMeta(orderId)` | `getMetaBulk({ordersIds})` | `…/meta/details` | `GetMetaBulkRequest` |
+| `getOrdersMeta(orderId)` | `checkMetaValidation([orderId])` | `…/meta/details` | `number[]` |
 | `deleteOrdersMeta(orderId,{key})` | `deleteMetaBulk({key,ordersIds})` | `…/meta/delete` | `DeleteMetaBulkRequest` |
 | `updateMetaSgtin(orderId,data)` | `setSgtinBulk({orders})` | `…/meta/sgtin` | `SetSgtinBulkRequest` |
 | `updateMetaUin(orderId,data)` | `setUinBulk({orders})` | `…/meta/uin` | `SetUinBulkRequest` |
 | `updateMetaImei(orderId,data)` | `setImeiBulk({orders})` | `…/meta/imei` | `SetImeiBulkRequest` |
 | `updateMetaGtin(orderId,data)` | `setGtinBulk({orders})` | `…/meta/gtin` | `SetGtinBulkRequest` |
 
-`getMetaBulk` overlaps the existing `checkMetaValidation` method (both POST to
-`…/meta/details`) — keep `checkMetaValidation` for the B2B marking-validation
-pre-flight lens; use `getMetaBulk` for the raw label-identifier lens.
+`getMetaBulk({ ordersIds })` and `checkMetaValidation(ordersIds)` read the same
+nested response. In 7.x, use `checkMetaValidation` for marking values and
+decisions. See the [7.x examples and proposed type migration](/guides/sdk-type-migration-next-major#pickup-marking-details).
 
 ## Rate Limits
 
@@ -112,21 +112,23 @@ statuses.orders.forEach(o => {
 
 **Before:**
 ```typescript
+// sdk-call-check: historical
 const meta = await sdk.inStorePickup.getOrdersMeta(orderId);
-if (meta.meta?.imei?.value) console.log(`IMEI: ${meta.meta.imei.value}`);
+const imei = meta.meta?.imei?.value;
 ```
 
-**After:**
+**After (7.x):**
 ```typescript
-const meta = await sdk.inStorePickup.getMetaBulk({ ordersIds: [orderId] });
-const m = meta.orders[0];
-if (m.imei) console.log(`Order ${m.orderId} IMEI: ${m.imei}`);
+const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
+const order = orders.find(item => item.orderId === orderId);
+if (!order || order.isError) throw new Error('Cannot read markings');
+for (const detail of order.metaDetails.filter(item => item.key === 'imei')) {
+  console.log(detail.decision, detail.value != null);
+}
 ```
 
-> The batch `OrderMetaV2` returns **flat** fields (`gtin`, `imei`, `uin`,
-> `sgtin: string[]`, `customsDeclaration`) instead of the legacy
-> `{value}`-wrapped shape. The deprecated `getOrdersMeta` shim wrapped each field
-> back into `{value}` for you.
+The flat `OrderMetaV2` fields in the 7.x `getMetaBulk` declaration are historical.
+WB supplies `metaDetails` entries. The SDK passes them through unchanged.
 
 ### Set SGTIN / UIN / IMEI / GTIN
 
@@ -166,14 +168,15 @@ await sdk.inStorePickup.deleteMetaBulk({ key: 'imei', ordersIds: [orderId] });
 ## B2B / Meta-Validation Callout
 
 For **B2B** orders, WB requires marking-metadata validation before transitioning
-to `prepare`. Before calling `prepareBulk`, run a pre-flight:
+to `prepare`. Before calling `prepareBulk`, run a pre-flight. In this example,
+`markingsApproved` is your own decision policy for the order.
 
 ```typescript
 const validation = await sdk.inStorePickup.checkMetaValidation([orderId]);
-const invalid = validation.orders.filter(o => o.isError);
-if (invalid.length > 0) {
-  // fix sgtin/imei/uin/gtin, then prepare
-}
+const checked = validation.orders.find(item => item.orderId === orderId);
+if (!checked || checked.isError) throw new Error('Cannot read markings');
+// Apply your per-key policy, including checks for missing required markings.
+if (!markingsApproved(checked.metaDetails)) throw new Error('Review markings');
 await sdk.inStorePickup.prepareBulk([orderId]);
 ```
 
@@ -195,7 +198,7 @@ beforeEach(() => resetDeprecationWarnings());
 
 - [ ] Replace `updateOrdersConfirm/Prepare/Receive/Reject/Cancel` → `*Bulk`
 - [ ] Replace `createOrdersStatus` → `getStatusesBulk` (note `id` → `orderId`)
-- [ ] Replace `getOrdersMeta` → `getMetaBulk` (note flat vs `{value}` shape)
+- [ ] Replace `getOrdersMeta` with `checkMetaValidation` and inspect each marking decision
 - [ ] Replace `deleteOrdersMeta` → `deleteMetaBulk`
 - [ ] Replace `updateMeta{Sgtin,Uin,Imei,Gtin}` → `set{...}Bulk`
 - [ ] Update error handling to inspect `result.results[].isError`

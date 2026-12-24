@@ -801,6 +801,9 @@ export { UserManagementModule } from './modules/user-management';
 // orders-fbw, promotion, tariffs, in-store-pickup, general, user-management) are reachable from
 // the root only through the types listed below.
 
+// Documented pickup response, independent of the legacy 7.x method declarations.
+export type { PickupMetaDetailsResponse } from './types/in-store-pickup.types';
+
 // Orders DBS types (no name conflicts with global types)
 export type {
   DBSClientInfo,

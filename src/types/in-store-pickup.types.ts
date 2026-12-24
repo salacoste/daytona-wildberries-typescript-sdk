@@ -202,7 +202,7 @@ export interface ApiOrdersRequest {
 export interface PickupMetaDetail {
   /** Identifier name: imei | uin | gtin | sgtin | customsDeclaration | originCountryCode. */
   key: string;
-  /** Identifier value (null when not set). */
+  /** WB requires a string or null. Optional in the 7.x declaration for compatibility. */
   value?: string | null;
   /** Validation status (filled, optional, pending, required, imeiInvalidFormat, sgtinNotFound, …). */
   decision: string;
@@ -220,6 +220,20 @@ export interface PickupMetaDetailsOrder {
 export interface CheckMetaValidationResponse {
   requestId: string;
   orders: PickupMetaDetailsOrder[];
+}
+
+/**
+ * Documented WB 200 body for pickup POST orders/meta/details (api.OrdersMetaDetailsResponse).
+ * Both 7.x methods pass the body through. Their historical declarations differ from this schema.
+ */
+export interface PickupMetaDetailsResponse {
+  requestId: string;
+  orders: {
+    orderId: number;
+    isError: boolean;
+    errors?: { code: number; detail: string }[];
+    metaDetails: { key: string; value: string | null; decision: string }[];
+  }[];
 }
 
 /** Per-order item in a setCustomsDeclarationBulk request. */
@@ -321,7 +335,7 @@ export interface GetMetaBulkRequest {
   ordersIds: number[];
 }
 
-/** Single order's label identifiers (meta/details response item). */
+/** Legacy 7.x declaration. WB documents metaDetails entries instead of these flat fields. */
 export interface OrderMetaV2 {
   /** Error message (`""` = no errors, `NotFound` = order not found). */
   error: string;
@@ -339,7 +353,10 @@ export interface OrderMetaV2 {
   customsDeclaration?: string | null;
 }
 
-/** Response from {@link InStorePickupModule.getMetaBulk}. */
+/**
+ * Historical 7.x return type of {@link InStorePickupModule.getMetaBulk}.
+ * See {@link PickupMetaDetailsResponse} for the documented body. The SDK does no flattening.
+ */
 export interface GetOrderMetaBulkResponse {
   /** Unique request ID. */
   requestId: string;

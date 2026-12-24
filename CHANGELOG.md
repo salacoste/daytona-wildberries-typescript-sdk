@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` for the
+  documented WB response. Both 7.x methods keep their signatures and pass the body
+  through unchanged. Use `checkMetaValidation` for marking values and decisions.
+  See the [proposed migration plan](docs/guides/sdk-type-migration-next-major.md#pickup-marking-details).
+
 - **analytics**: `countryName` + `cargoType` in Stocks Report responses (WB news 2026-12-21). Two optional
   fields added to the response items of `getWbWarehousesStock()` (`WbWarehouseStockItem`),
   `getSellerWarehousesStock()` (`SellerWarehouseStockItem`), `createProductsSize()` —
