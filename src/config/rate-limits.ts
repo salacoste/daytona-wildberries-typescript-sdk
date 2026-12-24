@@ -113,6 +113,7 @@ export const RATE_LIMIT_ALIASES: ReadonlyMap<string, string> = new Map([
   ['userManagement.getUsers', 'general.getUsers'],
   ['userManagement.updateAccess', 'general.updateUserAccess'],
   ['userManagement.deleteUser', 'general.deleteUser'],
+  ['orders-dbs.deleteMetaBulk', 'orders-dbs.checkMetaValidation'],
   // WB groups Pickup marking reads and deletions under one seller quota.
   ['in-store-pickup.checkMetaValidation', 'in-store-pickup.getMetaBulk'],
   ['in-store-pickup.deleteMetaBulk', 'in-store-pickup.getMetaBulk'],

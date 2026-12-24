@@ -165,8 +165,8 @@ guessed lower bound for `amount`.
 
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
-| `checkMetaValidation(request)` | Read marking values and WB decisions | T3 (300 rpm, shared) |
-| `deleteMetaBulk(request)` | Delete metadata for multiple orders | T3 (300 rpm, shared) |
+| `checkMetaValidation(request)` | Read marking values and WB decisions | T3 (150 rpm, shared) |
+| `deleteMetaBulk(request)` | Delete metadata for multiple orders | T3 (150 rpm, shared) |
 | `setSgtinBulk(request)` | Set SGTIN codes for multiple orders | T4 (500 rpm) |
 | `setUinBulk(request)` | Set UIN codes for multiple orders | T4 (500 rpm) |
 | `setImeiBulk(request)` | Set IMEI codes for multiple orders | T4 (500 rpm) |
@@ -520,7 +520,7 @@ The DBS API uses a **4-tier rate limit system**. The SDK enforces these limits a
 |------|------|-------------|----------|-------|------------|
 | **T1** | Assembly Read | 300 | 200ms | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates` |
 | **T2** | Status Write | 60 | 1s | 10 | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
-| **T3** | Marking reads and deletions | 300 | 200ms | 20 | `checkMetaValidation`, `deleteMetaBulk` |
+| **T3** | Marking reads and deletions | 150 | 400ms | 20 | `checkMetaValidation`, `deleteMetaBulk` |
 | **T4** | Meta Set | 500 | 120ms | 20 | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` |
 | **Sandbox** | Test order creation | 60 | 1s | 1 | `createTestOrders` |
 
@@ -528,11 +528,13 @@ The sandbox row is a separate host/token category with no penalty multiplier.
 It remains 60 rpm for `tokenType: 'test'`; the SDK does not apply the generic
 Basic/Test downscale a second time.
 
+WB publishes one DBS marking quota per seller profile in `05-dbs.yaml`, with different rates for the two operations. The details endpoint lists 300/min (200 ms) and deletion lists 150/min (400 ms). To respect both rates, the SDK uses the lower rate for the shared budget, even for reads alone.
+
+On one SDK client, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 and regain one request every 400 ms by default. Each HTTP 4XX costs 10 requests. Reuse one client per seller profile. Separate clients and processes have independent counters, so coordinate their combined traffic for the same profile.
+
 ### Penalty Multiplier (409 Responses)
 
 A `409 Conflict` on a status change costs 10 requests.
-
-WB shares one budget per seller profile across all DBS marking reads and deletions (300 requests/min, 200 ms interval, burst 20). Each 4XX counts as 10 requests. Coordinate calls across methods and clients. The SDK tracks the methods separately and still limits `deleteMetaBulk` to 150/min.
 
 **Avoid 409 errors by:**
 - Checking order status with `getStatusesBulk()` before attempting state transitions

@@ -26,8 +26,9 @@ const ALL4XX_KEYS = [
   'orders-fbs.patchSuppliesShippingMethod',
   'orders-fbs.patchSuppliesWaybill',
   'orders-fbs.postSuppliesWaybillStatus',
-  // 04-orders-dbs.yaml — marking identifier details
+  // 05-dbs.yaml — shared marking identifier details and deletion quota
   'orders-dbs.checkMetaValidation',
+  'orders-dbs.deleteMetaBulk',
   // 06-in-store-pickup.yaml — shared marking identifier details and deletion quota
   'in-store-pickup.getMetaBulk',
   'in-store-pickup.checkMetaValidation',

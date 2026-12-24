@@ -45,13 +45,13 @@ DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` ac
 
 ### Rate Limit Differences
 
-WB shares one budget per seller profile across all DBS marking reads and deletions (300 requests/min, 200 ms interval, burst 20). Each 4XX counts as 10 requests. Coordinate calls across methods and clients. The SDK tracks the methods separately and still limits `deleteMetaBulk` to 150/min.
+On one client, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 | Tier | Legacy Methods | Bulk Methods | RPM | Interval |
 |------|---------------|-------------|-----|----------|
 | **T1** | `getStatuses` | `getStatusesBulk` | 300 | 200ms |
 | **T2** | `confirm`, `deliver`, `receive`, `reject`, `cancel` | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 60 | 1s |
-| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 300 | 200ms |
+| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 150 | 400ms |
 | **T4** | `setSgtin`, `setUin`, `setImei`, `setGtin`, `setCustomsDeclaration` | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` | 500 | 120ms |
 
 **Example**: Processing 100 orders with IMEI metadata requires 100 T4 calls with legacy `setImei()`, but only 1 T4 call with `setImeiBulk()`.

@@ -8,6 +8,7 @@ import type { SDKConfig } from '../../../src/config';
 import { MetaValidationFailError } from '../../../src/errors/meta-validation-fail-error';
 import { GeneralModule } from '../../../src/modules/general';
 import { InStorePickupModule } from '../../../src/modules/in-store-pickup';
+import { OrdersDbsModule } from '../../../src/modules/orders-dbs';
 import { OrdersFbwModule } from '../../../src/modules/orders-fbw';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import { ProductsModule } from '../../../src/modules/products';
@@ -155,6 +156,79 @@ describe.each(['general', 'userManagement'] as const)('user quotas starting with
       await expect(result).rejects.toMatchObject({ statusCode: 503 });
       expect(mock.history[verb]).toHaveLength(1);
     }
+  });
+});
+
+describe('DBS marking reads and deletions', () => {
+  const calls = {
+    checkMetaValidation: (dbs: OrdersDbsModule) => dbs.checkMetaValidation({ orders: [1] }),
+    deleteMetaBulk: (dbs: OrdersDbsModule) => dbs.deleteMetaBulk({ orders: [1], key: 'imei' }),
+  };
+
+  describe.each([
+    { first: 'checkMetaValidation', next: 'deleteMetaBulk' },
+    { first: 'deleteMetaBulk', next: 'checkMetaValidation' },
+  ] as const)('$first then $next', ({ first, next }) => {
+    it('shares one mixed burst and refills after 400 ms', async () => {
+      const { mock, client, limiter } = setup();
+      const dbs = new OrdersDbsModule(client);
+      mock.onPost().reply(200, {});
+      await Promise.all(Array.from({ length: 20 }, (_, i) => calls[i < 11 ? first : next](dbs)));
+      const pending = calls[next](dbs);
+      await vi.advanceTimersByTimeAsync(399);
+      expect(mock.history.post).toHaveLength(20);
+      expect(limiter.canProceed('orders-dbs.setImeiBulk')).toBe(true);
+      expect(limiter.canProceed('in-store-pickup.checkMetaValidation')).toBe(true);
+      expect(setup().limiter.canProceed('orders-dbs.' + first)).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      await pending;
+      expect(mock.history.post).toHaveLength(21);
+      expect(limiter.getRemainingTokens('orders-dbs.' + first)).toBe(0);
+    });
+
+    it('shares the reduced Basic/Test budget', async () => {
+      for (const tokenType of ['basic', 'test'] as const) {
+        const { mock, client, limiter } = setup({ tokenType });
+        mock.onPost().reply(200, {});
+        await calls[first](new OrdersDbsModule(client));
+        expect(limiter.canProceed('orders-dbs.' + next)).toBe(false);
+      }
+    });
+
+    it('charges ten shared slots for each HTTP 4XX', async () => {
+      const { mock, client, limiter } = setup();
+      const dbs = new OrdersDbsModule(client);
+      mock.onPost().replyOnce(400, {}).onPost().replyOnce(409, {});
+      await expect(calls[first](dbs)).rejects.toMatchObject({ statusCode: 400 });
+      expect(limiter.getRemainingTokens('orders-dbs.' + next)).toBe(10);
+      await expect(calls[next](dbs)).rejects.toMatchObject({ statusCode: 409 });
+      expect(limiter.getRemainingTokens('orders-dbs.' + first)).toBe(0);
+    });
+
+    it('shares a 429 cooldown even with spare capacity', async () => {
+      const { mock, client, limiter } = setup();
+      const dbs = new OrdersDbsModule(client);
+      mock.onPost().replyOnce(429, {}, { 'Retry-After': '2' }).onPost().reply(200, {});
+      await expect(calls[first](dbs)).rejects.toMatchObject({ statusCode: 429 });
+      expect(limiter.getRemainingTokens('orders-dbs.' + next)).toBe(10);
+      const pending = calls[next](dbs);
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(mock.history.post).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await pending;
+      expect(mock.history.post).toHaveLength(2);
+    });
+  });
+
+  it('retries the read but never repeats the deletion on 503 by default', async () => {
+    const { mock, client } = setup({ retryConfig: { maxRetries: 1, retryDelay: 10 } });
+    const dbs = new OrdersDbsModule(client);
+    mock.onPost().replyOnce(503, {}).onPost().replyOnce(200, {}).onPost().reply(503, {});
+    const read = calls.checkMetaValidation(dbs);
+    await vi.advanceTimersByTimeAsync(20);
+    await read;
+    await expect(calls.deleteMetaBulk(dbs)).rejects.toMatchObject({ statusCode: 503 });
+    expect(mock.history.post).toHaveLength(3);
   });
 });
 

@@ -45,13 +45,13 @@
 
 ### Различия в лимитах запросов
 
-Для всех методов получения и удаления идентификаторов маркировки DBS действует общий лимит на профиль продавца (300 запросов в минуту, интервал 200 мс, всплеск 20). Каждый ответ 4XX расходует 10 запросов. Учитывайте общий расход по всем методам и клиентам. SDK ведёт отдельные счётчики и по-прежнему ограничивает `deleteMetaBulk` до 150 запросов в минуту.
+В одном клиенте у `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
 
 | Уровень | Устаревшие методы | Массовые методы | Запр/мин | Интервал |
 |---------|-------------------|-----------------|----------|----------|
 | **T1** | `getStatuses` | `getStatusesBulk` | 300 | 200мс |
 | **T2** | `confirm`, `deliver`, `receive`, `reject`, `cancel` | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 60 | 1с |
-| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 300 | 200 мс |
+| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 150 | 400 мс |
 | **T4** | `setSgtin`, `setUin`, `setImei`, `setGtin`, `setCustomsDeclaration` | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` | 500 | 120мс |
 
 **Пример**: Обработка 100 заказов с метаданными IMEI требует 100 вызовов T4 с устаревшим `setImei()`, но только 1 вызов T4 с `setImeiBulk()`.

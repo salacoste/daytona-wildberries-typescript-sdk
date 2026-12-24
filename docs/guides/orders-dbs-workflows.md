@@ -669,7 +669,7 @@ async function fetchAllCompletedOrders(
 
 A `409 Conflict` on a status change costs 10 requests.
 
-WB shares one budget per seller profile across all DBS marking reads and deletions (300 requests/min, 200 ms interval, burst 20). Each 4XX counts as 10 requests. Coordinate calls across methods and clients. The SDK tracks the methods separately and still limits `deleteMetaBulk` to 150/min.
+On one client, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 This is especially important for T2 (Status Write) operations, which only allow 60 requests/minute. A few 409 errors could consume your entire rate budget:
 

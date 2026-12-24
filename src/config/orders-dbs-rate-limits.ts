@@ -23,6 +23,14 @@
 
 import type { RateLimitConfig } from '../client/rate-limiter';
 
+const markingReadDeleteLimit: RateLimitConfig = {
+  requestsPerMinute: 150,
+  intervalSeconds: 0.4,
+  burstLimit: 20,
+  penaltyMultiplier: 10,
+  penaltyStatuses: 'all4xx',
+};
+
 export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
   // ============================================================================
   // T1: Assembly Read (300 req/min, 200ms interval, burst 20)
@@ -218,16 +226,13 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
   },
 
   // ============================================================================
-  // T6: SDK bulk metadata deletion (150 req/min, 400ms interval, burst 20) - Story 26.2
+  // WB 05-dbs.yaml groups both routes per seller but lists 300/min (200 ms)
+  // for details and 150/min (400 ms) for deletion. Use the stricter rate for
+  // both so neither call order can exceed it. RATE_LIMIT_ALIASES shares the bucket.
   // ============================================================================
 
-  /** Delete metadata bulk */
-  'orders-dbs.deleteMetaBulk': {
-    requestsPerMinute: 150,
-    intervalSeconds: 0.4,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
+  'orders-dbs.checkMetaValidation': markingReadDeleteLimit,
+  'orders-dbs.deleteMetaBulk': markingReadDeleteLimit,
 
   // ============================================================================
   // T7: Bulk Metadata Set (500 req/min, 120ms interval, burst 20) - Story 26.2
@@ -271,18 +276,6 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.12,
     burstLimit: 20,
     penaltyMultiplier: 10,
-  },
-
-  /**
-   * WB shares the DBS marking read/delete quota per seller. SDK buckets are
-   * per key, so callers must coordinate reads and deletions. Each 4XX costs 10.
-   */
-  'orders-dbs.checkMetaValidation': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-    penaltyStatuses: 'all4xx',
   },
 
   /** POST /api/marketplace/v3/dbs/orders/stickers - DBS assembly-order stickers (mirrors FBS stickers) */

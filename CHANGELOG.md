@@ -255,9 +255,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Migrate from the old top-level `metaDetails[].status` type to
   `response.orders[].metaDetails[]`. Check each order’s `isError` and optional
   `errors`, then inspect each `key`, nullable `value` and WB `decision` string.
-  The response also includes `requestId`. Each 4XX now costs ten requests for
-  this method. Coordinate reads and deletions against WB’s shared seller limit
-  (300/min, 200 ms, burst 20) because the SDK tracks them separately.
+  The response also includes `requestId`.
 
 - **utils**: `computeROAS()` accepts the v4 fullstats shape. In addition to the v3 `FullStatsItem` /
   `DaysV3Item[]` (output of the deprecated `getAdvFullstats()`, disabled by WB on 2027-02-08) it
@@ -416,6 +414,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **DBS** now shares one marking quota between `checkMetaValidation()` and
+  `deleteMetaBulk()` per client. WB lists 300/min for reads and 150/min for deletion
+  under one seller quota. The SDK uses the stricter 150/min for both by default
+  (400 ms refill, burst 20). Each HTTP 4XX costs ten requests. Coordinate separate
+  clients for the same seller profile.
 - **In-store pickup** now shares one marking quota across `getMetaBulk()`,
   `checkMetaValidation()` and `deleteMetaBulk()` on the same client. Switching methods
   no longer bypasses the burst limit or a 429 cooldown. Each HTTP 4xx counts as ten

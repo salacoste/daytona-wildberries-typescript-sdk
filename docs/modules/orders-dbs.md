@@ -160,16 +160,17 @@ All amounts are multiplied by 100.
 
 ## Rate Limits
 
-WB shares a seller profile’s T3 budget across all DBS marking reads and deletions
-(burst 20). Every 4XX costs 10 requests. Coordinate these calls across clients.
-The SDK counts the two methods separately and still limits `deleteMetaBulk` to
-150/min. `checkMetaValidation` and `getOrdersFinalPrice` charge 10 for any 4XX.
+WB publishes one DBS marking quota per seller profile in `05-dbs.yaml`, with different rates for the two operations. The details endpoint lists 300/min (200 ms) and deletion lists 150/min (400 ms). To respect both rates, the SDK uses the lower rate for the shared budget, even for reads alone.
+
+On one SDK client, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 and regain one request every 400 ms by default. Each HTTP 4XX costs 10 requests. Reuse one client per seller profile. Separate clients and processes have independent counters, so coordinate their combined traffic for the same profile.
+
+`getOrdersFinalPrice()` has its own budget and also charges 10 requests per HTTP 4XX.
 
 | Tier | Operations | Limit | Interval |
 |------|-----------|-------|----------|
 | T1 Assembly Read | Core reads, info endpoints | 300 req/min | 200ms |
 | T2 Status Write | Bulk status mutations | 60 req/min | 1s |
-| T3 Meta Read/Delete | `checkMetaValidation`, `deleteMetaBulk` | 300 req/min | 200ms |
+| T3 Meta Read/Delete | `checkMetaValidation`, `deleteMetaBulk` | 150 req/min | 400ms |
 | T4 Meta Set | Bulk meta set (all types) | 500 req/min | 120ms |
 | Sandbox | `createTestOrders` | 60 req/min | 1s, burst 1 |
 

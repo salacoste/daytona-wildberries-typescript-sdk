@@ -954,15 +954,18 @@ describe('OrdersDbsModule', () => {
       expect(mockClient.post.mock.calls[0][1]).toEqual({ ordersIds: orders });
     });
 
-    it('configures the WB quota and 4XX weight', () => {
-      expect(ordersDbsRateLimits['orders-dbs.checkMetaValidation']).toEqual({
-        requestsPerMinute: 300,
-        intervalSeconds: 0.2,
-        burstLimit: 20,
-        penaltyMultiplier: 10,
-        penaltyStatuses: 'all4xx',
-      });
-    });
+    it.each(['checkMetaValidation', 'deleteMetaBulk'])(
+      'configures the shared limit for %s',
+      (method) => {
+        expect(ordersDbsRateLimits['orders-dbs.' + method]).toEqual({
+          requestsPerMinute: 150,
+          intervalSeconds: 0.4,
+          burstLimit: 20,
+          penaltyMultiplier: 10,
+          penaltyStatuses: 'all4xx',
+        });
+      }
+    );
 
     it('should throw ValidationError on empty orders', async () => {
       await expect(ordersDbsModule.checkMetaValidation({ orders: [] })).rejects.toThrow(

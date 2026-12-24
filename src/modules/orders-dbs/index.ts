@@ -394,7 +394,7 @@ export class OrdersDbsModule {
    * Delete metadata for multiple orders (bulk)
    *
    * Replaces the deprecated single-order deleteMeta() method.
-   * SDK deletion limit: 150/min. Also observe the shared WB quota in {@link checkMetaValidation}.
+   * Shares the 150/min budget with {@link checkMetaValidation} on this client. Each HTTP 4XX costs 10.
    *
    * @param request - Request with order IDs and metadata key to delete
    * @returns Promise resolving to bulk delete response
@@ -857,8 +857,8 @@ export class OrdersDbsModule {
    * Values may be null. Keep marking data out of logs. Review pending or unknown
    * decisions before any status change. Delivery is a separate action.
    *
-   * WB shares 300 requests/min per seller across DBS marking reads and deletions
-   * (200 ms interval, burst 20, each 4XX costs 10). The SDK tracks keys separately.
+   * Shares 150/min (400 ms refill, burst 20, HTTP 4XX costs 10) with {@link deleteMetaBulk}.
+   * Coordinate separate clients for the same seller profile.
    *
    * @param request - 1–1000 DBS order IDs, sent as ordersIds
    * @returns Request ID and per-order marking details
