@@ -97,3 +97,61 @@ for (const id of ids) {
 3. Update mocks that omit `value` to supply a string or explicit `null`.
    Compile consumers in strict mode and test mixed batches, absent error lists,
    repeated keys and pending decisions before upgrading.
+
+## Promotion payment history
+
+### WB responses and the Node.js transport
+
+The WB Promotion OpenAPI schema for `GET /adv/v1/payments` specifies a JSON
+array for HTTP 200 and no body for HTTP 204 (no top-ups found). With the
+SDK's Axios Node.js HTTP adapter, a bodyless 204 resolves to the empty string
+`''`. This is the adapter's decoding of an empty body. WB sends no JSON value
+on 204. The SDK returns the decoded body without the status code.
+
+### 7.x compatibility
+
+`getAdvPayments(options?: GetAdvPaymentsParams)` still declares
+`Promise<AdvPaymentItem[]>`. Widening that declaration in 7.x would break
+existing array assignments and calls to `map` or `reduce`. Those calls can
+already fail at runtime on 204. The fallback `body ?? []` preserves `''`.
+Use an array check when you want an empty list for either kind of empty result.
+
+```typescript
+const body = await sdk.promotion.getAdvPayments({
+  from: '2025-01-01',
+  to: '2025-01-31',
+});
+const payments = Array.isArray(body) ? body : [];
+const ids = payments.map(payment => payment.id);
+```
+
+To distinguish a 204 from a 200 containing `[]`, pass the original result to
+a function accepting the new type-only export `AdvPaymentsResponse`. This
+example works with the unchanged 7.x method once that export is available.
+
+```typescript
+import type { AdvPaymentsResponse } from 'daytona-wildberries-typescript-sdk';
+
+function paymentSummary(body: AdvPaymentsResponse) {
+  if (body === '') return 'No history returned';
+  return `Payments returned: ${body.length}`;
+}
+
+const history = await sdk.promotion.getAdvPayments({
+  from: '2025-01-01',
+  to: '2025-01-31',
+});
+console.log(paymentSummary(history));
+```
+
+### Proposed next major for payment history
+
+1. Recheck the WB responses and empty-body decoding on supported adapters.
+   For the Node.js behavior above, change only this method's declared return
+   type to `Promise<AdvPaymentsResponse>`, where `AdvPaymentsResponse` is
+   `AdvPaymentItem[] | ''`. Keep the request, transport and retry policy unchanged.
+2. Move array operations after the guard. Use the union in wrappers that pass
+   through the raw body. Wrappers promising a list can return the guarded array.
+3. Compile callers in strict mode. Test populated 200, empty 200 (`[]`) and
+   bodyless 204 (`''` after decoding) separately, including any reporting that
+   distinguishes an empty array from missing history.

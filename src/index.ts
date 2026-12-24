@@ -731,6 +731,8 @@ export type {
   GetAdvPaymentsParams,
   /** Item of the sdk.promotion.getAdvPayments() response */
   AdvPaymentItem,
+  /** Node.js response body of sdk.promotion.getAdvPayments() including HTTP 204 */
+  AdvPaymentsResponse,
   /** Request body of sdk.promotion.getBidsMinV2() */
   BidsMinRequest,
   /** sdk.promotion.getBidsMinV2() response */

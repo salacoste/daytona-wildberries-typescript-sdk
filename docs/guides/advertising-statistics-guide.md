@@ -755,13 +755,18 @@ Array<{
 
 ## getAdvPayments
 
-История пополнений рекламного кабинета.
+История пополнений рекламного кабинета за 1–31 день. В 7.x метод объявлен как
+возвращающий массив. При HTTP 200 приходит массив, а при HTTP 204 в Node.js
+приходит `''`. Перед вызовом `reduce` или `map` проверьте результат через
+`Array.isArray`. См. [план миграции](./sdk-type-migration-next-major.md#promotion-payment-history).
 
 ```typescript
-const payments = await sdk.promotion.getAdvPayments({
+const paymentBody = await sdk.promotion.getAdvPayments({
   from: '2025-01-01',
-  to: '2025-12-31',
+  to: '2025-01-31',
 });
+// При HTTP 204 в Node.js приходит пустая строка.
+const payments = Array.isArray(paymentBody) ? paymentBody : [];
 
 for (const p of payments) {
   console.log(`${p.date}: пополнение ${p.sum}₽, тип=${p.type}, статус=${p.statusId}`);
@@ -998,7 +1003,7 @@ for (const sku of skus.slice(0, 20)) {
 
 ```typescript
 async function getFinancialDashboard(fromDate: string, toDate: string) {
-  const [balance, expenses, payments] = await Promise.all([
+  const [balance, expenses, paymentBody] = await Promise.all([
     sdk.promotion.getAdvBalance(),
     sdk.promotion.getAdvUpd({ from: fromDate, to: toDate }),
     sdk.promotion.getAdvPayments({ from: fromDate, to: toDate }),
@@ -1006,6 +1011,7 @@ async function getFinancialDashboard(fromDate: string, toDate: string) {
 
   // Итоги
   const totalExpenses = expenses.reduce((sum, e) => sum + (e.updSum ?? 0), 0);
+  const payments = Array.isArray(paymentBody) ? paymentBody : [];
   const totalDeposits = payments.reduce((sum, p) => sum + (p.sum ?? 0), 0);
 
   // Расходы по кампаниям
@@ -1210,7 +1216,7 @@ await sdk.promotion.getAdvFullstats({
 | `getAdvFullstats()` | `beginDate` | `endDate` | `ids` (строка) | 31 день |
 | `getAdvV4Fullstats()` | `beginDate` | `endDate` | `advertIds` (массив, 1–50) | 31 день |
 | `getAdvUpd()` | `from` | `to` | — | без лимита |
-| `getAdvPayments()` | `from` | `to` | — | без лимита |
+| `getAdvPayments()` | `from` | `to` | — | 31 день |
 
 ::: danger ЗАПОМНИТЕ
 У каждого метода **свои имена параметров**! Это самая частая причина ошибок HTTP 400. Не путайте `beginDate` с `from`, `ids` (строка, v3) с `advertIds` (массив, v4 и `getAdvertsV3`), `advert_id` с `id`.

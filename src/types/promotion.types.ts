@@ -3240,6 +3240,12 @@ export type AdvPaymentItem = {
   currency?: string;
 };
 
+/**
+ * Node.js body of `GET /adv/v1/payments`: payment history (200) or an empty
+ * string (204). The 7.x method keeps its array-only declaration for compatibility.
+ */
+export type AdvPaymentsResponse = AdvPaymentItem[] | '';
+
 // ============================================================================
 // Minimum Bids Types (task-295)
 // ============================================================================

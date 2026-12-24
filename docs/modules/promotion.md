@@ -210,6 +210,12 @@ Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10** ([release-no
 | `getAdvUpd()` | GET | `/adv/v1/upd` | Get actual campaign spending history |
 | `getAdvPayments()` | GET | `/adv/v1/payments` | Get account replenishment history |
 
+In 7.x, `getAdvPayments()` keeps its `Promise<AdvPaymentItem[]>` declaration.
+On Node.js, HTTP 200 yields an array and HTTP 204 yields `''`. Check
+`Array.isArray(body)` before using array methods. See the
+[payment history migration plan](../guides/sdk-type-migration-next-major.md#promotion-payment-history)
+for the optional `AdvPaymentsResponse` type and examples.
+
 ### CPC Campaign Daily Limits (2 methods)
 
 | Method | HTTP | Endpoint | Description | Rate Limit |

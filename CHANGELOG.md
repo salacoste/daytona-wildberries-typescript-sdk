@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion** adds the type-only export `AdvPaymentsResponse` for the
+  Node.js result of `getAdvPayments()` (array on HTTP 200, `''` on HTTP 204).
+  The 7.x method keeps its array declaration and runtime behavior.
+  See the [payment history migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
+
 - **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` for the
   documented WB response. Both 7.x methods keep their signatures and pass the body
   through unchanged. Use `checkMetaValidation` for marking values and decisions.

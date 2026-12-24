@@ -492,10 +492,12 @@ for (const upd of spending) {
 
 ```typescript
 // Получаем историю пополнений аккаунта
-const payments = await sdk.promotion.getAdvPayments({
+const paymentBody = await sdk.promotion.getAdvPayments({
   from: '2025-01-01',
   to: '2025-01-31'
 });
+// При HTTP 204 в Node.js приходит пустая строка.
+const payments = Array.isArray(paymentBody) ? paymentBody : [];
 
 console.log('История платежей:');
 for (const payment of payments) {

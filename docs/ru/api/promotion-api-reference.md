@@ -676,7 +676,11 @@ async getAdvUpd(options?: {
 
 ### getAdvPayments()
 
-Возвращает историю пополнений счёта.
+Возвращает историю пополнений счёта за 1–31 день. В 7.x для совместимости
+сохранён тип `Promise<AdvPaymentItem[]>`. При HTTP 200 приходит массив, при
+HTTP 204 в Node.js — пустая строка `''`. Перед вызовом методов массива
+используйте `Array.isArray(body) ? body : []`. Чтобы различать эти ответы,
+см. [примеры с типом AdvPaymentsResponse и план миграции](../../guides/sdk-type-migration-next-major.md#promotion-payment-history).
 
 ```typescript
 async getAdvPayments(options?: {

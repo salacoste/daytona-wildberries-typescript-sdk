@@ -295,10 +295,12 @@ expenses.forEach(record => {
 console.log(`Всего потрачено за 30 дней: ${totalSpent}₽`);
 
 // История пополнений счёта
-const payments = await sdk.promotion.getAdvPayments({
+const paymentBody = await sdk.promotion.getAdvPayments({
   from: from.toISOString().split('T')[0],
   to: to.toISOString().split('T')[0]
 });
+// При HTTP 204 в Node.js приходит пустая строка.
+const payments = Array.isArray(paymentBody) ? paymentBody : [];
 ```
 
 ### Мониторинг бюджета

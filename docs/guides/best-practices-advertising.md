@@ -291,10 +291,12 @@ expenses.forEach(record => {
 console.log(`Total spent in 30 days: ${totalSpent}₽`);
 
 // Get payment (top-up) history
-const payments = await sdk.promotion.getAdvPayments({
+const paymentBody = await sdk.promotion.getAdvPayments({
   from: from.toISOString().split('T')[0],
   to: to.toISOString().split('T')[0]
 });
+// On HTTP 204 the Node.js transport returns an empty string.
+const payments = Array.isArray(paymentBody) ? paymentBody : [];
 ```
 
 ### Budget Monitoring Function

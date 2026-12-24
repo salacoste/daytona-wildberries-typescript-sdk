@@ -490,10 +490,12 @@ for (const upd of spending) {
 
 ```typescript
 // Get account top-up history
-const payments = await sdk.promotion.getAdvPayments({
+const paymentBody = await sdk.promotion.getAdvPayments({
   from: '2025-01-01',
   to: '2025-01-31'
 });
+// On HTTP 204 the Node.js transport returns an empty string.
+const payments = Array.isArray(paymentBody) ? paymentBody : [];
 
 console.log('Payment history:');
 for (const payment of payments) {
