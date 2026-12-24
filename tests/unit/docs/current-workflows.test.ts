@@ -78,8 +78,13 @@ it('strictly type-checks current workflow snippets against source without execut
           ${/function checkResult[\s\S]*?\n}/.exec(blocks[0])?.[0]}
         `;
       }
-      if (code.includes('async function setAndReview')) {
-        context += blocks[0].slice(blocks[0].indexOf('async function processMetadataBulk'));
+      if (page.endsWith('orders-dbs-workflows.md') && index > 0) {
+        context += blocks[0];
+        if (code.includes('async function setAndReview')) {
+          const flow = blocks.find((block) => block.includes('async function processMetadataBulk'));
+          if (!flow) throw new Error('Missing metadata processing example');
+          context += flow.slice(flow.indexOf('async function processMetadataBulk'));
+        }
       }
       files.set(`${page}-${index + 1}.ts`, `export {};\n${context}\n${code}`);
     }
@@ -143,28 +148,64 @@ it('keeps pickup marking values private and checks the requested order before lo
 });
 
 it.each(pages.filter((page) => page.endsWith('orders-dbs-workflows.md')))(
-  'does not replace markings after an unconfirmed deletion in %s',
+  'requires one confirmed row per ID before replacement and review in %s',
   async (page) => {
-    const code = snippets(page).find((block) => block.includes('async function correctMetadata'));
+    const blocks = snippets(page);
+    const code = blocks.find((block) => block.includes('async function correctMetadata'));
     if (!code) throw new Error('Missing correction example');
     const deleteMetaBulk = vi.fn();
     const setImeiBulk = vi.fn();
-    const context = { sdk: { ordersDBS: { deleteMetaBulk, setImeiBulk } } };
-    for (const response of [
-      { orders: [] },
-      { orders: [{ orderId: 7, success: false }] },
-      { results: [{ orderId: 7, isError: false }] },
-    ]) {
+    const checkMetaValidation = vi.fn().mockResolvedValue({ orders: [] });
+    const context = { sdk: { ordersDBS: { deleteMetaBulk, setImeiBulk, checkMetaValidation } } };
+    const run = () =>
+      runMock(
+        `${blocks[0]}\n${code}\nreturn correctMetadata([7, 8], 'imei', new Map([[7,'a'],[8,'b']]));`,
+        context
+      );
+    const first = { orderId: 7, isError: false };
+    const second = { orderId: 8, isError: false };
+    const confirmed = { requestId: 'ok', results: [second, first] };
+    const unconfirmed = [
+      '',
+      {
+        orders: [
+          { orderId: 7, success: true },
+          { orderId: 8, success: true },
+        ],
+      },
+      { results: [first, second] },
+      { requestId: 'empty', results: [] },
+      { requestId: 'missing', results: [first] },
+      { requestId: 'duplicate', results: [first, second, first] },
+      { requestId: 'no-flag', results: [first, { orderId: 8 }] },
+      {
+        requestId: 'mixed',
+        results: [
+          first,
+          { orderId: 8, isError: true, errors: [{ code: 404, detail: 'NotFound' }] },
+        ],
+      },
+    ];
+    for (const response of unconfirmed) {
       deleteMetaBulk.mockResolvedValueOnce(response);
-      await expect(
-        runMock(
-          `${code}\nreturn correctMetadata([7], 'imei', new Map([[7,'synthetic']]));`,
-          context
-        )
-      ).rejects.toThrow(/deletion|удаления/);
+      await expect(run()).rejects.toThrow(/marking|маркировки/);
     }
-    expect(deleteMetaBulk).toHaveBeenCalledWith({ orders: [7], key: 'imei' });
+    expect(deleteMetaBulk).toHaveBeenCalledWith({ orders: [7, 8], key: 'imei' });
     expect(setImeiBulk).not.toHaveBeenCalled();
+
+    deleteMetaBulk.mockResolvedValue(confirmed);
+    for (const response of unconfirmed) {
+      setImeiBulk.mockResolvedValueOnce(response);
+      await expect(run()).rejects.toThrow(/marking|маркировки/);
+    }
+    expect(checkMetaValidation).not.toHaveBeenCalled();
+
+    setImeiBulk.mockResolvedValueOnce(confirmed);
+    await expect(run()).resolves.toEqual([
+      { orderId: 7, unavailable: true },
+      { orderId: 8, unavailable: true },
+    ]);
+    expect(checkMetaValidation).toHaveBeenCalledWith({ orders: [7, 8] });
   }
 );
 

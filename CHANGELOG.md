@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ordersDBS** exports `DBSBulkMetaWireResponse` from the package root in the
+  release after 7.0.0. For deletion and all five bulk marking setters, check
+  `results[].isError` for every requested order. The 7.x signatures and response
+  bodies stay unchanged. See the [DBS migration plan](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
+
 - **analytics** adds `SalesFunnelGroupedHistoryWireResponse` to the package root
   and `/analytics` in the release after 7.0.0. WB returns grouped rows in `data`
   and product history as a direct array. The 7.x signatures and transport stay

@@ -439,3 +439,36 @@ in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
    that array. Change grouped mocks from `rows` to `{ data: rows }`.
 3. Compile consumers in strict mode and test populated, empty and malformed
    bodies before dropping support for direct arrays in the grouped helper.
+
+## DBS bulk marking results
+
+The release after 7.0.0 adds the type-only export `DBSBulkMetaWireResponse`
+at the package root. Use it for fixtures and validated responses. The 7.x
+methods forward the original body. They do not create `orders[].success`.
+
+| Methods on `sdk.ordersDBS` | 7.x return declaration | WB response |
+| --- | --- | --- |
+| `deleteMetaBulk` | `Promise<DeleteMetaBulkResponse>` | `requestId` and `results` |
+| `setImeiBulk`, `setSgtinBulk`, `setGtinBulk`, `setUinBulk`, `setCustomsDeclarationBulk` | `Promise<SetMetaBulkResponse>` | Same envelope, including customs declarations |
+
+The [Russian WB schema](https://dev.wildberries.ru/api/swagger/yaml/ru/05-dbs.yaml)
+from 2026-12-24 references `api.StatusSetResponses` for all six operations.
+The [English schema](https://dev.wildberries.ru/api/swagger/yaml/en/05-dbs.yaml)
+also confirms deletion. The older local schema lists HTTP 204 for customs.
+An empty body gives no per-order confirmation. These are schema comparisons
+without live order requests.
+
+In 7.x, accept the response as `unknown` and [check every requested ID](/guides/orders-dbs-workflows#bulk-marking-results).
+Each row requires `orderId` and `isError`. Read optional `errors[]` on that row
+for `code` and `detail`, including `InvalidOriginCountryCode`. A successful
+HTTP request can include failed orders. Reconcile missing or failed rows before
+retrying any write. Keep `checkMetaValidation()` separate. It reads decisions
+from `orders[].metaDetails`.
+
+### Proposed next major for DBS
+
+1. Change the six return declarations together to `Promise<DBSBulkMetaWireResponse>`.
+   Keep the input shapes and pass the body through unchanged.
+2. Replace legacy mocks and reads of `orders[].success`, `error` and top-level
+   `errors` with `results[].isError` and per-row `errors`. Require exactly one
+   confirmed row per requested ID before dependent writes, even after upgrading.

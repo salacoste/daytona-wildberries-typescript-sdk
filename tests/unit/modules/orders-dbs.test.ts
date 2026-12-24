@@ -14,13 +14,17 @@
 import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { ordersDbsRateLimits } from '../../../src/config/orders-dbs-rate-limits';
 import { OrdersDbsModule } from '../../../src/modules/orders-dbs';
-import type { DBSClientInfo, GetClientInfoResponse } from '../../../src';
+import type { DBSBulkMetaWireResponse, DBSClientInfo, GetClientInfoResponse } from '../../../src';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { NetworkError } from '../../../src/errors/network-error';
 import { ValidationError } from '../../../src/errors/validation-error';
-import type { OrdersFinalPriceResponse } from '../../../src/types/orders-dbs.types';
+import type {
+  DeleteMetaBulkResponse,
+  SetMetaBulkResponse,
+  OrdersFinalPriceResponse,
+} from '../../../src/types/orders-dbs.types';
 
 const BASE_URL = 'https://marketplace-api.wildberries.ru';
 
@@ -682,12 +686,86 @@ describe('OrdersDbsModule', () => {
   });
 
   // ==========================================================================
+  // Bulk marking responses
+  // ==========================================================================
+
+  it('keeps legacy 7.x signatures separate from the required WB fields', () => {
+    expectTypeOf<DBSBulkMetaWireResponse>().toEqualTypeOf<{
+      requestId: string;
+      results: { orderId: number; isError: boolean; errors?: { code: number; detail: string }[] }[];
+    }>();
+    expectTypeOf<OrdersDbsModule['deleteMetaBulk']>().returns.toEqualTypeOf<
+      Promise<DeleteMetaBulkResponse>
+    >();
+    type Setter =
+      | 'setImeiBulk'
+      | 'setSgtinBulk'
+      | 'setGtinBulk'
+      | 'setUinBulk'
+      | 'setCustomsDeclarationBulk';
+    expectTypeOf<ReturnType<OrdersDbsModule[Setter]>>().toEqualTypeOf<
+      Promise<SetMetaBulkResponse>
+    >();
+  });
+
+  const ids = [7, 8];
+  it.each([
+    ['deleteMetaBulk', () => ordersDbsModule.deleteMetaBulk({ orders: ids, key: 'imei' })],
+    [
+      'setImeiBulk',
+      () =>
+        ordersDbsModule.setImeiBulk({
+          orders: ids.map((orderId) => ({ orderId, imei: 'sample' })),
+        }),
+    ],
+    [
+      'setSgtinBulk',
+      () =>
+        ordersDbsModule.setSgtinBulk({
+          orders: ids.map((orderId) => ({ orderId, sgtins: ['sample'] })),
+        }),
+    ],
+    [
+      'setGtinBulk',
+      () =>
+        ordersDbsModule.setGtinBulk({
+          orders: ids.map((orderId) => ({ orderId, gtin: 'sample' })),
+        }),
+    ],
+    [
+      'setUinBulk',
+      () =>
+        ordersDbsModule.setUinBulk({ orders: ids.map((orderId) => ({ orderId, uin: 'sample' })) }),
+    ],
+    [
+      'setCustomsDeclarationBulk',
+      () =>
+        ordersDbsModule.setCustomsDeclarationBulk({
+          orders: ids.map((orderId) => ({ orderId, customsDeclaration: 'sample' })),
+        }),
+    ],
+  ] as const)('%s preserves mixed WB results and incomplete bodies unchanged', async (_, write) => {
+    const mixed: DBSBulkMetaWireResponse = {
+      requestId: 'mixed',
+      results: [
+        { orderId: 8, isError: true, errors: [{ code: 404, detail: 'NotFound' }] },
+        { orderId: 7, isError: false },
+      ],
+    };
+    for (const body of [mixed, { requestId: 'missing', results: mixed.results.slice(1) }]) {
+      mockClient.post.mockResolvedValueOnce(body);
+      await expect(write()).resolves.toBe(body);
+    }
+    expect(mockClient.post).toHaveBeenCalledTimes(2);
+  });
+
+  // ==========================================================================
   // deleteMetaBulk() Tests
   // ==========================================================================
 
   describe('deleteMetaBulk()', () => {
     it('maps orders to orderIds without changing the caller input', async () => {
-      mockClient.post.mockResolvedValue({ orders: [] });
+      mockClient.post.mockResolvedValue({ requestId: 'test', results: [] });
       const request = { orders: [234567, 123456], key: 'customsDeclaration' };
 
       await ordersDbsModule.deleteMetaBulk(request);
@@ -710,15 +788,6 @@ describe('OrdersDbsModule', () => {
       );
       expect(mockClient.post).toHaveBeenCalledTimes(1);
     });
-
-    it('should return delete response', async () => {
-      const mockResponse = { orders: [{ orderId: 123456, deleted: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
-
-      const result = await ordersDbsModule.deleteMetaBulk({ orders: [123456], key: 'imei' });
-
-      expect(result).toEqual(mockResponse);
-    });
   });
 
   // ==========================================================================
@@ -727,7 +796,7 @@ describe('OrdersDbsModule', () => {
 
   describe('setSgtinBulk()', () => {
     it('should call correct endpoint with rateLimitKey', async () => {
-      mockClient.post.mockResolvedValue({ orders: [] });
+      mockClient.post.mockResolvedValue({ requestId: 'test', results: [] });
       const request = { orders: [{ orderId: 123456, sgtins: ['sgtin123'] }] };
 
       await ordersDbsModule.setSgtinBulk(request);
@@ -738,17 +807,6 @@ describe('OrdersDbsModule', () => {
         { rateLimitKey: 'orders-dbs.setSgtinBulk' }
       );
     });
-
-    it('should return bulk set response', async () => {
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
-
-      const result = await ordersDbsModule.setSgtinBulk({
-        orders: [{ orderId: 123456, sgtins: ['sgtin123'] }],
-      });
-
-      expect(result).toEqual(mockResponse);
-    });
   });
 
   // ==========================================================================
@@ -757,7 +815,7 @@ describe('OrdersDbsModule', () => {
 
   describe('setUinBulk()', () => {
     it('should call correct endpoint with rateLimitKey', async () => {
-      mockClient.post.mockResolvedValue({ orders: [] });
+      mockClient.post.mockResolvedValue({ requestId: 'test', results: [] });
       const request = { orders: [{ orderId: 123456, uin: 'uin123' }] };
 
       await ordersDbsModule.setUinBulk(request);
@@ -768,17 +826,6 @@ describe('OrdersDbsModule', () => {
         { rateLimitKey: 'orders-dbs.setUinBulk' }
       );
     });
-
-    it('should return bulk set response', async () => {
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
-
-      const result = await ordersDbsModule.setUinBulk({
-        orders: [{ orderId: 123456, uin: 'uin123' }],
-      });
-
-      expect(result).toEqual(mockResponse);
-    });
   });
 
   // ==========================================================================
@@ -787,7 +834,7 @@ describe('OrdersDbsModule', () => {
 
   describe('setImeiBulk()', () => {
     it('should call correct endpoint with rateLimitKey', async () => {
-      mockClient.post.mockResolvedValue({ orders: [] });
+      mockClient.post.mockResolvedValue({ requestId: 'test', results: [] });
       const request = { orders: [{ orderId: 123456, imei: '123456789012345' }] };
 
       await ordersDbsModule.setImeiBulk(request);
@@ -798,17 +845,6 @@ describe('OrdersDbsModule', () => {
         { rateLimitKey: 'orders-dbs.setImeiBulk' }
       );
     });
-
-    it('should return bulk set response', async () => {
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
-
-      const result = await ordersDbsModule.setImeiBulk({
-        orders: [{ orderId: 123456, imei: '123456789012345' }],
-      });
-
-      expect(result).toEqual(mockResponse);
-    });
   });
 
   // ==========================================================================
@@ -818,7 +854,7 @@ describe('OrdersDbsModule', () => {
   describe('setGtinBulk()', () => {
     it('should call correct endpoint with rateLimitKey', async () => {
       // Arrange
-      mockClient.post.mockResolvedValue({ orders: [] });
+      mockClient.post.mockResolvedValue({ requestId: 'test', results: [] });
       const request = { orders: [{ orderId: 123456, gtin: '1234567890123' }] };
 
       // Act
@@ -830,19 +866,6 @@ describe('OrdersDbsModule', () => {
         request,
         { rateLimitKey: 'orders-dbs.setGtinBulk' }
       );
-    });
-
-    it('should return bulk set response', async () => {
-      // Arrange
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
-      const request = { orders: [{ orderId: 123456, gtin: '1234567890123' }] };
-
-      // Act
-      const result = await ordersDbsModule.setGtinBulk(request);
-
-      // Assert
-      expect(result).toEqual(mockResponse);
     });
 
     it('should propagate AuthenticationError from BaseClient', async () => {
@@ -863,7 +886,7 @@ describe('OrdersDbsModule', () => {
   describe('setCustomsDeclarationBulk()', () => {
     it('should call correct endpoint with rateLimitKey', async () => {
       // Arrange
-      mockClient.post.mockResolvedValue({ orders: [] });
+      mockClient.post.mockResolvedValue({ requestId: 'test', results: [] });
       const request = {
         orders: [{ orderId: 123456, customsDeclaration: 'CD-123456789', originCountryCode: 643 }],
       };
@@ -877,19 +900,6 @@ describe('OrdersDbsModule', () => {
         request,
         { rateLimitKey: 'orders-dbs.setCustomsDeclarationBulk' }
       );
-    });
-
-    it('should return bulk set response', async () => {
-      // Arrange
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
-      const request = { orders: [{ orderId: 123456, customsDeclaration: 'CD-123456789' }] };
-
-      // Act
-      const result = await ordersDbsModule.setCustomsDeclarationBulk(request);
-
-      // Assert
-      expect(result).toEqual(mockResponse);
     });
 
     it('should propagate RateLimitError from BaseClient', async () => {

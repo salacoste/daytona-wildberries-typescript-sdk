@@ -397,7 +397,8 @@ export class OrdersDbsModule {
    * Shares the 150/min budget with {@link checkMetaValidation} on this client. Each HTTP 4XX costs 10.
    *
    * @param request - Request with order IDs and metadata key to delete
-   * @returns Promise resolving to bulk delete response
+   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   *   Check results[].isError for every requested order before continuing.
    *
    * @example
    * ```typescript
@@ -419,7 +420,8 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order SGTIN data
-   * @returns Promise resolving to bulk set response
+   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   *   Check results[].isError for every requested order before continuing.
    *
    * @example
    * ```typescript
@@ -443,7 +445,8 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order UIN data
-   * @returns Promise resolving to bulk set response
+   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   *   Check results[].isError for every requested order before continuing.
    *
    * @example
    * ```typescript
@@ -467,7 +470,8 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order IMEI data
-   * @returns Promise resolving to bulk set response
+   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   *   Check results[].isError for every requested order before continuing.
    *
    * @example
    * ```typescript
@@ -491,7 +495,8 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order GTIN data
-   * @returns Promise resolving to bulk set response
+   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   *   Check results[].isError for every requested order before continuing.
    *
    * @example
    * ```typescript
@@ -515,9 +520,8 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order customs declaration data
-   * @returns Promise resolving to bulk set response. Orders that fail validation return in the
-   *   response with error `InvalidOriginCountryCode` in the errors array (HTTP 200, partial
-   *   success — not thrown).
+   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   *   Check results[].isError even on HTTP 200. InvalidOriginCountryCode is a row error detail.
    *
    * **B2B requirement (since 2026-07-08):** B2B orders MUST include `originCountryCode` (numeric
    * country code, Russian classifier of countries). Without it the declaration cannot be linked.

@@ -842,6 +842,7 @@ export type { PickupMetaDetailsResponse } from './types/in-store-pickup.types';
 // Orders DBS types (no name conflicts with global types)
 export type {
   DBSClientInfo,
+  DBSBulkMetaWireResponse,
   GetClientInfoResponse,
   MetaValidationDetail,
   DbsTestDeliveryType,

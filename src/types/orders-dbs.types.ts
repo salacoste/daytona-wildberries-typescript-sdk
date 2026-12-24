@@ -527,7 +527,23 @@ export interface DeleteMetaBulkRequest {
 }
 
 /**
- * Response from deleteMetaBulk
+ * WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters.
+ * Check each requested order ID for an explicit isError === false before proceeding.
+ * The 7.x methods forward this body unchanged despite their legacy declarations.
+ * @since task-360
+ */
+export interface DBSBulkMetaWireResponse {
+  requestId: string;
+  results: {
+    orderId: number;
+    isError: boolean;
+    errors?: { code: number; detail: string }[];
+  }[];
+}
+
+/**
+ * Legacy 7.x deleteMetaBulk declaration. See {@link DBSBulkMetaWireResponse}
+ * for the WB body. The SDK does not synthesize orders or success flags.
  */
 export interface DeleteMetaBulkResponse {
   /** Results for each order */
@@ -604,7 +620,8 @@ export interface BulkMetaError {
 }
 
 /**
- * Response from bulk metadata set operations (setSgtinBulk, setUinBulk, etc.)
+ * Legacy 7.x declaration for the five bulk marking setters, including customs.
+ * See {@link DBSBulkMetaWireResponse} for the WB body with per-row errors.
  */
 export interface SetMetaBulkResponse {
   /** Results for each order */

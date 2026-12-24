@@ -55,6 +55,31 @@ layout: doc
 
 ## Обработка новых заказов
 
+### Результаты массовой записи и удаления
+
+В релизе после 7.0.0 из корня пакета можно импортировать тип `DBSBulkMetaWireResponse` для проверенных данных и тестов. В 7.x типы `DeleteMetaBulkResponse` и `SetMetaBulkResponse` по-прежнему описывают `orders[].success`. SDK передаёт ответ WB без преобразования. Для удаления и записи IMEI, SGTIN, UIN, GTIN и номера ДТ проверяйте `results[].isError` по каждому запрошенному ID.
+
+Даже при HTTP 200 часть заказов может завершиться ошибкой. Смотрите `errors[].code` и `errors[].detail` в конкретной строке. Если строка отсутствует, повторяется или содержит ошибку, остановитесь и сверьте результаты перед повторной записью. Используйте функцию ниже во всех следующих примерах. См. [план миграции в следующей мажорной версии](/guides/sdk-type-migration-next-major#dbs-bulk-marking-results).
+
+```typescript
+function requireMarkingSuccess(body: unknown, ids: number[]) {
+  const pending = new Set(ids);
+  if (!pending.size || pending.size !== ids.length ||
+      !body || typeof body !== 'object' ||
+      !('requestId' in body) || typeof body.requestId !== 'string' ||
+      !('results' in body) || !Array.isArray(body.results)) {
+    throw new Error('Нет подтверждения операции маркировки');
+  }
+  for (const row of body.results) {
+    if (row?.isError !== false || !pending.delete(row.orderId) ||
+        (row.errors !== undefined && (!Array.isArray(row.errors) || row.errors.length))) {
+      throw new Error('Нет подтверждения маркировки заказа');
+    }
+  }
+  if (pending.size) throw new Error('Нет результата маркировки заказа');
+}
+```
+
 ### Полный процесс обработки
 
 `getMetadataFromInventory` обозначает поиск в вашей системе учёта. Для таможенных деклараций B2B укажите числовой код `originCountryCode`. Заказы с обязательной маркировкой оставьте на проверку до получения решений WB.
@@ -162,19 +187,24 @@ async function processMetadataBulk(orders: { id?: number; requiredMeta?: string[
 
   // Массовая установка всех метаданных (один API-вызов на тип)
   if (imeiOrders.length > 0) {
-    await sdk.ordersDBS.setImeiBulk({ orders: imeiOrders });
+    const result = await sdk.ordersDBS.setImeiBulk({ orders: imeiOrders });
+    requireMarkingSuccess(result, imeiOrders.map(row => row.orderId));
   }
   if (sgtinOrders.length > 0) {
-    await sdk.ordersDBS.setSgtinBulk({ orders: sgtinOrders });
+    const result = await sdk.ordersDBS.setSgtinBulk({ orders: sgtinOrders });
+    requireMarkingSuccess(result, sgtinOrders.map(row => row.orderId));
   }
   if (uinOrders.length > 0) {
-    await sdk.ordersDBS.setUinBulk({ orders: uinOrders });
+    const result = await sdk.ordersDBS.setUinBulk({ orders: uinOrders });
+    requireMarkingSuccess(result, uinOrders.map(row => row.orderId));
   }
   if (gtinOrders.length > 0) {
-    await sdk.ordersDBS.setGtinBulk({ orders: gtinOrders });
+    const result = await sdk.ordersDBS.setGtinBulk({ orders: gtinOrders });
+    requireMarkingSuccess(result, gtinOrders.map(row => row.orderId));
   }
   if (cdOrders.length > 0) {
-    await sdk.ordersDBS.setCustomsDeclarationBulk({ orders: cdOrders });
+    const result = await sdk.ordersDBS.setCustomsDeclarationBulk({ orders: cdOrders });
+    requireMarkingSuccess(result, cdOrders.map(row => row.orderId));
   }
 }
 ```
@@ -321,9 +351,7 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
 
 ### Массовое удаление и повторная установка метаданных
 
-> В релизе после 7.0.0 вызов `deleteMetaBulk({ orders, key })` остаётся прежним. SDK отправляет в WB `{ key, orderIds }`.
->
-> **Используйте пример только с заглушкой.** Для удаления и записи IMEI, SGTIN, GTIN и UIN типы ответов SDK описывают `orders[].success`, а схема WB указывает `results[].isError`. Если удаление не подтверждено хотя бы для одного заказа, остановитесь.
+> В релизе после 7.0.0 вызов `deleteMetaBulk({ orders, key })` остаётся прежним. SDK отправляет в WB `{ key, orderIds }`. Заменяйте значения только после подтверждения удаления для всех заказов.
 
 ```typescript
 // Требуется релиз, следующий за 7.0.0.
@@ -333,35 +361,21 @@ async function correctMetadata(
   metaType: 'imei' | 'gtin',
   newValues: Map<number, string>
 ) {
-  if (!orderIds.length || orderIds.some(id => !newValues.get(id))) {
+  if (!orderIds.length || new Set(orderIds).size !== orderIds.length ||
+      orderIds.some(id => !newValues.get(id))) {
     throw new Error('Нет замены');
   }
   const deleted = await sdk.ordersDBS.deleteMetaBulk({ orders: orderIds, key: metaType });
-  if (!Array.isArray(deleted.orders) ||
-      !orderIds.every(id => deleted.orders.some(row => row.orderId === id && row.success === true))) {
-    throw new Error('Проверьте результаты удаления');
-  }
+  requireMarkingSuccess(deleted, orderIds);
 
-  // Массовая установка исправленных значений
-  switch (metaType) {
-    case 'imei':
-      await sdk.ordersDBS.setImeiBulk({
-        orders: orderIds.map(id => ({
-          orderId: id,
-          imei: newValues.get(id)!
-        }))
+  const updated = metaType === 'imei'
+    ? await sdk.ordersDBS.setImeiBulk({
+        orders: orderIds.map(orderId => ({ orderId, imei: newValues.get(orderId)! }))
+      })
+    : await sdk.ordersDBS.setGtinBulk({
+        orders: orderIds.map(orderId => ({ orderId, gtin: newValues.get(orderId)! }))
       });
-      break;
-    case 'gtin':
-      await sdk.ordersDBS.setGtinBulk({
-        orders: orderIds.map(id => ({
-          orderId: id,
-          gtin: newValues.get(id)!
-        }))
-      });
-      break;
-    // ... аналогичная обработка других типов
-  }
+  requireMarkingSuccess(updated, orderIds);
 
   const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
   return orderIds.map(orderId => {
@@ -442,7 +456,8 @@ async function setSgtinWithValidation(
   }
 
   // Установка всех SGTIN одним массовым вызовом
-  await sdk.ordersDBS.setSgtinBulk({ orders });
+  const result = await sdk.ordersDBS.setSgtinBulk({ orders });
+  requireMarkingSuccess(result, orders.map(row => row.orderId));
 }
 ```
 

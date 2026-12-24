@@ -55,6 +55,31 @@ This guide covers common workflows for processing DBS (Delivery by Seller) order
 
 ## New Order Processing
 
+### Bulk marking results
+
+The release after 7.0.0 exports `DBSBulkMetaWireResponse` from the package root for validated data and fixtures. In 7.x, `DeleteMetaBulkResponse` and `SetMetaBulkResponse` still declare `orders[].success`. The SDK passes through the WB body unchanged. For deletion and the IMEI, SGTIN, UIN, GTIN and customs declaration setters, check `results[].isError` by requested ID.
+
+Even HTTP 200 can include failed orders. Inspect `errors[].code` and `errors[].detail` on the affected row. If a row is missing, duplicated or failed, stop and reconcile before retrying. Reuse this helper in the following examples. See the [next-major migration plan](/guides/sdk-type-migration-next-major#dbs-bulk-marking-results).
+
+```typescript
+function requireMarkingSuccess(body: unknown, ids: number[]) {
+  const pending = new Set(ids);
+  if (!pending.size || pending.size !== ids.length ||
+      !body || typeof body !== 'object' ||
+      !('requestId' in body) || typeof body.requestId !== 'string' ||
+      !('results' in body) || !Array.isArray(body.results)) {
+    throw new Error('Unconfirmed marking batch');
+  }
+  for (const row of body.results) {
+    if (row?.isError !== false || !pending.delete(row.orderId) ||
+        (row.errors !== undefined && (!Array.isArray(row.errors) || row.errors.length))) {
+      throw new Error('Unconfirmed marking result');
+    }
+  }
+  if (pending.size) throw new Error('Missing marking result');
+}
+```
+
 ### Complete Processing Flow
 
 `getMetadataFromInventory` stands for your inventory lookup. Supply the numeric `originCountryCode` for B2B customs declarations. Keep orders with required markings on hold until you review WB decisions.
@@ -162,19 +187,24 @@ async function processMetadataBulk(orders: { id?: number; requiredMeta?: string[
 
   // Set all metadata in bulk (one API call per type)
   if (imeiOrders.length > 0) {
-    await sdk.ordersDBS.setImeiBulk({ orders: imeiOrders });
+    const result = await sdk.ordersDBS.setImeiBulk({ orders: imeiOrders });
+    requireMarkingSuccess(result, imeiOrders.map(row => row.orderId));
   }
   if (sgtinOrders.length > 0) {
-    await sdk.ordersDBS.setSgtinBulk({ orders: sgtinOrders });
+    const result = await sdk.ordersDBS.setSgtinBulk({ orders: sgtinOrders });
+    requireMarkingSuccess(result, sgtinOrders.map(row => row.orderId));
   }
   if (uinOrders.length > 0) {
-    await sdk.ordersDBS.setUinBulk({ orders: uinOrders });
+    const result = await sdk.ordersDBS.setUinBulk({ orders: uinOrders });
+    requireMarkingSuccess(result, uinOrders.map(row => row.orderId));
   }
   if (gtinOrders.length > 0) {
-    await sdk.ordersDBS.setGtinBulk({ orders: gtinOrders });
+    const result = await sdk.ordersDBS.setGtinBulk({ orders: gtinOrders });
+    requireMarkingSuccess(result, gtinOrders.map(row => row.orderId));
   }
   if (cdOrders.length > 0) {
-    await sdk.ordersDBS.setCustomsDeclarationBulk({ orders: cdOrders });
+    const result = await sdk.ordersDBS.setCustomsDeclarationBulk({ orders: cdOrders });
+    requireMarkingSuccess(result, cdOrders.map(row => row.orderId));
   }
 }
 ```
@@ -321,9 +351,7 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
 
 ### Bulk Delete and Re-Set Metadata
 
-> In the release after 7.0.0, keep calling `deleteMetaBulk({ orders, key })`. The SDK sends `{ key, orderIds }` to WB.
->
-> **Use this example only with a mock.** For deletion and the IMEI, SGTIN, GTIN and UIN setters, SDK response types describe `orders[].success`, while the WB schema specifies `results[].isError`. Stop if any deletion is unconfirmed.
+> In the release after 7.0.0, keep calling `deleteMetaBulk({ orders, key })`. The SDK sends `{ key, orderIds }` to WB. Replace values only after every deletion is confirmed.
 
 ```typescript
 // Requires the release after 7.0.0.
@@ -333,35 +361,21 @@ async function correctMetadata(
   metaType: 'imei' | 'gtin',
   newValues: Map<number, string>
 ) {
-  if (!orderIds.length || orderIds.some(id => !newValues.get(id))) {
+  if (!orderIds.length || new Set(orderIds).size !== orderIds.length ||
+      orderIds.some(id => !newValues.get(id))) {
     throw new Error('Missing replacement');
   }
   const deleted = await sdk.ordersDBS.deleteMetaBulk({ orders: orderIds, key: metaType });
-  if (!Array.isArray(deleted.orders) ||
-      !orderIds.every(id => deleted.orders.some(row => row.orderId === id && row.success === true))) {
-    throw new Error('Check deletion results');
-  }
+  requireMarkingSuccess(deleted, orderIds);
 
-  // Set corrected values in bulk
-  switch (metaType) {
-    case 'imei':
-      await sdk.ordersDBS.setImeiBulk({
-        orders: orderIds.map(id => ({
-          orderId: id,
-          imei: newValues.get(id)!
-        }))
+  const updated = metaType === 'imei'
+    ? await sdk.ordersDBS.setImeiBulk({
+        orders: orderIds.map(orderId => ({ orderId, imei: newValues.get(orderId)! }))
+      })
+    : await sdk.ordersDBS.setGtinBulk({
+        orders: orderIds.map(orderId => ({ orderId, gtin: newValues.get(orderId)! }))
       });
-      break;
-    case 'gtin':
-      await sdk.ordersDBS.setGtinBulk({
-        orders: orderIds.map(id => ({
-          orderId: id,
-          gtin: newValues.get(id)!
-        }))
-      });
-      break;
-    // ... handle other types similarly
-  }
+  requireMarkingSuccess(updated, orderIds);
 
   const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
   return orderIds.map(orderId => {
@@ -442,7 +456,8 @@ async function setSgtinWithValidation(
   }
 
   // Set all SGTINs in one bulk call
-  await sdk.ordersDBS.setSgtinBulk({ orders });
+  const result = await sdk.ordersDBS.setSgtinBulk({ orders });
+  requireMarkingSuccess(result, orders.map(row => row.orderId));
 }
 ```
 
