@@ -396,38 +396,67 @@ export class WildberriesSDK {
    *
    * @see {@link InStorePickupModule} for available methods
    *
-   * @example Order processing workflow
+   * @example Process one pickup order in stages
    * ```typescript
-   * // 1. Get new pickup orders
-   * const newOrders = await sdk.inStorePickup.getNewOrders();
-   * const order = newOrders.orders[0];
+   * export async function startAssembly(orderId: number) {
+   *   const { orders } = await sdk.inStorePickup.getOrdersNew();
+   *   const order = orders?.find(item => item.id === orderId);
+   *   if (!order?.orderCode) throw new Error('New pickup order unavailable');
    *
-   * // 2. Confirm and start assembly
-   * await sdk.inStorePickup.confirmOrder(order.id);
+   *   const { results } = await sdk.inStorePickup.confirmBulk([orderId]);
+   *   if (!results.some(r => r.orderId === orderId && !r.isError)) {
+   *     throw new Error('Confirmation failed');
+   *   }
+   *   return { orderId, orderCode: order.orderCode };
+   * }
    *
-   * // 3. Complete assembly
-   * await sdk.inStorePickup.prepareOrder(order.id);
+   * // Call only after assembly and approval of all required markings.
+   * export async function markReady(orderId: number) {
+   *   const { results } = await sdk.inStorePickup.prepareBulk([orderId]);
+   *   if (!results.some(r => r.orderId === orderId && !r.isError)) {
+   *     throw new Error('Order is not ready for pickup');
+   *   }
+   * }
    *
-   * // 4. Customer arrives - verify identity
-   * const verification = await sdk.inStorePickup.verifyCustomerIdentity({
-   *   orderCode: order.orderCode,
-   *   passcode: '1234' // From customer's app
-   * });
-   *
-   * // 5. Complete handover
-   * await sdk.inStorePickup.receiveOrder(order.id);
+   * // At pickup, use the same order and the code supplied by the buyer.
+   * export async function handOver(order: { orderId: number; orderCode: string }, passcode: string) {
+   *   const { orderId, orderCode } = order;
+   *   const { ok } = await sdk.inStorePickup.createClientIdentity({ orderCode, passcode });
+   *   if (ok !== true) throw new Error('Buyer not verified');
+   *   const { results } = await sdk.inStorePickup.receiveBulk([orderId]);
+   *   if (!results.some(r => r.orderId === orderId && !r.isError)) {
+   *     throw new Error('Receipt not confirmed');
+   *   }
+   * }
    * ```
    *
-   * @example Metadata management for regulated products
+   * @example Add a required marking during assembly and review its status
    * ```typescript
-   * // Set SGTIN codes (Честный знак marking)
-   * await sdk.inStorePickup.setSGTINCode(orderId, ['1234567890123456']);
+   * // Use only for eligible orders in confirm status. IMEI requires WB delivery.
+   * export async function addMarking(orderId: number, key: 'sgtin' | 'imei', code: string) {
+   *   async function readMarkings() {
+   *     const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
+   *     const order = orders.find(item => item.orderId === orderId);
+   *     if (!order || order.isError) throw new Error('Markings unavailable');
+   *     return order.metaDetails;
+   *   }
    *
-   * // Set IMEI for electronics
-   * await sdk.inStorePickup.setIMEICode(orderId, '123456789012345');
+   *   const details = await readMarkings();
+   *   if (!details.some(item => item.key === key && item.decision === 'required')) {
+   *     throw new Error('Marking not requested');
+   *   }
+   *   const { results } = key === 'sgtin'
+   *     ? await sdk.inStorePickup.setSgtinBulk({ orders: [{ orderId, sgtins: [code] }] })
+   *     : await sdk.inStorePickup.setImeiBulk({ orders: [{ orderId, imei: code }] });
+   *   if (!results.some(r => r.orderId === orderId && !r.isError)) {
+   *     throw new Error('Marking update failed');
+   *   }
    *
-   * // Get all metadata
-   * const metadata = await sdk.inStorePickup.getOrderMetadata(orderId);
+   *   // Keep repeated keys. A supplied value may still be pending validation.
+   *   return (await readMarkings()).map(({ key, decision, value }) => ({
+   *     key, decision, hasValue: value != null
+   *   }));
+   * }
    * ```
    */
   public readonly inStorePickup: InStorePickupModule;

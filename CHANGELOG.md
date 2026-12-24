@@ -675,6 +675,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **In-store pickup** — The `WildberriesSDK.inStorePickup` examples now check each
+  order's batch result and verify the buyer before handover. The marking example
+  uses `checkMetaValidation` to review each decision without exposing codes.
 - **analytics** — The [v2.7 migration guide](docs/guides/migration-v2.7-analytics-v3.md)
   reads `history` from the direct product array and handles both WB’s grouped
   `{ data: [...] }` response and the array declared by SDK 7.x. The method signature
