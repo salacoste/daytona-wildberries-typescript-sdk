@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion** exposes `normQueries.archived?: string[]` on `getNormqueryList()`
+  and exports `V0GetNormQueryListWireResponse` for the WB response schema.
+  Existing 7.x fields and runtime behavior are unchanged.
+  See the [search cluster migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-search-clusters).
+
 - **promotion** adds the type-only export `AdvPaymentsResponse` for the
   Node.js result of `getAdvPayments()` (array on HTTP 200, `''` on HTTP 204).
   The 7.x method keeps its array declaration and runtime behavior.

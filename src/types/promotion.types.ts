@@ -1067,7 +1067,7 @@ export interface V0GetNormQueryListRequestItem {
 }
 
 /**
- * Ответ со списком активных и неактивных поисковых кластеров (v0)
+ * Ответ со списком поисковых кластеров (v0). Сохраняет опциональные поля SDK 7.x.
  */
 export interface V0GetNormQueryListResponse {
   /** Список поисковых кластеров по кампаниям и артикулам (может быть null) */
@@ -1082,18 +1082,38 @@ export interface V0GetNormQueryListResponseItem {
   advertId?: number;
   /** Артикул WB */
   nmId?: number;
-  /** Поисковые кластеры (активные и исключённые) */
+  /** Активные, исключённые и архивные поисковые кластеры */
   normQueries?: V0GetNormQueryListResponseItemNormQueries;
 }
 
 /**
- * Активные и исключённые поисковые кластеры
+ * Поисковые кластеры по статусу
  */
 export interface V0GetNormQueryListResponseItemNormQueries {
   /** Активные поисковые кластеры (может быть null) */
   active?: string[] | null;
-  /** Неактивные поисковые кластеры (может быть null) */
+  /** Исключённые кластеры. SDK 7.x допускает null для обратной совместимости. */
   excluded?: string[] | null;
+  /** Архивные кластеры. WB возвращает массив, в старых данных поле может отсутствовать. */
+  archived?: string[];
+}
+
+/**
+ * Тело ответа HTTP 200 POST /adv/v0/normquery/list по схеме WB.
+ * Для фикстур и проверенных данных. В SDK 7.x метод возвращает V0GetNormQueryListResponse.
+ */
+export interface V0GetNormQueryListWireResponse {
+  items:
+    | {
+        advertId: number;
+        nmId: number;
+        normQueries: {
+          active: string[] | null;
+          excluded: string[];
+          archived: string[];
+        };
+      }[]
+    | null;
 }
 
 /**

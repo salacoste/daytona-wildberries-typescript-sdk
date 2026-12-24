@@ -77,6 +77,7 @@ import type {
   PromotionsDetailsResponse,
   PromotionsDetailsResponseData,
   PromotionsGoodsList,
+  V0GetNormQueryListWireResponse,
 } from '../../../src';
 import type {
   MediaCampaignStats,
@@ -731,16 +732,50 @@ describe('PromotionModule', () => {
       );
     });
 
-    it('getNormqueryList - should get active and inactive search cluster lists', async () => {
-      mockClient.post.mockResolvedValue({ items: [] });
-      await module.getNormqueryList({
-        items: [{ advertId: 123, nmId: 456 }],
-      });
+    it('getNormqueryList preserves archived clusters and nullable active lists', async () => {
+      const body: V0GetNormQueryListWireResponse = {
+        items: [
+          {
+            advertId: 123,
+            nmId: 456,
+            normQueries: { active: null, excluded: ['blue'], archived: ['red', 'green'] },
+          },
+          {
+            advertId: 123,
+            nmId: 789,
+            normQueries: { active: ['yellow'], excluded: [], archived: [] },
+          },
+        ],
+      };
+      mockClient.post.mockResolvedValue(body);
+      const request = {
+        items: [
+          { advertId: 123, nmId: 456 },
+          { advertId: 123, nmId: 789 },
+        ],
+      };
+      const result = await module.getNormqueryList(request);
       expect(mockClient.post).toHaveBeenCalledWith(
         'https://advert-api.wildberries.ru/adv/v0/normquery/list',
-        { items: [{ advertId: 123, nmId: 456 }] },
+        request,
         expect.objectContaining({ rateLimitKey: 'promotion.getNormqueryList' })
       );
+      expect(result).toBe(body);
+      expect(result.items?.[0]?.normQueries?.active).toBeNull();
+      expect(result.items?.map((row) => row?.normQueries?.active ?? [])).toEqual([[], ['yellow']]);
+      expect(result.items?.map((row) => row?.normQueries?.archived ?? [])).toEqual([
+        ['red', 'green'],
+        [],
+      ]);
+    });
+
+    it.each([{ items: null }, { items: [] }])('getNormqueryList handles %j', async (body) => {
+      mockClient.post.mockResolvedValue(body);
+      const result = await module.getNormqueryList({
+        items: [{ advertId: 123, nmId: 456 }],
+      });
+      expect(result.items).toBe(body.items);
+      expect((result.items ?? []).flatMap((row) => row?.normQueries?.archived ?? [])).toEqual([]);
     });
 
     it('getNormqueryStatsV1 - should get daily search cluster statistics (v1)', async () => {

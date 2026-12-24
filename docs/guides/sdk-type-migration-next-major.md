@@ -155,3 +155,55 @@ console.log(paymentSummary(history));
 3. Compile callers in strict mode. Test populated 200, empty 200 (`[]`) and
    bodyless 204 (`''` after decoding) separately, including any reporting that
    distinguishes an empty array from missing history.
+
+## Promotion search clusters
+
+### WB cluster response
+
+For HTTP 200 on `POST /adv/v0/normquery/list`, WB requires `items`. It can
+be `null` or an array of non-null rows. Each row requires both IDs and
+`normQueries`. Only `active` can be `null` inside that object. The SDK exports
+`V0GetNormQueryListWireResponse` for fixtures and data you have validated.
+
+```typescript
+import type { V0GetNormQueryListWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+const sample: V0GetNormQueryListWireResponse = {
+  items: [
+    {
+      advertId: 123,
+      nmId: 456,
+      normQueries: { active: null, excluded: [], archived: ['red', 'green'] },
+    },
+  ],
+};
+```
+
+### 7.x cluster lists
+
+`getNormqueryList` still returns `Promise<V0GetNormQueryListResponse>` and
+passes the response through unchanged. The new `archived?: string[]` keeps
+older mocks valid. The 7.x type also allows missing fields, null rows and
+`excluded: null`. Use the inferred result type and guard each list separately.
+An item with no active clusters can still have archived clusters.
+
+```typescript
+const result = await sdk.promotion.getNormqueryList({
+  items: [{ advertId: 123, nmId: 456 }],
+});
+for (const row of result.items ?? []) {
+  if (!row?.normQueries) continue;
+  const { active, excluded, archived } = row.normQueries;
+  console.log(row.advertId, row.nmId, active ?? [], excluded ?? [], archived ?? []);
+}
+```
+
+### Proposed next major for cluster lists
+
+1. Recheck the WB schema before changing the declared return type to
+   `Promise<V0GetNormQueryListWireResponse>`. Keep the request and transport unchanged.
+2. Update mocks and wrappers that construct responses. Supply `items`, remove
+   null rows, include both IDs and provide all three cluster lists. Use `[]`
+   for empty `excluded` and `archived` arrays.
+3. Keep the guards for `items` and `active`. Compile callers in strict mode and
+   test `items: null`, `items: []` and an archived list alongside `active: null`.

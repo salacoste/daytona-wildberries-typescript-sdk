@@ -956,15 +956,15 @@ export class PromotionModule {
   }
 
   /**
-   * Active and Inactive Search Cluster Lists
+   * Active, Excluded and Archived Search Cluster Lists
    *
-   * Метод возвращает списки активных и неактивных поисковых кластеров
+   * Метод возвращает списки активных, исключённых и архивных поисковых кластеров
    * с количеством просмотров от 100 по ID кампаний и артикулам WB.
    *
    * Rate limit: 5 requests per second, 200ms interval, burst 10
    *
    * @param data - Request body with campaign/product items (max 100)
-   * @returns Lists of active and inactive search clusters per campaign/product
+   * @returns Active, excluded and archived clusters per campaign/product. Both items and active can be null.
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -975,7 +975,7 @@ export class PromotionModule {
    * const result = await sdk.promotion.getNormqueryList({
    *   items: [{ advertId: 123456789, nmId: 987654321 }]
    * });
-   * console.log(result.items?.[0]?.normQueries?.active);
+   * console.log(result.items?.[0]?.normQueries?.archived ?? []);
    * ```
    */
   async getNormqueryList(data: V0GetNormQueryListRequest): Promise<V0GetNormQueryListResponse> {
