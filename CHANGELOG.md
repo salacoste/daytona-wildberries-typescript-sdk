@@ -76,8 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `101-300` | `301+` (`clicks`, `clicksShare` %, `ctr` %; `views`, `viewsShare` %, `viewsNoBoost`
   are returned for **CPM campaigns only** and are optional in the type). Query:
   `GetV0PositionsParams { advertIds: number[] (required, max 50), nmIds?: number[],
-  beginDate, endDate }` — both arrays are serialized comma-separated (`style: form, explode:
-  false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal / Service only** —
+beginDate, endDate }` — both arrays are serialized comma-separated (`style: form, explode:
+false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal / Service only** —
   Base tokens (with or without secret) are not allowed (`403`). `400` is a `StandardizedBatchError`.
   Read-only: registered as `promotion.getV0Positions` (readonly, category `advert`) in the operation
   metadata. Rate limit 10 req/min (6 s interval, burst 1) under the new key
@@ -175,7 +175,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   set first. Body `{ supplyIds: string[] }` (1–100 items). Response
   `GetSuppliesWaybillStatusResponse { results: SupplyWaybillStatus[] }`, where each row has a
   required `supplyId` and optional `status` (`'processing' | 'complete' | 'error' |
-  'inconsistentTareType'`), `waybillUuid` (UUID), `success` (only ever `true`) and `error`
+'inconsistentTareType'`), `waybillUuid` (UUID), `success` (only ever `true`) and `error`
   (`{ code, detail }`: `400 IncorrectRequestBody` — malformed supply ID, `404 NotFound`,
   `409 WaybillUUIDNotSpecified` — no waybill ID set for the supply). Per-supply errors are
   returned in the body, the promise resolves. RF sellers only. Rate limit: 300 req/min
@@ -285,7 +285,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   16 new unit tests (`tests/unit/scripts/validate-anchors.test.ts`) keep the duplicated plain-JS
   slugify in parity with the TS helper (task-288).
 
-
 ### Changed
 
 - **promotion** now exports named types for the remaining 12 inline method signatures from the
@@ -357,7 +356,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for the next major (v8.0.0) (task-259).
 - **promotion**: `createPromotionsUpload()` now takes the request body and returns a typed
   response: `createPromotionsUpload(data: PromotionSupplierTaskRequest):
-  Promise<PromotionUploadResponse>`. Until now the method took no arguments, posted an empty
+Promise<PromotionUploadResponse>`. Until now the method took no arguments, posted an empty
   body to `POST /api/v1/calendar/promotions/upload` and returned `Promise<unknown>`, so it could
   not add products to a promotion. The body is the WB envelope
   `{ data: { promotionID, uploadNow?, nomenclatures } }` (1–1000 unique WB article numbers) and
@@ -723,7 +722,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   links lacked the `_` prefix the site slugifier puts on digit-led headings; both are fixed, so the page
   renders and its TOC works (task-286).
 
-
 ### Documentation
 
 - **Communications and DBS** — The `WildberriesSDK` examples now target selected
@@ -865,6 +863,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to teach only `postV2Budget()` / `getSupplyShippingPoints()`. Historical
   migration/change pages (migration-v2.3, wb-api-changes-2026-09/10) intentionally
   kept as migration history.
+
 ## [6.0.0] - 2026-12-01
 
 ### Added
