@@ -284,3 +284,88 @@ showStats(result);
 3. Replace partial `stat` mocks with all eight required fields or omit `stat`.
    Compile consumers in strict mode and test missing details, absent metrics,
    CPC nulls and populated cost-per-thousand-impressions (CPM) data including zero.
+
+## Promotion bid recommendations
+
+### WB bid response
+
+For HTTP 200 on `GET /api/advert/v0/bids/recommendations`, both variants require
+`advertId`, `nmId` and `paymentType`. The type-only export
+`V0BidsRecommendationsWireResponse` describes these variants for fixtures and
+validated data.
+
+- **CPM** requires `normQueries`. Each cluster requires only `normQuery`.
+  WB can omit any of `reachMin`, `reachMedium` and `reachMax`. Each may contain
+  `bidKopecks`, `bidKopecksMin`, both or neither. The minimum alone does not
+  supply a recommended amount. The optional card-level `base` can contain
+  `competitiveBid`, `leadersBid` and `top2`, each with optional `bidKopecks`.
+  A supplied `top2.bidKopecks` of zero means the top bid is unused.
+- **CPC** requires `levels`. Each level requires all three position ranges.
+  Each range can omit `bidKopecks`.
+
+```typescript
+import type { V0BidsRecommendationsWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+const cpm: V0BidsRecommendationsWireResponse = {
+  advertId: 123, nmId: 456, paymentType: 'cpm',
+  base: { competitiveBid: {}, top2: { bidKopecks: 0 } },
+  normQueries: [
+    { normQuery: 'blue' },
+    { normQuery: 'green', reachMin: { bidKopecksMin: 5 }, reachMedium: {}, reachMax: { bidKopecks: 10 } },
+  ],
+};
+const cpc: V0BidsRecommendationsWireResponse = {
+  advertId: 124, nmId: 456, paymentType: 'cpc',
+  levels: [{ range1To2: {}, range3To10: { bidKopecks: 12 }, range11To34: {} }],
+};
+```
+
+### 7.x bid recommendations
+
+`getBidsRecommendations` passes the body through unchanged. Its 7.x return
+type `Promise<BidsRecommendationsResponse>` allows missing `paymentType` and
+arrays but requires all three reach objects and every `bidKopecks` inside
+a supplied bid. Neither response type covers every value of the other.
+Accept both in a reader, branch on the payment model and keep zero distinct
+from a missing amount.
+
+```typescript
+import type { V0BidsRecommendationsWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+type Bids = Awaited<ReturnType<typeof sdk.promotion.getBidsRecommendations>>;
+function showBids(body: Bids | V0BidsRecommendationsWireResponse) {
+  if (body.paymentType === 'cpm') {
+    console.log('Top 2', body.base?.top2?.bidKopecks ?? 'N/A');
+    for (const row of body.normQueries ?? []) {
+      console.log(row.normQuery, row.reachMin?.bidKopecks ?? 'N/A',
+        row.reachMedium?.bidKopecks ?? 'N/A', row.reachMax?.bidKopecks ?? 'N/A');
+    }
+  } else if (body.paymentType === 'cpc') {
+    for (const level of body.levels ?? []) {
+      console.log('1-2', level.range1To2.bidKopecks ?? 'N/A',
+        '3-10', level.range3To10.bidKopecks ?? 'N/A',
+        '11-34', level.range11To34.bidKopecks ?? 'N/A');
+    }
+  }
+}
+
+showBids(await sdk.promotion.getBidsRecommendations({ advertId: 123, nmId: 456 }));
+```
+
+Before using `extractBidRange`, `validateBid` or `clampBid` in 7.x, check that
+the CPM list is nonempty and **every** cluster supplies finite amounts at both
+bounds. Missing reach objects can throw and missing amounts can produce
+`NaN`. Skip range-based decisions when the bounds are incomplete. CPC position
+ranges do not provide CPM bounds.
+
+### Proposed next major for bid recommendations
+
+1. Recheck both WB variants and change the declared result to
+   `Promise<V0BidsRecommendationsWireResponse>`. Keep the request and transport
+   unchanged. Update wrappers and mocks to supply the discriminator and its
+   corresponding array, including empty arrays.
+2. Narrow by `paymentType` before reading model-specific fields. Keep the
+   optional reach and amount guards. Decide how the range helpers should
+   accept the new result and handle incomplete bounds before switching callers.
+3. Compile consumers in strict mode. Test full and sparse responses for both
+   models, including missing reaches, minimum-only bids, zero and empty ranges.

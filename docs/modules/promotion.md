@@ -37,7 +37,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 ### What's New (v3.4.0 - March 2026)
 
 - **`getAdvertsV2()` return type changed**: Now returns `GetAdvertsV2Response` (was `GetAdverts`). Includes `bid_type` (auto/manual), `bids_kopecks` per product, and data sync timing notes.
-- **NEW `getBidsRecommendations()`**: Get recommended bids for product cards and search clusters. CPM: `reachMin`/`reachMedium`/`reachMax` per norm query plus optional `base` card-level bids. Since WB news 2026-09 also returns CPC recommendations — `levels` with bids per listing position range (1-2 / 3-10 / 11-34), discriminated by `paymentType`.
+- **NEW `getBidsRecommendations()`**: Get recommended bids for product cards and search clusters. CPM: optional `reachMin`/`reachMedium`/`reachMax` per norm query plus optional `base` card-level bids. Since WB news 2026-09 also returns CPC recommendations — `levels` with bids per listing position range (1-2 / 3-10 / 11-34), discriminated by `paymentType`.
 - **NormQuery/stats CPC support**: `getSearchClusterStats()` and `getNormqueryStats()` now support CPC campaigns. For CPC campaigns, `views`, `ctr`, and `cpm` fields are absent from the response.
 - **6 new types**: `GetBidsRecommendationsParams`, `ReachBid`, `NormQueryBidRecommendation`, `BaseBidRecommendation`, `BidsRecommendationsResponse`, `GetAdvertsV2Response`
 
@@ -100,8 +100,11 @@ const reco = await sdk.promotion.getBidsRecommendations({
   advertId: 29081652,
   nmId: 148190095,
 });
-for (const nq of reco.normQueries) {
-  console.log(`${nq.normQuery}: min=${nq.reachMin.bidKopecks} med=${nq.reachMedium.bidKopecks} max=${nq.reachMax.bidKopecks}`);
+if (reco.paymentType === 'cpm') {
+  for (const nq of reco.normQueries ?? []) {
+    console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
+      nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
+  }
 }
 
 // Get search cluster statistics (supports CPM and CPC)
@@ -483,7 +486,7 @@ With a burst of 1 the limiter spaces consecutive `getV0Positions()` calls 6 s ap
 
 ### getBidsRecommendations() - Get Bid Recommendations (NEW in v3.4.0)
 
-Returns recommended bids for a product card and its search clusters in a CPM campaign. Useful for optimizing bid strategy.
+Returns card and search cluster bids for CPM campaigns or position range bids for CPC campaigns.
 
 **Endpoint:** `GET /api/advert/v0/bids/recommendations`
 
@@ -498,15 +501,15 @@ Returns recommended bids for a product card and its search clusters in a CPM cam
 
 | Type | Description |
 |------|-------------|
-| `BidsRecommendationsResponse` | Top-level response with `base` and `normQueries` |
-| `NormQueryBidRecommendation` | Per-cluster: `normQuery`, `reachMin`, `reachMedium`, `reachMax` |
-| `BaseBidRecommendation` | Card-level: `competitiveBid`, `leadersBid`, `top2` (all optional) |
-| `ReachBid` | `{ bidKopecks: number }` |
+| `BidsRecommendationsResponse` | 7.x result with optional `paymentType`, `base`, `normQueries` and `levels` |
+| `V0BidsRecommendationsWireResponse` | WB response with required `paymentType` and either `normQueries` (CPM) or `levels` (CPC) |
 
 **Rate Limit:** 5 requests/minute (12-second interval)
 
-::: info CPM Only
-This method only works with campaigns that use the `cpm` payment type (cost per thousand impressions). For paused campaigns, `normQueries` may be an empty array.
+::: info Incomplete recommendations
+WB can omit any CPM reach object and any individual bid amount in either model.
+The 7.x SDK passes the response through unchanged even where its declaration
+requires these fields. See the [bid recommendations migration plan](/guides/sdk-type-migration-next-major#promotion-bid-recommendations).
 :::
 
 ::: info Data Sync
@@ -519,20 +522,20 @@ const reco = await sdk.promotion.getBidsRecommendations({
   nmId: 148190095,
 });
 
-// Card-level recommendations (optional)
-if (reco.base) {
-  console.log('Card-level bids:');
-  if (reco.base.competitiveBid) console.log(`  Competitive: ${reco.base.competitiveBid.bidKopecks} kop`);
-  if (reco.base.leadersBid) console.log(`  Leaders: ${reco.base.leadersBid.bidKopecks} kop`);
-  if (reco.base.top2) console.log(`  Top-2: ${reco.base.top2.bidKopecks} kop`);
-}
-
-// Per-cluster recommendations
-for (const nq of reco.normQueries) {
-  console.log(`Cluster "${nq.normQuery}":`);
-  console.log(`  Min reach: ${nq.reachMin.bidKopecks} kop`);
-  console.log(`  Medium reach: ${nq.reachMedium.bidKopecks} kop`);
-  console.log(`  Max reach: ${nq.reachMax.bidKopecks} kop`);
+if (reco.paymentType === 'cpm') {
+  console.log('Competitive', reco.base?.competitiveBid?.bidKopecks ?? 'N/A');
+  console.log('Leaders', reco.base?.leadersBid?.bidKopecks ?? 'N/A');
+  console.log('Top 2', reco.base?.top2?.bidKopecks ?? 'N/A');
+  for (const nq of reco.normQueries ?? []) {
+    console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
+      nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
+  }
+} else if (reco.paymentType === 'cpc') {
+  for (const level of reco.levels ?? []) {
+    console.log('1-2', level.range1To2.bidKopecks ?? 'N/A');
+    console.log('3-10', level.range3To10.bidKopecks ?? 'N/A');
+    console.log('11-34', level.range11To34.bidKopecks ?? 'N/A');
+  }
 }
 ```
 

@@ -706,6 +706,7 @@ export { CommunicationsModule, COMMUNICATIONS_LIMITS } from './modules/communica
 export { ReportsModule } from './modules/reports';
 export { PromotionModule } from './modules/promotion';
 export type {
+  V0BidsRecommendationsWireResponse,
   V0DeleteNormQueryBidsRequest,
   V0DeleteNormQueryBidsRequestItem,
   V0GetNormQueryBidsResponse,

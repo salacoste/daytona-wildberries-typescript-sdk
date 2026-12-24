@@ -77,6 +77,7 @@ import type {
   PromotionsDetailsResponse,
   PromotionsDetailsResponseData,
   PromotionsGoodsList,
+  V0BidsRecommendationsWireResponse,
   V0GetNormQueryListWireResponse,
   V1GetNormQueryStatsWireResponse,
 } from '../../../src';
@@ -1045,6 +1046,7 @@ describe('PromotionModule', () => {
       const mockResponse = {
         advertId: 29081652,
         nmId: 148190095,
+        paymentType: 'cpm',
         base: {
           competitiveBid: { bidKopecks: 50000 },
           leadersBid: { bidKopecks: 75000 },
@@ -1058,11 +1060,12 @@ describe('PromotionModule', () => {
             reachMin: { bidKopecks: 70800 },
           },
         ],
-      };
+      } satisfies V0BidsRecommendationsWireResponse;
       mockClient.get.mockResolvedValue(mockResponse);
 
       const result = await module.getBidsRecommendations({ advertId: 29081652, nmId: 148190095 });
 
+      expect(result).toBe(mockResponse);
       expect(result.advertId).toBe(29081652);
       expect(result.nmId).toBe(148190095);
       expect(result.base?.competitiveBid?.bidKopecks).toBe(50000);
@@ -1083,17 +1086,73 @@ describe('PromotionModule', () => {
             range11To34: { bidKopecks: 900 },
           },
         ],
-      } satisfies import('../../../src/types/promotion.types').BidsRecommendationsResponse;
+      } satisfies V0BidsRecommendationsWireResponse;
 
       mockClient.get.mockResolvedValue(mockResponse);
 
       const result = await module.getBidsRecommendations({ advertId: 29081652, nmId: 148190095 });
 
+      expect(result).toBe(mockResponse);
       expect(result.paymentType).toBe('cpc');
       expect(result.levels).toHaveLength(1);
       expect(result.levels?.[0]?.range1To2.bidKopecks).toBe(1500);
       expect(result.levels?.[0]?.range11To34.bidKopecks).toBe(900);
       expect(result.normQueries).toBeUndefined();
+    });
+
+    it('preserves missing CPM reach levels, minimum-only bids and zero', async () => {
+      const ids = { advertId: 123, nmId: 456 };
+      const body: V0BidsRecommendationsWireResponse = {
+        ...ids,
+        paymentType: 'cpm',
+        base: { competitiveBid: {}, top2: { bidKopecks: 0 } },
+        normQueries: [
+          { normQuery: 'blue' },
+          {
+            normQuery: 'green',
+            reachMin: { bidKopecksMin: 5 },
+            reachMedium: {},
+            reachMax: { bidKopecks: 10 },
+          },
+        ],
+      };
+      mockClient.get.mockResolvedValue(body);
+      const result = await module.getBidsRecommendations(ids);
+      expect(result).toBe(body);
+      expect(result.normQueries?.[0]).not.toHaveProperty('reachMin');
+      expect(result.normQueries?.[1]?.reachMin).toStrictEqual({ bidKopecksMin: 5 });
+      expect(body.base?.competitiveBid?.bidKopecks ?? 'N/A').toBe('N/A');
+      expect(body.base?.top2?.bidKopecks ?? 'N/A').toBe(0);
+      expect(
+        body.normQueries.map(({ reachMin, reachMedium, reachMax }) => [
+          reachMin?.bidKopecks ?? 'N/A',
+          reachMedium?.bidKopecks ?? 'N/A',
+          reachMax?.bidKopecks ?? 'N/A',
+        ])
+      ).toEqual([
+        ['N/A', 'N/A', 'N/A'],
+        ['N/A', 'N/A', 10],
+      ]);
+    });
+
+    it('preserves required CPC range objects without filling missing amounts', async () => {
+      const ids = { advertId: 123, nmId: 456 };
+      const body: V0BidsRecommendationsWireResponse = {
+        ...ids,
+        paymentType: 'cpc',
+        levels: [{ range1To2: {}, range3To10: { bidKopecks: 0 }, range11To34: {} }],
+      };
+      mockClient.get.mockResolvedValue(body);
+      const result = await module.getBidsRecommendations(ids);
+      expect(result).toBe(body);
+      expect(result.levels?.[0]?.range1To2).not.toHaveProperty('bidKopecks');
+      expect(
+        body.levels.map(({ range1To2, range3To10, range11To34 }) => [
+          range1To2.bidKopecks ?? 'N/A',
+          range3To10.bidKopecks ?? 'N/A',
+          range11To34.bidKopecks ?? 'N/A',
+        ])
+      ).toEqual([['N/A', 0, 'N/A']]);
     });
 
     it('getBidsRecommendations - should call correct URL with query params', async () => {

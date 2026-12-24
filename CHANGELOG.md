@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion** adds the type-only export `V0BidsRecommendationsWireResponse`
+  for optional CPM reach levels and missing CPM or CPC bid amounts.
+  The 7.x signature and behavior of `getBidsRecommendations()` are unchanged.
+  See the [bid recommendations migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
+
 - **promotion** adds the type-only export `V1GetNormQueryStatsWireResponse`
   for optional daily details and nullable CPC metrics. The 7.x signature and
   behavior of `getNormqueryStatsV1()` are unchanged.

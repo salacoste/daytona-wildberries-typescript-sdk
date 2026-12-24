@@ -2970,9 +2970,12 @@ export interface CpcBidRecommendationLevel {
  *
  * The response shape depends on the campaign payment type (discriminated by
  * `paymentType`, WB news 2026-09):
- * - `cpm` (pay per impression): `base` + `normQueries` are populated;
+ * - `cpm` (pay per impression): `normQueries` and optional `base`;
  * - `cpc` (pay per click): `levels` is populated (recommended bids per
  *   listing position range) — `base`/`normQueries` are absent.
+ *
+ * The 7.x declaration assumes complete bids. For optional amounts and reach
+ * objects in the WB schema see {@link V0BidsRecommendationsWireResponse}.
  *
  * @since 3.4.0; CPC variant since task-200 (WB news 2026-09)
  */
@@ -2998,6 +3001,47 @@ export interface BidsRecommendationsResponse {
    */
   levels?: CpcBidRecommendationLevel[];
 }
+
+interface WireBid {
+  bidKopecks?: number;
+}
+
+interface WireReachBid extends WireBid {
+  bidKopecksMin?: number;
+}
+
+/**
+ * WB HTTP 200 body for GET /api/advert/v0/bids/recommendations.
+ * The 7.x method still returns {@link BidsRecommendationsResponse}.
+ * Check each amount independently, including inside required CPC ranges.
+ */
+export type V0BidsRecommendationsWireResponse =
+  | {
+      advertId: number;
+      nmId: number;
+      paymentType: 'cpm';
+      base?: {
+        competitiveBid?: WireBid;
+        leadersBid?: WireBid;
+        top2?: WireBid;
+      };
+      normQueries: {
+        normQuery: string;
+        reachMin?: WireReachBid;
+        reachMedium?: WireReachBid;
+        reachMax?: WireReachBid;
+      }[];
+    }
+  | {
+      advertId: number;
+      nmId: number;
+      paymentType: 'cpc';
+      levels: {
+        range1To2: WireBid;
+        range3To10: WireBid;
+        range11To34: WireBid;
+      }[];
+    };
 
 // ============================================================================
 // Seller Recommendations (Item Recommendations) Types
