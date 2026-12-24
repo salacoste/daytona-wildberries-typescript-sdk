@@ -654,26 +654,23 @@ details.data?.promotions?.forEach(promo => {
 
 ### Add Products to Promotions
 
-```typescript
-// Local shape — not an SDK type
-interface PromotionsNomenclaturesResponse {
-  data?: { nomenclatures?: Array<{ nmID?: number; vendorCode?: string }> };
-}
+In 7.0.0, `getPromotionsNomenclatures()` returns `Promise<unknown>`. In the release after 7.0.0, it will return `Promise<PromotionsNomenclaturesResponse>`. The optional `id` field on each `PromotionsGoodsList` entry holds the WB article number. Skip entries without it.
 
+```typescript
 // Check eligible products first
-const eligible = (await sdk.promotion.getPromotionsNomenclatures({
+const eligible = await sdk.promotion.getPromotionsNomenclatures({
   promotionID: 1854,
   inAction: false,  // false = not yet added, can be added
   limit: 100,
   offset: 0
-})) as PromotionsNomenclaturesResponse;
+});
 
 console.log(`Eligible products: ${eligible.data?.nomenclatures?.length}`);
 
 // Add the eligible products (request body: release after 7.0.0 — see the note below)
 const nmIDs = (eligible.data?.nomenclatures ?? [])
-  .map(nm => nm.nmID)
-  .filter((nmID): nmID is number => nmID !== undefined);
+  .map(product => product.id)
+  .filter((id): id is number => typeof id === 'number');
 
 if (nmIDs.length > 0) {
   const upload = await sdk.promotion.createPromotionsUpload({
