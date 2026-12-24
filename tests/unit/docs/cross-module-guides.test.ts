@@ -153,6 +153,21 @@ it.each(['docs/guides', 'docs/ru/guides'])(
   }
 );
 
+/** @since task-365 */
+it.each(['docs/guides', 'docs/ru/guides'])(
+  'passes both heap snapshot filenames directly to V8 in %s',
+  (root) => {
+    const example = snippets(root + '/performance.md').find((code) =>
+      code.includes('writeHeapSnapshot')
+    );
+    expect(example).toContain("import { writeHeapSnapshot } from 'node:v8'");
+    expect(example).toContain(
+      "writeHeapSnapshot('before.heapsnapshot');\nawait processLargeDataset();\nwriteHeapSnapshot('after.heapsnapshot');"
+    );
+    expect(example).not.toContain('writeFileSync');
+  }
+);
+
 // Compile SDK calls, scoped SDKConfig examples, the test harness and supporting
 // examples. Never run the snippets, create an SDK or start MSW.
 it('checks cross-module examples against the public SDK with strict noEmit', () => {

@@ -359,20 +359,16 @@ class TimedSDK {
 
 ### Профилирование памяти
 
+Снимки кучи могут содержать учётные и персональные данные. Запускайте пример
+на синтетических данных в рабочем каталоге вне репозитория, доступном только вам.
+Не добавляйте файлы в Git и не передавайте их другим людям. После анализа удалите снимки.
+
 ```typescript
-import v8 from 'v8';
-import { writeFileSync } from 'fs';
+import { writeHeapSnapshot } from 'node:v8';
 
-function takeHeapSnapshot(filename: string) {
-  const snapshot = v8.writeHeapSnapshot();
-  writeFileSync(filename, snapshot);
-  console.log(`Снимок кучи сохранен в ${filename}`);
-}
-
-// Снимок до/после операций
-takeHeapSnapshot('before.heapsnapshot');
+writeHeapSnapshot('before.heapsnapshot');
 await processLargeDataset();
-takeHeapSnapshot('after.heapsnapshot');
+writeHeapSnapshot('after.heapsnapshot');
 ```
 
 ### Бенчмаркинг производительности

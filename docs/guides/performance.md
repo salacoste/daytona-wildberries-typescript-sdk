@@ -359,20 +359,16 @@ class TimedSDK {
 
 ### Memory Profiling
 
+Heap snapshots can contain credentials and personal data. Run this example with
+synthetic data in a private working directory outside the repository. Never
+commit or share the files. Delete them after analysis.
+
 ```typescript
-import v8 from 'v8';
-import { writeFileSync } from 'fs';
+import { writeHeapSnapshot } from 'node:v8';
 
-function takeHeapSnapshot(filename: string) {
-  const snapshot = v8.writeHeapSnapshot();
-  writeFileSync(filename, snapshot);
-  console.log(`Heap snapshot saved to ${filename}`);
-}
-
-// Take snapshot before/after operations
-takeHeapSnapshot('before.heapsnapshot');
+writeHeapSnapshot('before.heapsnapshot');
 await processLargeDataset();
-takeHeapSnapshot('after.heapsnapshot');
+writeHeapSnapshot('after.heapsnapshot');
 ```
 
 ### Performance Benchmarking
