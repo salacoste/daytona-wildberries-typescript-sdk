@@ -21,7 +21,7 @@ https://dev.wildberries.ru/api/swagger/yaml/{locale}/{NN-module}.yaml
 | 07 | orders-fbw | `https://dev.wildberries.ru/api/swagger/yaml/en/07-orders-fbw.yaml` |
 | 08 | promotion | `https://dev.wildberries.ru/api/swagger/yaml/en/08-promotion.yaml` |
 | 09 | communications | `https://dev.wildberries.ru/api/swagger/yaml/en/09-communications.yaml` |
-| 11 | analytics | `https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml` |
+| 11 | analytics ([archived 403 references](#analytics-item-rating-403-responses)) | `https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml` |
 | 12 | reports | `https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml` |
 | 13 | finances | `https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml` |
 
@@ -33,6 +33,23 @@ https://dev.wildberries.ru/api/swagger/yaml/{locale}/{NN-module}.yaml
 | 10 | tariffs | "Rates" | local copy; live slug unknown |
 
 The live filenames for these 3 are **not client-discoverable**: the docs portal server-renders spec content into HTML (no YAML request), the `/swagger/<chapter>` UI resolves chapter→file server-side (Next.js RSC), and the client JS bundles contain no module-name→file mapping. To fetch live: open the section's Swagger page in a browser and copy its `/api/swagger/yaml/en/NN-*.yaml` URL, then add it above.
+
+## Analytics item-rating 403 responses
+
+The frozen `docs/api-reference/raw-yaml/11-analytics.yaml` has two unresolved references.
+For both `POST /api/analytics/v1/item-rating` and `POST /api/analytics/v2/item-rating`,
+the HTTP 403 `application/problem+json` schema points to `#/components/schemas/Response403General`,
+which the archive does not define.
+
+For offline validation, use `wildberries_api_doc/11-analytics.yaml` or the
+`wildberries_api_doc/11-analytics/otsenka-tovara.yaml` shard with its sibling `_schemas.yaml`.
+In the release after 7.0.0, both versions use `Response4XX` for 403 `application/problem+json`
+and retain `ErrorObject403` for 403 `application/json`.
+
+The public Russian snapshot at `https://dev.wildberries.ru/api/swagger/yaml/ru/11-analytics.yaml`
+(SHA-256 `9bc5f7ca8498fe08e0e899d931817023f30da2a3ec506534c70a076ea56edf9c`)
+confirms both mappings for **v2 only**. It omits v1. The v1 mapping is inferred from
+v2 and neighboring Analytics operations in the local specification. No live API call was made.
 
 ## Fetch method (the endpoint is antibot-protected)
 
