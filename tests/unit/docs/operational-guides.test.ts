@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
+import { productsRateLimits } from '../../../src/config/products-rate-limits';
 
 const roots = ['docs/guides', 'docs/ru/guides'];
 const historical = '// sdk-call-check: historical';
@@ -33,6 +34,24 @@ it.each(roots)('isolates the two pre-v4 probes from current Jam calls in %s', (r
   if (probes.length) {
     expect(jam[jam.indexOf(probes[1]) + 1]).toContain('sdk.general.getJamSubscription()');
     expect(current).toContain('sdk.analytics.createSearchReportReport(');
+  }
+});
+
+/** @since task-373 */
+it.each(roots)('matches seller stock limits in %s to the SDK rate keys', (root) => {
+  const page = readFileSync(`${root}/stock-management.md`, 'utf8');
+  const rows = page.split(/\r?\n/).map((line) => line.split('|').map((cell) => cell.trim()));
+  const [requests, minute] = root === 'docs/guides' ? ['requests', '1 minute'] : ['запросов', '1 минута'];
+  for (const [method, key] of Object.entries({
+    getStocks: 'products.postStocks',
+    updateStock: 'products.putStocks',
+    deleteStock: 'products.deleteStocks',
+  })) {
+    const name = `\`${method}()\``;
+    const limit = productsRateLimits[key].requestsPerMinute;
+    expect(rows.filter((row) => row[1] === name), method).toEqual([
+      ['', name, `${limit} ${requests}`, minute, ''],
+    ]);
   }
 });
 
