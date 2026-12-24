@@ -1563,7 +1563,7 @@ paths:
                 $ref: '#/components/schemas/ErrorObject403'
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Response403General'
+                $ref: '#/components/schemas/Response4XX'
         '429':
           $ref: '#/components/responses/429'
   /api/analytics/v1/item-rating:
@@ -1633,7 +1633,7 @@ paths:
                 $ref: '#/components/schemas/ErrorObject403'
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/Response403General'
+                $ref: '#/components/schemas/Response4XX'
         '429':
           $ref: '#/components/responses/429'
   /api/analytics/v1/order-feed:
@@ -5951,187 +5951,6 @@ components:
           description: Orders
           items:
             $ref: '#/components/schemas/Order'
-  examples:
-    SalesFunnelProductRes:
-      description: ''
-      value: |
-        nmID, dt, openCardCount, addToCartCount, ordersCount, ordersSumRub, buyoutsCount, buyoutsSumRub, cancelCount, cancelSumRub, addToCartConversion, cartToOrderConversion, buyoutPercent, addToWishlist
-        70027655,2024-11-21,1,0,0,0,0,0,0,0,0,0,0,0
-        ...
-        ...
-        150317666,2024-11-21,2,0,0,0,0,0,0,0,0,0,0,0
-    SalesFunnelGroupRes:
-      description: ''
-      value: |
-        dt, openCardCount, addToCartCount, ordersCount, ordersSumRub, buyoutsCount, buyoutsSumRub, cancelCount, cancelSumRub, addToCartConversion, cartToOrderConversion, buyoutPercent, addToWishlist
-        2024-11-21,1,0,0,0,0,0,0,0,0,0,0,0
-        ...
-        ...
-        2024-11-21,2,0,0,0,0,0,0,0,0,0,0,0
-    SearchReportGroupRes:
-      description: ''
-      value: |
-        SubjectName,SubjectID,BrandName,TagID,AveragePosition,OpenCard,AddToCart,OpenToCart,Orders,CartToOrder,Visibility,AveragePositionPast,OpenCardPast,AddToCartPast,OpenToCartPast,OrdersPast,CartToOrderPast,VisibilityPast
-        Смартфоны,0,Abble,0,1,4,0,0,0,0,100,1,8,0,0,0,0,100
-        Смартфоны,0,abble,0,1,63,0,0,0,0,100,1,91,0,0,0,0,100
-    SearchReportProductRes:
-      description: ''
-      value: |
-        NmID,VendorCode,Name,Subject,Brand,IsAdvertised,IsRated,Rating,FeedbackRating,MinPrice,MaxPrice,AveragePosition,OpenCard,AddToCart,OpenToCart,Orders,CartToOrder,Visibility,AveragePositionPast,OpenCardPast,AddToCartPast,OpenToCartPast,OrdersPast,CartToOrderPast,VisibilityPast,IsSubstitutedSKU
-        268913787,wb3ha2668w,iPhone 13 256 ГБ Серебристый,Смартфоны,abble,false,true,10,0,140000,140000,1,51,0,0,0,0,100,1,91,0,0,0,0,100
-        246935327,wb729wy604,,Бирки для ключей,,false,true,1.5,0,89,89,1,37,19,51,6,32,100,1,14,21,150,3,14,100,true
-    SearchReportTextRes:
-      description: ''
-      value: |
-        Text,NmID,SubjectName,BrandName,VendorCode,Name,Rating,FeedbackRating,MinPrice,MaxPrice,Frequency,MedianPosition,AveragePosition,OpenCard,AddToCart,OpenToCart,Orders,CartToOrder,Visibility,FrequencyPast,MedianPositionPast,AveragePositionPast,OpenCardPast,AddToCartPast,OpenToCartPast,OrdersPast,CartToOrderPast,VisibilityPast
-        267945415,267945415,Термокомплекты для малышей,Lopsa,wb44h5ku68,1,5.5,0.0,47,47,156,1,1,235,98,42,0,0,100,15,1,1,19,16,84,0,0,100
-        термобелье мужское,267945415,Термокомплекты для малышей,Lopsa,wb44h5ku68,1,5.5,0.0,47,47,52633,2,2,5,0,0,0,0,100,49975,0,0,0,0,0,0,0,0
-        267945415,296070764,Термокомплекты для малышей,Lopsa,wb51k31eyg,2,1.5,0.0,88,88,156,1,1,82,22,27,0,0,100,15,5,5,1,1,100,0,0,100
-        термобелье мужское,296070764,Термокомплекты для малышей,Lopsa,wb51k31eyg,2,1.5,0.0,88,88,52633,3,3,2,0,0,0,0,100,49975,0,0,0,0,0,0,0,0
-        211131895,211131895,Костюмы,H&M,wb51k31eyg!!!,костюм,10.0,5.0,102,102,36,1,1,44,6,14,5,83,100,0,0,0,0,0,0,0,0,0
-        221411786,211131895,Костюмы,H&M,wb51k31eyg!!!,костюм,10.0,5.0,102,102,19,1,1,2,0,0,0,0,100,3,0,0,0,0,0,0,0,0
-        женские блузки,211131895,Костюмы,H&M,wb51k31eyg!!!,костюм,10.0,5.0,102,102,38383,14,14,1,0,0,0,0,79,29764,0,0,0,0,0,0,0,0
-    StocksReportRes:
-      description: ''
-      value: |
-        VendorCode,Name,NmID,SubjectName,BrandName,SizeName,ChrtID,RegionName,OfficeName,Availability,OrdersCount,OrdersSum,BuyoutCount,BuyoutSum,BuyoutPercent,AvgOrders,StockCount,StockSum,SaleRate,AvgStockTurnover,ToClientCount,FromClientCount,Price,OfficeMissingTime,LostOrdersCount,LostOrdersSum,LostBuyoutsCount,LostBuyoutsSum,AvgOrdersByMonth_11.2013,AvgOrdersByMonth_12.2013,AvgOrdersByMonth_01.2014,AvgOrdersByMonth_02.2014,AvgOrdersByMonth_03.2014,AvgOrdersByMonth_04.2014,AvgOrdersByMonth_05.2014,AvgOrdersByMonth_06.2014,AvgOrdersByMonth_07.2014
-        037456337500,Robust High-Performance Robot,1031126854494603033,Термокомплекты,Amazon Web Services,67-69,987654321,Central,Office1,nonLiquid,521124,521124000,123,123000,10,0.57,20,20000,-3,5,111,222,14008,-3,0.71,0.77,0.93,0.68,74067.12,29935.79,8895.27,37019.65,37934.89,62412.64,29857.97,0.00,72465.85
-        089201683406,Luxe Blender Nexus,8904325039176595105,Термокомплекты,iRecycle,54-56,987654071,North,Office2,nonLiquid,1231,1231000,456,456000,20,0.71,30,30000,2,-3,333,444,85162,-2,0.90,0.96,0.31,0.93,,,,,,2628.77,0.00,70534.86,0.00
-        059509746730,Pure Quartz Speaker,6780550382946145952,Термокомплекты,Next Step Living,60-62,984574321,South,Office3,balanced,3214,3214000,789,789000,30,0.30,40,40000,1,11,555,666,66484,-3,0.03,0.08,0.71,0.48,,,47297.22,55308.71,6463.43,48664.95,0.00,0.00,74502.72
-        058266400986,Modular Stainless Monitor,3475827302459171321,Термокомплекты,TagniFi,65-67,926554321,East,Office4,nonActual,312,312000,123,123000,40,0.71,50,50000,13,-2,666,888,53254,-3,0.96,0.01,0.97,0.92,,67227.50,4608.98,90300.06,15890.52,0.00,0.00,41891.11,0.00
-        070198970053,Microwave Quick Eco-Friendly,4734922922328623947,Термокомплекты,Boston Consulting Group,46-48,983234321,West,Office5,nonLiquid,343,343000,456,456000,50,0.92,60,60000,17,-2,777,101010,43823,-1,0.84,0.14,0.26,0.75,30463.57,8073.43,26678.35,0.00,339.99,56237.24,2172.75,74665.30,14296.76
-    Response403TokenCategory:
-      value:
-        status: 403
-        statusText: Forbidden
-        title: Forbidden
-        detail: scope is not allowed for this resource
-        requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
-        origin: ag-marketplace
-        timestamp: '2026-09-03T13:55:15Z'
-      description: Invalid token category
-    Response403TokenType:
-      value:
-        title: forbidden
-        detail: base token is not allowed
-        code: base token is not allowed for this path
-        requestId: 722199b2e15bbca48cc1d488a7989976
-        origin: ag-marketplace
-        status: 403
-        statusText: Forbidden
-        timestamp: '2026-05-25T02:47:09Z'
-      description: Invalid token type
-  responses:
-    '402':
-      description: Необходима оплата
-    '401':
-      description: Не авторизован
-      content:
-        application/problem+json:
-          schema:
-            type: object
-            properties:
-              title:
-                type: string
-                description: Заголовок ошибки
-              detail:
-                type: string
-                description: Детали ошибки
-              code:
-                type: string
-                description: Внутренний код ошибки
-              requestId:
-                type: string
-                description: Уникальный ID запроса
-              origin:
-                type: string
-                description: ID внутреннего сервиса WB
-              status:
-                type: number
-                description: HTTP статус-код
-              statusText:
-                type: string
-                description: Расшифровка HTTP статус-кода
-              timestamp:
-                type: string
-                format: date-time
-                description: Дата и время запроса
-          example:
-            title: unauthorized
-            detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
-            code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
-            requestId: 7b80742415072fe8b6b7f7761f1d1211
-            origin: s2s-api-auth-catalog
-            status: 401
-            statusText: Unauthorized
-            timestamp: '2024-09-30T06:52:38Z'
-    '429':
-      description: Слишком много запросов
-      content:
-        application/problem+json:
-          schema:
-            type: object
-            properties:
-              title:
-                type: string
-                description: Заголовок ошибки
-              detail:
-                type: string
-                description: Детали ошибки
-              code:
-                type: string
-                description: Внутренний код ошибки
-              requestId:
-                type: string
-                description: Уникальный ID запроса
-              origin:
-                type: string
-                description: ID внутреннего сервиса WB
-              status:
-                type: number
-                description: HTTP статус-код
-              statusText:
-                type: string
-                description: Расшифровка HTTP статус-кода
-              timestamp:
-                type: string
-                format: date-time
-                description: Дата и время запроса
-          example:
-            title: too many requests
-            detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
-            code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
-            requestId: 9d3c02cc698f8b041c661a7c28bed293
-            origin: s2s-api-auth-catalog
-            status: 429
-            statusText: Too Many Requests
-            timestamp: '2024-09-30T06:52:38Z'
-    BadRequestErrorResponse:
-      description: Неправильный запрос
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorObject'
-          examples:
-            errorExample:
-              value:
-                title: Invalid request body
-                detail: 'code=400, message=invalid: positionCluster (field required), internal=invalid: positionCluster (field required)'
-                requestId: 51b7828b-e298-4dfa-b7cd-45ab179921d3
-                origin: analytics-open-api
-    AuthorizationErrorResponse:
-      description: Доступ запрещён
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorObject'
-          examples:
-            errorExample:
-              value:
-                title: Authorization error
-                detail: Authorization error
-                requestId: 51b7828b-e298-4dfa-b7cd-45ab179921d3
-                origin: analytics-open-api
     ItemRatingRequestV1:
       type: object
       required:
@@ -6871,6 +6690,187 @@ components:
             Является ли товар скрытым из каталога:
               - `true` — товар скрыт из каталога
               - `false` — товар не скрыт из каталога
+  examples:
+    SalesFunnelProductRes:
+      description: ''
+      value: |
+        nmID, dt, openCardCount, addToCartCount, ordersCount, ordersSumRub, buyoutsCount, buyoutsSumRub, cancelCount, cancelSumRub, addToCartConversion, cartToOrderConversion, buyoutPercent, addToWishlist
+        70027655,2024-11-21,1,0,0,0,0,0,0,0,0,0,0,0
+        ...
+        ...
+        150317666,2024-11-21,2,0,0,0,0,0,0,0,0,0,0,0
+    SalesFunnelGroupRes:
+      description: ''
+      value: |
+        dt, openCardCount, addToCartCount, ordersCount, ordersSumRub, buyoutsCount, buyoutsSumRub, cancelCount, cancelSumRub, addToCartConversion, cartToOrderConversion, buyoutPercent, addToWishlist
+        2024-11-21,1,0,0,0,0,0,0,0,0,0,0,0
+        ...
+        ...
+        2024-11-21,2,0,0,0,0,0,0,0,0,0,0,0
+    SearchReportGroupRes:
+      description: ''
+      value: |
+        SubjectName,SubjectID,BrandName,TagID,AveragePosition,OpenCard,AddToCart,OpenToCart,Orders,CartToOrder,Visibility,AveragePositionPast,OpenCardPast,AddToCartPast,OpenToCartPast,OrdersPast,CartToOrderPast,VisibilityPast
+        Смартфоны,0,Abble,0,1,4,0,0,0,0,100,1,8,0,0,0,0,100
+        Смартфоны,0,abble,0,1,63,0,0,0,0,100,1,91,0,0,0,0,100
+    SearchReportProductRes:
+      description: ''
+      value: |
+        NmID,VendorCode,Name,Subject,Brand,IsAdvertised,IsRated,Rating,FeedbackRating,MinPrice,MaxPrice,AveragePosition,OpenCard,AddToCart,OpenToCart,Orders,CartToOrder,Visibility,AveragePositionPast,OpenCardPast,AddToCartPast,OpenToCartPast,OrdersPast,CartToOrderPast,VisibilityPast,IsSubstitutedSKU
+        268913787,wb3ha2668w,iPhone 13 256 ГБ Серебристый,Смартфоны,abble,false,true,10,0,140000,140000,1,51,0,0,0,0,100,1,91,0,0,0,0,100
+        246935327,wb729wy604,,Бирки для ключей,,false,true,1.5,0,89,89,1,37,19,51,6,32,100,1,14,21,150,3,14,100,true
+    SearchReportTextRes:
+      description: ''
+      value: |
+        Text,NmID,SubjectName,BrandName,VendorCode,Name,Rating,FeedbackRating,MinPrice,MaxPrice,Frequency,MedianPosition,AveragePosition,OpenCard,AddToCart,OpenToCart,Orders,CartToOrder,Visibility,FrequencyPast,MedianPositionPast,AveragePositionPast,OpenCardPast,AddToCartPast,OpenToCartPast,OrdersPast,CartToOrderPast,VisibilityPast
+        267945415,267945415,Термокомплекты для малышей,Lopsa,wb44h5ku68,1,5.5,0.0,47,47,156,1,1,235,98,42,0,0,100,15,1,1,19,16,84,0,0,100
+        термобелье мужское,267945415,Термокомплекты для малышей,Lopsa,wb44h5ku68,1,5.5,0.0,47,47,52633,2,2,5,0,0,0,0,100,49975,0,0,0,0,0,0,0,0
+        267945415,296070764,Термокомплекты для малышей,Lopsa,wb51k31eyg,2,1.5,0.0,88,88,156,1,1,82,22,27,0,0,100,15,5,5,1,1,100,0,0,100
+        термобелье мужское,296070764,Термокомплекты для малышей,Lopsa,wb51k31eyg,2,1.5,0.0,88,88,52633,3,3,2,0,0,0,0,100,49975,0,0,0,0,0,0,0,0
+        211131895,211131895,Костюмы,H&M,wb51k31eyg!!!,костюм,10.0,5.0,102,102,36,1,1,44,6,14,5,83,100,0,0,0,0,0,0,0,0,0
+        221411786,211131895,Костюмы,H&M,wb51k31eyg!!!,костюм,10.0,5.0,102,102,19,1,1,2,0,0,0,0,100,3,0,0,0,0,0,0,0,0
+        женские блузки,211131895,Костюмы,H&M,wb51k31eyg!!!,костюм,10.0,5.0,102,102,38383,14,14,1,0,0,0,0,79,29764,0,0,0,0,0,0,0,0
+    StocksReportRes:
+      description: ''
+      value: |
+        VendorCode,Name,NmID,SubjectName,BrandName,SizeName,ChrtID,RegionName,OfficeName,Availability,OrdersCount,OrdersSum,BuyoutCount,BuyoutSum,BuyoutPercent,AvgOrders,StockCount,StockSum,SaleRate,AvgStockTurnover,ToClientCount,FromClientCount,Price,OfficeMissingTime,LostOrdersCount,LostOrdersSum,LostBuyoutsCount,LostBuyoutsSum,AvgOrdersByMonth_11.2013,AvgOrdersByMonth_12.2013,AvgOrdersByMonth_01.2014,AvgOrdersByMonth_02.2014,AvgOrdersByMonth_03.2014,AvgOrdersByMonth_04.2014,AvgOrdersByMonth_05.2014,AvgOrdersByMonth_06.2014,AvgOrdersByMonth_07.2014
+        037456337500,Robust High-Performance Robot,1031126854494603033,Термокомплекты,Amazon Web Services,67-69,987654321,Central,Office1,nonLiquid,521124,521124000,123,123000,10,0.57,20,20000,-3,5,111,222,14008,-3,0.71,0.77,0.93,0.68,74067.12,29935.79,8895.27,37019.65,37934.89,62412.64,29857.97,0.00,72465.85
+        089201683406,Luxe Blender Nexus,8904325039176595105,Термокомплекты,iRecycle,54-56,987654071,North,Office2,nonLiquid,1231,1231000,456,456000,20,0.71,30,30000,2,-3,333,444,85162,-2,0.90,0.96,0.31,0.93,,,,,,2628.77,0.00,70534.86,0.00
+        059509746730,Pure Quartz Speaker,6780550382946145952,Термокомплекты,Next Step Living,60-62,984574321,South,Office3,balanced,3214,3214000,789,789000,30,0.30,40,40000,1,11,555,666,66484,-3,0.03,0.08,0.71,0.48,,,47297.22,55308.71,6463.43,48664.95,0.00,0.00,74502.72
+        058266400986,Modular Stainless Monitor,3475827302459171321,Термокомплекты,TagniFi,65-67,926554321,East,Office4,nonActual,312,312000,123,123000,40,0.71,50,50000,13,-2,666,888,53254,-3,0.96,0.01,0.97,0.92,,67227.50,4608.98,90300.06,15890.52,0.00,0.00,41891.11,0.00
+        070198970053,Microwave Quick Eco-Friendly,4734922922328623947,Термокомплекты,Boston Consulting Group,46-48,983234321,West,Office5,nonLiquid,343,343000,456,456000,50,0.92,60,60000,17,-2,777,101010,43823,-1,0.84,0.14,0.26,0.75,30463.57,8073.43,26678.35,0.00,339.99,56237.24,2172.75,74665.30,14296.76
+    Response403TokenCategory:
+      value:
+        status: 403
+        statusText: Forbidden
+        title: Forbidden
+        detail: scope is not allowed for this resource
+        requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+        origin: ag-marketplace
+        timestamp: '2026-09-03T13:55:15Z'
+      description: Invalid token category
+    Response403TokenType:
+      value:
+        title: forbidden
+        detail: base token is not allowed
+        code: base token is not allowed for this path
+        requestId: 722199b2e15bbca48cc1d488a7989976
+        origin: ag-marketplace
+        status: 403
+        statusText: Forbidden
+        timestamp: '2026-05-25T02:47:09Z'
+      description: Invalid token type
+  responses:
+    '402':
+      description: Необходима оплата
+    '401':
+      description: Не авторизован
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: unauthorized
+            detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
+            code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
+            requestId: 7b80742415072fe8b6b7f7761f1d1211
+            origin: s2s-api-auth-catalog
+            status: 401
+            statusText: Unauthorized
+            timestamp: '2024-09-30T06:52:38Z'
+    '429':
+      description: Слишком много запросов
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: Уникальный ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          example:
+            title: too many requests
+            detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
+            code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
+            requestId: 9d3c02cc698f8b041c661a7c28bed293
+            origin: s2s-api-auth-catalog
+            status: 429
+            statusText: Too Many Requests
+            timestamp: '2024-09-30T06:52:38Z'
+    BadRequestErrorResponse:
+      description: Неправильный запрос
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorObject'
+          examples:
+            errorExample:
+              value:
+                title: Invalid request body
+                detail: 'code=400, message=invalid: positionCluster (field required), internal=invalid: positionCluster (field required)'
+                requestId: 51b7828b-e298-4dfa-b7cd-45ab179921d3
+                origin: analytics-open-api
+    AuthorizationErrorResponse:
+      description: Доступ запрещён
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorObject'
+          examples:
+            errorExample:
+              value:
+                title: Authorization error
+                detail: Authorization error
+                requestId: 51b7828b-e298-4dfa-b7cd-45ab179921d3
+                origin: analytics-open-api
   securitySchemes:
     HeaderApiKey:
       type: apiKey

@@ -76,7 +76,7 @@ paths:
                 $ref: '_schemas.yaml#/components/schemas/ErrorObject403'
             application/problem+json:
               schema:
-                $ref: '_schemas.yaml#/components/schemas/Response403General'
+                $ref: '_schemas.yaml#/components/schemas/Response4XX'
         '429':
           $ref: '_schemas.yaml#/components/responses/429'
   /api/analytics/v1/item-rating:
@@ -146,7 +146,7 @@ paths:
                 $ref: '_schemas.yaml#/components/schemas/ErrorObject403'
             application/problem+json:
               schema:
-                $ref: '_schemas.yaml#/components/schemas/Response403General'
+                $ref: '_schemas.yaml#/components/schemas/Response4XX'
         '429':
           $ref: '_schemas.yaml#/components/responses/429'
 components:
