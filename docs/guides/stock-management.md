@@ -334,9 +334,10 @@ async function getDetailedWarehouseRemains(
 
 ### Summary by warehouse
 
-The summary ranks warehouses by units available for sale. Both `totalItems`
-and `uniqueProducts` count report rows, so multiple sizes of one product can
-contribute more than once.
+The summary ranks warehouses by units available for sale. Each warehouse
+counts a distinct `nmId` once in `uniqueProducts`, even across multiple sizes.
+Every row contributes to `totalItems` and the unit totals. Rows without an
+`nmId` are excluded only from `uniqueProducts`.
 
 ```typescript
 interface WarehouseStockSummary {
@@ -354,7 +355,10 @@ async function getStockSummaryByWarehouse(
 ): Promise<WarehouseStockSummary[]> {
   const stocks = await getWBStocks(sdk, dateFrom);
 
-  const warehouseMap = new Map<string, WarehouseStockSummary>();
+  type WarehouseTotals = Omit<WarehouseStockSummary, 'uniqueProducts'> & {
+    productIds: Set<number>;
+  };
+  const warehouseMap = new Map<string, WarehouseTotals>();
 
   for (const item of stocks) {
     const whName = item.warehouseName || 'Unknown';
@@ -367,7 +371,7 @@ async function getStockSummaryByWarehouse(
         totalQuantity: 0,
         inWayToClient: 0,
         inWayFromClient: 0,
-        uniqueProducts: 0
+        productIds: new Set<number>()
       };
       warehouseMap.set(whName, summary);
     }
@@ -376,10 +380,11 @@ async function getStockSummaryByWarehouse(
     summary.totalQuantity += item.quantity || 0;
     summary.inWayToClient += item.inWayToClient || 0;
     summary.inWayFromClient += item.inWayFromClient || 0;
-    summary.uniqueProducts++;
+    if (item.nmId !== undefined) summary.productIds.add(item.nmId);
   }
 
   return Array.from(warehouseMap.values())
+    .map(({ productIds, ...totals }) => ({ ...totals, uniqueProducts: productIds.size }))
     .sort((a, b) => b.totalQuantity - a.totalQuantity);
 }
 
@@ -392,7 +397,8 @@ summary.forEach(s => {
   console.log(`  Units available for sale: ${s.totalQuantity}`);
   console.log(`  Units in transit to customers: ${s.inWayToClient}`);
   console.log(`  Units in transit from customers: ${s.inWayFromClient}`);
-  console.log(`  Stock records: ${s.uniqueProducts}`);
+  console.log(`  Stock records: ${s.totalItems}`);
+  console.log(`  Unique products: ${s.uniqueProducts}`);
 });
 ```
 

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 import { productsRateLimits } from '../../../src/config/products-rate-limits';
+import type { StocksItem } from '../../../src/types/reports.types';
 
 const roots = ['docs/guides', 'docs/ru/guides'];
 const historical = '// sdk-call-check: historical';
@@ -41,7 +43,8 @@ it.each(roots)('isolates the two pre-v4 probes from current Jam calls in %s', (r
 it.each(roots)('matches seller stock limits in %s to the SDK rate keys', (root) => {
   const page = readFileSync(`${root}/stock-management.md`, 'utf8');
   const rows = page.split(/\r?\n/).map((line) => line.split('|').map((cell) => cell.trim()));
-  const [requests, minute] = root === 'docs/guides' ? ['requests', '1 minute'] : ['запросов', '1 минута'];
+  const [requests, minute] =
+    root === 'docs/guides' ? ['requests', '1 minute'] : ['запросов', '1 минута'];
   for (const [method, key] of Object.entries({
     /** @since task-376 */
     warehouses: 'products.warehouses',
@@ -51,10 +54,52 @@ it.each(roots)('matches seller stock limits in %s to the SDK rate keys', (root) 
   })) {
     const name = `\`${method}()\``;
     const limit = productsRateLimits[key].requestsPerMinute;
-    expect(rows.filter((row) => row[1] === name), method).toEqual([
-      ['', name, `${limit} ${requests}`, minute, ''],
-    ]);
+    expect(
+      rows.filter((row) => row[1] === name),
+      method
+    ).toEqual([['', name, `${limit} ${requests}`, minute, '']]);
   }
+});
+
+/** @since task-377 */
+it('counts distinct products per warehouse while summing every stock record', async () => {
+  const code = find(
+    snippets('docs/guides', 'stock-management'),
+    'function getStockSummaryByWarehouse('
+  );
+  const rows: StocksItem[] = [
+    { warehouseName: 'A', nmId: 10, techSize: 'S', quantity: 2, inWayToClient: 1 },
+    { warehouseName: 'B', nmId: 10, techSize: 'S', quantity: 20 },
+    { warehouseName: 'A', nmId: 10, techSize: 'M', quantity: 3, inWayFromClient: 2 },
+    { warehouseName: 'A', nmId: 11, techSize: 'S', quantity: 4 },
+    { warehouseName: 'A', quantity: 5, inWayToClient: 3, inWayFromClient: 1 },
+  ];
+  const { outputText } = ts.transpileModule(`(async () => {\n${code}\nreturn summary;\n})()`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  });
+  const summary: unknown = await runInNewContext(outputText, {
+    sdk: {},
+    getWBStocks: () => rows,
+    console: { log: () => undefined },
+  });
+  expect(summary).toEqual([
+    {
+      warehouseName: 'B',
+      totalItems: 1,
+      totalQuantity: 20,
+      inWayToClient: 0,
+      inWayFromClient: 0,
+      uniqueProducts: 1,
+    },
+    {
+      warehouseName: 'A',
+      totalItems: 4,
+      totalQuantity: 14,
+      inWayToClient: 4,
+      inWayFromClient: 3,
+      uniqueProducts: 2,
+    },
+  ]);
 });
 
 /** @since task-363 */
