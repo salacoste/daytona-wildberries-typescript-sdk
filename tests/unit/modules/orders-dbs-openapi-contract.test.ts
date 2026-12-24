@@ -73,6 +73,24 @@ it('resolves DBS metadata example references from the shared shard with monolith
   }
 });
 
+it('matches DBS marking and customs wording and operation contracts in the monolith', () => {
+  const root = readSpec('wildberries_api_doc/04-orders-dbs.yaml');
+  const shard = readSpec('wildberries_api_doc/04-orders-dbs/metadannye-dbs.yaml');
+  const bulk = '/api/marketplace/v3/dbs/orders/meta';
+  for (const route of [
+    `${bulk}/delete`,
+    `${bulk}/sgtin`,
+    `${bulk}/uin`,
+    `${bulk}/imei`,
+    `${bulk}/gtin`,
+    `${bulk}/customs-declaration`,
+    '/api/v3/dbs/orders/{orderId}/meta',
+  ]) {
+    expect(root.paths![route], route).toBeDefined();
+    expect(shard.paths![route], route).toEqual(root.paths![route]);
+  }
+});
+
 it('keeps the DBS customs origin code required only for B2B orders in the metadata shard', () => {
   const route = '/api/marketplace/v3/dbs/orders/meta/customs-declaration';
   function orderItem(spec: DbsSpec) {

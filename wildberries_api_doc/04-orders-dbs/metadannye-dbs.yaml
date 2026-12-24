@@ -88,19 +88,19 @@ paths:
         - HeaderApiKey: []
       tags:
         - Метаданные DBS
-      summary: Удалить метаданные сборочных заданий
+      summary: Удалить идентификаторы маркировки сборочных заданий
       description: |
-        Метод удаляет значение указанных [метаданных](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) для нескольких сборочных заданий.
+        Метод удаляет значение указанных [идентификаторов маркировки](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) для нескольких сборочных заданий.
         <br><br>
-        В одном запросе можно удалить метаданные только одного типа. Укажите тип метаданных в запросе:
+        В одном запросе можно удалить идентификаторы маркировки только одного типа. Укажите тип идентификаторов маркировки в запросе:
           - `imei` — [IMEI](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1imei/post)
           - `uin` — [УИН](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1uin/post)
           - `gtin` — [GTIN](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1gtin/post)
           - `sgtin` — [код маркировки](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1sgtin/post)
-          - `customsDeclaration` — [номер ГТД](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1meta~1customs-declaration/post)
+          - `customsDeclaration` — [номер ДТ](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1meta~1customs-declaration/post)
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>получения и удаления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>получения и удаления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
@@ -145,7 +145,7 @@ paths:
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: AccessDenied
         "409":
-          description: Ошибка удаления метаданных
+          description: Ошибка удаления идентификаторов маркировки
           content:
             application/json:
               schema:
@@ -164,13 +164,13 @@ paths:
         - Метаданные DBS
       summary: Закрепить коды маркировки за сборочными заданиями
       description: |
-        Метод обновляет код маркировки [Честный знак](https://честныйзнак.рф/) в [метаданных](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) нескольких сборочных заданий.<br>
-        Закрепить код маркировки можно, только если в [метаданных сборочного задания](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) есть поле `sgtin`, а сборочное задание находится в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1status~1info/post) `confirm`.
+        Метод обновляет код маркировки [Честный знак](https://честныйзнак.рф/) в [идентификаторов маркировки](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) нескольких сборочных заданий.<br>
+        Закрепить код маркировки можно, только если в [идентификаторов маркировки сборочного задания](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) есть поле `sgtin`, а сборочное задание находится в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1status~1info/post) `confirm`.
         <br><br>
-        Получить загруженные маркировки можно в [метаданных сборочного задания](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post).
+        Получить загруженные маркировки можно в [идентификаторов маркировки сборочного задания](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
@@ -215,7 +215,7 @@ paths:
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: AccessDenied
         "409":
-          description: Ошибка обновления метаданных
+          description: Ошибка обновления идентификаторов маркировки
           content:
             application/json:
               schema:
@@ -234,12 +234,12 @@ paths:
         - Метаданные DBS
       summary: Закрепить УИН за сборочными заданиями
       description: |
-        Метод обновляет УИН, уникальный идентификационный номер, в [метаданных сборочных заданий](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post).<br>
+        Метод обновляет УИН, уникальный идентификационный номер, в [идентификаторов маркировки сборочных заданий](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post).<br>
         У одного сборочного задания может быть только один УИН.
         Добавлять УИН можно только для сборочных заданий, которые доставляются WB и находятся в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1status~1info/post) `confirm`.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
@@ -284,7 +284,7 @@ paths:
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: AccessDenied
         "409":
-          description: Ошибка обновления метаданных
+          description: Ошибка обновления идентификаторов маркировки
           content:
             application/json:
               schema:
@@ -303,12 +303,12 @@ paths:
         - Метаданные DBS
       summary: Закрепить IMEI за сборочными заданиями
       description: |
-        Метод обновляет IMEI в [метаданных](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) нескольких сборочных заданий.<br>
+        Метод обновляет IMEI в [идентификаторов маркировки](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) нескольких сборочных заданий.<br>
         У одного сборочного задания может быть только один IMEI.
         Добавлять IMEI можно только для сборочных заданий, которые доставляются WB и находятся в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1status~1info/post) `confirm`.<br>
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
@@ -353,7 +353,7 @@ paths:
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: IncorrectRequest
         "409":
-          description: Ошибка обновления метаданных
+          description: Ошибка обновления идентификаторов маркировки
           content:
             application/json:
               schema:
@@ -372,12 +372,12 @@ paths:
         - Метаданные DBS
       summary: Закрепить GTIN за сборочными заданиями
       description: |
-        Метод обновляет GTIN, уникальный ID товара в Беларуси, в [метаданных](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) нескольких сборочных заданий.<br>
+        Метод обновляет GTIN, уникальный ID товара в Беларуси, в [идентификаторов маркировки](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post) нескольких сборочных заданий.<br>
         У одного сборочного задания может быть только один GTIN.
         Добавлять GTIN можно только для сборочных заданий, которые доставляются WB и находятся в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1status~1info/post) `confirm`.<br>
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
@@ -422,7 +422,7 @@ paths:
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: AccessDenied
         "409":
-          description: Ошибка обновления метаданных
+          description: Ошибка обновления идентификаторов маркировки
           content:
             application/json:
               schema:
@@ -439,16 +439,16 @@ paths:
         - HeaderApiKey: []
       tags:
         - Метаданные DBS
-      summary: Закрепить за сборочными заданиями номер ГТД
+      summary: Закрепить за сборочными заданиями номер ДТ
       description: |
-        Метод обновляет номер ГТД — грузовой таможенной декларации — в [метаданных сборочных заданий](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post).
+        Метод обновляет номер ДТ — декларации на товары — в [идентификаторов маркировки сборочных заданий](/openapi/orders-dbs#tag/Metadannye-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1meta~1info/post).
         <br><br>
-        У одного сборочного задания может быть только один ГТД.
+        У одного сборочного задания может быть только один ДТ.
 
-        Добавлять номер ГТД можно только для сборочных заданий, которые находятся в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1v3~1dbs~1orders~1status/post) `deliver`.
+        Добавлять номер ДТ можно только для сборочных заданий, которые находятся в [статусе](/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1v3~1dbs~1orders~1status/post) `deliver`.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления метаданных DBS</strong>:
+        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов <strong>закрепления идентификаторов маркировки DBS</strong>:
 
         | Период | Лимит | Интервал | Всплеск |
         | --- | --- | --- | --- |
@@ -472,7 +472,7 @@ paths:
                         type: string
                         minLength: 17
                         maxLength: 29
-                        description: Номер ГТД
+                        description: Номер ДТ
                         example: 10704010/010624/0000302
                       orderId:
                         type: integer
@@ -527,7 +527,7 @@ paths:
         - HeaderApiKey: []
       tags:
         - Метаданные DBS
-      summary: Получить метаданные сборочного задания
+      summary: Получить идентификаторы маркировки сборочного задания
       deprecated: true
       description: |
         Данный метод устарел. Он будет удалён [13 апреля](https://dev.wildberries.ru/release-notes?id=378)
@@ -559,7 +559,7 @@ paths:
         - HeaderApiKey: []
       tags:
         - Метаданные DBS
-      summary: Удалить метаданные сборочного задания
+      summary: Удалить идентификаторы маркировки сборочного задания
       deprecated: true
       description: |
         Данный метод устарел. Он будет удалён [13 апреля](https://dev.wildberries.ru/release-notes?id=378)
@@ -569,7 +569,7 @@ paths:
           in: query
           schema:
             type: string
-          description: Название метаданных для удаления (**imei**, **uin**, **gtin**, **sgtin**). Передаётся только одно значение
+          description: Название идентификаторов маркировки для удаления (**imei**, **uin**, **gtin**, **sgtin**). Передаётся только одно значение
       responses:
         "204":
           description: Удалено
@@ -589,7 +589,7 @@ paths:
         "403":
           $ref: "#/components/responses/AccessDenied"
         "409":
-          description: Ошибка удаления метаданных
+          description: Ошибка удаления идентификаторов маркировки
           content:
             application/json:
               schema:
