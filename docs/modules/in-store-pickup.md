@@ -23,48 +23,55 @@ The **In-Store Pickup** module manages click-and-collect orders where customers 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY!, logLevel: 'error' });
 
-// Get new pickup orders
 const { orders } = await sdk.inStorePickup.getOrdersNew();
+const order = orders?.[0];
+if (order?.id === undefined || !order.orderCode) throw new Error('No order to confirm');
+const { id: orderId, orderCode } = order;
 
-// Confirm an order
-await sdk.inStorePickup.updateOrdersConfirm(orderId);
+function checkResult({ results }: Awaited<ReturnType<typeof sdk.inStorePickup.confirmBulk>>) {
+  if (results.find(row => row.orderId === orderId)?.isError !== false) {
+    throw new Error('Check order status before proceeding');
+  }
+}
 
-// Prepare for pickup
-await sdk.inStorePickup.updateOrdersPrepare(orderId);
+checkResult(await sdk.inStorePickup.confirmBulk([orderId]));
 
-// Verify customer identity
-const identity = await sdk.inStorePickup.createClientIdentity({ orderId, code: '1234' });
+// Call only once assembly and any required marking checks are complete.
+async function markReady() {
+  checkResult(await sdk.inStorePickup.prepareBulk([orderId]));
+}
+
+// At pickup, use the code on the same order and the passcode supplied by the buyer.
+async function handOver(passcode: string) {
+  const identity = await sdk.inStorePickup.createClientIdentity({ orderCode, passcode });
+  if (identity.ok !== true) throw new Error('Identity not verified');
+  checkResult(await sdk.inStorePickup.receiveBulk([orderId]));
+}
 ```
 
 ---
 
 ## Methods Reference
 
-### Assembly Tasks (12 methods)
+### Assembly Tasks (6 methods)
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getOrdersNew()` | GET | `/api/v3/click-collect/orders/new` | Get new pickup orders |
-| `updateOrdersConfirm(orderId)` | PATCH | `/api/v3/click-collect/orders/{id}/confirm` | Confirm order for assembly |
-| `updateOrdersPrepare(orderId)` | PATCH | `/api/v3/click-collect/orders/{id}/prepare` | Mark order as prepared |
-| `updateOrdersReceive(orderId)` | PATCH | `/api/v3/click-collect/orders/{id}/receive` | Mark as received by customer |
-| `updateOrdersReject(orderId)` | PATCH | `/api/v3/click-collect/orders/{id}/reject` | Reject order |
-| `updateOrdersCancel(orderId)` | PATCH | `/api/v3/click-collect/orders/{id}/cancel` | Cancel order |
 | `confirmBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/confirm` | Confirm orders (bulk) |
 | `prepareBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/prepare` | Mark orders prepared (bulk) |
 | `receiveBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/receive` | Mark orders received (bulk) |
 | `rejectBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/reject` | Reject orders (bulk) |
 | `cancelBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/cancel` | Cancel orders (bulk) |
-| `getStatusesBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/info` | Get statuses for orders (bulk) |
 
 ### Order Queries (2 methods)
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getClickCollectOrders(options)` | GET | `/api/v3/click-collect/orders` | List orders with pagination |
-| `createOrdersStatus(data)` | POST | `/api/v3/click-collect/orders/status` | Get order statuses by IDs |
+| `getStatusesBulk(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/status/info` | Get statuses for orders (bulk) |
 
 ### Customer Interaction (2 methods)
 
@@ -73,19 +80,13 @@ const identity = await sdk.inStorePickup.createClientIdentity({ orderId, code: '
 | `createOrdersClient(data)` | POST | `/api/v3/click-collect/orders/client` | Get customer info for order |
 | `createClientIdentity(data)` | POST | `/api/v3/click-collect/orders/client/identity` | Verify customer identity |
 
-### Metadata Operations (14 methods)
+### Metadata Operations (8 methods)
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `getOrdersMeta(orderId)` | GET | `/api/v3/click-collect/orders/{id}/meta` | Get order metadata |
-| `deleteOrdersMeta(orderId, { key })` | DELETE | `/api/v3/click-collect/orders/{id}/meta` | Delete order metadata |
-| `updateMetaSgtin(orderId, data)` | PUT | `/api/v3/click-collect/orders/{id}/meta/sgtin` | Set SGTIN codes |
-| `updateMetaUin(orderId, data)` | PUT | `/api/v3/click-collect/orders/{id}/meta/uin` | Set UIN code |
-| `updateMetaImei(orderId, data)` | PUT | `/api/v3/click-collect/orders/{id}/meta/imei` | Set IMEI code |
-| `updateMetaGtin(orderId, data)` | PUT | `/api/v3/click-collect/orders/{id}/meta/gtin` | Set GTIN code |
 | `getMetaBulk(data)` | POST | `/api/marketplace/v3/click-collect/orders/meta/details` | Get metadata for orders (bulk) |
 | `deleteMetaBulk(data)` | POST | `/api/marketplace/v3/click-collect/orders/meta/delete` | Delete metadata (bulk) |
-| `checkMetaValidation(data)` | POST | `/api/marketplace/v3/click-collect/orders/meta/details` | Check metadata validation decisions (bulk) |
+| `checkMetaValidation(orderIds)` | POST | `/api/marketplace/v3/click-collect/orders/meta/details` | Check metadata validation decisions (bulk) |
 | `setSgtinBulk(data)` | POST | `/api/marketplace/v3/click-collect/orders/meta/sgtin` | Set SGTIN codes (bulk) |
 | `setUinBulk(data)` | POST | `/api/marketplace/v3/click-collect/orders/meta/uin` | Set UIN codes (bulk) |
 | `setImeiBulk(data)` | POST | `/api/marketplace/v3/click-collect/orders/meta/imei` | Set IMEI codes (bulk) |

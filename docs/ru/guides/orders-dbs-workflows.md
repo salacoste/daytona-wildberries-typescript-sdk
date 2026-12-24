@@ -10,6 +10,8 @@ layout: doc
 
 > В v3.0.0 удалены методы статусов и метаданных для отдельных заказов. В v4.0.0 вместо `getMetaBulk()` остался `checkMetaValidation()`. Чтение значений маркировки и решений WB описано в [руководстве по миграции](/ru/guides/migration-dbs-legacy-to-bulk).
 
+> **Версия SDK.** Для проверки маркировки и массовой работы со статусами ниже используйте релиз, следующий за 7.0.0. В нём исправлено поле запроса `ordersIds` для `checkMetaValidation`, `getStatusesBulk`, `confirmBulk`, `deliverBulk` и `cancelBulk`. Аргументы методов прежние. В 7.0.0 тип ответа проверки маркировки ещё описывает `metaDetails` на верхнем уровне вместо `orders`.
+
 ## Содержание
 
 - [Обзор жизненного цикла заказа](#обзор-жизненного-цикла-заказа)
@@ -55,10 +57,12 @@ layout: doc
 
 ### Полный процесс обработки
 
+`getMetadataFromInventory` обозначает поиск в вашей системе учёта. Для таможенных деклараций B2B укажите числовой код `originCountryCode`. Заказы с обязательной маркировкой оставьте на проверку до получения решений WB.
+
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY!, logLevel: 'error' });
 
 async function processNewOrders() {
   // Шаг 1: Получение новых заказов
@@ -72,13 +76,15 @@ async function processNewOrders() {
   console.log(`Обработка ${orders.length} новых заказов`);
 
   // Шаг 2: Получение контактных данных покупателей
-  const orderIds = orders.map(o => o.id!).filter(Boolean);
+  const orderIds = orders.flatMap(o => o.id === undefined ? [] : [o.id]);
+  if (!orderIds.length) return;
   const { orders: clients } = await sdk.ordersDBS.getClientInfo(orderIds);
 
   // Шаг 3: Создание карты заказов со всеми данными
   const orderMap = new Map();
 
   for (const order of orders) {
+    if (order.id === undefined) continue;
     const client = clients?.find(c => c.orderID === order.id);
 
     orderMap.set(order.id, {
@@ -103,21 +109,24 @@ async function processNewOrders() {
   // Шаг 4: Установка метаданных массовыми методами (сгруппированных по типу)
   await processMetadataBulk(orders);
 
-  // Шаг 5: Подтверждение всех заказов одновременно
-  const confirmableIds = Array.from(orderMap.keys());
+  // Заказы с обязательной маркировкой оставьте на проверку до смены статуса.
+  const confirmableIds = orders.flatMap(order =>
+    order.id !== undefined && !order.requiredMeta?.length ? [order.id] : []
+  );
+  if (!confirmableIds.length) return orderMap;
   const result = await sdk.ordersDBS.confirmBulk(confirmableIds);
 
   for (const r of result.results ?? []) {
     if (r.isError) {
-      console.error(`Не удалось подтвердить ${r.orderId}:`, r.errors);
-    } else {
-      const data = orderMap.get(r.orderId);
-      console.log(`Подтвержден заказ ${r.orderId} для ${data?.address}`);
+      console.error('Ошибка подтверждения', r.errors?.map(e => e.code));
+    } else if (r.isError === false) {
+      console.log('Заказ подтверждён');
     }
   }
+  return orderMap;
 }
 
-async function processMetadataBulk(orders: any[]) {
+async function processMetadataBulk(orders: { id?: number; requiredMeta?: string[] }[]) {
   // Группировка заказов по типу обязательных метаданных, затем массовая установка
   const imeiOrders = [];
   const sgtinOrders = [];
@@ -126,6 +135,7 @@ async function processMetadataBulk(orders: any[]) {
   const cdOrders = [];
 
   for (const order of orders) {
+    if (order.id === undefined || !order.requiredMeta?.length) continue;
     const meta = order.requiredMeta ?? [];
     const values = await getMetadataFromInventory(order.id);
 
@@ -142,7 +152,11 @@ async function processMetadataBulk(orders: any[]) {
       gtinOrders.push({ orderId: order.id, gtin: values.gtin });
     }
     if (meta.includes('customsDeclaration') && values.customsDeclaration) {
-      cdOrders.push({ orderId: order.id, customsDeclaration: values.customsDeclaration });
+      cdOrders.push({
+        orderId: order.id,
+        customsDeclaration: values.customsDeclaration,
+        originCountryCode: values.originCountryCode
+      });
     }
   }
 
@@ -291,6 +305,7 @@ function groupByTimeSlot(orders: any[]): TimeSlot[] {
 До изменения статуса разберите пропущенные заказы, ошибки, пустые результаты, незавершённые проверки и незнакомые решения. Успешный запрос сам по себе не разрешает доставку.
 
 ```typescript
+// Требуется релиз, следующий за 7.0.0.
 async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   await processMetadataBulk(orders);
   const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({
@@ -298,7 +313,7 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   });
   return orders.map(({ id }) => {
     const order = checked.find(item => item.orderId === id);
-    if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
+    if (!order || order.isError) return { id, unavailable: true, codes: order?.errors?.map(e => e.code) };
     return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
   });
 }
@@ -306,20 +321,26 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
 
 ### Массовое удаление и повторная установка метаданных
 
+> **Перед удалением проверьте контракт.** SDK передаёт `orders`, а локальная схема WB требует `orderIds`. Для удаления и записи IMEI, SGTIN, GTIN и UIN типы SDK описывают `orders[].success`, а схема описывает `results[].isError`. До согласования контрактов используйте пример только с заглушкой. Если удаление не подтверждено хотя бы для одного заказа, остановитесь.
+
 ```typescript
+// Требуется релиз, следующий за 7.0.0.
 // Исправление метаданных для нескольких заказов одновременно
 async function correctMetadata(
   orderIds: number[],
-  metaType: string,
+  metaType: 'imei' | 'gtin',
   newValues: Map<number, string>
 ) {
-  // 1. Массовое удаление старых метаданных
-  await sdk.ordersDBS.deleteMetaBulk({
-    orders: orderIds,
-    key: metaType as any
-  });
+  if (!orderIds.length || orderIds.some(id => !newValues.get(id))) {
+    throw new Error('Нет замены');
+  }
+  const deleted = await sdk.ordersDBS.deleteMetaBulk({ orders: orderIds, key: metaType });
+  if (!Array.isArray(deleted.orders) ||
+      !orderIds.every(id => deleted.orders.some(row => row.orderId === id && row.success === true))) {
+    throw new Error('Проверьте результаты удаления');
+  }
 
-  // 2. Массовая установка исправленных значений
+  // Массовая установка исправленных значений
   switch (metaType) {
     case 'imei':
       await sdk.ordersDBS.setImeiBulk({
@@ -341,11 +362,12 @@ async function correctMetadata(
   }
 
   const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-  return orders.map(({ orderId, isError, metaDetails }) => ({
-    orderId,
-    isError,
-    decisions: metaDetails.filter(d => d.key === metaType).map(d => d.decision)
-  }));
+  return orderIds.map(orderId => {
+    const row = orders.find(item => item.orderId === orderId);
+    if (!row || row.isError) return { orderId, unavailable: true };
+    const decisions = row.metaDetails.filter(d => d.key === metaType).map(d => d.decision);
+    return { orderId, decisions };
+  });
 }
 ```
 
@@ -354,6 +376,7 @@ async function correctMetadata(
 ### Автоматизированный процесс работы с метаданными
 
 ```typescript
+// Требуется релиз, следующий за 7.0.0.
 async function reviewRequiredMarkings(orderIds: number[]) {
   const { orders } = await sdk.ordersDBS.getNewOrders();
   const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
@@ -363,7 +386,7 @@ async function reviewRequiredMarkings(orderIds: number[]) {
     const order = orders?.find(item => item.id === orderId);
     const check = byId.get(orderId);
     if (!order || !check || check.isError) {
-      return { orderId, unavailable: true, errors: check?.errors };
+      return { orderId, unavailable: true, codes: check?.errors?.map(e => e.code) };
     }
     const checks = (order.requiredMeta ?? []).map(key => ({
       key,
@@ -508,7 +531,7 @@ async function monitorOrderStatuses(orderIds: number[]): Promise<void> {
 
     // Логирование ошибок
     if (order.errors?.length) {
-      console.error(`Ошибки заказа ${order.orderId}:`, order.errors);
+      console.error(`Ошибки заказа ${order.orderId}:`, order.errors.map(e => e.code));
     }
   }
 
@@ -669,7 +692,7 @@ async function fetchAllCompletedOrders(
 
 При смене статуса ответ `409 Conflict` расходует 10 запросов.
 
-В одном клиенте у `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
+В релизе после 7.0.0 у `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
 
 Это особенно важно для операций T2 (запись статуса), которые допускают только 60 запросов/минуту. Несколько ошибок 409 могут исчерпать весь ваш лимит запросов:
 
@@ -710,7 +733,7 @@ async function retryOperation<T>(
     } catch (error) {
       lastError = error as Error;
 
-      console.warn(`Попытка ${attempt}/${config.maxAttempts} не удалась:`, error);
+      console.warn(`Попытка ${attempt}/${config.maxAttempts} не удалась`);
 
       if (attempt < config.maxAttempts) {
         await new Promise(resolve => setTimeout(resolve, delay));
@@ -722,10 +745,10 @@ async function retryOperation<T>(
   throw lastError;
 }
 
-// Пример использования
-async function confirmWithRetry(orderIds: number[]) {
+// Повторяйте чтение. Перед повторной записью проверьте статус.
+async function readStatusesWithRetry(orderIds: number[]) {
   return retryOperation(
-    () => sdk.ordersDBS.confirmBulk(orderIds),
+    () => sdk.ordersDBS.getStatusesBulk(orderIds),
     { maxAttempts: 3, delayMs: 1000, backoffMultiplier: 2 }
   );
 }
@@ -796,6 +819,7 @@ function isTransientError(code?: number): boolean {
 ### Пример «До» и «После»
 
 ```typescript
+// sdk-call-check: historical
 // ДО (метод удалён в v3.0.0)
 for (const orderId of orderIds) {
   const meta = await sdk.ordersDBS.getMeta(orderId);      // N API-вызовов
@@ -803,7 +827,12 @@ for (const orderId of orderIds) {
     await sdk.ordersDBS.setImei(orderId, getImei(orderId)); // еще N вызовов
   }
 }
+```
 
+**После миграции.** Проверьте каждое решение перед дальнейшими действиями.
+
+```typescript
+// Требуется релиз, следующий за 7.0.0.
 // Проверьте заказы, для которых WB явно требует IMEI.
 const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
 const needsImei = checked

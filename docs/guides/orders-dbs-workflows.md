@@ -10,6 +10,8 @@ This guide covers common workflows for processing DBS (Delivery by Seller) order
 
 > Single-order status and metadata methods were removed in v3.0.0. In [v4.0.0](/guides/migration-v4), `checkMetaValidation()` replaced `getMetaBulk()`. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk) for marking values and decisions by order.
 
+> **SDK version.** Use the release after 7.0.0 for the DBS marking checks and bulk status calls below. It corrects the request field to `ordersIds` for `checkMetaValidation`, `getStatusesBulk`, `confirmBulk`, `deliverBulk` and `cancelBulk`. Public inputs stay the same. In 7.0.0 the marking response type still declares top-level `metaDetails` instead of `orders`.
+
 ## Table of Contents
 
 - [Order Lifecycle Overview](#order-lifecycle-overview)
@@ -55,10 +57,12 @@ This guide covers common workflows for processing DBS (Delivery by Seller) order
 
 ### Complete Processing Flow
 
+`getMetadataFromInventory` stands for your inventory lookup. Supply the numeric `originCountryCode` for B2B customs declarations. Keep orders with required markings on hold until you review WB decisions.
+
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
-const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
+const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY!, logLevel: 'error' });
 
 async function processNewOrders() {
   // Step 1: Fetch new orders
@@ -72,13 +76,15 @@ async function processNewOrders() {
   console.log(`Processing ${orders.length} new orders`);
 
   // Step 2: Get customer contact info
-  const orderIds = orders.map(o => o.id!).filter(Boolean);
+  const orderIds = orders.flatMap(o => o.id === undefined ? [] : [o.id]);
+  if (!orderIds.length) return;
   const { orders: clients } = await sdk.ordersDBS.getClientInfo(orderIds);
 
   // Step 3: Create order map with all data
   const orderMap = new Map();
 
   for (const order of orders) {
+    if (order.id === undefined) continue;
     const client = clients?.find(c => c.orderID === order.id);
 
     orderMap.set(order.id, {
@@ -103,21 +109,24 @@ async function processNewOrders() {
   // Step 4: Set metadata using bulk methods (grouped by type)
   await processMetadataBulk(orders);
 
-  // Step 5: Confirm all orders at once
-  const confirmableIds = Array.from(orderMap.keys());
+  // Hold marked orders for review before changing their status.
+  const confirmableIds = orders.flatMap(order =>
+    order.id !== undefined && !order.requiredMeta?.length ? [order.id] : []
+  );
+  if (!confirmableIds.length) return orderMap;
   const result = await sdk.ordersDBS.confirmBulk(confirmableIds);
 
   for (const r of result.results ?? []) {
     if (r.isError) {
-      console.error(`Failed to confirm ${r.orderId}:`, r.errors);
-    } else {
-      const data = orderMap.get(r.orderId);
-      console.log(`Confirmed order ${r.orderId} for ${data?.address}`);
+      console.error('Confirmation failed', r.errors?.map(e => e.code));
+    } else if (r.isError === false) {
+      console.log('Order confirmed');
     }
   }
+  return orderMap;
 }
 
-async function processMetadataBulk(orders: any[]) {
+async function processMetadataBulk(orders: { id?: number; requiredMeta?: string[] }[]) {
   // Group orders by required metadata type, then set in bulk
   const imeiOrders = [];
   const sgtinOrders = [];
@@ -126,6 +135,7 @@ async function processMetadataBulk(orders: any[]) {
   const cdOrders = [];
 
   for (const order of orders) {
+    if (order.id === undefined || !order.requiredMeta?.length) continue;
     const meta = order.requiredMeta ?? [];
     const values = await getMetadataFromInventory(order.id);
 
@@ -142,7 +152,11 @@ async function processMetadataBulk(orders: any[]) {
       gtinOrders.push({ orderId: order.id, gtin: values.gtin });
     }
     if (meta.includes('customsDeclaration') && values.customsDeclaration) {
-      cdOrders.push({ orderId: order.id, customsDeclaration: values.customsDeclaration });
+      cdOrders.push({
+        orderId: order.id,
+        customsDeclaration: values.customsDeclaration,
+        originCountryCode: values.originCountryCode
+      });
     }
   }
 
@@ -291,6 +305,7 @@ The bulk metadata methods replace the deprecated single-order methods and allow 
 Review missing orders, errors, empty results, pending checks and unfamiliar decisions before changing order status. A successful request alone does not authorize delivery.
 
 ```typescript
+// Requires the release after 7.0.0.
 async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   await processMetadataBulk(orders);
   const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({
@@ -298,7 +313,7 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   });
   return orders.map(({ id }) => {
     const order = checked.find(item => item.orderId === id);
-    if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
+    if (!order || order.isError) return { id, unavailable: true, codes: order?.errors?.map(e => e.code) };
     return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
   });
 }
@@ -306,20 +321,26 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
 
 ### Bulk Delete and Re-Set Metadata
 
+> **Check the contract before deleting.** The SDK passes `orders` through, while the local WB schema specifies `orderIds`. For deletion and the IMEI, SGTIN, GTIN and UIN setters, SDK types describe `orders[].success` and the schema describes `results[].isError`. Use this example only with a mock until the contracts agree. Stop if any deletion is unconfirmed.
+
 ```typescript
+// Requires the release after 7.0.0.
 // Correct metadata for multiple orders at once
 async function correctMetadata(
   orderIds: number[],
-  metaType: string,
+  metaType: 'imei' | 'gtin',
   newValues: Map<number, string>
 ) {
-  // 1. Delete old metadata in bulk
-  await sdk.ordersDBS.deleteMetaBulk({
-    orders: orderIds,
-    key: metaType as any
-  });
+  if (!orderIds.length || orderIds.some(id => !newValues.get(id))) {
+    throw new Error('Missing replacement');
+  }
+  const deleted = await sdk.ordersDBS.deleteMetaBulk({ orders: orderIds, key: metaType });
+  if (!Array.isArray(deleted.orders) ||
+      !orderIds.every(id => deleted.orders.some(row => row.orderId === id && row.success === true))) {
+    throw new Error('Check deletion results');
+  }
 
-  // 2. Set corrected values in bulk
+  // Set corrected values in bulk
   switch (metaType) {
     case 'imei':
       await sdk.ordersDBS.setImeiBulk({
@@ -341,11 +362,12 @@ async function correctMetadata(
   }
 
   const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
-  return orders.map(({ orderId, isError, metaDetails }) => ({
-    orderId,
-    isError,
-    decisions: metaDetails.filter(d => d.key === metaType).map(d => d.decision)
-  }));
+  return orderIds.map(orderId => {
+    const row = orders.find(item => item.orderId === orderId);
+    if (!row || row.isError) return { orderId, unavailable: true };
+    const decisions = row.metaDetails.filter(d => d.key === metaType).map(d => d.decision);
+    return { orderId, decisions };
+  });
 }
 ```
 
@@ -354,6 +376,7 @@ async function correctMetadata(
 ### Automated Metadata Workflow
 
 ```typescript
+// Requires the release after 7.0.0.
 async function reviewRequiredMarkings(orderIds: number[]) {
   const { orders } = await sdk.ordersDBS.getNewOrders();
   const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
@@ -363,7 +386,7 @@ async function reviewRequiredMarkings(orderIds: number[]) {
     const order = orders?.find(item => item.id === orderId);
     const check = byId.get(orderId);
     if (!order || !check || check.isError) {
-      return { orderId, unavailable: true, errors: check?.errors };
+      return { orderId, unavailable: true, codes: check?.errors?.map(e => e.code) };
     }
     const checks = (order.requiredMeta ?? []).map(key => ({
       key,
@@ -508,7 +531,7 @@ async function monitorOrderStatuses(orderIds: number[]): Promise<void> {
 
     // Log errors
     if (order.errors?.length) {
-      console.error(`Order ${order.orderId} errors:`, order.errors);
+      console.error(`Order ${order.orderId} errors:`, order.errors.map(e => e.code));
     }
   }
 
@@ -669,7 +692,7 @@ async function fetchAllCompletedOrders(
 
 A `409 Conflict` on a status change costs 10 requests.
 
-On one client, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
+In the release after 7.0.0, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 This is especially important for T2 (Status Write) operations, which only allow 60 requests/minute. A few 409 errors could consume your entire rate budget:
 
@@ -710,7 +733,7 @@ async function retryOperation<T>(
     } catch (error) {
       lastError = error as Error;
 
-      console.warn(`Attempt ${attempt}/${config.maxAttempts} failed:`, error);
+      console.warn(`Attempt ${attempt}/${config.maxAttempts} failed`);
 
       if (attempt < config.maxAttempts) {
         await new Promise(resolve => setTimeout(resolve, delay));
@@ -722,10 +745,10 @@ async function retryOperation<T>(
   throw lastError;
 }
 
-// Example usage
-async function confirmWithRetry(orderIds: number[]) {
+// Retry reads only. Check status before repeating a write.
+async function readStatusesWithRetry(orderIds: number[]) {
   return retryOperation(
-    () => sdk.ordersDBS.confirmBulk(orderIds),
+    () => sdk.ordersDBS.getStatusesBulk(orderIds),
     { maxAttempts: 3, delayMs: 1000, backoffMultiplier: 2 }
   );
 }
@@ -796,6 +819,7 @@ If your workflows still use the removed single-order methods (`getMeta`, `delete
 ### Before and After Example
 
 ```typescript
+// sdk-call-check: historical
 // BEFORE (removed in v3.0.0 — no longer compiles)
 for (const orderId of orderIds) {
   const meta = await sdk.ordersDBS.getMeta(orderId);      // N API calls
@@ -803,7 +827,12 @@ for (const orderId of orderIds) {
     await sdk.ordersDBS.setImei(orderId, getImei(orderId)); // N more calls
   }
 }
+```
 
+**After.** Review each decision before taking action.
+
+```typescript
+// Requires the release after 7.0.0.
 // Review orders with an explicit IMEI requirement.
 const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
 const needsImei = checked

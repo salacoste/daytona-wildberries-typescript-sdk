@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with customer communications features in the Wildberries TypeScript SDK.
 
-> **Important**: Several legacy methods have been removed from the Wildberries API and are now deprecated in this SDK. See the [Deprecated Methods](#deprecated-methods) section for details.
+> The 7.x SDK no longer includes the [deprecated methods](#deprecated-methods).
 
 ## Table of Contents
 
@@ -122,7 +122,6 @@ console.log(`Total unanswered: ${questions.data?.countUnanswered}`);
 
 for (const q of questions.data?.questions ?? []) {
   console.log(`Question ID: ${q.id}`);
-  console.log(`Text: ${q.text}`);
   console.log(`Product: ${q.productDetails?.productName}`);
   console.log(`Date: ${q.createdDate}`);
   console.log('---');
@@ -136,12 +135,10 @@ for (const q of questions.data?.questions ?? []) {
 const question = await sdk.communications.question({ id: 'question-uuid-here' });
 
 if (question.data) {
-  console.log(`Question: ${question.data.text}`);
   console.log(`Product: ${question.data.productDetails?.productName}`);
   console.log(`State: ${question.data.state}`);
 
   if (question.data.answer) {
-    console.log(`Answer: ${question.data.answer.text}`);
     console.log(`Editable: ${question.data.answer.editable}`);
   }
 }
@@ -151,12 +148,13 @@ if (question.data) {
 
 ```typescript
 // Answer or edit an answer to a question
-await sdk.communications.updateQuestion({
+const updated = await sdk.communications.updateQuestion({
   id: 'question-uuid-here',
   answer: { text: 'Thank you for your question! The product is...' },
   state: 'wbRu'  // State for answered question
 });
 
+if (updated.error) throw new Error('Answer rejected');
 console.log('Question answered successfully');
 ```
 
@@ -203,9 +201,6 @@ console.log(`Archived reviews: ${feedbacks.data?.countArchive}`);
 for (const fb of feedbacks.data?.feedbacks ?? []) {
   console.log(`Review ID: ${fb.id}`);
   console.log(`Rating: ${fb.productValuation}/5`);
-  console.log(`Pros: ${fb.pros}`);
-  console.log(`Cons: ${fb.cons}`);
-  console.log(`Text: ${fb.text}`);
   console.log('---');
 }
 ```
@@ -216,17 +211,16 @@ for (const fb of feedbacks.data?.feedbacks ?? []) {
 const feedback = await sdk.communications.feedback({ id: 'feedback-uuid-here' });
 
 if (feedback.data) {
-  console.log(`User: ${feedback.data.userName}`);
   console.log(`Rating: ${feedback.data.productValuation}/5`);
   console.log(`Product: ${feedback.data.productDetails?.productName}`);
 
   // Check for media
   if (feedback.data.photoLinks?.length) {
-    console.log('Photos:', feedback.data.photoLinks.map(p => p.fullSize));
+    console.log('Photo count', feedback.data.photoLinks.length);
   }
 
   if (feedback.data.video) {
-    console.log(`Video: ${feedback.data.video.link}`);
+    console.log('Video available');
   }
 
   // Check if can request return
@@ -297,14 +291,14 @@ const limits = await sdk.communications.getPinnedFeedbacksLimits();
 
 if (limits.data.subscription) {
   console.log('Subscription limits:');
-  console.log(`  Total: ${limits.data.subscription.limit}`);
+  console.log(`  Total: ${limits.data.subscription.totalLimit}`);
   console.log(`  Used: ${limits.data.subscription.used}`);
   console.log(`  Remaining: ${limits.data.subscription.remaining}`);
 }
 
 if (limits.data.tariff) {
   console.log('Tariff limits:');
-  console.log(`  Total: ${limits.data.tariff.limit}`);
+  console.log(`  Total: ${limits.data.tariff.totalLimit}`);
   console.log(`  Used: ${limits.data.tariff.used}`);
   console.log(`  Remaining: ${limits.data.tariff.remaining}`);
 }
@@ -347,7 +341,7 @@ for (const item of pinned.data ?? []) {
   console.log(`Feedback ID: ${item.feedbackId}`);
   console.log(`Pinned on: ${item.pinOn}`);
   console.log(`Pin method: ${item.pinMethod}`);
-  console.log(`Pinned at: ${item.pinnedAt}`);
+  console.log(`Pinned at: ${item.changeStateAt}`);
   console.log('---');
 }
 
@@ -380,7 +374,7 @@ const result = await sdk.communications.pinFeedback([
 // Check results
 for (const item of result.data ?? []) {
   if (item.isErrors) {
-    console.log(`Failed to pin ${item.feedbackId}:`, item.errors);
+    console.log('Pinning failed', item.errors?.map(e => e.status));
   } else {
     console.log(`Pinned ${item.feedbackId} with pinId: ${item.pinId}`);
   }
@@ -395,6 +389,7 @@ const pinned = await sdk.communications.getPinnedFeedbacks({ state: 'pinned' });
 const pinIdsToUnpin = pinned.data?.slice(0, 3).map(item => item.pinId) ?? [];
 
 // Unpin the reviews
+if (!pinIdsToUnpin.length) throw new Error('No pinned reviews');
 const result = await sdk.communications.unpinFeedback(pinIdsToUnpin);
 console.log(`Successfully unpinned: ${result.data?.join(', ')}`);
 ```
@@ -407,44 +402,42 @@ console.log(`Successfully unpinned: ${result.data?.join(', ')}`);
 // Get all chats with buyers
 const chats = await sdk.communications.getSellerChats();
 
-for (const chat of chats.chats ?? []) {
-  console.log(`Chat ID: ${chat.chatId}`);
-  console.log(`Buyer ID: ${chat.buyerId}`);
-  console.log(`Order ID: ${chat.orderId}`);
-  console.log(`Status: ${chat.status}`);
-  console.log('---');
+for (const chat of chats.result ?? []) {
+  console.log('Can reply', Boolean(chat.replySign));
+  console.log('Last message time', chat.lastMessage?.addTimestamp);
 }
 ```
 
 ### Get Chat Events
 
 ```typescript
-// Get chat events (messages, status changes, etc.)
-let allEvents: any[] = [];
-let nextToken: number | undefined;
+async function readEvents(next?: number) {
+  const { result, errors } = await sdk.communications.getSellerEvents({ next });
+  if (errors?.length || !result) throw new Error('Could not fetch events');
+  console.log('Events in this batch', result.events?.length ?? 0);
+  return result;
+}
 
-// Paginate through all events
-do {
-  const events = await sdk.communications.getSellerEvents(
-    nextToken ? { next: nextToken } : undefined
-  );
-
-  allEvents = allEvents.concat(events.events ?? []);
-  nextToken = events.next;
-
-  console.log(`Fetched ${events.events?.length} events, total: ${events.totalEvents}`);
-} while (nextToken);
-
-console.log(`Total events fetched: ${allEvents.length}`);
+const first = await readEvents();
+// Process the batch, then keep the numeric cursor for the next poll.
+if (first.next !== undefined) {
+  const second = await readEvents(first.next);
+}
 ```
 
 ### Send Message
 
 ```typescript
-// Send a message to a buyer
-// Note: Message content is sent via form data
-const result = await sdk.communications.createSellerMessage();
-console.log('Message sent:', result);
+async function reply(chatId: string, message: string) {
+  const chats = await sdk.communications.getSellerChats();
+  const chat = chats.result?.find(item => item.chatID === chatId);
+  if (!chat?.replySign) throw new Error('Missing replySign');
+  const response = await sdk.communications.createSellerMessage({
+    replySign: chat.replySign,
+    message
+  });
+  if (response.errors?.length || !response.result) throw new Error('Check message status');
+}
 ```
 
 ### Download File from Chat
@@ -469,8 +462,6 @@ const claims = await sdk.communications.claims({
   offset: 0
 });
 
-console.log('Return claims:', claims);
-
 // Filter by product
 const productClaims = await sdk.communications.claims({
   is_archive: false,
@@ -487,14 +478,19 @@ const specificClaim = await sdk.communications.claims({
 ### Respond to a Claim
 
 ```typescript
-// Respond to a customer return claim
-const result = await sdk.communications.updateClaim();
-console.log('Claim response sent:', result);
+// Choose an action from this claim’s actions array after reviewing the claim.
+async function respond(id: string, actions: string[], action: string, comment?: string) {
+  if (!actions.includes(action)) throw new Error('Action unavailable');
+  if (action === 'rejectcustom' && (!comment || comment.length < 10 || comment.length > 1000)) {
+    throw new Error('Provide a 10–1000 character comment');
+  }
+  return sdk.communications.updateClaim({ id, action, comment });
+}
 ```
 
 ## Deprecated Methods
 
-The following methods have been **removed from the Wildberries API** and are deprecated in this SDK. They will log a warning when called and may return errors from the API.
+These methods are absent from the 7.x SDK. Calling them fails at compile time.
 
 | Deprecated Method | Description | Reason |
 |-------------------|-------------|--------|
@@ -516,12 +512,20 @@ The following methods have been **removed from the Wildberries API** and are dep
 
 ### Deprecated Method Warnings
 
-When you call a deprecated method, the SDK will log a warning:
+Earlier SDKs warned about this call. Keep templates in your application in 7.x.
 
 ```typescript
-// This will log a warning to console
+// sdk-call-check: historical
 const templates = await sdk.communications.templates({ templateType: 1 });
 // [WB SDK] templates is deprecated and may be removed. This endpoint has been removed from the Wildberries API.
+```
+
+Use a saved reply to respond to a review in 7.x.
+
+```typescript
+async function replyFromTemplate(feedbackId: string, savedText: string) {
+  await sdk.communications.createFeedbacksAnswer({ id: feedbackId, text: savedText });
+}
 ```
 
 ## Error Handling
@@ -554,13 +558,13 @@ async function processQuestions() {
     } else if (error instanceof AuthenticationError) {
       console.error('Invalid API key - check your credentials');
     } else if (error instanceof ValidationError) {
-      console.error('Invalid request:', error.message);
+      console.error('Invalid request');
       // Fix request parameters
     } else if (error instanceof NetworkError) {
-      console.error('Network error:', error.message);
+      console.error('Network error');
       // Check connectivity
     } else if (error instanceof WBAPIError) {
-      console.error(`API error ${error.statusCode}: ${error.message}`);
+      console.error(`API error ${error.statusCode}`);
     }
   }
 }
@@ -578,9 +582,9 @@ const response = await sdk.communications.questions({
 });
 
 if (response.error) {
-  console.error(`API Error: ${response.errorText}`);
+  console.error('Question request failed');
   if (response.additionalErrors?.length) {
-    console.error('Additional errors:', response.additionalErrors);
+    console.error('Additional error count:', response.additionalErrors.length);
   }
 } else {
   // Process response.data
@@ -617,7 +621,7 @@ const questions = await sdk.communications.questions({
 });
 
 // Less efficient: Get fewer items, requiring more requests
-const questions = await sdk.communications.questions({
+const smallerPage = await sdk.communications.questions({
   isAnswered: false,
   take: 10,
   skip: 0
@@ -681,7 +685,7 @@ async function pinTopReviews(nmId: number) {
 
   // Find 5-star reviews with photos
   const topReviews = (feedbacks.data?.feedbacks ?? [])
-    .filter(fb => fb.productValuation === 5 && fb.photoLinks?.length);
+    .filter(fb => fb.id && fb.productValuation === 5 && fb.photoLinks?.length);
 
   // Check limits before pinning
   const limits = await sdk.communications.getPinnedFeedbacksLimits();
@@ -733,19 +737,16 @@ async function processReturnClaims() {
     offset: 0
   });
 
-  console.log(`Active claims: ${(claims as any[]).length}`);
-
-  // Process each claim based on your return policy
-  for (const claim of claims as any[]) {
-    console.log(`Claim ${claim.id}: ${claim.status}`);
-    // Respond to claim
+  if (!claims || typeof claims !== 'object' || !('claims' in claims) || !Array.isArray(claims.claims)) {
+    throw new Error('Unexpected claims response');
   }
+  console.log('Active claims on this page', claims.claims.length);
 }
 ```
 
 ## Related Resources
 
 - [API Reference: CommunicationsModule](/api/classes/CommunicationsModule)
-- [Rate Limits Configuration](/src/config/communications-rate-limits.ts)
-- [Types Reference](/src/types/communications.types.ts)
+- [Rate limits](#rate-limits)
+- [Chat response](/api/classes/CommunicationsModule#getsellerchats)
 - [Official WB Communications API](https://dev.wildberries.ru/openapi/user-communication)

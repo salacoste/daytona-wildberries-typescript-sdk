@@ -53,33 +53,32 @@ npm install daytona-wildberries-typescript-sdk
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!
+  apiKey: process.env.WB_API_KEY!,
+  logLevel: 'error' // В 7.0.0 предупреждения о повторах могут содержать маркировку
 });
 
-// Шаг 1: Получить новые заказы на самовывоз
+// Используйте эту проверку во всех примерах записи ниже.
+function checkResult(orderId: number, response: Awaited<ReturnType<typeof sdk.inStorePickup.confirmBulk>>) {
+  const row = response.results.find(item => item.orderId === orderId);
+  if (row?.isError !== false) throw new Error('Проверьте результат операции по заказу');
+}
+
 const { orders } = await sdk.inStorePickup.getOrdersNew();
-console.log(`Найдено ${orders?.length ?? 0} новых заказов на самовывоз`);
+const order = orders?.[0];
+if (order?.id === undefined || !order.orderCode) throw new Error('Нет заказа для сборки');
+const { id: orderId, orderCode } = order;
+checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
 
-// Шаг 2: Подтвердить заказ для сборки
-const orderId = orders?.[0]?.id;
-if (orderId) {
-  await sdk.inStorePickup.updateOrdersConfirm(orderId);
-  console.log(`Заказ ${orderId} подтверждён для сборки`);
+// Вызовите после сборки и проверки всей обязательной маркировки.
+async function markReady() {
+  checkResult(orderId, await sdk.inStorePickup.prepareBulk([orderId]));
+}
 
-  // Шаг 3: Отметить как подготовленный к выдаче
-  await sdk.inStorePickup.updateOrdersPrepare(orderId);
-  console.log(`Заказ ${orderId} готов к выдаче`);
-
-  // Шаг 4: Верифицировать личность покупателя
-  const identity = await sdk.inStorePickup.createClientIdentity({
-    orderCode: '170046918-0011',
-    passcode: '4567'
-  });
-  console.log(`Личность подтверждена: ${identity.isIdentified}`);
-
-  // Шаг 5: Завершить выдачу
-  await sdk.inStorePickup.updateOrdersReceive(orderId);
-  console.log(`Заказ ${orderId} выдан покупателю`);
+// При выдаче используйте код именно этого заказа и пароль от покупателя.
+async function handOver(passcode: string) {
+  const identity = await sdk.inStorePickup.createClientIdentity({ orderCode, passcode });
+  if (identity.ok !== true) throw new Error('Личность не подтверждена');
+  checkResult(orderId, await sdk.inStorePickup.receiveBulk([orderId]));
 }
 ```
 
@@ -170,29 +169,27 @@ WB_API_KEY=your_api_key_here
 
 ### Пошаговая обработка заказов
 
+Далее `getImeiFromInventory` и `getSgtinsFromInventory` обозначают функции вашей системы учёта. Используйте `checkResult` из быстрого старта для проверки каждой записи.
+
 ```typescript
 const { orders } = await sdk.inStorePickup.getOrdersNew();
 
 for (const order of orders ?? []) {
-  console.log(`Заказ ${order.id}: ${order.article}`);
+  const orderId = order.id;
+  if (orderId === undefined) continue;
+  checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
 
-  // Проверить необходимые метаданные
   if (order.requiredMeta?.length) {
-    console.log(`  Требуемые метаданные: ${order.requiredMeta.join(', ')}`);
+    // Здесь показан только IMEI. Обработайте остальные типы отдельно.
+    if (order.requiredMeta.includes('imei') && order.article) {
+      const imei = getImeiFromInventory(order.article);
+      checkResult(orderId, await sdk.inStorePickup.setImeiBulk({ orders: [{ orderId, imei }] }));
+    }
+    continue; // Сначала проверьте решения WB по всем кодам
   }
 
-  // Подтвердить заказ
-  await sdk.inStorePickup.updateOrdersConfirm(order.id!);
-
-  // Установить требуемые метаданные (необходимо в статусе confirm)
-  if (order.requiredMeta?.includes('imei')) {
-    await sdk.inStorePickup.updateMetaImei(order.id!, {
-      imei: '123456789012345' // из вашей системы учёта
-    });
-  }
-
-  // Отметить как подготовленный
-  await sdk.inStorePickup.updateOrdersPrepare(order.id!);
+  // После фактической сборки
+  checkResult(orderId, await sdk.inStorePickup.prepareBulk([orderId]));
 }
 ```
 
@@ -205,23 +202,23 @@ for (const order of orders ?? []) {
 1. Покупатель получает **код** в приложении Wildberries для своего заказа
 2. Когда покупатель приходит к вам, он сообщает **код заказа** и **пароль**
 3. Вы вызываете `createClientIdentity()` для проверки совпадения кода
-4. Если проверка пройдена (`isIdentified: true`), можно выдать заказ
+4. При `ok: true` можно выдать именно тот заказ, код которого проверили
 
 ### Процесс верификации
 
+Возьмите `orderId` и `orderCode` из одного подготовленного заказа. Сравните код с тем, который предъявил покупатель.
+
 ```typescript
-// Покупатель предоставляет код заказа и пароль
+if (customerOrderCode !== orderCode) throw new Error('Код другого заказа');
 const result = await sdk.inStorePickup.createClientIdentity({
-  orderCode: '170046918-0011',  // Код заказа покупателя
-  passcode: '4567'              // Пароль из приложения WB
+  orderCode,
+  passcode: customerPasscode
 });
 
-if (result.isIdentified) {
-  console.log('Личность покупателя подтверждена');
-  // Можно выдать заказ
-  await sdk.inStorePickup.updateOrdersReceive(orderId);
+if (result.ok === true) {
+  checkResult(orderId, await sdk.inStorePickup.receiveBulk([orderId]));
 } else {
-  console.log('Верификация не пройдена — попросите покупателя проверить приложение');
+  console.error('Верификация не пройдена — попросите покупателя проверить приложение');
 }
 ```
 
@@ -235,9 +232,7 @@ const clientInfo = await sdk.inStorePickup.createOrdersClient({
 });
 
 for (const client of clientInfo.orders ?? []) {
-  console.log(`Заказ ${client.orderID}:`);
-  console.log(`  Телефон: ${client.phone}`);
-  console.log(`  ФИО: ${client.fio}`);
+  console.log('Есть контакт для связи:', Boolean(client.phone));
 }
 ```
 
@@ -256,55 +251,53 @@ for (const client of clientInfo.orders ?? []) {
 
 ### Установка метаданных
 
-Метаданные можно устанавливать только когда заказ находится в статусе `confirm`:
+В статусе `confirm` выберите только нужный тип для заказа. Значения берите из своей системы учёта. Каждый вариант ниже независим.
 
 ```typescript
-// Установить IMEI для мобильного устройства
-await sdk.inStorePickup.updateMetaImei(orderId, {
-  imei: '123456789012345'
-});
-
-// Установить коды маркировки SGTIN
-await sdk.inStorePickup.updateMetaSgtin(orderId, {
-  sgtins: ['01046012345678900421abc123']
-});
-
-// Установить UIN
-await sdk.inStorePickup.updateMetaUin(orderId, {
-  uin: '1234567890123456'
-});
-
-// Установить GTIN
-await sdk.inStorePickup.updateMetaGtin(orderId, {
-  gtin: '1234567890123'
-});
+async function setMarking(orderId: number, key: 'imei' | 'sgtin' | 'uin' | 'gtin', code: string) {
+  switch (key) {
+    case 'imei':
+      return checkResult(orderId, await sdk.inStorePickup.setImeiBulk({
+        orders: [{ orderId, imei: code }]
+      }));
+    case 'sgtin':
+      return checkResult(orderId, await sdk.inStorePickup.setSgtinBulk({
+        orders: [{ orderId, sgtins: [code] }]
+      }));
+    case 'uin':
+      return checkResult(orderId, await sdk.inStorePickup.setUinBulk({
+        orders: [{ orderId, uin: code }]
+      }));
+    case 'gtin':
+      return checkResult(orderId, await sdk.inStorePickup.setGtinBulk({
+        orders: [{ orderId, gtin: code }]
+      }));
+  }
+}
 ```
 
 ### Проверка метаданных
 
 ```typescript
-const meta = await sdk.inStorePickup.getOrdersMeta(orderId);
-
-if (meta.imei) {
-  console.log(`IMEI: ${meta.imei}`);
+const { orders } = await sdk.inStorePickup.checkMetaValidation([orderId]);
+const row = orders.find(item => item.orderId === orderId);
+if (!row || row.isError || !row.metaDetails.length) throw new Error('Проверьте маркировку');
+for (const { key, decision, value } of row.metaDetails) {
+  console.log(key, decision, 'Значение передано:', value != null);
 }
-if (meta.sgtins?.length) {
-  console.log(`Кодов SGTIN: ${meta.sgtins.length}`);
-}
+// Наличие значения само по себе не означает разрешение на выдачу.
 ```
 
 ### Удаление метаданных
 
-Если необходимо исправить метаданные, сначала удалите их, а затем установите новое значение. Параметр `options` с ключом `key` **обязателен**:
+Перед удалением проверьте исправленное значение. В `deleteMetaBulk` передайте `key` и `ordersIds`. После записи заново проверьте решения WB.
 
 ```typescript
-// Удалить метаданные IMEI (параметр options обязателен)
-await sdk.inStorePickup.deleteOrdersMeta(orderId, { key: 'imei' });
-
-// Установить исправленное значение
-await sdk.inStorePickup.updateMetaImei(orderId, {
-  imei: '543210987654321'
-});
+async function correctImei(orderId: number, imei: string) {
+  if (!/^\d{15}$/.test(imei)) throw new Error('Проверьте формат IMEI');
+  checkResult(orderId, await sdk.inStorePickup.deleteMetaBulk({ key: 'imei', ordersIds: [orderId] }));
+  checkResult(orderId, await sdk.inStorePickup.setImeiBulk({ orders: [{ orderId, imei }] }));
+}
 ```
 
 ## Лимиты запросов
@@ -333,12 +326,11 @@ await sdk.inStorePickup.updateMetaImei(orderId, {
 - Для T3 (проверка личности) при 30 запросов/мин, всего 3 неудачные проверки исчерпают квоту
 
 ```typescript
-// ВНИМАНИЕ: Если вызов вернёт 409, это засчитается как 10 запросов
 try {
-  await sdk.inStorePickup.updateOrdersConfirm(orderId);
+  checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
 } catch (error) {
-  // Этот 409 использовал 10 из 100 запросов T2 в минуту
-  console.error('Конфликт состояний — рассмотрите предварительную проверку статуса');
+  if (!(error instanceof WBAPIError && error.statusCode === 409)) throw error;
+  console.error('Конфликт состояний — проверьте статус перед повтором');
 }
 ```
 
@@ -352,91 +344,66 @@ try {
 
 ### Специализированные классы ошибок
 
-SDK предоставляет четыре специализированных класса ошибок для модуля самовывоза:
+Специализированные классы экспортируются SDK, но методы выше не создают их автоматически. При ошибке HTTP проверяйте `statusCode` у `WBAPIError`. Даже при успешном HTTP-ответе проверяйте `results` по ID заказа через `checkResult` из быстрого старта.
 
 ```typescript
-import {
-  WildberriesSDK,
-  PickupOrderNotFoundError,
-  InvalidOrderStateError,
-  CustomerVerificationError,
-  MetadataValidationError,
-  RateLimitError,
-  WBAPIError
-} from 'daytona-wildberries-typescript-sdk';
+import { RateLimitError, WBAPIError } from 'daytona-wildberries-typescript-sdk';
 ```
 
 ### PickupOrderNotFoundError (404)
 
-Выбрасывается, когда заказ с указанным ID не существует:
+Если сервер вернул HTTP 404, проверьте ID заказа.
 
 ```typescript
 try {
-  await sdk.inStorePickup.updateOrdersConfirm(999999);
+  checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
 } catch (error) {
-  if (error instanceof PickupOrderNotFoundError) {
-    console.error(`Заказ ${error.orderId} не найден`);
-    // Проверьте ID заказа и попробуйте снова
-  }
+  if (!(error instanceof WBAPIError && error.statusCode === 404)) throw error;
+  console.error('Заказ не найден');
 }
 ```
 
 ### InvalidOrderStateError (409)
 
-Выбрасывается при недопустимом переходе состояния заказа (например, подготовка неподтверждённого заказа):
+При конфликте состояний проверьте статус перед повтором.
 
 ```typescript
 try {
-  await sdk.inStorePickup.updateOrdersPrepare(orderId);
+  checkResult(orderId, await sdk.inStorePickup.prepareBulk([orderId]));
 } catch (error) {
-  if (error instanceof InvalidOrderStateError) {
-    console.error(`Невозможно выполнить ${error.attemptedAction} для заказа ${error.orderId}`);
-    console.error(`Текущее состояние: ${error.currentState}`);
-
-    // Проверить текущий статус и повторить с правильным действием
-    const statuses = await sdk.inStorePickup.createOrdersStatus({
-      orders: [error.orderId]
-    });
-    console.log('Фактический статус:', statuses.orders?.[0]?.supplierStatus);
-  }
+  if (!(error instanceof WBAPIError && error.statusCode === 409)) throw error;
+  const { orders } = await sdk.inStorePickup.getStatusesBulk([orderId]);
+  console.log('Фактический статус:', orders.find(row => row.orderId === orderId)?.supplierStatus);
 }
 ```
 
 ### CustomerVerificationError (409)
 
-Выбрасывается при неудачной проверке пароля:
+Откажитесь от выдачи при HTTP 409 или отсутствии подтверждения.
 
 ```typescript
 try {
   const result = await sdk.inStorePickup.createClientIdentity({
-    orderCode: '170046918-0011',
-    passcode: '1234'
+    orderCode: customerOrderCode,
+    passcode: customerPasscode
   });
+  if (!result.ok) throw new Error('Личность не подтверждена');
 } catch (error) {
-  if (error instanceof CustomerVerificationError) {
-    console.error(`Верификация не пройдена для заказа ${error.orderCode}`);
-    // Попросите покупателя проверить пароль в приложении Wildberries
-    // ВНИМАНИЕ: Каждая неудачная попытка засчитывается как 10 запросов (T3: 30 в мин)
-  }
+  if (!(error instanceof WBAPIError && error.statusCode === 409)) throw error;
+  console.error('Не выдавайте заказ. Попросите покупателя проверить пароль');
 }
 ```
 
 ### MetadataValidationError (409)
 
-Выбрасывается при неудачной установке метаданных (неверный формат, неверное состояние заказа или ненужный тип метаданных):
+При конфликте проверьте формат кода, тип маркировки и состояние заказа.
 
 ```typescript
 try {
-  await sdk.inStorePickup.updateMetaImei(orderId, {
-    imei: '123456789012345'
-  });
+  checkResult(orderId, await sdk.inStorePickup.setImeiBulk({ orders: [{ orderId, imei }] }));
 } catch (error) {
-  if (error instanceof MetadataValidationError) {
-    console.error(`Невозможно установить ${error.codeType} для заказа ${error.orderId}`);
-    // Убедитесь: 1) Заказ в статусе "confirm"
-    //            2) Тип кода есть в requiredMeta заказа
-    //            3) Формат кода корректен
-  }
+  if (!(error instanceof WBAPIError && error.statusCode === 409)) throw error;
+  console.error('Проверьте IMEI и статус заказа');
 }
 ```
 
@@ -445,17 +412,16 @@ try {
 ```typescript
 async function processPickupOrder(orderId: number) {
   try {
-    await sdk.inStorePickup.updateOrdersConfirm(orderId);
-    await sdk.inStorePickup.updateOrdersPrepare(orderId);
+    checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
+    // Подготовьте заказ и проверьте обязательную маркировку
+    checkResult(orderId, await sdk.inStorePickup.prepareBulk([orderId]));
   } catch (error) {
-    if (error instanceof PickupOrderNotFoundError) {
-      console.error(`Заказ ${error.orderId} не найден`);
-    } else if (error instanceof InvalidOrderStateError) {
-      console.error(`Недопустимый переход состояния: ${error.message}`);
-    } else if (error instanceof RateLimitError) {
-      console.error(`Превышен лимит запросов. Повторить через: ${error.retryAfter} мс`);
+    if (error instanceof RateLimitError) {
+      console.error('Лимит запросов, ожидание в мс:', error.retryAfter);
     } else if (error instanceof WBAPIError) {
-      console.error(`Ошибка API ${error.statusCode}: ${error.message}`);
+      console.error('Ошибка API', error.statusCode);
+    } else {
+      throw error;
     }
   }
 }
@@ -472,7 +438,8 @@ async function processPickupOrder(orderId: number) {
 const { orders } = await sdk.inStorePickup.getOrdersNew();
 
 for (const order of orders ?? []) {
-  await sdk.inStorePickup.updateOrdersConfirm(order.id!);
+  if (order.id === undefined) continue;
+  checkResult(order.id, await sdk.inStorePickup.confirmBulk([order.id]));
   // Установите метаданные, затем подготовьте
 }
 ```
@@ -482,20 +449,16 @@ for (const order of orders ?? []) {
 Каждый ответ 409 Conflict стоит 10 запросов к лимиту. Всегда проверяйте статус перед попыткой перехода:
 
 ```typescript
-// ПРАВИЛЬНО: Сначала проверить статус
-const statuses = await sdk.inStorePickup.createOrdersStatus({
-  orders: [orderId]
-});
-const status = statuses.orders?.[0]?.supplierStatus;
+const { orders } = await sdk.inStorePickup.getStatusesBulk([orderId]);
+const row = orders.find(item => item.orderId === orderId);
+if (!row || row.errors?.length) throw new Error('Не удалось проверить статус');
 
-if (status === 'new') {
-  await sdk.inStorePickup.updateOrdersConfirm(orderId);
-} else if (status === 'confirm') {
-  await sdk.inStorePickup.updateOrdersPrepare(orderId);
+if (row.supplierStatus === 'new') {
+  checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
+} else if (row.supplierStatus === 'confirm') {
+  // Только после сборки и проверки маркировки
+  checkResult(orderId, await sdk.inStorePickup.prepareBulk([orderId]));
 }
-
-// НЕПРАВИЛЬНО: Слепая попытка перехода (риск 409 + штраф 10x)
-// await sdk.inStorePickup.updateOrdersPrepare(orderId);
 ```
 
 ### 3. Верифицируйте личность перед выдачей
@@ -503,50 +466,46 @@ if (status === 'new') {
 Всегда проверяйте личность покупателя перед выдачей заказа:
 
 ```typescript
+if (customerOrderCode !== orderCode) throw new Error('Код другого заказа');
 const result = await sdk.inStorePickup.createClientIdentity({
-  orderCode: customerOrderCode,
+  orderCode,
   passcode: customerPasscode
 });
 
-if (!result.isIdentified) {
-  // НЕ выдавайте заказ
-  console.error('Личность не подтверждена — запросите правильный пароль');
-  return;
-}
-
-// Можно безопасно выдать заказ
-await sdk.inStorePickup.updateOrdersReceive(orderId);
+if (!result.ok) throw new Error('Личность не подтверждена');
+checkResult(orderId, await sdk.inStorePickup.receiveBulk([orderId]));
 ```
 
 ### 4. Устанавливайте метаданные до подготовки
 
-Обязательные метаданные необходимо установить, пока заказ находится в статусе `confirm`, до вызова `updateOrdersPrepare()`:
+Установите обязательные коды в статусе `confirm`. Перед `prepareBulk()` проверьте решения WB по каждому коду. Пример оставляет заказы с маркировкой на проверку.
 
 ```typescript
 const { orders } = await sdk.inStorePickup.getOrdersNew();
 
 for (const order of orders ?? []) {
-  // Сначала подтвердить
-  await sdk.inStorePickup.updateOrdersConfirm(order.id!);
+  const orderId = order.id;
+  if (orderId === undefined) continue;
+  checkResult(orderId, await sdk.inStorePickup.confirmBulk([orderId]));
 
-  // Установить обязательные метаданные в статусе confirm
-  if (order.requiredMeta?.includes('imei')) {
-    await sdk.inStorePickup.updateMetaImei(order.id!, {
-      imei: getImeiFromInventory(order.article!)
-    });
+  if (order.requiredMeta?.length) {
+    if (!order.article) continue;
+    if (order.requiredMeta.includes('imei')) {
+      const imei = getImeiFromInventory(order.article);
+      checkResult(orderId, await sdk.inStorePickup.setImeiBulk({ orders: [{ orderId, imei }] }));
+    }
+    if (order.requiredMeta.includes('sgtin')) {
+      const sgtins = getSgtinsFromInventory(order.article);
+      checkResult(orderId, await sdk.inStorePickup.setSgtinBulk({ orders: [{ orderId, sgtins }] }));
+    }
+    const check = await sdk.inStorePickup.checkMetaValidation([orderId]);
+    const row = check.orders.find(item => item.orderId === orderId);
+    if (!row || row.isError) throw new Error('Не удалось проверить маркировку');
+    for (const { key, decision } of row.metaDetails) console.log(key, decision);
+    continue;
   }
-  if (order.requiredMeta?.includes('sgtin')) {
-    await sdk.inStorePickup.updateMetaSgtin(order.id!, {
-      sgtins: getSgtinsFromInventory(order.article!)
-    });
-  }
 
-  // Проверить, что метаданные установлены корректно
-  const meta = await sdk.inStorePickup.getOrdersMeta(order.id!);
-  console.log('Метаданные:', meta);
-
-  // Затем подготовить к выдаче
-  await sdk.inStorePickup.updateOrdersPrepare(order.id!);
+  checkResult(orderId, await sdk.inStorePickup.prepareBulk([orderId]));
 }
 ```
 

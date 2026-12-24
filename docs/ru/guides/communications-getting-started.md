@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с функциями коммуникаций с покупателями в TypeScript SDK для Wildberries.
 
-> **Важно**: Несколько устаревших методов были удалены из API Wildberries и теперь помечены как deprecated в SDK. Подробности см. в разделе [Устаревшие методы](#устаревшие-методы).
+> В SDK 7.x отсутствуют [устаревшие методы](#устаревшие-методы).
 
 ## Содержание
 
@@ -122,7 +122,6 @@ console.log(`Всего неотвеченных: ${questions.data?.countUnanswe
 
 for (const q of questions.data?.questions ?? []) {
   console.log(`ID вопроса: ${q.id}`);
-  console.log(`Текст: ${q.text}`);
   console.log(`Товар: ${q.productDetails?.productName}`);
   console.log(`Дата: ${q.createdDate}`);
   console.log('---');
@@ -136,12 +135,10 @@ for (const q of questions.data?.questions ?? []) {
 const question = await sdk.communications.question({ id: 'question-uuid-here' });
 
 if (question.data) {
-  console.log(`Вопрос: ${question.data.text}`);
   console.log(`Товар: ${question.data.productDetails?.productName}`);
   console.log(`Статус: ${question.data.state}`);
 
   if (question.data.answer) {
-    console.log(`Ответ: ${question.data.answer.text}`);
     console.log(`Можно редактировать: ${question.data.answer.editable}`);
   }
 }
@@ -151,12 +148,13 @@ if (question.data) {
 
 ```typescript
 // Ответить или отредактировать ответ на вопрос
-await sdk.communications.updateQuestion({
+const updated = await sdk.communications.updateQuestion({
   id: 'question-uuid-here',
   answer: { text: 'Спасибо за вопрос! Данный товар...' },
   state: 'wbRu'  // Статус для отвеченного вопроса
 });
 
+if (updated.error) throw new Error('Ответ отклонён');
 console.log('Ответ на вопрос успешно отправлен');
 ```
 
@@ -203,9 +201,6 @@ console.log(`Архивные отзывы: ${feedbacks.data?.countArchive}`);
 for (const fb of feedbacks.data?.feedbacks ?? []) {
   console.log(`ID отзыва: ${fb.id}`);
   console.log(`Оценка: ${fb.productValuation}/5`);
-  console.log(`Достоинства: ${fb.pros}`);
-  console.log(`Недостатки: ${fb.cons}`);
-  console.log(`Текст: ${fb.text}`);
   console.log('---');
 }
 ```
@@ -216,17 +211,16 @@ for (const fb of feedbacks.data?.feedbacks ?? []) {
 const feedback = await sdk.communications.feedback({ id: 'feedback-uuid-here' });
 
 if (feedback.data) {
-  console.log(`Пользователь: ${feedback.data.userName}`);
   console.log(`Оценка: ${feedback.data.productValuation}/5`);
   console.log(`Товар: ${feedback.data.productDetails?.productName}`);
 
   // Проверяем наличие медиа
   if (feedback.data.photoLinks?.length) {
-    console.log('Фотографии:', feedback.data.photoLinks.map(p => p.fullSize));
+    console.log('Число фотографий', feedback.data.photoLinks.length);
   }
 
   if (feedback.data.video) {
-    console.log(`Видео: ${feedback.data.video.link}`);
+    console.log('Есть видео');
   }
 
   // Проверяем возможность запроса возврата
@@ -297,14 +291,14 @@ const limits = await sdk.communications.getPinnedFeedbacksLimits();
 
 if (limits.data.subscription) {
   console.log('Лимиты подписки:');
-  console.log(`  Всего: ${limits.data.subscription.limit}`);
+  console.log(`  Всего: ${limits.data.subscription.totalLimit}`);
   console.log(`  Использовано: ${limits.data.subscription.used}`);
   console.log(`  Осталось: ${limits.data.subscription.remaining}`);
 }
 
 if (limits.data.tariff) {
   console.log('Лимиты тарифа:');
-  console.log(`  Всего: ${limits.data.tariff.limit}`);
+  console.log(`  Всего: ${limits.data.tariff.totalLimit}`);
   console.log(`  Использовано: ${limits.data.tariff.used}`);
   console.log(`  Осталось: ${limits.data.tariff.remaining}`);
 }
@@ -347,7 +341,7 @@ for (const item of pinned.data ?? []) {
   console.log(`ID отзыва: ${item.feedbackId}`);
   console.log(`Закреплён на: ${item.pinOn}`);
   console.log(`Способ закрепления: ${item.pinMethod}`);
-  console.log(`Дата закрепления: ${item.pinnedAt}`);
+  console.log(`Дата закрепления: ${item.changeStateAt}`);
   console.log('---');
 }
 
@@ -380,7 +374,7 @@ const result = await sdk.communications.pinFeedback([
 // Проверяем результаты
 for (const item of result.data ?? []) {
   if (item.isErrors) {
-    console.log(`Не удалось закрепить ${item.feedbackId}:`, item.errors);
+    console.log('Не удалось закрепить', item.errors?.map(e => e.status));
   } else {
     console.log(`Закреплён ${item.feedbackId} с pinId: ${item.pinId}`);
   }
@@ -395,6 +389,7 @@ const pinned = await sdk.communications.getPinnedFeedbacks({ state: 'pinned' });
 const pinIdsToUnpin = pinned.data?.slice(0, 3).map(item => item.pinId) ?? [];
 
 // Открепляем отзывы
+if (!pinIdsToUnpin.length) throw new Error('Нет закреплённых отзывов');
 const result = await sdk.communications.unpinFeedback(pinIdsToUnpin);
 console.log(`Успешно откреплены: ${result.data?.join(', ')}`);
 ```
@@ -407,44 +402,42 @@ console.log(`Успешно откреплены: ${result.data?.join(', ')}`);
 // Получаем все чаты с покупателями
 const chats = await sdk.communications.getSellerChats();
 
-for (const chat of chats.chats ?? []) {
-  console.log(`ID чата: ${chat.chatId}`);
-  console.log(`ID покупателя: ${chat.buyerId}`);
-  console.log(`ID заказа: ${chat.orderId}`);
-  console.log(`Статус: ${chat.status}`);
-  console.log('---');
+for (const chat of chats.result ?? []) {
+  console.log('Можно ответить', Boolean(chat.replySign));
+  console.log('Время последнего сообщения', chat.lastMessage?.addTimestamp);
 }
 ```
 
 ### Получение событий чата
 
 ```typescript
-// Получаем события чата (сообщения, изменения статуса и т.д.)
-let allEvents: any[] = [];
-let nextToken: number | undefined;
+async function readEvents(next?: number) {
+  const { result, errors } = await sdk.communications.getSellerEvents({ next });
+  if (errors?.length || !result) throw new Error('Не удалось получить события');
+  console.log('Событий в этой порции', result.events?.length ?? 0);
+  return result;
+}
 
-// Постраничный перебор всех событий
-do {
-  const events = await sdk.communications.getSellerEvents(
-    nextToken ? { next: nextToken } : undefined
-  );
-
-  allEvents = allEvents.concat(events.events ?? []);
-  nextToken = events.next;
-
-  console.log(`Получено ${events.events?.length} событий, всего: ${events.totalEvents}`);
-} while (nextToken);
-
-console.log(`Всего получено событий: ${allEvents.length}`);
+const first = await readEvents();
+// Обработайте события и сохраните числовой курсор для следующего опроса.
+if (first.next !== undefined) {
+  const second = await readEvents(first.next);
+}
 ```
 
 ### Отправка сообщения
 
 ```typescript
-// Отправляем сообщение покупателю
-// Примечание: содержимое сообщения передаётся через form data
-const result = await sdk.communications.createSellerMessage();
-console.log('Сообщение отправлено:', result);
+async function reply(chatId: string, message: string) {
+  const chats = await sdk.communications.getSellerChats();
+  const chat = chats.result?.find(item => item.chatID === chatId);
+  if (!chat?.replySign) throw new Error('Нет replySign');
+  const response = await sdk.communications.createSellerMessage({
+    replySign: chat.replySign,
+    message
+  });
+  if (response.errors?.length || !response.result) throw new Error('Проверьте статус сообщения');
+}
 ```
 
 ### Скачивание файла из чата
@@ -469,8 +462,6 @@ const claims = await sdk.communications.claims({
   offset: 0
 });
 
-console.log('Претензии на возврат:', claims);
-
 // Фильтрация по товару
 const productClaims = await sdk.communications.claims({
   is_archive: false,
@@ -487,14 +478,19 @@ const specificClaim = await sdk.communications.claims({
 ### Ответ на претензию
 
 ```typescript
-// Отвечаем на претензию покупателя о возврате
-const result = await sdk.communications.updateClaim();
-console.log('Ответ на претензию отправлен:', result);
+// После проверки заявки выберите действие из её массива actions.
+async function respond(id: string, actions: string[], action: string, comment?: string) {
+  if (!actions.includes(action)) throw new Error('Действие недоступно');
+  if (action === 'rejectcustom' && (!comment || comment.length < 10 || comment.length > 1000)) {
+    throw new Error('Укажите комментарий длиной 10–1000 символов');
+  }
+  return sdk.communications.updateClaim({ id, action, comment });
+}
 ```
 
 ## Устаревшие методы
 
-Следующие методы были **удалены из API Wildberries** и помечены как deprecated в SDK. При вызове они выводят предупреждение и могут возвращать ошибки от API.
+В SDK 7.x этих методов нет. Их вызов приведёт к ошибке компиляции.
 
 | Устаревший метод | Описание | Причина |
 |------------------|----------|---------|
@@ -516,12 +512,20 @@ console.log('Ответ на претензию отправлен:', result);
 
 ### Предупреждения устаревших методов
 
-При вызове устаревшего метода SDK выводит предупреждение:
+В прежних версиях SDK этот вызов выводил предупреждение. В 7.x храните шаблоны в приложении.
 
 ```typescript
-// Это выведет предупреждение в консоль
+// sdk-call-check: historical
 const templates = await sdk.communications.templates({ templateType: 1 });
 // [WB SDK] templates is deprecated and may be removed. This endpoint has been removed from the Wildberries API.
+```
+
+В 7.x отправляйте сохранённый ответ на отзыв так.
+
+```typescript
+async function replyFromTemplate(feedbackId: string, savedText: string) {
+  await sdk.communications.createFeedbacksAnswer({ id: feedbackId, text: savedText });
+}
 ```
 
 ## Обработка ошибок
@@ -554,13 +558,13 @@ async function processQuestions() {
     } else if (error instanceof AuthenticationError) {
       console.error('Недействительный API-ключ — проверьте учётные данные');
     } else if (error instanceof ValidationError) {
-      console.error('Некорректный запрос:', error.message);
+      console.error('Некорректный запрос');
       // Исправьте параметры запроса
     } else if (error instanceof NetworkError) {
-      console.error('Сетевая ошибка:', error.message);
+      console.error('Сетевая ошибка');
       // Проверьте подключение к сети
     } else if (error instanceof WBAPIError) {
-      console.error(`Ошибка API ${error.statusCode}: ${error.message}`);
+      console.error(`Ошибка API ${error.statusCode}`);
     }
   }
 }
@@ -578,9 +582,9 @@ const response = await sdk.communications.questions({
 });
 
 if (response.error) {
-  console.error(`Ошибка API: ${response.errorText}`);
+  console.error('Ошибка запроса вопросов');
   if (response.additionalErrors?.length) {
-    console.error('Дополнительные ошибки:', response.additionalErrors);
+    console.error('Число дополнительных ошибок:', response.additionalErrors.length);
   }
 } else {
   // Обрабатываем response.data
@@ -617,7 +621,7 @@ const questions = await sdk.communications.questions({
 });
 
 // Менее эффективно: получаем меньше элементов, требуется больше запросов
-const questions = await sdk.communications.questions({
+const smallerPage = await sdk.communications.questions({
   isAnswered: false,
   take: 10,
   skip: 0
@@ -681,7 +685,7 @@ async function pinTopReviews(nmId: number) {
 
   // Находим отзывы с оценкой 5 звёзд и фотографиями
   const topReviews = (feedbacks.data?.feedbacks ?? [])
-    .filter(fb => fb.productValuation === 5 && fb.photoLinks?.length);
+    .filter(fb => fb.id && fb.productValuation === 5 && fb.photoLinks?.length);
 
   // Проверяем лимиты перед закреплением
   const limits = await sdk.communications.getPinnedFeedbacksLimits();
@@ -733,19 +737,16 @@ async function processReturnClaims() {
     offset: 0
   });
 
-  console.log(`Активных претензий: ${(claims as any[]).length}`);
-
-  // Обрабатываем каждую претензию в соответствии с политикой возвратов
-  for (const claim of claims as any[]) {
-    console.log(`Претензия ${claim.id}: ${claim.status}`);
-    // Отвечаем на претензию
+  if (!claims || typeof claims !== 'object' || !('claims' in claims) || !Array.isArray(claims.claims)) {
+    throw new Error('Неожиданный формат ответа');
   }
+  console.log('Активных заявок на странице', claims.claims.length);
 }
 ```
 
 ## Связанные ресурсы
 
 - [Справочник API: CommunicationsModule](/api/classes/CommunicationsModule)
-- [Конфигурация лимитов запросов](/src/config/communications-rate-limits.ts)
-- [Справочник типов](/src/types/communications.types.ts)
+- [Лимиты запросов](#лимиты-запросов)
+- [Ответ со списком чатов](/api/classes/CommunicationsModule#getsellerchats)
 - [Официальный API коммуникаций WB](https://dev.wildberries.ru/openapi/user-communication)
