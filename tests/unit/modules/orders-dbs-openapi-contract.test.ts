@@ -91,6 +91,97 @@ it('matches DBS marking and customs wording and operation contracts in the monol
   }
 });
 
+/** @since task-368 */
+describe('DBS bulk results (WB RU 05-dbs.yaml, 2026-12-24)', () => {
+  const root = readSpec('wildberries_api_doc/04-orders-dbs.yaml');
+  const metadata = readSpec('wildberries_api_doc/04-orders-dbs/metadannye-dbs.yaml');
+  const status = readSpec('wildberries_api_doc/04-orders-dbs/sborochnye-zadaniya-dbs.yaml');
+  const schemas = root.components!.schemas;
+  const shared = readSpec('wildberries_api_doc/04-orders-dbs/_schemas.yaml').components!.schemas;
+
+  it('declares HTTP 200 as the sole success response for marking and status writes', () => {
+    for (const [group, shard, actions] of [
+      ['meta', metadata, ['delete', 'sgtin', 'uin', 'imei', 'gtin', 'customs-declaration']],
+      ['status', status, ['cancel', 'confirm', 'deliver', 'receive', 'reject']],
+    ] as const) {
+      for (const action of actions) {
+        const path = `/api/marketplace/v3/dbs/orders/${group}/${action}`;
+        for (const spec of [root, shard]) {
+          const responses = spec.paths![path].post!.responses;
+          const successes = Object.keys(responses).filter((key) => key.startsWith('2'));
+          expect(successes, path).toEqual(['200']);
+          expect(responses['200'], path).toMatchObject({
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/api.StatusSetResponses' },
+              },
+            },
+          });
+        }
+      }
+    }
+  });
+
+  it('keeps status reads on their own envelope with shared batch errors', () => {
+    const path = '/api/marketplace/v3/dbs/orders/status/info';
+    for (const spec of [root, status]) {
+      expect(spec.paths![path].post!.responses['200']).toMatchObject({
+        content: {
+          'application/json': { schema: { $ref: '#/components/schemas/api.OrderStatusesV2' } },
+        },
+      });
+    }
+    for (const source of [schemas, shared]) {
+      expect(source['api.OrderStatusesV2'].properties!.orders.items!.$ref).toBe(
+        '#/components/schemas/api.OrderStatusV2'
+      );
+      expect(source['api.OrderStatusV2'].properties!.errors.items!.$ref).toBe(
+        '#/components/schemas/api.BatchErrorResponse'
+      );
+    }
+  });
+
+  it('requires the envelope, result and error fields but allows successful rows without errors', () => {
+    for (const name of [
+      'RequestId',
+      'api.StatusSetResponses',
+      'api.StatusSetResponse',
+      'api.BatchErrorResponse',
+      'Code',
+    ]) {
+      expect(shared[name], name).toEqual(schemas[name]);
+    }
+    expect(schemas.RequestId.type).toBe('string');
+    expect(schemas['api.StatusSetResponses']).toMatchObject({
+      type: 'object',
+      required: ['requestId', 'results'],
+      properties: {
+        requestId: { $ref: '#/components/schemas/RequestId' },
+        results: { type: 'array', items: { $ref: '#/components/schemas/api.StatusSetResponse' } },
+      },
+    });
+    const errors = {
+      type: 'array',
+      items: { $ref: '#/components/schemas/api.BatchErrorResponse' },
+    };
+    expect(schemas['api.StatusSetResponse']).toMatchObject({
+      type: 'object',
+      required: ['orderId', 'isError'],
+      properties: { orderId: { type: 'integer' }, isError: { type: 'boolean' }, errors },
+    });
+    expect(schemas['api.BatchErrorResponse']).toMatchObject({
+      type: 'object',
+      required: ['detail', 'code'],
+      properties: { code: { type: 'integer' }, detail: { type: 'string' } },
+    });
+    // Local Code is the legacy receive/reject request, distinct from the numeric error code.
+    expect(schemas.Code).toMatchObject({
+      type: 'object',
+      properties: { code: { type: 'string' } },
+    });
+  });
+});
+
 it('keeps the DBS customs origin code required only for B2B orders in the metadata shard', () => {
   const route = '/api/marketplace/v3/dbs/orders/meta/customs-declaration';
   function orderItem(spec: DbsSpec) {

@@ -485,8 +485,12 @@ paths:
                       - customsDeclaration
                       - orderId
       responses:
-        "204":
-          description: Обновлено
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/api.StatusSetResponses"
         "400":
           description: Неправильный запрос
           content:

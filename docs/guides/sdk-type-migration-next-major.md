@@ -454,9 +454,10 @@ methods forward the original body. They do not create `orders[].success`.
 The [Russian WB schema](https://dev.wildberries.ru/api/swagger/yaml/ru/05-dbs.yaml)
 from 2026-12-24 references `api.StatusSetResponses` for all six operations.
 The [English schema](https://dev.wildberries.ru/api/swagger/yaml/en/05-dbs.yaml)
-also confirms deletion. The older local schema lists HTTP 204 for customs.
-An empty body gives no per-order confirmation. These are schema comparisons
-without live order requests.
+also confirms deletion. In the release after 7.0.0, the local DBS schema
+corrects the customs response from HTTP 204 to HTTP 200 with `requestId`
+and `results`. An empty body gives no per-order confirmation. This comparison
+uses the schemas only, without live order requests.
 
 In 7.x, accept the response as `unknown` and [check every requested ID](/guides/orders-dbs-workflows#bulk-marking-results).
 Each row requires `orderId` and `isError`. Read optional `errors[]` on that row
