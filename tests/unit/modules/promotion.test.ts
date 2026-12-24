@@ -44,6 +44,7 @@ import type {
   AdvCountResponse,
   AdvIdParams,
   AdvPaymentItem,
+  AdvPaymentsResponse,
   AdvRenameRequest,
   AdvUpdItem,
   BidsMinItem,
@@ -249,6 +250,7 @@ describe('PromotionModule', () => {
         { id: 2, sum: 100 },
       ]);
       const payments = await module.getAdvPayments({ from: '2025-01-01', to: '2025-01-31' });
+      if (!Array.isArray(payments)) throw new Error('Expected payment history');
       expect(payments[0].currency).toBe('UZS');
       expect(payments[1]).not.toHaveProperty('currency');
       expect(mockClient.get).toHaveBeenCalledWith(
@@ -636,7 +638,7 @@ describe('PromotionModule', () => {
         (options?: GetAdvUpdParams) => Promise<AdvUpdItem[]>
       >();
       expectTypeOf<PromotionModule['getAdvPayments']>().toEqualTypeOf<
-        (options?: GetAdvPaymentsParams) => Promise<AdvPaymentItem[]>
+        (options?: GetAdvPaymentsParams) => Promise<AdvPaymentsResponse>
       >();
       expectTypeOf<PromotionModule['getBidsMinV2']>().toEqualTypeOf<
         (data: BidsMinRequest) => Promise<BidsMinResponse>
@@ -735,7 +737,8 @@ describe('PromotionModule', () => {
         to: '2025-01-31',
       });
       mockClient.get.mockResolvedValueOnce([{ id: 1 }]);
-      const payments: Record<string, unknown>[] = await module.getAdvPayments();
+      const body = await module.getAdvPayments();
+      const payments: Record<string, unknown>[] = Array.isArray(body) ? body : [];
       mockClient.post.mockResolvedValueOnce({ bids: [] });
       const minBids: Record<string, unknown> = await module.getBidsMinV2({
         advert_id: 123,

@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **promotion** adds the type-only export `AdvPaymentsResponse` for the
   Node.js result of `getAdvPayments()` (array on HTTP 200, `''` on HTTP 204).
-  The 7.x method keeps its array declaration and runtime behavior.
+  The array-only declaration applies to 7.x.
   See the [payment history migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
 
 - **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` at
@@ -293,6 +293,12 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
 
 ### Changed
 
+- **Breaking change targeting 8.x (task-327)** — `promotion.getAdvPayments()`
+  now declares `Promise<AdvPaymentsResponse>`. HTTP 200 returns an array
+  (including `[]`). A bodyless HTTP 204 resolves to `''` in Node.js.
+  Check `Array.isArray(body)` before calling array methods. The request and
+  runtime behavior are unchanged. See the [payment history migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
+
 - **Breaking change targeting 8.x (task-325)** — `inStorePickup.getMetaBulk()`
   and `inStorePickup.checkMetaValidation()` both declare `Promise<PickupMetaDetailsResponse>`.
   Replace flat fields with `isError`, optional `errors` and `metaDetails` per order.
@@ -389,11 +395,11 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `getCalendarPromotions()` returns a typed result. `getAdvBalance()` → `AdvBalanceResponse`;
   `createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams)`;
   `getAdvUpd(options?: GetAdvUpdParams)` → `AdvUpdItem[]`;
-  `getAdvPayments(options?: GetAdvPaymentsParams)` → `AdvPaymentItem[]`;
+  `getAdvPayments(options?: GetAdvPaymentsParams)` → `AdvPaymentItem[]` in 7.x;
   `getBidsMinV2(data: BidsMinRequest)` → `BidsMinResponse`;
   `getCalendarPromotions(options?: GetCalendarPromotionsParams)` → `PromotionsListResponse`
   (`{ data?: { promotions: PromotionItem[] } }`, the envelope from the WB spec) instead of
-  `Promise<unknown>`. The shapes of the first five are unchanged — the new names are aliases of
+  `Promise<unknown>`. In 7.x the shapes of the first five are unchanged — the new names are aliases of
   the former inline types, so existing callers compile as before. **Compile-time change:** code
   that asserted the `getCalendarPromotions()` result to an unrelated local type (`as X`) can
   now fail with TS2352; drop the cast or assert through `unknown`. A cast to a shape compatible

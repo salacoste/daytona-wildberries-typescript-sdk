@@ -3341,7 +3341,9 @@ export type AdvPaymentItem = {
 
 /**
  * Node.js body of `GET /adv/v1/payments`: payment history (200) or an empty
- * string (204). The 7.x method keeps its array-only declaration for compatibility.
+ * string (bodyless 204). An empty array is a valid 200 response.
+ *
+ * @since task-327
  */
 export type AdvPaymentsResponse = AdvPaymentItem[] | '';
 

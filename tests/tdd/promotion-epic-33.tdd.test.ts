@@ -19,7 +19,7 @@
  * - getBidsMinV2, getAdvBalance, createBudgetDeposit, getAdvUpd, getAdvPayments and
  *   getCalendarPromotions declared their request/response types inline until task-295. They now
  *   use named types (BidsMinRequest / BidsMinResponse, AdvBalanceResponse, BudgetDepositRequest /
- *   BudgetDepositParams, GetAdvUpdParams / AdvUpdItem, GetAdvPaymentsParams / AdvPaymentItem,
+ *   BudgetDepositParams, GetAdvUpdParams / AdvUpdItem, GetAdvPaymentsParams / AdvPaymentsResponse,
  *   GetCalendarPromotionsParams / PromotionsListResponse). Those tests pin the named type (its
  *   fields in the source text plus a typed literal) and the endpoint contract: the exact
  *   URL / body / rateLimitKey handed to the client, and the response passed through unchanged.
@@ -406,6 +406,7 @@ describe('EPIC 33: Promotion Type Expansion', () => {
         }
       );
       expect(result).toEqual(response);
+      if (!Array.isArray(result)) throw new Error('Expected payment history');
       expect(result[0].cardStatus).toBe('success');
     });
 
@@ -512,7 +513,7 @@ describe('EPIC 33: Promotion Type Expansion', () => {
     it('getAdvPayments should accept and return named types', () => {
       expect(typeof module.getAdvPayments).toBe('function');
       expect(methodSignature('getAdvPayments')).toBe(
-        'async getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentItem[]>'
+        'async getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentsResponse>'
       );
     });
 

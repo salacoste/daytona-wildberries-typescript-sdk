@@ -116,13 +116,16 @@ SDK's Axios Node.js HTTP adapter, a bodyless 204 resolves to the empty string
 `''`. This is the adapter's decoding of an empty body. WB sends no JSON value
 on 204. The SDK returns the decoded body without the status code.
 
-### 7.x compatibility
+### Migrating payment history from 7.x to 8.x
 
-`getAdvPayments(options?: GetAdvPaymentsParams)` still declares
-`Promise<AdvPaymentItem[]>`. Widening that declaration in 7.x would break
-existing array assignments and calls to `map` or `reduce`. Those calls can
-already fail at runtime on 204. The fallback `body ?? []` preserves `''`.
-Use an array check when you want an empty list for either kind of empty result.
+In 7.x, `getAdvPayments(options?: GetAdvPaymentsParams)` declared
+`Promise<AdvPaymentItem[]>`. In 8.x it declares `Promise<AdvPaymentsResponse>`,
+where `AdvPaymentsResponse` is `AdvPaymentItem[] | ''`. The request, transport
+and retry policy are unchanged.
+
+Before assigning the result to an array or calling `map` or `reduce`, narrow
+the type. A wrapper that promises a list can use the following fallback for
+both empty results. The expression `body ?? []` would preserve `''`.
 
 ```typescript
 const body = await sdk.promotion.getAdvPayments({
@@ -133,9 +136,9 @@ const payments = Array.isArray(body) ? body : [];
 const ids = payments.map(payment => payment.id);
 ```
 
-To distinguish a 204 from a 200 containing `[]`, pass the original result to
-a function accepting the new type-only export `AdvPaymentsResponse`. This
-example works with the unchanged 7.x method once that export is available.
+To distinguish a bodyless 204 from a 200 containing `[]`, keep the raw
+result and check for `''` first. Use the root type export in wrappers that
+pass through the response.
 
 ```typescript
 import type { AdvPaymentsResponse } from 'daytona-wildberries-typescript-sdk';
@@ -152,17 +155,9 @@ const history = await sdk.promotion.getAdvPayments({
 console.log(paymentSummary(history));
 ```
 
-### Proposed next major for payment history
-
-1. Recheck the WB responses and empty-body decoding on supported adapters.
-   For the Node.js behavior above, change only this method's declared return
-   type to `Promise<AdvPaymentsResponse>`, where `AdvPaymentsResponse` is
-   `AdvPaymentItem[] | ''`. Keep the request, transport and retry policy unchanged.
-2. Move array operations after the guard. Use the union in wrappers that pass
-   through the raw body. Wrappers promising a list can return the guarded array.
-3. Compile callers in strict mode. Test populated 200, empty 200 (`[]`) and
-   bodyless 204 (`''` after decoding) separately, including any reporting that
-   distinguishes an empty array from missing history.
+Compile callers in strict mode. Test a populated 200, an empty 200 (`[]`)
+and a bodyless 204 (`''` after decoding) separately, especially when reporting
+distinguishes an empty list from missing history.
 
 ## Promotion search clusters
 

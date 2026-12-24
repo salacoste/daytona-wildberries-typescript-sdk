@@ -9,14 +9,14 @@ import type {
 
 declare const promotion: PromotionModule;
 expectTypeOf<PromotionModule['getAdvPayments']>().toEqualTypeOf<
-  (options?: GetAdvPaymentsParams) => Promise<AdvPaymentItem[]>
+  (options?: GetAdvPaymentsParams) => Promise<AdvPaymentsResponse>
 >();
-const legacy: AdvPaymentItem[] = await promotion.getAdvPayments();
-expectTypeOf(legacy.map((payment) => payment.id)).toEqualTypeOf<(number | undefined)[]>();
-
 expectTypeOf<AdvPaymentsResponse>().toEqualTypeOf<AdvPaymentItem[] | ''>();
-declare const body: AdvPaymentsResponse;
-// @ts-expect-error The proposed next-major result requires narrowing before array operations.
+const body = await promotion.getAdvPayments();
+// @ts-expect-error A 7.x array-only consumer must handle the empty string in 8.x.
+const legacy: AdvPaymentItem[] = body;
+void legacy;
+// @ts-expect-error A bodyless 204 has no array methods.
 body.map((payment: AdvPaymentItem) => payment.id);
 if (body === '') {
   expectTypeOf(body).toEqualTypeOf<''>();
@@ -25,3 +25,4 @@ if (body === '') {
 }
 const payments = Array.isArray(body) ? body : [];
 expectTypeOf(payments).toEqualTypeOf<AdvPaymentItem[]>();
+expectTypeOf(payments.map((payment) => payment.id)).toEqualTypeOf<(number | undefined)[]>();

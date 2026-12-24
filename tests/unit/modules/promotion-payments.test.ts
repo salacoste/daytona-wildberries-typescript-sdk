@@ -2,13 +2,13 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BaseClient } from '../../../src/client/base-client';
-import { PromotionModule, type AdvPaymentsResponse } from '../../../src';
+import { PromotionModule } from '../../../src';
 
 const server = setupServer();
 const endpoint = 'https://advert-api.wildberries.ru/adv/v1/payments';
 
 // Intercept HTTP below Axios so the Node adapter decodes the body itself.
-async function getHistory(): Promise<AdvPaymentsResponse> {
+function getHistory() {
   const client = new BaseClient({ apiKey: 'fixture', retryConfig: { maxRetries: 0 } });
   return new PromotionModule(client).getAdvPayments({ from: '2025-01-01', to: '2025-01-31' });
 }
@@ -35,7 +35,9 @@ describe('getAdvPayments on the Node transport', () => {
 
   it('keeps an empty JSON array on 200 distinct from a bodyless 204', async () => {
     server.use(http.get(endpoint, () => HttpResponse.json([])));
-    expect(await getHistory()).toEqual([]);
+    const body = await getHistory();
+    expect(body).toEqual([]);
+    expect(Array.isArray(body)).toBe(true);
   });
 
   it('decodes a bodyless 204 as an empty string and allows a caller-side fallback', async () => {

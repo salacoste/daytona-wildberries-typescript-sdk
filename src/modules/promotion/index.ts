@@ -38,7 +38,7 @@ import type {
   AdvBalanceResponse,
   AdvCountResponse,
   AdvIdParams,
-  AdvPaymentItem,
+  AdvPaymentsResponse,
   AdvRenameRequest,
   AdvUpdItem,
   BidsMinRequest,
@@ -348,7 +348,7 @@ export class PromotionModule {
    * Метод возвращает историю пополнений счёта **WB Продвижение** за заданный период. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
    *
    * @param [options] - Query parameters
-   * @returns В Node.js при HTTP 200 приходит массив, при HTTP 204 — пустая строка `''`. В 7.x для совместимости сохранён тип `Promise<AdvPaymentItem[]>`.
+   * @returns В Node.js при HTTP 200 приходит массив (в том числе пустой), при HTTP 204 без тела — пустая строка `''`.
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -357,11 +357,14 @@ export class PromotionModule {
   const result = await sdk.promotion.getAdvPayments({});
   const payments = Array.isArray(result) ? result : [];
    */
-  async getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentItem[]> {
-    return this.client.get<AdvPaymentItem[]>('https://advert-api.wildberries.ru/adv/v1/payments', {
-      params: options,
-      rateLimitKey: 'promotion.advPayments',
-    });
+  async getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentsResponse> {
+    return this.client.get<AdvPaymentsResponse>(
+      'https://advert-api.wildberries.ru/adv/v1/payments',
+      {
+        params: options,
+        rateLimitKey: 'promotion.advPayments',
+      }
+    );
   }
 
   /**
