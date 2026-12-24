@@ -814,8 +814,10 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.claims({});
-  console.log(result);
+   * ```typescript
+   * // Validate this unknown response before selecting a claim. Keep buyer details private.
+   * const response = await sdk.communications.claims({ is_archive: false });
+   * ```
    */
   async claims(options?: {
     is_archive: boolean;
@@ -842,12 +844,16 @@ export class CommunicationsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @example
-  const result = await sdk.communications.updateClaim({
-    id: 'fe3e9337-e9f9-423c-8930-946a8ebef80',
-    action: 'rejectcustom',
-    comment: 'The photo is not related to the item in the application',
-  });
-  console.log(result);
+   * ```typescript
+   * // Pass the seller's selected claim from the validated claims() response.
+   * export async function rejectClaim(claim: { id: string; actions: string[] }) {
+   *   const action = 'rejectcustom';
+   *   const comment = 'The photo does not show the item in the claim.';
+   *   if (claim.actions.includes(action)) {
+   *     await sdk.communications.updateClaim({ id: claim.id, action, comment });
+   *   }
+   * }
+   * ```
    */
   async updateClaim(data: {
     /** Application ID (UUID). */

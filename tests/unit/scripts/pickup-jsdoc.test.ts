@@ -45,6 +45,8 @@ it('strictly compiles pickup, communications and DBS examples without executing 
       'getSellerEvents',
       'createSellerMessage',
       'getSellerDownload',
+      'claims',
+      'updateClaim',
     ],
     'orders-dbs': ['getNewOrders', 'getClientInfo'],
   };
@@ -61,6 +63,14 @@ it('strictly compiles pickup, communications and DBS examples without executing 
       expect(code, name).toContain(`sdk.${property}.${name}(`);
       expect(code, name).not.toMatch(/\bconsole\b/);
       expect(code, name).not.toMatch(/sdk\.communications\.\w+\(\s*\{\s*\}\s*\)/);
+      if (name === 'claims') expect(code).toContain('is_archive: false');
+      if (name === 'updateClaim') {
+        expect(code).toContain("const action = 'rejectcustom'");
+        expect(code).toMatch(
+          /if \(claim\.actions\.includes\(action\)\) \{\s*await sdk\.communications\.updateClaim/
+        );
+        expect(code).toContain('id: claim.id, action, comment');
+      }
       examples.set(`${name}.ts`, prelude + code);
     }
   }
