@@ -110,7 +110,7 @@ import type {
 // ============================================================================
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY!,
+  apiKey: process.env.WB_API_KEY ?? '',
   timeout: 60000, // 60 seconds for long operations
   logLevel: 'info',
 });
@@ -349,7 +349,7 @@ async function trackCustomerOrders(): Promise<OrdersItem[]> {
     const warehouseOrders = new Map<string, number>();
     newOrders.forEach((order) => {
       const warehouse = order.warehouseName ?? 'unknown';
-      const count = warehouseOrders.get(warehouse) || 0;
+      const count = warehouseOrders.get(warehouse) ?? 0;
       warehouseOrders.set(warehouse, count + 1);
     });
 
@@ -365,7 +365,7 @@ async function trackCustomerOrders(): Promise<OrdersItem[]> {
     const regionOrders = new Map<string, number>();
     newOrders.forEach((order) => {
       const region = order.regionName ?? 'unknown';
-      const count = regionOrders.get(region) || 0;
+      const count = regionOrders.get(region) ?? 0;
       regionOrders.set(region, count + 1);
     });
 
@@ -418,7 +418,7 @@ async function analyzeSalesAndReturns(): Promise<SalesItem[]> {
     const categoryRevenue = new Map<string, { count: number; revenue: number }>();
     sales.forEach((sale) => {
       const category = sale.category ?? 'unknown';
-      const stats = categoryRevenue.get(category) || { count: 0, revenue: 0 };
+      const stats = categoryRevenue.get(category) ?? { count: 0, revenue: 0 };
       stats.count++;
       stats.revenue += sale.forPay ?? 0;
       categoryRevenue.set(category, stats);
@@ -568,13 +568,11 @@ async function generateWarehouseRemainsReport(): Promise<WarehouseRemainsDownloa
   const totalUnits = report.reduce((sum, item) => sum + sumWarehouses(item), 0);
   console.log(`Total units across all warehouses: ${totalUnits}`);
   console.log('Top 5 brand / subject groups:');
-  report
-    .slice(0, 5)
-    .forEach((item) =>
-      console.log(
-        `  - ${item.brand ?? '?'} / ${item.subjectName ?? '?'}: ${sumWarehouses(item)} units`
-      )
+  report.slice(0, 5).forEach((item) => {
+    console.log(
+      `  - ${item.brand ?? '?'} / ${item.subjectName ?? '?'}: ${sumWarehouses(item)} units`
     );
+  });
   console.log();
 
   return report;
@@ -650,5 +648,5 @@ async function main() {
 
 // Run if executed directly
 if (require.main === module) {
-  main();
+  void main();
 }

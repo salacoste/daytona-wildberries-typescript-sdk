@@ -800,8 +800,9 @@ async function exportAnalyticsToCSV(sdk: WildberriesSDK): Promise<void> {
  * Main function - Run all analytics examples
  */
 async function main(): Promise<void> {
+  const apiKey = process.env.WB_API_KEY;
   const sdk = new WildberriesSDK({
-    apiKey: process.env.WB_API_KEY || 'your-api-key-here',
+    apiKey: apiKey?.length ? apiKey : 'your-api-key-here',
   });
 
   console.log('🚀 Wildberries Analytics Dashboard Examples\n');
