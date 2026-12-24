@@ -1401,3 +1401,21 @@ components:
       type: apiKey
       name: Authorization
       in: header
+  examples:
+    IncorrectRequestBody:
+      description: Некорректное тело запроса
+      value:
+        code: IncorrectRequestBody
+        message: Некорректное тело запроса
+    IncorrectRequest:
+      value:
+        code: IncorrectRequest
+        message: Переданы некорректные данные
+    IncorrectParameter:
+      value:
+        code: IncorrectParameter
+        message: Передан некорректный параметр
+    FailedToUpdateMeta:
+      value:
+        code: FailedToUpdateMeta
+        message: Не удалось обновить идентификаторы маркировки сборочного задания. Убедитесь, что сборочное задание удовлетворяет всем необходимым требованиям (сборочное задание существует, находится в статусе "На сборке", сборочному заданию доступны идентификаторы маркировки см. описание метода **Получить идентификаторы маркировки сборочного задания**)

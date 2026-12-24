@@ -36,7 +36,7 @@ interface DbsSpec {
       };
     }
   >;
-  components?: { schemas: Record<string, Schema> };
+  components?: { schemas: Record<string, Schema>; examples?: Record<string, unknown> };
   _shards?: { file: string; endpoints: number }[];
   _total_endpoints?: number;
 }
@@ -44,6 +44,34 @@ interface DbsSpec {
 function readSpec(path: string): DbsSpec {
   return load(readFileSync(resolve(path), 'utf8')) as DbsSpec;
 }
+
+it('resolves DBS metadata example references from the shared shard with monolith parity', () => {
+  const root = readSpec('wildberries_api_doc/04-orders-dbs.yaml');
+  const shard = readSpec('wildberries_api_doc/04-orders-dbs/metadannye-dbs.yaml');
+  const shared = readSpec('wildberries_api_doc/04-orders-dbs/_schemas.yaml');
+  const prefix = '#/components/examples/';
+  const names: string[] = [];
+
+  function checkExamples(value: unknown, path: string[]): void {
+    if (!value || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value)) {
+      if (key === '$ref' && typeof child === 'string' && child.startsWith(prefix)) {
+        expect(root.paths).toHaveProperty([...path, key], child);
+        names.push(child.slice(prefix.length));
+      } else {
+        checkExamples(child, [...path, key]);
+      }
+    }
+  }
+
+  checkExamples(shard.paths, []);
+  expect(names).toHaveLength(23);
+  for (const name of new Set(names)) {
+    const example = root.components!.examples![name];
+    expect(example, name).toBeDefined();
+    expect(shared.components!.examples?.[name], name).toEqual(example);
+  }
+});
 
 describe('Orders DBS OpenAPI October 2026 contracts', () => {
   it('keeps nullable client-info orders aligned across root, shard, and raw copies', () => {
