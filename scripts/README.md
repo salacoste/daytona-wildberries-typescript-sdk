@@ -13,11 +13,16 @@ This directory contains utility scripts for maintaining code quality, documentat
 TypeScript examples. The script started as a troubleshooting guide check. Its
 directory scan warns about unlisted guides without adding them to the check.
 
-It uses regular expressions, a fixed module list, methods from SDK instance
-prototypes and an `await` heuristic. A known wrong example can suppress an entire
-block. A pass gives no assurance about types, response properties or argument
-shapes. Adding every guide to this list would also apply those heuristics to
-fragments and historical examples.
+The release after 7.0.0 uses the TypeScript parser to find direct
+`sdk.module.method(...)` calls. It checks a fixed module list and SDK instance
+prototypes. The `await` check recognizes returned promises, concise arrow bodies,
+promise chains and calls in an awaited `Promise.all([...])`. Literal instructions
+are ignored. Calls inside template substitutions are checked.
+
+Missing `await` produces a warning. Invalid methods and modules fail the command.
+A known wrong example can suppress an entire block. A pass gives no assurance
+about types, response properties, argument shapes or how callers use returned
+promises.
 
 #### `validate-doc-calls.ts`
 

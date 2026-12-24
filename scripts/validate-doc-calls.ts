@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import ts from 'typescript';
+import { sdkCalls } from './sdk-calls';
 
 const roots = ['docs/guides', 'docs/ru/guides', 'docs/modules'];
 const markdown = new MarkdownIt({ html: true });
@@ -58,33 +59,6 @@ function markdownFiles(root: string, dir: string): string[] {
     if (entry.isDirectory()) return markdownFiles(root, file);
     return entry.isFile() && /\.md$/i.test(entry.name) ? [file] : [];
   });
-}
-
-// Parse each fragment independently. TypeScript recovers partial syntax in examples.
-function sdkCalls(code: string, language: string) {
-  const snippet = ts.createSourceFile(
-    /x$/i.test(language) ? 'snippet.tsx' : 'snippet.ts',
-    code,
-    ts.ScriptTarget.Latest
-  );
-  const calls: { module: string; method: string; line: number }[] = [];
-  function visit(node: ts.Node): void {
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-      const method = node.expression;
-      const module = method.expression;
-      if (
-        ts.isPropertyAccessExpression(module) &&
-        ts.isIdentifier(module.expression) &&
-        module.expression.text === 'sdk'
-      ) {
-        const { line } = snippet.getLineAndCharacterOfPosition(module.getStart(snippet));
-        calls.push({ module: module.name.text, method: method.name.text, line });
-      }
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(snippet);
-  return calls;
 }
 
 interface Report {

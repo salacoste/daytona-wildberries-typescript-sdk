@@ -17,6 +17,8 @@
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
+import ts from 'typescript';
+import { sdkCalls } from './sdk-calls';
 import { WildberriesSDK } from '../src';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -225,89 +227,35 @@ function isKnownWrongExample(code: string): boolean {
 }
 
 /**
- * Validate response structure usage in code
- * All SDK methods return Promise<{ data?, error?, errorText?, additionalErrors? }>
+ * Follow only expressions that pass this promise on. An await elsewhere in the
+ * statement (or outside a callback body) cannot handle a discarded SDK call.
+ * @since task-312
  */
-function validateResponseStructure(
-  code: string,
-  lineOffset: number
-): { errors: ValidationError[]; warnings: ValidationError[] } {
-  const errors: ValidationError[] = [];
-  const warnings: ValidationError[] = [];
-  // Skip validation for known wrong examples
-  if (isKnownWrongExample(code)) {
-    return { errors, warnings };
+function handlesPromise(expression: ts.Expression): boolean {
+  const parent = expression.parent;
+  if (ts.isParenthesizedExpression(parent)) return handlesPromise(parent);
+  if (ts.isAwaitExpression(parent) || ts.isReturnStatement(parent)) return true;
+  if (ts.isArrowFunction(parent)) return parent.body === expression;
+  if (ts.isPropertyAccessExpression(parent)) {
+    return (
+      ['then', 'catch', 'finally'].includes(parent.name.text) &&
+      ts.isCallExpression(parent.parent) &&
+      parent.parent.expression === parent
+    );
   }
-
-  // For blocks with "✅ CORRECT" and "❌ WRONG" markers, we need special handling
-  // These blocks show both correct and incorrect examples for educational purposes
-  // We should only skip validation for lines that are explicitly marked as WRONG
-  const hasCorrectWrongMarkers = code.includes('✅ CORRECT') && code.includes('❌ WRONG');
-
-  if (hasCorrectWrongMarkers) {
-    // Split by the markers and only validate the CORRECT section
-    const lines = code.split('\n');
-    const correctSectionStart = lines.findIndex((line) => line.includes('✅ CORRECT'));
-    const wrongSectionStart = lines.findIndex((line) => line.includes('❌ WRONG'));
-
-    // If we can clearly separate the sections, only validate the correct part
-    if (
-      correctSectionStart >= 0 &&
-      wrongSectionStart >= 0 &&
-      correctSectionStart < wrongSectionStart
-    ) {
-      // Extract only the CORRECT section for validation
-      const correctSection = lines.slice(correctSectionStart, wrongSectionStart).join('\n');
-      code = correctSection;
-    }
+  if (ts.isArrayLiteralExpression(parent)) {
+    const batch = parent.parent;
+    return (
+      ts.isCallExpression(batch) &&
+      batch.arguments[0] === parent &&
+      ts.isPropertyAccessExpression(batch.expression) &&
+      ts.isIdentifier(batch.expression.expression) &&
+      batch.expression.expression.text === 'Promise' &&
+      batch.expression.name.text === 'all' &&
+      handlesPromise(batch)
+    );
   }
-
-  // Pattern 1: Await validation - SDK calls should be awaited
-  const lines_array = code.split('\n');
-
-  lines_array.forEach((line, index) => {
-    // Skip if line has await before sdk call
-    if (line.includes('await') && line.includes('sdk.')) return;
-
-    // Skip comment lines
-    if (line.trim().startsWith('//')) return;
-
-    // Check for unwaited SDK calls
-    const match = /(?<!await\s)sdk\.\w+\.\w+\(/.exec(line);
-    if (match && !line.includes('await')) {
-      // Check if this is actually a problematic pattern
-      const trimmed = line.trim();
-
-      // Allow patterns like:
-      // - sdk.method().then() - explicit promise handling
-      // - => sdk.method() - arrow function returning promise (for .map(), .forEach(), etc.)
-      // - .map(... sdk.method() - array operations creating promise arrays
-      const isAllowedPattern =
-        trimmed.includes('.then(') ||
-        trimmed.includes('=>') ||
-        lines_array[index - 1]?.includes('.map(') ||
-        lines_array[index - 1]?.includes('.forEach(') ||
-        lines_array[index - 1]?.includes('.filter(');
-
-      if (!isAllowedPattern) {
-        warnings.push({
-          line: lineOffset + index,
-          type: 'await',
-          message: 'SDK method call should be awaited',
-          suggestion: `Add 'await' before SDK call: await ${match[0]}`,
-          codeSnippet: line.trim(),
-        });
-      }
-    }
-  });
-
-  // Pattern 2 REMOVED (Sprint 9, task-99): The .data wrapper heuristic generated 25 false positives
-  // because the SDK's BaseClient returns response.data (Axios unwrap) — most methods return the raw
-  // API body directly, NOT wrapped in { data, error, errorText }. Only some Products endpoints use
-  // that wrapper. The false positives masked 18 real bugs in example files. Removing this pattern
-  // makes the validator output clean and actionable.
-
-  return { errors, warnings };
+  return false;
 }
 
 /**
@@ -320,34 +268,28 @@ function validateSDKCalls(
   const errors: ValidationError[] = [];
   const warnings: ValidationError[] = [];
 
-  // Skip validation for known wrong examples
   if (isKnownWrongExample(code)) {
     return { errors, warnings };
   }
 
-  // Pattern: sdk.module.method(
-  const sdkCallPattern = /sdk\.(\w+)\.(\w+)\(/g;
   const lines = code.split('\n');
+  // Paired teaching sections restrict await warnings only, never method checks.
+  const correct = lines.findIndex((line) => line.includes('✅ CORRECT'));
+  const wrong = lines.findIndex((line) => line.includes('❌ WRONG'));
+  const paired = correct >= 0 && wrong > correct;
 
-  let match;
-  while ((match = sdkCallPattern.exec(code)) !== null) {
-    const [fullMatch, moduleName, methodName] = match;
-    const matchIndex = match.index;
-
-    // Find line number within code block
-    let currentPos = 0;
-    let lineNum = 0;
-    for (let i = 0; i < lines.length; i++) {
-      const lineLength = lines[i].length + 1; // +1 for newline
-      if (currentPos + lineLength > matchIndex) {
-        lineNum = i;
-        break;
-      }
-      currentPos += lineLength;
+  for (const { module: moduleName, method: methodName, line, node } of sdkCalls(code)) {
+    const absoluteLine = lineOffset + line;
+    const codeLine = lines[line].trim();
+    if ((!paired || (line >= correct && line < wrong)) && !handlesPromise(node)) {
+      warnings.push({
+        line: absoluteLine,
+        type: 'await',
+        message: 'SDK method call should be awaited',
+        suggestion: `Add 'await' before SDK call: await sdk.${moduleName}.${methodName}(`,
+        codeSnippet: codeLine,
+      });
     }
-
-    const absoluteLine = lineOffset + lineNum;
-    const codeLine = lines[lineNum]?.trim() || fullMatch;
 
     // Validate module name
     if (!VALID_MODULES.includes(moduleName)) {
@@ -433,11 +375,6 @@ function validateDocFile(filePath: string): ValidationResult {
     const methodValidation = validateSDKCalls(code, line);
     result.errors.push(...methodValidation.errors);
     result.warnings.push(...methodValidation.warnings);
-
-    // Validate response structure usage
-    const responseValidation = validateResponseStructure(code, line);
-    result.errors.push(...responseValidation.errors);
-    result.warnings.push(...responseValidation.warnings);
   });
 
   return result;
