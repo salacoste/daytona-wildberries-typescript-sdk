@@ -73,14 +73,26 @@ In v2.2.x, many Promotion module methods had **optional parameters** that were a
 ### Before vs After
 
 ```typescript
+// sdk-call-check: historical
 // ❌ v2.2.x - Compiled without error, but API returned 400
 await sdk.promotion.getAdvBudget();
 await sdk.promotion.getAdvStart();
-await sdk.promotion.getCalendarPromotions({ allPromo: true });
+```
 
+```typescript
+// Invalid even in v2.2.1: options were optional, but supplying them required both dates.
+await sdk.promotion.getCalendarPromotions({ allPromo: true });
+```
+
+```typescript
+// sdk-call-check: historical
 // ✅ v2.3.0 - TypeScript catches the error at compile time
 await sdk.promotion.getAdvBudget({ id: 12345 });
 await sdk.promotion.getAdvStart({ id: 12345 });
+```
+
+```typescript
+// v2.3.0 — both dates required
 await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',
   endDateTime: '2024-12-31T23:59:59Z',
@@ -101,6 +113,7 @@ await sdk.promotion.getCalendarPromotions({
 
 **Migration:**
 ```typescript
+// sdk-call-check: historical
 // Before
 await sdk.promotion.getAdvStart();  // Wrong - but compiled
 
@@ -117,9 +130,13 @@ await sdk.promotion.getAdvStart({ id: campaignId });  // Correct
 
 **Migration:**
 ```typescript
+// sdk-call-check: historical
 // Before
 const budget = await sdk.promotion.getAdvBudget();
+```
 
+```typescript
+// sdk-call-check: historical
 // After
 const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
 ```
@@ -135,6 +152,7 @@ const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
 
 **Migration:**
 ```typescript
+// sdk-call-check: historical
 // Before
 await sdk.promotion.createSearchSetExcluded(
   { excluded: ['cheap', 'discount'] }
@@ -183,9 +201,11 @@ await sdk.promotion.getAdvUpd({
 
 **Migration:**
 ```typescript
-// Before
+// Invalid: missing both dates
 const promos = await sdk.promotion.getCalendarPromotions({ allPromo: true });
+```
 
+```typescript
 // After
 const promos = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Required
@@ -202,10 +222,18 @@ Calendar API methods now return properly typed responses instead of `Promise<unk
 
 ```typescript
 // v2.2.x - No autocomplete, unknown type
-const promos = await sdk.promotion.getCalendarPromotions({...});
+const promos = await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',
+  endDateTime: '2024-12-31T23:59:59Z',
+  allPromo: true
+});
 // promos: unknown
+```
 
-// v2.3.0 - Full TypeScript support
+This example shows the v2.3.0 types. SDK 7.0.0 returns `unknown` again. The release after 7.0.0 restores the typed response.
+
+```typescript
+// v2.3.0 and Unreleased after 7.0.0
 const promos = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',
   endDateTime: '2024-12-31T23:59:59Z',

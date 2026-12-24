@@ -82,6 +82,7 @@ For article bids, `updateBids()` takes `bid_kopecks` in **kopecks** (100 per rub
 ### Before (Rubles)
 
 ```typescript
+// sdk-call-check: historical
 // SDK v2.7.0
 await sdk.promotion.updateAdvBid({
   bids: [{ advert_id: 123456, nm_bids: [{ nm: 789012, bid: 15 }] }]
@@ -343,9 +344,12 @@ To paginate, omit `advertIds` from every request. Pass the previous response’s
 ### Example Migration
 
 ```typescript
+// sdk-call-check: historical
 // SDK v3.16.0
 await sdk.promotion.createAutoSetExcluded({ excluded: ['unwanted phrase'] }, { id: 123456 });
+```
 
+```typescript
 // AFTER (Type 9)
 await sdk.promotion.setMinusPhrases({
   advert_id: 123456,

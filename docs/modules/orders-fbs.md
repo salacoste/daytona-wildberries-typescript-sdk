@@ -1133,29 +1133,38 @@ The following methods were deprecated and have been removed from the module sour
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // createOrdersStatu() -> getOrderStatuses()
 // BEFORE (deprecated)
 const statuses = await sdk.ordersFBS.createOrdersStatu({ orders: [123, 456] });
+```
 
+```typescript
 // AFTER (recommended)
 const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: [123, 456] });
 ```
 
 ```typescript
+// sdk-call-check: historical
 // createOrdersExternalSticker() -> Note: endpoint removed by Wildberries
-// This method now throws - use createStickersCrossBorder() for cross-border orders
+// The old shim threw an error. SDK 7.0.0 no longer exposes this method.
 // BEFORE (deprecated - no longer works)
 const stickers = await sdk.ordersFBS.createOrdersExternalSticker({ orders: [123] });
+```
 
+```typescript
 // AFTER (recommended for cross-border)
 const stickers = await sdk.ordersFBS.createStickersCrossBorder({ orders: [123] });
 ```
 
 ```typescript
+// sdk-call-check: historical
 // getOrdersMeta() -> getOrdersMetaBulk()
 // BEFORE (deprecated)
 const meta = await sdk.ordersFBS.getOrdersMeta(orderId);
+```
 
+```typescript
 // AFTER (recommended -- use metaDetails instead of meta)
 const metaResponse = await sdk.ordersFBS.getOrdersMetaBulk({ orders: [orderId] });
 const details = metaResponse.orders?.find(o => o.id === orderId)?.metaDetails;
@@ -1163,23 +1172,33 @@ const imei = details?.find(d => d.key === 'imei');
 ```
 
 ```typescript
+// sdk-call-check: historical
 // updateSuppliesOrder() -> addOrdersToSupply()
 // BEFORE (deprecated)
 await sdk.ordersFBS.updateSuppliesOrder(supplyId, orderId);
+```
 
+```typescript
 // AFTER (recommended - bulk)
 await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: [orderId] });
 ```
 
 ```typescript
+// sdk-call-check: historical
 // getSuppliesOrder() -> getSupplyOrderIds()
 // BEFORE (deprecated)
 const { orders } = await sdk.ordersFBS.getSuppliesOrder(supplyId);
+```
 
+```typescript
 // AFTER (recommended - returns IDs only)
 const { orderIds } = await sdk.ordersFBS.getSupplyOrderIds(supplyId);
-// Then fetch full order details if needed
-const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds ?? [] });
+// Request statuses in batches of 1–1000 IDs.
+const ids = orderIds ?? [];
+for (let i = 0; i < ids.length; i += 1000) {
+  const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: ids.slice(i, i + 1000) });
+  console.log(statuses.orders?.length);
+}
 ```
 
 ---

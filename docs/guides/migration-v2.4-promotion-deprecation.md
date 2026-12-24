@@ -38,6 +38,7 @@ Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Gui
 In SDK v2.4.0, `getPromotionCount()` groups campaigns in `adverts` by type and status. The script sums `count` across statuses for each type, falling back to the length of `advert_list` when `count` is missing. The list may omit campaign IDs. This method does not return campaign names.
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -98,7 +99,10 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 
 ### Step 3: Test and Deploy (15 minutes)
 
+The v2.4.0 example calls `testUpdates` after fetching campaign details. You can reuse `testUpdates` with SDK 7.0.0.
+
 ```typescript
+// sdk-call-check: historical
 // Test your migrated code
 async function testMigration() {
   const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -108,7 +112,12 @@ async function testMigration() {
     ids: String(your_campaign_id)
   });
   console.log('✅ Campaign fetch works:', campaigns.adverts.settings.name);
+  await testUpdates(sdk);
+}
+```
 
+```typescript
+async function testUpdates(sdk: WildberriesSDK) {
   // ✅ Test: Update products (replaces createAutoUpdatenm)
   await sdk.promotion.updateAuctionNm({
     nms: [{
@@ -149,6 +158,7 @@ async function testMigration() {
 
 **Migration Path**:
 ```typescript
+// sdk-call-check: historical
 // ❌ DEPRECATED (the deadline was February 2, 2026)
 const cards = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
 
@@ -171,12 +181,15 @@ console.log('Products:', campaign.nm_settings.map(item => item.nm_id));
 
 **Migration Path**:
 ```typescript
+// sdk-call-check: historical
 // ❌ DEPRECATED (the deadline was February 2, 2026)
 await sdk.promotion.createAutoUpdatenm({
   add: [123456, 789012],
   delete: [345678]
 }, { id: campaignId });
+```
 
+```typescript
 // ✅ RECOMMENDED: Use type 9 campaigns with updateAuctionNm()
 await sdk.promotion.updateAuctionNm({
   nms: [{
@@ -199,11 +212,14 @@ await sdk.promotion.updateAuctionNm({
 
 **Migration Path**:
 ```typescript
+// sdk-call-check: historical
 // ❌ DEPRECATED (the deadline was February 2, 2026)
 const stats = await sdk.promotion.getAutoStatWords({ id: campaignId });
 console.log('Clusters:', stats.clusters);
 console.log('Excluded:', stats.excluded);
+```
 
+```typescript
 // ✅ RECOMMENDED: Use universal statistics method
 const fullStats = await sdk.promotion.getAdvFullstats({
   ids: String(campaignId),
@@ -236,6 +252,7 @@ if (result) {
 
 **Migration Path**:
 ```typescript
+// sdk-call-check: historical
 // ❌ DEPRECATED (the deadline was February 2, 2026)
 await sdk.promotion.createAutoSetExcluded({
   excluded: ['Samsung', 'Xiaomi']
@@ -264,6 +281,7 @@ await sdk.promotion.createAutoSetExcluded({
 
 **Check campaign type**:
 ```typescript
+// sdk-call-check: historical
 const campaigns = await sdk.promotion.getPromotionCount();
 
 for (const group of campaigns.adverts ?? []) {
@@ -292,6 +310,7 @@ for (const group of campaigns.adverts ?? []) {
 
 - [ ] **Identify type 8 campaigns** using `getPromotionCount()`:
   ```typescript
+  // sdk-call-check: historical
   const campaigns = await sdk.promotion.getPromotionCount();
   const type8Count = (campaigns.adverts ?? [])
     .filter((group) => group.type === 8)
@@ -322,6 +341,7 @@ The original v2.4.0 guide claimed that all four methods carried the `@deprecated
 
 **Original VS Code warning example from the v2.4.0 guide**
 ```typescript
+// sdk-call-check: historical
 // IDE shows strikethrough and warning
 sdk.promotion.getAutoStatWords({ id: 123 });
           //  ~~~~~~~~~~~~~~~~
@@ -350,12 +370,16 @@ The original guide recommended migrating **before January 31, 2025** to leave ti
 **Scenario**: You need to get the list of products in a campaign.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ OLD CODE (Type 8)
 async function getCampaignProducts(campaignId: number) {
   const productIds = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
   return productIds;
 }
+```
 
+```typescript
+// sdk-call-check: historical
 // ✅ NEW CODE (Type 9)
 async function getCampaignProducts(campaignId: number) {
   const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
@@ -373,6 +397,7 @@ async function getCampaignProducts(campaignId: number) {
 **Scenario**: You need to add multiple products to an existing campaign.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ OLD CODE (Type 8)
 async function addProductsToCampaign(campaignId: number, productIds: number[]) {
   await sdk.promotion.createAutoUpdatenm(
@@ -380,7 +405,9 @@ async function addProductsToCampaign(campaignId: number, productIds: number[]) {
     { id: campaignId }
   );
 }
+```
 
+```typescript
 // ✅ NEW CODE (Type 9)
 async function addProductsToCampaign(campaignId: number, productIds: number[]) {
   await sdk.promotion.updateAuctionNm({
@@ -413,6 +440,7 @@ async function addProductsToMultipleCampaigns(
 **Scenario**: You need to remove specific products from a campaign.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ OLD CODE (Type 8)
 async function removeProducts(campaignId: number, productIds: number[]) {
   await sdk.promotion.createAutoUpdatenm(
@@ -420,7 +448,9 @@ async function removeProducts(campaignId: number, productIds: number[]) {
     { id: campaignId }
   );
 }
+```
 
+```typescript
 // ✅ NEW CODE (Type 9)
 async function removeProducts(campaignId: number, productIds: number[]) {
   await sdk.promotion.updateAuctionNm({
@@ -439,6 +469,7 @@ async function removeProducts(campaignId: number, productIds: number[]) {
 Compare campaign totals with orders by day, platform and SKU.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ OLD CODE (Type 8) - Limited statistics
 async function getCampaignStats(campaignId: number) {
   const stats = await sdk.promotion.getAutoStatWords({ id: campaignId });
@@ -522,6 +553,7 @@ async function getCampaignStats(campaignId: number) {
 **Scenario**: You want to automatically handle both type 8 and type 9 campaigns during the transition period.
 
 ```typescript
+// sdk-call-check: historical
 // ✅ SMART MIGRATION WRAPPER
 async function getProducts(campaignId: number): Promise<number[]> {
   // Step 1: Check campaign type
@@ -579,6 +611,7 @@ async function reviewCampaignProducts(campaignId: number) {
 ### Before (Type 8 - Deprecated)
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -608,6 +641,7 @@ await sdk.promotion.createAutoSetExcluded({
 ### After (Type 9 - Recommended)
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -619,7 +653,11 @@ const campaignId = 12345;
 const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
 const campaign = campaigns.adverts;
 console.log('Campaign products:', campaign.nm_settings.map(item => item.nm_id));
+```
 
+Continue with the same `sdk` and `campaignId`. Both methods below are also available in 7.0.0.
+
+```typescript
 // Update products in campaign
 await sdk.promotion.updateAuctionNm({
   nms: [{

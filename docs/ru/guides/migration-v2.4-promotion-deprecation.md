@@ -38,6 +38,7 @@
 В SDK v2.4.0 метод `getPromotionCount()` группирует кампании в `adverts` по типу и статусу. Скрипт суммирует `count` по всем статусам каждого типа. Если `count` отсутствует, он учитывает длину `advert_list`. В списке могут отсутствовать ID кампаний. Названия кампаний метод не возвращает.
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -98,7 +99,10 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 
 ### Шаг 3: Тестирование и деплой (15 минут)
 
+В примере для v2.4.0 после чтения данных кампании вызывается `testUpdates`. Эту функцию можно использовать и в SDK 7.0.0.
+
 ```typescript
+// sdk-call-check: historical
 // Тестируем мигрированный код
 async function testMigration() {
   const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -108,7 +112,12 @@ async function testMigration() {
     ids: String(your_campaign_id)
   });
   console.log('✅ Получение кампании работает:', campaigns.adverts.settings.name);
+  await testUpdates(sdk);
+}
+```
 
+```typescript
+async function testUpdates(sdk: WildberriesSDK) {
   // ✅ Тест: Обновление товаров (замена createAutoUpdatenm)
   await sdk.promotion.updateAuctionNm({
     nms: [{
@@ -149,6 +158,7 @@ async function testMigration() {
 
 **Путь миграции**:
 ```typescript
+// sdk-call-check: historical
 // ❌ УСТАРЕВШИЙ (срок истёк 2 февраля 2026 года)
 const cards = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
 
@@ -171,12 +181,15 @@ console.log('Товары:', campaign.nm_settings.map(item => item.nm_id));
 
 **Путь миграции**:
 ```typescript
+// sdk-call-check: historical
 // ❌ УСТАРЕВШИЙ (срок истёк 2 февраля 2026 года)
 await sdk.promotion.createAutoUpdatenm({
   add: [123456, 789012],
   delete: [345678]
 }, { id: campaignId });
+```
 
+```typescript
 // ✅ РЕКОМЕНДУЕМЫЙ: Используйте кампании типа 9 с updateAuctionNm()
 await sdk.promotion.updateAuctionNm({
   nms: [{
@@ -199,11 +212,14 @@ await sdk.promotion.updateAuctionNm({
 
 **Путь миграции**:
 ```typescript
+// sdk-call-check: historical
 // ❌ УСТАРЕВШИЙ (срок истёк 2 февраля 2026 года)
 const stats = await sdk.promotion.getAutoStatWords({ id: campaignId });
 console.log('Кластеры:', stats.clusters);
 console.log('Исключённые:', stats.excluded);
+```
 
+```typescript
 // ✅ РЕКОМЕНДУЕМЫЙ: Используйте универсальный метод статистики
 const fullStats = await sdk.promotion.getAdvFullstats({
   ids: String(campaignId),
@@ -236,6 +252,7 @@ if (result) {
 
 **Путь миграции**:
 ```typescript
+// sdk-call-check: historical
 // ❌ УСТАРЕВШИЙ (срок истёк 2 февраля 2026 года)
 await sdk.promotion.createAutoSetExcluded({
   excluded: ['Samsung', 'Xiaomi']
@@ -264,6 +281,7 @@ await sdk.promotion.createAutoSetExcluded({
 
 **Проверка типа кампании**:
 ```typescript
+// sdk-call-check: historical
 const campaigns = await sdk.promotion.getPromotionCount();
 
 for (const group of campaigns.adverts ?? []) {
@@ -292,6 +310,7 @@ for (const group of campaigns.adverts ?? []) {
 
 - [ ] **Определите кампании типа 8** с помощью `getPromotionCount()`:
   ```typescript
+  // sdk-call-check: historical
   const campaigns = await sdk.promotion.getPromotionCount();
   const type8Count = (campaigns.adverts ?? [])
     .filter((group) => group.type === 8)
@@ -322,6 +341,7 @@ for (const group of campaigns.adverts ?? []) {
 
 **Исходный пример предупреждения VS Code из руководства v2.4.0**
 ```typescript
+// sdk-call-check: historical
 // IDE показывает зачёркивание и предупреждение
 sdk.promotion.getAutoStatWords({ id: 123 });
           //  ~~~~~~~~~~~~~~~~
@@ -350,12 +370,16 @@ sdk.promotion.getAutoStatWords({ id: 123 });
 **Сценарий**: Вам нужно получить список товаров в кампании.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ СТАРЫЙ КОД (Тип 8)
 async function getCampaignProducts(campaignId: number) {
   const productIds = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
   return productIds;
 }
+```
 
+```typescript
+// sdk-call-check: historical
 // ✅ НОВЫЙ КОД (Тип 9)
 async function getCampaignProducts(campaignId: number) {
   const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
@@ -373,6 +397,7 @@ async function getCampaignProducts(campaignId: number) {
 **Сценарий**: Вам нужно добавить несколько товаров в существующую кампанию.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ СТАРЫЙ КОД (Тип 8)
 async function addProductsToCampaign(campaignId: number, productIds: number[]) {
   await sdk.promotion.createAutoUpdatenm(
@@ -380,7 +405,9 @@ async function addProductsToCampaign(campaignId: number, productIds: number[]) {
     { id: campaignId }
   );
 }
+```
 
+```typescript
 // ✅ НОВЫЙ КОД (Тип 9)
 async function addProductsToCampaign(campaignId: number, productIds: number[]) {
   await sdk.promotion.updateAuctionNm({
@@ -413,6 +440,7 @@ async function addProductsToMultipleCampaigns(
 **Сценарий**: Вам нужно удалить определённые товары из кампании.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ СТАРЫЙ КОД (Тип 8)
 async function removeProducts(campaignId: number, productIds: number[]) {
   await sdk.promotion.createAutoUpdatenm(
@@ -420,7 +448,9 @@ async function removeProducts(campaignId: number, productIds: number[]) {
     { id: campaignId }
   );
 }
+```
 
+```typescript
 // ✅ НОВЫЙ КОД (Тип 9)
 async function removeProducts(campaignId: number, productIds: number[]) {
   await sdk.promotion.updateAuctionNm({
@@ -439,6 +469,7 @@ async function removeProducts(campaignId: number, productIds: number[]) {
 Сопоставьте итоговые показатели кампании с заказами по дням, платформам и артикулам.
 
 ```typescript
+// sdk-call-check: historical
 // ❌ СТАРЫЙ КОД (Тип 8) — ограниченная статистика
 async function getCampaignStats(campaignId: number) {
   const stats = await sdk.promotion.getAutoStatWords({ id: campaignId });
@@ -522,6 +553,7 @@ async function getCampaignStats(campaignId: number) {
 **Сценарий**: Вы хотите автоматически обрабатывать кампании обоих типов (8 и 9) в переходный период.
 
 ```typescript
+// sdk-call-check: historical
 // ✅ ОБЁРТКА ДЛЯ УМНОЙ МИГРАЦИИ
 async function getProducts(campaignId: number): Promise<number[]> {
   // Шаг 1: Проверяем тип кампании
@@ -579,6 +611,7 @@ async function reviewCampaignProducts(campaignId: number) {
 ### До (Тип 8 — устаревший)
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -608,6 +641,7 @@ await sdk.promotion.createAutoSetExcluded({
 ### После (Тип 9 — рекомендуемый)
 
 ```typescript
+// sdk-call-check: historical
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
@@ -619,7 +653,11 @@ const campaignId = 12345;
 const campaigns = await sdk.promotion.getAuctionAdverts({ ids: String(campaignId) });
 const campaign = campaigns.adverts;
 console.log('Товары кампании:', campaign.nm_settings.map(item => item.nm_id));
+```
 
+Продолжение для того же `sdk` и `campaignId`. Эти два метода доступны и в 7.0.0.
+
+```typescript
 // Обновляем товары в кампании
 await sdk.promotion.updateAuctionNm({
   nms: [{

@@ -77,6 +77,7 @@ charge 10 requests for a 409.
 
 **Before (v3.17.0–v3.18.0 shim):**
 ```typescript
+// sdk-call-check: historical
 await sdk.inStorePickup.updateOrdersConfirm(orderId);
 ```
 
@@ -93,6 +94,7 @@ if (r.isError) {
 
 **Before:**
 ```typescript
+// sdk-call-check: historical
 const statuses = await sdk.inStorePickup.createOrdersStatus({ orders: [orderId] });
 statuses.orders?.forEach(o => console.log(o.id, o.supplierStatus, o.wbStatus));
 ```
@@ -135,6 +137,7 @@ WB supplies `metaDetails` entries. The SDK passes them through unchanged.
 
 **Before:**
 ```typescript
+// sdk-call-check: historical
 await sdk.inStorePickup.updateMetaSgtin(orderId, { sgtins: ['01046012345678900421abc123'] });
 await sdk.inStorePickup.updateMetaImei(orderId, { imei: '123456789012345' });
 ```
@@ -153,6 +156,7 @@ await sdk.inStorePickup.setImeiBulk({
 
 **Before:**
 ```typescript
+// sdk-call-check: historical
 await sdk.inStorePickup.deleteOrdersMeta(orderId, { key: 'imei' });
 ```
 

@@ -73,14 +73,26 @@ npm test
 ### До и После
 
 ```typescript
+// sdk-call-check: historical
 // ❌ v2.2.x - Компилировалось без ошибки, но API возвращал 400
 await sdk.promotion.getAdvBudget();
 await sdk.promotion.getAdvStart();
-await sdk.promotion.getCalendarPromotions({ allPromo: true });
+```
 
+```typescript
+// Ошибка уже в v2.2.1. Объект можно было опустить, но в нём нужны обе даты.
+await sdk.promotion.getCalendarPromotions({ allPromo: true });
+```
+
+```typescript
+// sdk-call-check: historical
 // ✅ v2.3.0 - TypeScript ловит ошибку на этапе компиляции
 await sdk.promotion.getAdvBudget({ id: 12345 });
 await sdk.promotion.getAdvStart({ id: 12345 });
+```
+
+```typescript
+// v2.3.0 — обе даты обязательны
 await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',
   endDateTime: '2024-12-31T23:59:59Z',
@@ -101,6 +113,7 @@ await sdk.promotion.getCalendarPromotions({
 
 **Миграция:**
 ```typescript
+// sdk-call-check: historical
 // До
 await sdk.promotion.getAdvStart();  // Неправильно - но компилировалось
 
@@ -117,9 +130,13 @@ await sdk.promotion.getAdvStart({ id: campaignId });  // Правильно
 
 **Миграция:**
 ```typescript
+// sdk-call-check: historical
 // До
 const budget = await sdk.promotion.getAdvBudget();
+```
 
+```typescript
+// sdk-call-check: historical
 // После
 const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
 ```
@@ -135,6 +152,7 @@ const budget = await sdk.promotion.getAdvBudget({ id: campaignId });
 
 **Миграция:**
 ```typescript
+// sdk-call-check: historical
 // До
 await sdk.promotion.createSearchSetExcluded(
   { excluded: ['дёшево', 'скидка'] }
@@ -183,9 +201,11 @@ await sdk.promotion.getAdvUpd({
 
 **Миграция:**
 ```typescript
-// До
+// Ошибка: пропущены обе даты
 const promos = await sdk.promotion.getCalendarPromotions({ allPromo: true });
+```
 
+```typescript
 // После
 const promos = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',  // Обязательно
@@ -202,10 +222,18 @@ const promos = await sdk.promotion.getCalendarPromotions({
 
 ```typescript
 // v2.2.x - Нет автодополнения, тип unknown
-const promos = await sdk.promotion.getCalendarPromotions({...});
+const promos = await sdk.promotion.getCalendarPromotions({
+  startDateTime: '2024-01-01T00:00:00Z',
+  endDateTime: '2024-12-31T23:59:59Z',
+  allPromo: true
+});
 // promos: unknown
+```
 
-// v2.3.0 - Полная поддержка TypeScript
+Так выглядели типы в v2.3.0. В 7.0.0 метод снова возвращает `unknown`. Типизированный ответ вернётся в релизе после 7.0.0.
+
+```typescript
+// v2.3.0 и Unreleased после 7.0.0
 const promos = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',
   endDateTime: '2024-12-31T23:59:59Z',

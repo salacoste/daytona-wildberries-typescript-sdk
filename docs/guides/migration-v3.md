@@ -86,27 +86,35 @@ The tables list methods removed in v3.0.0 and replacements available by **7.0.0*
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // v2.7.0
 const oldCounts = await sdk.promotion.getPromotionCount();
+```
 
+```typescript
 // v3.1.0 and later
 const counts = await sdk.promotion.getCampaignCount();
 ```
 
 ```typescript
+// sdk-call-check: historical
 // v2.7.0
 const oldStats = await sdk.promotion.createAdvFullstat({
   id: 12345,
   interval: { begin: '2026-01-01', end: '2026-01-31' },
 });
+```
 
+```typescript
 // v3.0.0 through 7.0.0
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345',
   beginDate: '2026-01-01',
   endDate: '2026-01-31',
 });
+```
 
+```typescript
 // Unreleased after 7.0.0
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
   advertIds: [12345],
@@ -116,9 +124,12 @@ const { rows } = await sdk.promotion.getAdvV4Fullstats({
 ```
 
 ```typescript
+// sdk-call-check: historical
 // v2.7.0
 await sdk.promotion.getAdvStart({ id: 12345 });
+```
 
+```typescript
 // v3.1.0 and later
 await sdk.promotion.startCampaign(12345);
 ```
@@ -126,6 +137,8 @@ await sdk.promotion.startCampaign(12345);
 ---
 
 ## Orders DBS Module (13 methods removed)
+
+Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
 
 DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk operations.
 
@@ -136,7 +149,7 @@ DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk
 |--------------------|--------------------|
 | `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
 
-`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
+`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. SDK 7.0.0 sends `orders` and declares a top-level `metaDetails` array. The DBS marking read examples below require the release after 7.0.0, which sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
 :::
 
 ### Metadata Operations (WB cutoff April 13, 2026)
@@ -165,9 +178,12 @@ DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Set SGTIN for single order
 await sdk.ordersDBS.setSgtin(123456, ['1234567890123456']);
+```
 
+```typescript
 // After (v3.0.0) - Use bulk method
 await sdk.ordersDBS.setSgtinBulk({
   orders: [{ orderId: 123456, sgtins: ['1234567890123456'] }]
@@ -175,14 +191,20 @@ await sdk.ordersDBS.setSgtinBulk({
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get metadata for single order
 const meta = await sdk.ordersDBS.getMeta(123456);
+```
 
+```typescript
+// sdk-call-check: historical
 // After (v3.0.0) - Use bulk method
 const result = await sdk.ordersDBS.getMetaBulk({ orders: [123456] });
 const bulkMeta = result.orders?.[0];
+```
 
-// Current SDK
+```typescript
+// Unreleased after 7.0.0
 const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [123456] });
 const order = validation.orders.find(item => item.orderId === 123456);
 const decisions = order && !order.isError
@@ -191,17 +213,23 @@ const decisions = order && !order.isError
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Confirm single order
 await sdk.ordersDBS.confirm(123456);
+```
 
+```typescript
 // After (v3.0.0) - Use bulk method
 await sdk.ordersDBS.confirmBulk([123456]);
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Receive order with code
 await sdk.ordersDBS.receive(123456, 'ABC123');
+```
 
+```typescript
 // After (v3.0.0) - Use bulk method
 await sdk.ordersDBS.receiveBulk([{ orderId: 123456, code: 'ABC123' }]);
 ```
@@ -233,22 +261,29 @@ await sdk.ordersDBS.receiveBulk([{ orderId: 123456, code: 'ABC123' }]);
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Check warehouse remains task status
 const status = await sdk.reports.getTasksStatu('task-uuid');
+```
 
+```typescript
 // After (v3.0.0) - Use descriptive method name
 const status = await sdk.reports.getWarehouseRemainsTaskStatus('task-uuid');
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Download paid storage report
 const report = await sdk.reports.getTasksDownload3('task-uuid');
+```
 
+```typescript
 // After (v3.0.0) - Use descriptive method name
 const report = await sdk.reports.downloadPaidStorageReport('task-uuid');
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get warehouse measurements
 const data = await sdk.reports.getAnalyticsWarehouseMeasurements({
   dateFrom: '2026-01-01',
@@ -256,7 +291,9 @@ const data = await sdk.reports.getAnalyticsWarehouseMeasurements({
   tab: 'penalty',
   limit: 100,
 });
+```
 
+```typescript
 // After (v3.0.0) - Use specific method
 const penalties = await sdk.reports.getMeasurementPenalties({
   dateTo: '2026-01-31',
@@ -290,6 +327,7 @@ All template-related endpoints have been removed from the Wildberries API.
 The response template feature has been discontinued by Wildberries. There is no direct replacement in the API.
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get templates
 const templates = await sdk.communications.templates({ templateType: 1 });
 
@@ -313,26 +351,35 @@ const templates = await sdk.communications.templates({ templateType: 1 });
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get order statuses (typo in method name)
 const oldStatuses = await sdk.ordersFBS.createOrdersStatu({ orders: [123456, 789012] });
+```
 
+```typescript
 // After (v3.0.0) - Use correctly named method
 const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: [123456, 789012] });
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get single order metadata
 const oldMeta = await sdk.ordersFBS.getOrdersMeta(123456);
+```
 
+```typescript
 // After (v3.0.0) - Use bulk method
 const result = await sdk.ordersFBS.getOrdersMetaBulk({ orders: [123456] });
 const bulkMeta = result.orders?.[0];
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Add order to supply
 await sdk.ordersFBS.updateSuppliesOrder('WB-GI-12345', 123456);
+```
 
+```typescript
 // After (v3.0.0) - Use bulk method
 await sdk.ordersFBS.addOrdersToSupply('WB-GI-12345', { orders: [123456] });
 ```
@@ -371,11 +418,14 @@ await sdk.ordersFBS.addOrdersToSupply('WB-GI-12345', { orders: [123456] });
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get product cards list
 const cards = await sdk.products.createCardsList({
   settings: { cursor: { limit: 100 } }
 });
+```
 
+```typescript
 // After (v3.0.0) - Use descriptive method name
 const cards = await sdk.products.getCardsList({
   settings: { cursor: { limit: 100 } }
@@ -383,11 +433,14 @@ const cards = await sdk.products.getCardsList({
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get trashed cards
 const trashed = await sdk.products.createCardsTrash({
   settings: { cursor: { limit: 100 } }
 });
+```
 
+```typescript
 // After (v3.0.0) - Use descriptive method name
 const trashed = await sdk.products.getTrashedCards({
   settings: { cursor: { limit: 100 } }
@@ -395,12 +448,15 @@ const trashed = await sdk.products.getTrashedCards({
 ```
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Create warehouse (typo)
 const result = await sdk.products.createWarehous({
   name: 'My Warehouse',
   officeId: 123
 });
+```
 
+```typescript
 // After (v3.0.0) - Fixed method name
 const result = await sdk.products.createWarehouse({
   name: 'My Warehouse',
@@ -423,13 +479,16 @@ All v2 sales funnel endpoints are dead (return 404). Use v3 endpoints.
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get sales funnel products (dead endpoint)
 const oldData = await sdk.analytics.createNmReportDetail({
   brandNames: ['MyBrand'],
   period: { begin: '2026-01-01', end: '2026-01-31' },
   page: 1,
 });
+```
 
+```typescript
 // After (v3.0.0) - Use v3 endpoint
 const data = await sdk.analytics.getSalesFunnelProducts({
   brandNames: ['MyBrand'],
@@ -454,16 +513,22 @@ const data = await sdk.analytics.getSalesFunnelProducts({
 ### Migration Example
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Typo in method name
 const status = await sdk.inStorePickup.createOrdersStatu({
   orders: [123456]
 });
+```
 
+```typescript
+// sdk-call-check: historical
 // After (v3.0.0) - Fixed method name
 const status = await sdk.inStorePickup.createOrdersStatus({
   orders: [123456]
 });
+```
 
+```typescript
 // Current SDK (v4.0.0+)
 const statuses = await sdk.inStorePickup.getStatusesBulk([123456]);
 ```
@@ -480,9 +545,12 @@ const statuses = await sdk.inStorePickup.getStatusesBulk([123456]);
 ### Migration Examples
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Get acceptance coefficients from FBW module
 const coefficients = await sdk.ordersFBW.getAcceptanceCoefficients();
+```
 
+```typescript
 // After (v3.0.0) - Use tariffs module
 const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 ```
@@ -502,18 +570,24 @@ const coefficients = await sdk.tariffs.getAcceptanceCoefficients();
 ### Migration Example
 
 ```typescript
+// sdk-call-check: historical
 // Before (v2.x) - Incorrect casing
 const report = await sdk.finances.getSupplierReportdetailbyperiod({
   dateFrom: '2026-01-01',
   dateTo: '2026-01-31'
 });
+```
 
+```typescript
+// sdk-call-check: historical
 // After (v3.0.0) - Correct casing
 const report = await sdk.finances.getSupplierReportDetailByPeriod({
   dateFrom: '2026-01-01',
   dateTo: '2026-01-31'
 });
+```
 
+```typescript
 // Current SDK (v4.0.0+)
 const rows = await sdk.finances.getSalesReportsDetailed({
   dateFrom: '2026-01-01',

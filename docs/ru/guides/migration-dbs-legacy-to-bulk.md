@@ -18,6 +18,8 @@
 
 ### Методы статусов
 
+Для `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` и `cancelBulk()` используйте релиз после 7.0.0. Методы по-прежнему принимают массив ID. В запросе к WB версия 7.0.0 отправляет `orders`, а следующий релиз исправляет имя поля на `ordersIds`.
+
 | Устаревший метод | Массовая замена | Примечание |
 |------------------|-----------------|------------|
 | `getStatuses(orderIds)` | `getStatusesBulk(orderIds)` | Та же сигнатура |
@@ -30,7 +32,7 @@
 ### Методы метаданных
 
 ::: warning Обновлено для v4.0.0
-В v4.0.0 метод DBS `getMetaBulk()` удалён. `checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
+В v4.0.0 метод DBS `getMetaBulk()` удалён. `checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK 7.0.0 отправляет `orders` и объявляет массив `metaDetails` на верхнем уровне. Примеры чтения маркировки ниже требуют релиза после 7.0.0, в котором SDK отправляет `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 :::
 
 | Устаревший метод | Массовая замена | Примечание |
@@ -45,7 +47,7 @@
 
 ### Различия в лимитах запросов
 
-В одном клиенте у `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
+В релизе после 7.0.0 методы `checkMetaValidation()` и `deleteMetaBulk()` делят [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
 
 | Уровень | Устаревшие методы | Массовые методы | Запр/мин | Интервал |
 |---------|-------------------|-----------------|----------|----------|
@@ -64,6 +66,7 @@
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 const statuses = await sdk.ordersDBS.getStatuses([orderId1, orderId2]);
 statuses.orders?.forEach(order => {
   console.log(`Заказ ${order.id}: ${order.supplierStatus}`);
@@ -85,6 +88,7 @@ statuses.orders?.forEach(order => {
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.confirm(orderId);
 ```
 
@@ -103,6 +107,7 @@ if (orderResult?.isError) {
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.deliver(orderId);
 ```
 
@@ -116,6 +121,7 @@ const result = await sdk.ordersDBS.deliverBulk([orderId]);
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.receive(orderId, '1234');
 ```
 
@@ -131,6 +137,7 @@ const result = await sdk.ordersDBS.receiveBulk([
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.reject(orderId, '1234');
 ```
 
@@ -146,6 +153,7 @@ const result = await sdk.ordersDBS.rejectBulk([
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.cancel(orderId);
 ```
 
@@ -159,12 +167,14 @@ const result = await sdk.ordersDBS.cancelBulk([orderId]);
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 const meta = await sdk.ordersDBS.getMeta(orderId);
 const hasImei = Boolean(meta.meta?.imei?.value);
 ```
 
 **После (массовый):**
 ```typescript
+// Unreleased после 7.0.0
 const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
 const order = orders.find(item => item.orderId === orderId);
 if (order && !order.isError) {
@@ -177,6 +187,7 @@ if (order && !order.isError) {
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.setImei(orderId, '123456789012345');
 ```
 
@@ -191,6 +202,7 @@ const result = await sdk.ordersDBS.setImeiBulk({
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.setSgtin(orderId, ['01046012345678900421abc123']);
 ```
 
@@ -205,6 +217,7 @@ const result = await sdk.ordersDBS.setSgtinBulk({
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.setUin(orderId, '1234567890123456');
 await sdk.ordersDBS.setGtin(orderId, '1234567890123');
 await sdk.ordersDBS.setCustomsDeclaration(orderId, '10130030/010123/0000001');
@@ -229,6 +242,7 @@ await sdk.ordersDBS.setCustomsDeclarationBulk({
 
 **До (устаревший):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.deleteMeta(orderId, 'imei');
 ```
 
@@ -266,6 +280,7 @@ confirmResult.results?.forEach(result => {
 Массовые методы метаданных позволяют обрабатывать метаданные множества заказов за один вызов, заменяя циклы вызовов для отдельных заказов:
 
 ```typescript
+// sdk-call-check: historical
 // ДО: N API-вызовов для N заказов (устаревший, deprecated)
 for (const order of orders) {
   const meta = await sdk.ordersDBS.getMeta(order.id);
@@ -273,8 +288,10 @@ for (const order of orders) {
     await sdk.ordersDBS.setImei(order.id, lookupImei(order.id));
   }
 }
+```
 
-// Текущий SDK, один запрос на чтение для группы из 1–1000 ID
+```typescript
+// Unreleased после 7.0.0, один запрос на чтение для группы из 1–1000 ID
 const orderIds = orders.map(o => o.id);
 const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
 const needsImei = checked
@@ -288,6 +305,7 @@ const needsImei = checked
 
 ### Устаревшая обработка ошибок
 ```typescript
+// sdk-call-check: historical
 try {
   await sdk.ordersDBS.confirm(orderId);
 } catch (error) {

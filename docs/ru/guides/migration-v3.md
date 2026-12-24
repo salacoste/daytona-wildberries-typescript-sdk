@@ -50,27 +50,35 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 #### Примеры миграции
 
 ```typescript
+// sdk-call-check: historical
 // v2.7.0
 const oldCounts = await sdk.promotion.getPromotionCount();
+```
 
+```typescript
 // Начиная с v3.1.0
 const counts = await sdk.promotion.getCampaignCount();
 ```
 
 ```typescript
+// sdk-call-check: historical
 // v2.7.0
 const oldStats = await sdk.promotion.createAdvFullstat({
   id: 12345,
   interval: { begin: '2026-01-01', end: '2026-01-31' },
 });
+```
 
+```typescript
 // С v3.0.0 по 7.0.0
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345',
   beginDate: '2026-01-01',
   endDate: '2026-01-31',
 });
+```
 
+```typescript
 // Unreleased после 7.0.0
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
   advertIds: [12345],
@@ -80,9 +88,12 @@ const { rows } = await sdk.promotion.getAdvV4Fullstats({
 ```
 
 ```typescript
+// sdk-call-check: historical
 // v2.7.0
 await sdk.promotion.getAdvStart({ id: 12345 });
+```
 
+```typescript
 // Начиная с v3.1.0
 await sdk.promotion.startCampaign(12345);
 ```
@@ -90,6 +101,8 @@ await sdk.promotion.startCampaign(12345);
 ---
 
 ### Модуль Orders DBS (13 методов удалено)
+
+Для `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` и `cancelBulk()` используйте релиз после 7.0.0. Методы по-прежнему принимают массив ID. В запросе к WB версия 7.0.0 отправляет `orders`, а следующий релиз исправляет имя поля на `ordersIds`.
 
 Модуль DBS (Доставка Продавцом) перешёл с эндпоинтов для одного заказа на массовые операции.
 
@@ -100,7 +113,7 @@ await sdk.promotion.startCampaign(12345);
 |------------------------|--------------------|
 | `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
 
-`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
+`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. В 7.0.0 SDK отправляет `orders` и объявляет массив `metaDetails` на верхнем уровне. В релизе после 7.0.0 SDK отправляет `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
 :::
 
 #### Операции с метаданными (срок отключения WB — 13 апреля 2026)
@@ -127,9 +140,12 @@ await sdk.promotion.startCampaign(12345);
 #### Примеры миграции
 
 ```typescript
+// sdk-call-check: historical
 // До (v2.x) - Установить SGTIN для одного заказа
 await sdk.ordersDBS.setSgtin(123456, ['1234567890123456']);
+```
 
+```typescript
 // После (v3.0.0) - Использовать массовый метод
 await sdk.ordersDBS.setSgtinBulk({
   orders: [{ orderId: 123456, sgtins: ['1234567890123456'] }]
@@ -137,9 +153,12 @@ await sdk.ordersDBS.setSgtinBulk({
 ```
 
 ```typescript
+// sdk-call-check: historical
 // До (v2.x) - Подтвердить один заказ
 await sdk.ordersDBS.confirm(123456);
+```
 
+```typescript
 // После (v3.0.0) - Использовать массовый метод
 await sdk.ordersDBS.confirmBulk([123456]);
 ```
@@ -162,9 +181,12 @@ await sdk.ordersDBS.confirmBulk([123456]);
 #### Примеры миграции
 
 ```typescript
+// sdk-call-check: historical
 // До (v2.x) - Проверить статус задачи
 const status = await sdk.reports.getTasksStatu('task-uuid');
+```
 
+```typescript
 // После (v3.0.0) - Использовать понятное имя метода
 const status = await sdk.reports.getWarehouseRemainsTaskStatus('task-uuid');
 ```

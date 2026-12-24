@@ -18,6 +18,8 @@ SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set A
 
 ### Status Methods
 
+Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
+
 | Legacy Method | Bulk Replacement | Notes |
 |--------------|-----------------|-------|
 | `getStatuses(orderIds)` | `getStatusesBulk(orderIds)` | Same signature |
@@ -30,7 +32,7 @@ SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set A
 ### Metadata Methods
 
 ::: warning Updated for v4.0.0
-DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
+DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. SDK 7.0.0 sends `orders` and declares a top-level `metaDetails` array. The DBS marking read examples below require the release after 7.0.0, which sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 :::
 
 | Legacy Method | Bulk Replacement | Notes |
@@ -45,7 +47,7 @@ DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` ac
 
 ### Rate Limit Differences
 
-On one client, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
+In the release after 7.0.0, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 | Tier | Legacy Methods | Bulk Methods | RPM | Interval |
 |------|---------------|-------------|-----|----------|
@@ -64,6 +66,7 @@ On one client, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS mar
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 const statuses = await sdk.ordersDBS.getStatuses([orderId1, orderId2]);
 statuses.orders?.forEach(order => {
   console.log(`Order ${order.id}: ${order.supplierStatus}`);
@@ -85,6 +88,7 @@ statuses.orders?.forEach(order => {
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.confirm(orderId);
 ```
 
@@ -103,6 +107,7 @@ if (orderResult?.isError) {
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.deliver(orderId);
 ```
 
@@ -116,6 +121,7 @@ const result = await sdk.ordersDBS.deliverBulk([orderId]);
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.receive(orderId, '1234');
 ```
 
@@ -131,6 +137,7 @@ const result = await sdk.ordersDBS.receiveBulk([
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.reject(orderId, '1234');
 ```
 
@@ -146,6 +153,7 @@ const result = await sdk.ordersDBS.rejectBulk([
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.cancel(orderId);
 ```
 
@@ -159,12 +167,14 @@ const result = await sdk.ordersDBS.cancelBulk([orderId]);
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 const meta = await sdk.ordersDBS.getMeta(orderId);
 const hasImei = Boolean(meta.meta?.imei?.value);
 ```
 
 **After (Bulk):**
 ```typescript
+// Unreleased after 7.0.0
 const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
 const order = orders.find(item => item.orderId === orderId);
 if (order && !order.isError) {
@@ -177,6 +187,7 @@ if (order && !order.isError) {
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.setImei(orderId, '123456789012345');
 ```
 
@@ -191,6 +202,7 @@ const result = await sdk.ordersDBS.setImeiBulk({
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.setSgtin(orderId, ['01046012345678900421abc123']);
 ```
 
@@ -205,6 +217,7 @@ const result = await sdk.ordersDBS.setSgtinBulk({
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.setUin(orderId, '1234567890123456');
 await sdk.ordersDBS.setGtin(orderId, '1234567890123');
 await sdk.ordersDBS.setCustomsDeclaration(orderId, '10130030/010123/0000001');
@@ -229,6 +242,7 @@ await sdk.ordersDBS.setCustomsDeclarationBulk({
 
 **Before (Legacy):**
 ```typescript
+// sdk-call-check: historical
 await sdk.ordersDBS.deleteMeta(orderId, 'imei');
 ```
 
@@ -266,6 +280,7 @@ confirmResult.results?.forEach(result => {
 The bulk metadata methods allow you to handle metadata for many orders in a single call, replacing loops of single-order calls:
 
 ```typescript
+// sdk-call-check: historical
 // BEFORE: N API calls for N orders (legacy, deprecated)
 for (const order of orders) {
   const meta = await sdk.ordersDBS.getMeta(order.id);
@@ -273,8 +288,10 @@ for (const order of orders) {
     await sdk.ordersDBS.setImei(order.id, lookupImei(order.id));
   }
 }
+```
 
-// Current SDK, one read per batch of 1–1000 IDs
+```typescript
+// Unreleased after 7.0.0, one read per batch of 1–1000 IDs
 const orderIds = orders.map(o => o.id);
 const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
 const needsImei = checked
@@ -288,6 +305,7 @@ const needsImei = checked
 
 ### Legacy Error Handling
 ```typescript
+// sdk-call-check: historical
 try {
   await sdk.ordersDBS.confirm(orderId);
 } catch (error) {

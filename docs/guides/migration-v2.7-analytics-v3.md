@@ -81,6 +81,7 @@ The v3 API uses different field names from v2. Here is a complete mapping:
 ### Before (v2 -- deprecated)
 
 ```typescript
+// sdk-call-check: historical
 const result = await sdk.analytics.createNmReportDetail({
   period: { begin: '2026-01-01', end: '2026-01-31' },
   nmIDs: [268913787],
@@ -133,6 +134,7 @@ products?.forEach(product => {
 ### Before (v2 -- deprecated)
 
 ```typescript
+// sdk-call-check: historical
 const result = await sdk.analytics.createDetailHistory({
   nmIDs: [268913787],
   period: { begin: '2026-01-01', end: '2026-01-07' },
@@ -172,6 +174,7 @@ result.forEach(item => {
 ### Before (v2 -- deprecated)
 
 ```typescript
+// sdk-call-check: historical
 const result = await sdk.analytics.createGroupedHistory({
   objectIDs: [105],
   brandNames: ['MyBrand'],
@@ -297,6 +300,7 @@ Deprecated methods are marked with `@deprecated` JSDoc tags. Your IDE will show:
 - Links to the replacement v3 methods
 
 ```typescript
+// sdk-call-check: historical
 // IDE shows strikethrough and deprecation warning
 sdk.analytics.createNmReportDetail({ ... });
 //             ~~~~~~~~~~~~~~~~~~~~

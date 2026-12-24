@@ -24,13 +24,16 @@ keywords:
 ## TL;DR
 
 ```typescript
+// sdk-call-check: historical
 // ❌ OLD (v5, deprecated, disabled 2026-07-15)
 const rows = await sdk.finances.getSupplierReportDetailByPeriod({
   dateFrom: '2026-03-17',
   dateTo: '2026-03-20',
 });
 const total = rows.reduce((s, r) => s + (r.ppvz_for_pay ?? 0), 0);  // number
+```
 
+```typescript
 // ✅ NEW (v1, since v3.7.0)
 import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
 
@@ -270,6 +273,7 @@ function logReport(report: AnyDetailReport): void {
 
 **Before (v5):**
 ```typescript
+// sdk-call-check: historical
 const rows = await sdk.finances.getSupplierReportDetailByPeriod({
   dateFrom: '2026-03-01',
   dateTo: '2026-03-31',
@@ -316,6 +320,7 @@ const campaignRevenue = campaignRows.reduce(
 
 **Before (v5):**
 ```typescript
+// sdk-call-check: historical
 let allRows: DetailReportItem[] = [];
 let rrdid = 0;
 while (true) {
@@ -365,7 +370,9 @@ for (const r of reports) {
 ```typescript
 // Typical use case
 const rows = await sdk.finances.getSalesReportsDetailedByReportId(307401554);
+```
 
+```typescript
 // With selective field loading (faster, less bandwidth)
 const rows = await sdk.finances.getSalesReportsDetailedByReportId(307401554, {
   fields: ['rrdId', 'nmId', 'forPay', 'retailAmount'],
