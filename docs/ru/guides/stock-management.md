@@ -185,7 +185,7 @@ async function syncStocksFromExternalSystem(
 
 | Метод | Лимит | Интервал |
 |-------|-------|----------|
-| `warehouses()` | 60 запросов | 1 минута |
+| `warehouses()` | 300 запросов | 1 минута |
 | `getStocks()` | 300 запросов | 1 минута |
 | `updateStock()` | 300 запросов | 1 минута |
 | `deleteStock()` | 10 запросов | 1 минута |

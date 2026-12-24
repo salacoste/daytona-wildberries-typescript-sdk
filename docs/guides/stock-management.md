@@ -535,7 +535,7 @@ async function handleStockChangeWebhook(
 
 | Метод | Лимит | Интервал |
 |-------|-------|----------|
-| `warehouses()` | 60 запросов | 1 минута |
+| `warehouses()` | 300 requests | 1 minute |
 | `getStocks()` | 300 requests | 1 minute |
 | `updateStock()` | 300 requests | 1 minute |
 | `deleteStock()` | 10 requests | 1 minute |

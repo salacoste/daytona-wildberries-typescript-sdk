@@ -43,6 +43,8 @@ it.each(roots)('matches seller stock limits in %s to the SDK rate keys', (root) 
   const rows = page.split(/\r?\n/).map((line) => line.split('|').map((cell) => cell.trim()));
   const [requests, minute] = root === 'docs/guides' ? ['requests', '1 minute'] : ['запросов', '1 минута'];
   for (const [method, key] of Object.entries({
+    /** @since task-376 */
+    warehouses: 'products.warehouses',
     getStocks: 'products.postStocks',
     updateStock: 'products.putStocks',
     deleteStock: 'products.deleteStocks',
