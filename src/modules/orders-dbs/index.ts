@@ -547,13 +547,19 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * // Get status for multiple orders
-   * const statuses = await sdk.ordersDBS.getStatusesBulk([123456, 234567, 345678]);
-   *
-   * for (const order of statuses.orders ?? []) {
-   *   console.log(`Order ${order.orderId}: ${order.wbStatus}`);
-   *   console.log(`  Seller status: ${order.supplierStatus}`);
-   *   console.log(`  Updated: ${order.changedAt}`);
+   * async function summarizeStatuses(orderIds: number[]) {
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { orders: items = [] } = await sdk.ordersDBS.getStatusesBulk(orderIds);
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { available: 0, failed: 0, incomplete: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (item && item.errors?.length) counts.failed++;
+   *     else if (item && item.wbStatus && item.supplierStatus) counts.available++;
+   *     else counts.incomplete++;
+   *   }
+   *   return counts;
    * }
    * ```
    */
@@ -591,15 +597,19 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * // Confirm multiple orders at once
-   * const result = await sdk.ordersDBS.confirmBulk([123456, 234567, 345678]);
-   *
-   * for (const order of result.orders ?? []) {
-   *   if (order.isError) {
-   *     console.log(`Order ${order.orderId} failed: ${order.errorText}`);
-   *   } else {
-   *     console.log(`Order ${order.orderId} confirmed successfully`);
+   * async function confirmOrders(orderIds: number[]) {
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { results: items = [] } = await sdk.ordersDBS.confirmBulk(orderIds);
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { confirmed: 0, failed: 0, unverified: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (item && (item.isError || item.errors?.length)) counts.failed++;
+   *     else if (item?.isError === false) counts.confirmed++;
+   *     else counts.unverified++;
    *   }
+   *   return counts;
    * }
    * ```
    */
@@ -645,15 +655,19 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * // Mark multiple orders as delivered to carrier
-   * const result = await sdk.ordersDBS.deliverBulk([123456, 234567, 345678]);
-   *
-   * for (const order of result.orders ?? []) {
-   *   if (order.isError) {
-   *     console.log(`Order ${order.orderId} failed: ${order.errorText}`);
-   *   } else {
-   *     console.log(`Order ${order.orderId} marked as delivered`);
+   * async function deliverOrders(orderIds: number[]) {
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { results: items = [] } = await sdk.ordersDBS.deliverBulk(orderIds);
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { dispatched: 0, failed: 0, unverified: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (item && (item.isError || item.errors?.length)) counts.failed++;
+   *     else if (item?.isError === false) counts.dispatched++;
+   *     else counts.unverified++;
    *   }
+   *   return counts;
    * }
    * ```
    */
@@ -691,19 +705,20 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * // Confirm receipt for multiple orders with customer codes
-   * const result = await sdk.ordersDBS.receiveBulk([
-   *   { orderId: 123456, code: 'ABC123' },
-   *   { orderId: 234567, code: 'DEF456' },
-   *   { orderId: 345678, code: 'GHI789' }
-   * ]);
-   *
-   * for (const order of result.orders ?? []) {
-   *   if (order.isError) {
-   *     console.log(`Order ${order.orderId} failed: ${order.errorText}`);
-   *   } else {
-   *     console.log(`Order ${order.orderId} receipt confirmed`);
+   * async function receiveOrders(orders: { orderId: number; code: string }[]) {
+   *   const orderIds = orders.map(order => order.orderId);
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { results: items = [] } = await sdk.ordersDBS.receiveBulk(orders);
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { received: 0, failed: 0, unverified: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (item && (item.isError || item.errors?.length)) counts.failed++;
+   *     else if (item?.isError === false) counts.received++;
+   *     else counts.unverified++;
    *   }
+   *   return counts;
    * }
    * ```
    */
@@ -750,19 +765,20 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * // Reject delivery for multiple orders with rejection codes
-   * const result = await sdk.ordersDBS.rejectBulk([
-   *   { orderId: 123456, code: 'DAMAGED' },
-   *   { orderId: 234567, code: 'WRONG_ITEM' },
-   *   { orderId: 345678, code: 'CUSTOMER_REFUSED' }
-   * ]);
-   *
-   * for (const order of result.orders ?? []) {
-   *   if (order.isError) {
-   *     console.log(`Order ${order.orderId} rejection failed: ${order.errorText}`);
-   *   } else {
-   *     console.log(`Order ${order.orderId} rejected successfully`);
+   * async function rejectOrders(orders: { orderId: number; code: string }[]) {
+   *   const orderIds = orders.map(order => order.orderId);
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { results: items = [] } = await sdk.ordersDBS.rejectBulk(orders);
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { rejected: 0, failed: 0, unverified: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (item && (item.isError || item.errors?.length)) counts.failed++;
+   *     else if (item?.isError === false) counts.rejected++;
+   *     else counts.unverified++;
    *   }
+   *   return counts;
    * }
    * ```
    */
@@ -808,15 +824,19 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * // Cancel multiple orders that cannot be fulfilled
-   * const result = await sdk.ordersDBS.cancelBulk([123456, 234567, 345678]);
-   *
-   * for (const order of result.orders ?? []) {
-   *   if (order.isError) {
-   *     console.log(`Order ${order.orderId} cancellation failed: ${order.errorText}`);
-   *   } else {
-   *     console.log(`Order ${order.orderId} cancelled successfully`);
+   * async function cancelOrders(orderIds: number[]) {
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { results: items = [] } = await sdk.ordersDBS.cancelBulk(orderIds);
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { cancelled: 0, failed: 0, unverified: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (item && (item.isError || item.errors?.length)) counts.failed++;
+   *     else if (item?.isError === false) counts.cancelled++;
+   *     else counts.unverified++;
    *   }
+   *   return counts;
    * }
    * ```
    */
@@ -950,16 +970,23 @@ export class OrdersDbsModule {
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersFinalPrice}
    * @example
    * ```typescript
-   * const result = await sdk.ordersDBS.getOrdersFinalPrice({ orders: [1234567890] });
-   * for (const item of result.results) {
-   *   if (item.isError) {
-   *     console.log(`Order ${item.orderId}: ${item.errors?.[0]?.detail}`);
-   *   } else if (item.data && Object.keys(item.data).length > 0) {
-   *     // use for calculations per WB guidance
-   *     console.log(`Order ${item.orderId}: buyer pays ${item.data.originalFinalPrice! / 100}`);
-   *   } else {
-   *     // data is null — fall back to finalPrice from getNewOrders()/getOrders()
+   * async function summarizeFinalPrices(orderIds: number[]) {
+   *   if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');
+   *   const { results: items } = await sdk.ordersDBS.getOrdersFinalPrice({ orders: orderIds });
+   *   const byId = new Map(items.map(item => [item.orderId, item]));
+   *   if (byId.size !== items.length) throw new Error('Duplicate order ID in response');
+   *   const counts = { ready: 0, pending: 0, fallback: 0, failed: 0, incomplete: 0 };
+   *   for (const orderId of orderIds) {
+   *     const item = byId.get(orderId);
+   *     if (!item) counts.incomplete++;
+   *     else if (item.isError || item.errors?.length) counts.failed++;
+   *     else if (item.data === undefined) counts.fallback++; // Use the order listing's finalPrice.
+   *     else if (item.data === null) counts.incomplete++; // Unexpected under the WB schema.
+   *     else if (Object.keys(item.data).length === 0) counts.pending++; // Retry later.
+   *     else if (Number.isFinite(item.data.originalFinalPrice)) counts.ready++;
+   *     else counts.incomplete++;
    *   }
+   *   return counts;
    * }
    * ```
    */

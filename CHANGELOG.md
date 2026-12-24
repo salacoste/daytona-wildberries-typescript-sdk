@@ -460,6 +460,10 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Fixed
 
+- **DBS status and final-price examples** in the release after 7.0.0 check each
+  requested order and return counts without logging order IDs, statuses, buyer
+  prices or error details. Bulk status changes read `results` (task-386).
+
 - **Communications return examples** in the release after 7.0.0 request
   non-archived claims, check that the selected claim allows `rejectcustom`
   before replying and keep claim data out of logs (task-381).

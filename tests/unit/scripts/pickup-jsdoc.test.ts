@@ -25,6 +25,8 @@ it('strictly compiles pickup, communications and DBS examples without executing 
     }
   }
 
+  const statusChanges = ['confirmBulk', 'deliverBulk', 'receiveBulk', 'rejectBulk', 'cancelBulk'];
+  const dbsBatches = ['getStatusesBulk', ...statusChanges, 'getOrdersFinalPrice'];
   const methods = {
     communications: [
       'newFeedbacksQuestions',
@@ -48,7 +50,13 @@ it('strictly compiles pickup, communications and DBS examples without executing 
       'claims',
       'updateClaim',
     ],
-    'orders-dbs': ['getNewOrders', 'getClientInfo', 'getB2BInfo', 'createOrdersStickers'],
+    'orders-dbs': [
+      'getNewOrders',
+      'getClientInfo',
+      'getB2BInfo',
+      'createOrdersStickers',
+      ...dbsBatches,
+    ],
   };
   for (const [module, names] of Object.entries(methods)) {
     const text = readFileSync(`src/modules/${module}/index.ts`, 'utf8');
@@ -62,6 +70,42 @@ it('strictly compiles pickup, communications and DBS examples without executing 
       const code = blocks[0][1].replace(/^ +\* ?/gm, '');
       expect(code, name).toContain(`sdk.${property}.${name}(`);
       expect(code, name).not.toMatch(/\bconsole\b/);
+      if (module === 'orders-dbs' && dbsBatches.includes(name)) {
+        const snippet = ts.createSourceFile('example.ts', code, ts.ScriptTarget.Latest);
+        expect(snippet.statements, name).toHaveLength(1);
+        const fn = snippet.statements[0];
+        if (!ts.isFunctionDeclaration(fn) || !fn.body)
+          throw new Error(`Expected function for ${name}`);
+        const steps = fn.body.statements.map((statement) => statement.getText(snippet));
+        if (name === 'receiveBulk' || name === 'rejectBulk') {
+          expect(steps.shift(), name).toBe('const orderIds = orders.map(order => order.orderId);');
+        }
+        expect(steps[0], name).toBe(
+          "if (new Set(orderIds).size !== orderIds.length) throw new Error('Duplicate order ID in request');"
+        );
+        expect(steps[1], name).toContain(`await sdk.ordersDBS.${name}(`);
+        expect(steps[2], name).toBe(
+          'const byId = new Map(items.map(item => [item.orderId, item]));'
+        );
+        expect(steps[3], name).toBe(
+          "if (byId.size !== items.length) throw new Error('Duplicate order ID in response');"
+        );
+        expect(steps[4], name).toContain('const counts =');
+        expect(steps[5], name).toContain('for (const orderId of orderIds)');
+        expect(code, name).toContain('byId.get(orderId)');
+        expect(code, name).toContain('item.errors?.length');
+        expect(code, name).toContain('counts.failed++');
+        expect(code, name).toContain('return counts');
+        if (statusChanges.includes(name)) expect(code, name).toContain('item?.isError === false');
+        if (name === 'getStatusesBulk')
+          expect(code).toContain('item.wbStatus && item.supplierStatus');
+        if (name === 'getOrdersFinalPrice') {
+          expect(code).toContain('item.data === undefined) counts.fallback++');
+          expect(code).toContain('item.data === null) counts.incomplete++');
+          expect(code).toContain('Object.keys(item.data).length === 0');
+          expect(code).toContain('Number.isFinite(item.data.originalFinalPrice)');
+        }
+      }
       expect(code, name).not.toMatch(/sdk\.communications\.\w+\(\s*\{\s*\}\s*\)/);
       if (name === 'claims') expect(code).toContain('is_archive: false');
       if (name === 'updateClaim') {
