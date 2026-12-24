@@ -261,28 +261,40 @@ export class WildberriesSDK {
    *
    * @see {@link CommunicationsModule} for available methods
    *
-   * @example
+   * @example Reply to a selected chat, question or review
    * ```typescript
-   * // Chat: Get all chats and send a message
-   * const chats = await sdk.communications.getChats();
-   * const replySign = chats.result[0].replySign;
-   * await sdk.communications.sendMessage(replySign, 'Thank you for your message!');
+   * // Refresh the signature for the selected chat just before sending.
+   * export async function replyInChat(chatID: string, message: string) {
+   *   const chats = await sdk.communications.getSellerChats();
+   *   const replySign = chats.result?.find(chat => chat.chatID === chatID)?.replySign;
+   *   if (chats.errors?.length || !replySign) throw new Error('Chat unavailable');
+   *   const sent = await sdk.communications.createSellerMessage({ replySign, message });
+   *   if (sent.errors?.length || sent.result?.chatID !== chatID) {
+   *     throw new Error('Message delivery unconfirmed');
+   *   }
+   * }
    *
-   * // Q&A: Get and answer product questions
-   * const questions = await sdk.communications.getQuestions({
-   *   isAnswered: false,
-   *   take: 10,
-   *   skip: 0,
-   * });
-   * await sdk.communications.answerQuestion(questions.data.questions[0].id, 'This product is made of cotton.');
-   *
-   * // Reviews: Get and respond to customer reviews
-   * const reviews = await sdk.communications.getReviews({
-   *   isAnswered: false,
-   *   take: 10,
-   *   skip: 0,
-   * });
-   * await sdk.communications.respondToReview(reviews.data.feedbacks[0].id, 'Thank you for your feedback!');
+   * // Use an ID selected from the current page of unanswered items.
+   * export async function answerOnPage(kind: 'question' | 'review', id: string, text: string, skip = 0) {
+   *   const page = { isAnswered: false, take: 10, skip };
+   *   if (kind === 'question') {
+   *     const questions = await sdk.communications.questions(page);
+   *     if (questions.error || !id || !questions.data?.questions?.some(q => q.id === id)) {
+   *       throw new Error('Question unavailable');
+   *     }
+   *     const result = await sdk.communications.updateQuestion({
+   *       id, answer: { text }, state: 'wbRu'
+   *     });
+   *     if (result.error) throw new Error('Question update failed');
+   *   } else {
+   *     const reviews = await sdk.communications.feedbacks(page);
+   *     if (reviews.error || !id || !reviews.data?.feedbacks?.some(r => r.id === id)) {
+   *       throw new Error('Review unavailable');
+   *     }
+   *     // WB can accept an invalid review ID without reporting an error.
+   *     await sdk.communications.createFeedbacksAnswer({ id, text });
+   *   }
+   * }
    * ```
    */
   public readonly communications: CommunicationsModule;
@@ -485,42 +497,80 @@ export class WildberriesSDK {
    * **B2B Support:**
    * - Get organizational buyer information (company name, INN, KPP)
    *
+   * Both examples require the release after 7.0.0. It sends `ordersIds` for
+   * confirmation, dispatch and marking checks and types the nested marking decisions.
+   *
    * @see {@link OrdersDbsModule} for available methods
    *
-   * @example Order processing workflow
+   * @example Process one seller-delivered order in separate stages
    * ```typescript
-   * // 1. Get new DBS orders
-   * const newOrders = await sdk.ordersDBS.getNewOrders();
-   * const order = newOrders.orders[0];
+   * // Stop and reconcile any unconfirmed result before the next stage.
+   * type StatusBatch = Awaited<ReturnType<typeof sdk.ordersDBS.confirmBulk>>;
+   * function checkStatus(orderId: number, { results }: StatusBatch) {
+   *   const row = results?.[0];
+   *   if (results?.length !== 1 || row?.orderId !== orderId || row.isError !== false || row.errors?.length) {
+   *     throw new Error('Order status change unconfirmed');
+   *   }
+   * }
    *
-   * // 2. Get customer contact for delivery coordination
-   * const clientInfo = await sdk.ordersDBS.getClientInfo([order.id]);
-   * console.log('Deliver to:', clientInfo.orders[0].fullName);
+   * export async function startAssembly(orderId: number) {
+   *   const { orders } = await sdk.ordersDBS.getNewOrders();
+   *   if (!orders?.some(order => order.id === orderId)) throw new Error('New order unavailable');
+   *   checkStatus(orderId, await sdk.ordersDBS.confirmBulk([orderId]));
+   * }
    *
-   * // 3. Confirm order (bulk operation)
-   * await sdk.ordersDBS.confirmOrdersBulk([order.id]);
+   * // Dispatch only after assembly and approval of all required markings.
+   * export async function dispatch(orderId: number) {
+   *   const clients = await sdk.ordersDBS.getClientInfo([orderId]);
+   *   const buyer = clients.orders?.find(client => client.orderID === orderId);
+   *   if (!buyer) throw new Error('Delivery contact unavailable');
+   *   // Coordinate delivery privately with the buyer before dispatch.
+   *   checkStatus(orderId, await sdk.ordersDBS.deliverBulk([orderId]));
+   * }
    *
-   * // 4. Mark as delivered
-   * await sdk.ordersDBS.deliverOrdersBulk([order.id]);
-   *
-   * // 5. Complete handover with verification code
-   * await sdk.ordersDBS.receiveOrdersBulk([{ orderId: order.id, code: '1234' }]);
+   * // At handover, use the verification code supplied by the buyer.
+   * export async function handOver(orderId: number, code: string) {
+   *   checkStatus(orderId, await sdk.ordersDBS.receiveBulk([{ orderId, code }]));
+   * }
    * ```
    *
-   * @example Metadata management for regulated products
+   * @example Add a required marking during assembly and review WB decisions
    * ```typescript
-   * // Add SGTIN marking codes (Честный знак)
-   * await sdk.ordersDBS.addOrderMeta(orderId, {
-   *   sgtin: { value: ['1234567890123456', '9876543210987654'] }
-   * });
+   * // Only in confirm status. IMEI is restricted to orders delivered by WB.
+   * export async function addMarking(orderId: number, key: 'sgtin' | 'imei', code: string) {
+   *   async function readMarkings() {
+   *     const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+   *     const [row] = orders;
+   *     if (orders.length !== 1 || row?.orderId !== orderId || row.isError !== false || row.errors?.length) {
+   *       throw new Error('Marking details unavailable');
+   *     }
+   *     return row.metaDetails;
+   *   }
    *
-   * // Add IMEI for electronics
-   * await sdk.ordersDBS.addOrderMeta(orderId, {
-   *   imei: { value: 123456789012345 }
-   * });
+   *   const details = await readMarkings();
+   *   if (!details.some(item => item.key === key && item.decision === 'required')) {
+   *     throw new Error('Marking not requested');
+   *   }
+   *   // SDK 7.x declares orders[].success but passes through WB's results.
+   *   const body: unknown = key === 'sgtin'
+   *     ? await sdk.ordersDBS.setSgtinBulk({ orders: [{ orderId, sgtins: [code] }] })
+   *     : await sdk.ordersDBS.setImeiBulk({ orders: [{ orderId, imei: code }] });
+   *   if (!body || typeof body !== 'object' ||
+   *       !('requestId' in body) || typeof body.requestId !== 'string' ||
+   *       !('results' in body) || !Array.isArray(body.results) || body.results.length !== 1) {
+   *     throw new Error('Marking batch unconfirmed');
+   *   }
+   *   const [result] = body.results;
+   *   if (result?.orderId !== orderId || result.isError !== false ||
+   *       (result.errors !== undefined && (!Array.isArray(result.errors) || result.errors.length))) {
+   *     throw new Error('Reconcile the marking result before retrying');
+   *   }
    *
-   * // Get order metadata
-   * const meta = await sdk.ordersDBS.getOrderMeta(orderId);
+   *   // A successful write can still leave validation pending. Keep repeated keys.
+   *   return (await readMarkings()).map(({ key, decision, value }) => ({
+   *     key, decision, hasValue: value != null
+   *   }));
+   * }
    * ```
    */
   public readonly ordersDBS: OrdersDbsModule;

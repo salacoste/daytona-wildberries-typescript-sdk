@@ -712,6 +712,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **Communications and DBS** — The `WildberriesSDK` examples now target selected
+  chats, questions and reviews and check each DBS status and marking result
+  without logging buyer details or codes. The DBS examples require the release
+  after 7.0.0. See the [7.x marking response guidance](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
 - **In-store pickup** — The `WildberriesSDK.inStorePickup` examples now check each
   order's batch result and verify the buyer before handover. The marking example
   uses `checkMetaValidation` to review each decision without exposing codes.
