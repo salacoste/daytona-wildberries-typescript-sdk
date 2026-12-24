@@ -400,7 +400,7 @@ function calculateBoxStorage(
 ): number {
   const base = parseWBNumber(tariff.storageBaseLiter);
   const additional = parseWBNumber(tariff.storageAdditionalLiter);
-  const coef = parseWBNumber(tariff.storageCoef) || 100;
+  const coef = parseWBNumber(tariff.storageCoef ?? '100');
 
   // Formula: (base + (volume-1) * additional) * (coef / 100) * days
   return (base + (volume - 1) * additional) * (coef / 100) * days;
@@ -416,6 +416,9 @@ const warehouse = coefficients.find(c =>
   c.warehouseID === 130744 &&  // Краснодар (Тихорецкая)
   c.boxTypeID === 2             // Короба (Boxes)
 );
+if (!warehouse) {
+  throw new Error('No box storage tariff found for warehouse 130744');
+}
 
 // Example only. Assume these rates and the coefficient stay fixed for 30 days.
 // storageBaseLiter: "0,13"
@@ -441,7 +444,7 @@ function calculatePalletStorage(
   days: number
 ): number {
   const base = parseWBNumber(tariff.storageBaseLiter);
-  const coef = parseWBNumber(tariff.storageCoef) || 100;
+  const coef = parseWBNumber(tariff.storageCoef ?? '100');
 
   // storageAdditionalLiter is null for pallets - flat rate pricing
   // Formula: base * (coef / 100) * days
@@ -452,6 +455,9 @@ const palletWarehouse = coefficients.find(c =>
   c.warehouseID === 130744 &&
   c.boxTypeID === 5  // Монопаллеты (Pallets)
 );
+if (!palletWarehouse) {
+  throw new Error('No pallet storage tariff found for warehouse 130744');
+}
 
 // Real API response values:
 // storageBaseLiter: "41.25"

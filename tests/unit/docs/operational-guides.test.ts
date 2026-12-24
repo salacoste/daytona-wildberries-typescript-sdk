@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { expect, it } from 'vitest';
 import { productsRateLimits } from '../../../src/config/products-rate-limits';
 import type { StocksItem } from '../../../src/types/reports.types';
+import type { ModelsAcceptanceCoefficient } from '../../../src/types/tariffs.types';
 
 const roots = ['docs/guides', 'docs/ru/guides'];
 const historical = '// sdk-call-check: historical';
@@ -56,6 +57,48 @@ it.each([
   const total = (((13 + 49 * 13) * 165 * 30) / 10000).toFixed(2);
   expect(example).toContain(`${total} ₽`);
   expect(example).toContain(`(0.13 + (50-1) * 0.13) * (165 / 100) * 30 = ${total}`);
+});
+
+/** @since task-379 */
+it.each(roots)('handles missing tariffs and zero storage coefficients in %s', (root) => {
+  const blocks = snippets(root, 'supplies-tariffs');
+  const box = find(blocks, 'function calculateBoxStorage(');
+  const pallet = find(blocks, 'function calculatePalletStorage(');
+  // Keep the shared parser and calculations, excluding the SDK import, setup and request.
+  const helpers = box.slice(box.indexOf('function parseWBNumber('), box.indexOf('const sdk ='));
+  const boxUsage = box.slice(box.indexOf('const warehouse ='));
+  for (const [boxTypeID, code, base, additional, fullRate, adjusted] of [
+    [2, boxUsage, '0,13', '0,13', '195.00', '321.75'],
+    [5, pallet, '41.25', null, '2475.00', '4083.75'],
+  ] as const) {
+    const { outputText } = ts.transpileModule(`${helpers}\n${code}`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    });
+    const row = {
+      warehouseID: 130744,
+      boxTypeID,
+      storageBaseLiter: base,
+      storageAdditionalLiter: additional,
+    };
+    const run = (coefficients: ModelsAcceptanceCoefficient[]) => {
+      const output: string[] = [];
+      runInNewContext(outputText, {
+        coefficients,
+        console: { log: (line: string) => output.push(line.replace(/^.*: /, '')) },
+      });
+      return output;
+    };
+    expect(run([{ ...row, storageCoef: '0' }])).toEqual(['0.00 ₽']);
+    expect(run([row])).toEqual([`${fullRate} ₽`]);
+    expect(run([{ ...row, storageCoef: null }])).toEqual([`${fullRate} ₽`]);
+    expect(run([{ ...row, storageCoef: '165' }])).toEqual([`${adjusted} ₽`]);
+    expect(() =>
+      run([
+        { ...row, warehouseID: 1 },
+        { ...row, boxTypeID: 6 },
+      ])
+    ).toThrow(/130744/);
+  }
 });
 
 /** @since task-373 */
