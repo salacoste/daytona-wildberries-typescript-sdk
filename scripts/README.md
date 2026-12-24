@@ -80,11 +80,20 @@ Review each in context. The baseline is descriptive and suppresses no findings.
 
 **What it checks:**
 
-- Local targets covered by the existing `.markdown-link-check.json` rules
+- Repository files and directories relative to the Markdown source, including hidden targets such as `../.github/workflows/main.yml`
+- VitePress pages, directory indexes, public assets and repository destinations of site rewrites
 - External URLs only with `validate:links:external`, using the configured exclusions and accepted HTTP status codes
 - ✅ `#anchor` links resolve to a heading or `<a id="..."></a>` of the target page (`validate-anchors.mjs`)
 
-`markdown-link-check` drops the `#fragment` of a link before checking it, so a link whose file exists but whose anchor does not used to pass. `validate-anchors.mjs` resolves those fragments separately and fails the script when one is dangling.
+**Local target rules** (shipping in the release after 7.0.0)
+
+Each distinct URL per source file counts once. The validator strips the query and fragment before decoding the path. It checks local destinations independently of the remote exclusions in `.markdown-link-check.json`. Site anchors have their own count and can fail even when the file exists.
+
+- On site pages, `/guides/setup`, `/guides/setup.html` and `/guides/setup.md` resolve to `docs/guides/setup.md`. A directory route needs a published `index.md`. For `/api/`, `docs:build` copies `docs/api-templates/index.md` before rendering. Public assets come from `docs/public/`.
+- The site rewrites source files, example scripts and project documents to GitHub. The validator checks their repository paths locally. Use `/examples/use-cases/financial-reports.md` for the site example since `../examples/…` points into the repository's `examples/` directory. The site redirects `/openapi/…` links to the external WB developer portal.
+- Outside the site, a relative `.html` link requires the actual HTML file. A Markdown file with the same name only satisfies a site route.
+- Discovery skips hidden entries, `node_modules/`, `dist/`, local planning drafts under `_bmad-output/planning-artifacts/` and the repository's `backlog/`. Links into that backlog, template placeholders such as `{{BASEURL}}` and `...`, and empty paths are outside the local count. The site anchor check still covers fragment-only links.
+- The [historical tracker](../docs/PROJECT_STATUS_SUMMARY.md) in `docs/epics/` and `docs/stories/` contains old example templates. When excluded from the site by `srcExclude`, these sources have separate advisory diagnostics. Other repository sources, including other pages excluded from the site, still fail on missing targets.
 
 **Anchor rules** (the same ones the docs site applies at build time, see `docs/.vitepress/config.ts`):
 
@@ -99,7 +108,7 @@ npm run validate:links           # Offline, also used by CI and validate:all
 npm run validate:links:external  # Include network checks
 ```
 
-Both commands skip the repository's `backlog/` directory. The offline check skips URLs with a scheme and protocol-relative URLs (`//host/path`). Broken targets, dangling site anchors and checker errors cause a nonzero exit.
+Both commands skip the repository's `backlog/` directory. The offline check skips URLs with a scheme and protocol-relative URLs (`//host/path`). Broken active targets, dangling site anchors and checker errors cause a nonzero exit.
 
 **Output (anchor part of the summary):**
 

@@ -75,7 +75,7 @@ Before submitting documentation changes, run the offline link check.
 npm run validate:links
 ```
 
-This checks local targets covered by `.markdown-link-check.json` and anchors on docs site pages. Both modes skip the repository's `backlog/` directory. Fix broken links and dangling anchors before submitting your PR.
+This checks repository paths, VitePress routes and site anchors offline. Both modes skip `backlog/`. See the [link validation rules](scripts/README.md#validate-linksjs) for scope and historical diagnostics. Fix broken links and dangling anchors before submitting your PR.
 
 To include external URLs when network access is appropriate, run `npm run validate:links:external`. Remote availability can affect that command's result.
 

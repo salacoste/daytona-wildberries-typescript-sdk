@@ -19,19 +19,10 @@
       "pattern": "^https://.*\\.github.io/"
     },
     {
-      "pattern": "^docs/faq.md$"
+      "pattern": "^//"
     },
     {
-      "pattern": "^intermediate/error-handling.md$"
-    },
-    {
-      "pattern": "^/"
-    },
-    {
-      "pattern": "^\\.\\./"
-    },
-    {
-      "pattern": "^\\./"
+      "pattern": "^[a-z][a-zA-Z0-9+.-]*:.*/$"
     },
     {
       "pattern": "%7B"
@@ -40,19 +31,7 @@
       "pattern": "\\{\\{"
     },
     {
-      "pattern": "^[^:]+\\.md"
-    },
-    {
-      "pattern": "^[^:]+\\.html"
-    },
-    {
-      "pattern": "^[^:]+\\.ts$"
-    },
-    {
       "pattern": "^mailto:"
-    },
-    {
-      "pattern": "^#"
     },
     {
       "pattern": "^https://[a-z-]+-api\\.wildberries\\.ru"
@@ -74,12 +53,6 @@
     },
     {
       "pattern": "^https://esnsi\\.gosuslugi\\.ru/"
-    },
-    {
-      "pattern": "^[a-z].*/$"
-    },
-    {
-      "pattern": "^\\.\\.\\.$"
     },
     {
       "pattern": "^https://cmp\\.wildberries\\.ru"

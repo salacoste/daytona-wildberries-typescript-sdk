@@ -434,7 +434,7 @@ const stats = await analyzeLoyaltyDiscounts(sdk, '2026-01-12', '2026-01-18');
 ## Связанные материалы
 
 - [Storage Fees Integration](./storage-fees-integration.md) - Сравнение с Paid Storage API
-- [Financial Reports](../examples/use-cases/financial-reports.md) - Финансовые отчёты
+- [Financial Reports](/examples/use-cases/financial-reports.md) - Финансовые отчёты
 - [API Reference: FinancesModule](/api/classes/FinancesModule)
 
 ---
