@@ -173,6 +173,23 @@ describe('DBS bulk results (WB RU 05-dbs.yaml, 2026-12-24)', () => {
     }
   });
 
+  /** @since task-371 */
+  it('keeps deliver 409 marking errors and their referenced detail schema aligned', () => {
+    const path = '/api/marketplace/v3/dbs/orders/status/deliver';
+    const response = root.paths![path].post!.responses['409'];
+    expect(status.paths![path].post!.responses['409']).toEqual(response);
+
+    const name = 'api.MetaValidationDetail';
+    expect(response).toHaveProperty(
+      'content.application/json.schema.properties.errors.items.properties.metaDetails.items.$ref',
+      `#/components/schemas/${name}`
+    );
+    expect(shared[name]).toEqual(schemas[name]);
+    expect(schemas[name]).toMatchObject({
+      description: expect.stringContaining('проверки идентификаторов маркировки для одного заказа'),
+    });
+  });
+
   it('declares HTTP 200 as the sole success response for marking and status writes', () => {
     for (const [group, shard, actions] of [
       ['meta', metadata, ['delete', 'sgtin', 'uin', 'imei', 'gtin', 'customs-declaration']],

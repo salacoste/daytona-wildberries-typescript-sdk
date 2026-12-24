@@ -1144,7 +1144,7 @@ components:
           description: Наименование организации
     api.MetaValidationDetail:
       type: object
-      description: Результат проверки метаданных маркировки для одного заказа. Возвращается в теле ответа 409 MetaValidationFail (DBS deliverBulk / DBW deliverBulk) и в 200-ответе предварительной проверки (DBW checkMetaValidation).
+      description: Результат проверки идентификаторов маркировки для одного заказа. Возвращается в теле ответа 409 MetaValidationFail (DBS deliverBulk / DBW deliverBulk) и в 200-ответе предварительной проверки (DBW checkMetaValidation).
       properties:
         orderId:
           type: integer

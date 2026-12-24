@@ -624,7 +624,7 @@ paths:
                 properties:
                   errors:
                     type: array
-                    description: Список ошибок валидации метаданных по заказам
+                    description: Список ошибок валидации идентификаторов маркировки по заказам
                     items:
                       type: object
                       properties:
@@ -638,7 +638,7 @@ paths:
                           description: Тип ошибки
                         metaDetails:
                           type: array
-                          description: Детали валидации метаданных по заказам
+                          description: Детали валидации идентификаторов маркировки по заказам
                           items:
                             $ref: "#/components/schemas/api.MetaValidationDetail"
               example:
