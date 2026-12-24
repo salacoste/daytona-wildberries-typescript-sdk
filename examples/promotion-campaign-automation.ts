@@ -409,4 +409,4 @@ async function main() {
 }
 
 // Run example
-main();
+await main();

@@ -33,6 +33,11 @@ const colors = {
   cyan: '\x1b[36m',
 };
 
+interface CodeBlock {
+  code: string;
+  line: number;
+}
+
 interface ValidationError {
   line: number;
   type: 'method' | 'module' | 'property' | 'response' | 'await';
@@ -76,31 +81,23 @@ const VALID_MODULES = [
  *
  * This is the source of truth for method-name validation.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- introspection of SDK internals requires any
-const _dummySdk: any = new WildberriesSDK({ apiKey: '__validate_dummy__' });
+const dummySdk = new WildberriesSDK({ apiKey: '__validate_dummy__' });
+const VALID_METHODS = new Map<string, string[]>();
 
-const VALID_METHODS: Record<string, string[]> = Object.fromEntries(
-  // For each own module property on the SDK instance, collect public method names
-  // from its prototype (i.e. the module class's instance methods).
-  Object.getOwnPropertyNames(_dummySdk)
-    .filter((prop) => {
-      // Only module instances (objects with a prototype beyond Object.prototype).
-      const value = _dummySdk[prop];
-      const proto = Object.getPrototypeOf(value);
-      return value && typeof value === 'object' && proto && proto !== Object.prototype;
-    })
-    .map((prop) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- per-module prototype walk
-      const mod: any = _dummySdk[prop];
-      const proto = Object.getPrototypeOf(mod);
-      const methods = Object.getOwnPropertyNames(proto).filter((m) => {
-        // Skip constructor, private members (underscore-prefixed), and non-function properties.
-        if (m === 'constructor' || m.startsWith('_')) return false;
-        return typeof mod[m] === 'function';
-      });
-      return [prop, methods];
-    })
-);
+for (const prop of Object.getOwnPropertyNames(dummySdk)) {
+  const value: unknown = Reflect.get(dummySdk, prop);
+  if (typeof value !== 'object' || value === null) continue;
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (typeof proto !== 'object' || proto === null || proto === Object.prototype) continue;
+
+  const methods = Object.getOwnPropertyNames(proto).filter(
+    (name) =>
+      name !== 'constructor' &&
+      !name.startsWith('_') &&
+      typeof Reflect.get(value, name) === 'function'
+  );
+  VALID_METHODS.set(prop, methods);
+}
 
 /**
  * Methods that are intentionally shown as wrong examples or are placeholder methods not yet implemented
@@ -189,8 +186,8 @@ const KNOWN_WRONG_EXAMPLES = [
 /**
  * Extract TypeScript code blocks from markdown
  */
-function extractCodeBlocks(markdown: string): Array<{ code: string; line: number }> {
-  const codeBlocks: Array<{ code: string; line: number }> = [];
+function extractCodeBlocks(markdown: string): CodeBlock[] {
+  const codeBlocks: CodeBlock[] = [];
   const lines = markdown.split('\n');
   let inCodeBlock = false;
   let isTypeScriptBlock = false;
@@ -276,7 +273,7 @@ function validateResponseStructure(
     if (line.trim().startsWith('//')) return;
 
     // Check for unwaited SDK calls
-    const match = line.match(/(?<!await\s)sdk\.\w+\.\w+\(/);
+    const match = /(?<!await\s)sdk\.\w+\.\w+\(/.exec(line);
     if (match && !line.includes('await')) {
       // Check if this is actually a problematic pattern
       const trimmed = line.trim();
@@ -372,7 +369,7 @@ function validateSDKCalls(
     }
 
     // Validate method name
-    const validMethods = VALID_METHODS[moduleName] || [];
+    const validMethods = VALID_METHODS.get(moduleName) ?? [];
     if (!validMethods.includes(methodName)) {
       // Find similar method names (fuzzy match)
       const suggestions = validMethods.filter(
@@ -403,7 +400,7 @@ function removeMultiLineComments(code: string): string {
   // Remove /* ... */ comments while preserving line count (replace with empty lines)
   return code.replace(/\/\*[\s\S]*?\*\//g, (match) => {
     // Replace comment content with newlines to preserve line numbers
-    return '\n'.repeat((match.match(/\n/g) || []).length);
+    return '\n'.repeat((match.match(/\n/g) ?? []).length);
   });
 }
 
@@ -413,7 +410,7 @@ function removeMultiLineComments(code: string): string {
 function validateDocFile(filePath: string): ValidationResult {
   const content = readFileSync(filePath, 'utf-8');
 
-  let codeBlocks: Array<{ code: string; line: number }>;
+  let codeBlocks: CodeBlock[];
 
   // For TypeScript files, treat the entire file as code (excluding multi-line comments)
   if (filePath.endsWith('.ts')) {
@@ -625,7 +622,7 @@ function main() {
       totalWarnings += result.warnings.length;
       totalExamples += result.totalExamples;
       printResults(result);
-    } catch (error) {
+    } catch {
       console.log(`\n${colors.yellow}⚠ File not found or unreadable:${colors.reset} ${filePath}`);
       console.log(`${colors.cyan}  Skipping validation for this file${colors.reset}`);
     }
