@@ -1,6 +1,6 @@
 _module: 08-promotion
 _description: |
-  Маркетинг и продвижение — кампании, поисковые кластеры, медиакампании, статистика, финансы, акции.
+  Маркетинг и продвижение — кампании, поисковые кластеры, медиакампании, статистика, финансы, акции, рекомендации продавца.
 _original_file: 08-promotion.yaml
 _base_url: N/A
 _shards:
@@ -34,17 +34,22 @@ _shards:
     description: Media campaign count, list, details; WB Media stats by campaigns, groups, creatives
   - file: statistika.yaml
     domain: Статистика
-    endpoints: 9
+    endpoints: 10
     description: Campaign statistics (full stats, keyword stats, daily search cluster stats, media stats, search positions)
   - file: kalendar-aktsiy.yaml
     domain: Календарь акций
     endpoints: 4
     description: Promotions calendar (list, details, nomenclatures, upload)
+  - file: rekomendatsii-prodavtsa.yaml
+    domain: Рекомендации продавца
+    endpoints: 2
+    description: Seller recommendations on product cards (list and set)
 _shared_schemas: _schemas.yaml
-_total_endpoints: 65
+_total_endpoints: 68
 _deprecated_endpoints: 20
 _new_endpoints_feb_2026: 9
 _base_urls:
   - https://advert-api.wildberries.ru
   - https://advert-media-api.wildberries.ru
   - https://dp-calendar-api.wildberries.ru
+  - https://content-api.wildberries.ru

@@ -8,13 +8,48 @@ interface Spec {
   components: Record<string, Record<string, unknown>>;
 }
 
+interface PromotionIndex {
+  _shards: { file: string; endpoints: number }[];
+  _total_endpoints: number;
+  _deprecated_endpoints: number;
+}
+
+function readYaml(file: string): unknown {
+  return load(readFileSync(`wildberries_api_doc/${file}`, 'utf8'));
+}
+
 function readSpec(name: string): Spec {
-  return load(readFileSync(`wildberries_api_doc/${name}.yaml`, 'utf8')) as Spec;
+  return readYaml(`${name}.yaml`) as Spec;
+}
+
+function operationKeys(spec: Spec): string[] {
+  const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
+  return Object.entries(spec.paths).flatMap(([path, route]) =>
+    methods.filter((method) => method in route).map((method) => `${method} ${path}`)
+  );
 }
 
 describe('Promotion operation mirrors', () => {
   const root = readSpec('08-promotion');
   const shared = readSpec('08-promotion/_schemas').components;
+
+  it('accounts for every HTTP method and path exactly once in the shard manifest', () => {
+    const index = readYaml('08-promotion/_index.yaml') as PromotionIndex;
+    const actual = index._shards.flatMap(({ file, endpoints }) => {
+      const shard = readYaml(`08-promotion/${file}`) as Spec;
+      const keys = operationKeys(shard);
+      expect(keys, file).toHaveLength(endpoints);
+      return keys;
+    });
+    expect(actual).toHaveLength(index._total_endpoints);
+    expect(actual.sort()).toEqual(operationKeys(root).sort());
+    const deprecated = Object.values(root.paths).flatMap((route) =>
+      Object.values(route).filter(
+        (op) => op && typeof op === 'object' && 'deprecated' in op && op.deprecated
+      )
+    );
+    expect(deprecated).toHaveLength(index._deprecated_endpoints);
+  });
 
   it.each([
     ['/adv/v0/normquery/list', 'post', 'poiskovye-klastery', 'getNormqueryList', true],
@@ -27,12 +62,29 @@ describe('Promotion operation mirrors', () => {
       true,
     ],
     ['/api/advert/v1/normquery/bids', 'post', 'poiskovye-klastery', 'postV1NormqueryBids', false],
+    ['/api/advert/v4/fullstats', 'get', 'statistika', 'getAdvV4Fullstats', true],
+    [
+      '/api/content/v1/recommendations/list',
+      'post',
+      'rekomendatsii-prodavtsa',
+      'getRecommendationsList',
+      true,
+    ],
+    [
+      '/api/content/v1/recommendations/set',
+      'post',
+      'rekomendatsii-prodavtsa',
+      'setRecommendations',
+      false,
+    ],
   ] as const)('mirrors %s and its transitive references', (path, verb, shard, method, readonly) => {
     const route = root.paths[path];
-    expect(route[verb]).toMatchObject({ 'x-readonly-method': readonly, 'x-category': 'advert' });
+    const category = path.startsWith('/api/content/') ? 'content' : 'advert';
+    expect(route.servers).toEqual([{ url: `https://${category}-api.wildberries.ru` }]);
+    expect(route[verb]).toMatchObject({ 'x-readonly-method': readonly, 'x-category': category });
     expect(operationMetadata[`promotion.${method}`]).toMatchObject({
       readonly,
-      category: 'advert',
+      category,
     });
     expect(readSpec(`08-promotion/${shard}`).paths[path]).toEqual(route);
 

@@ -5,6 +5,103 @@ info:
   version: 1.0.0-shard
 components:
   schemas:
+    RecommendationError:
+      type: object
+      required:
+        - nmID
+        - error
+      properties:
+        nmID:
+          type: integer
+          format: int64
+          description: Артикул WB товара, по которому возникла ошибка
+        error:
+          type: string
+          description: Текст ошибки (например, «Товар не найден»)
+    RecommendationsSetItem:
+      type: object
+      required:
+        - nmID
+        - tagsIDs
+      properties:
+        nmID:
+          type: integer
+          format: int64
+          description: Артикул WB товара, для которого задаются рекомендации
+        tagsIDs:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Артикулы WB товаров-рекомендаций. Пустой массив очищает рекомендации товара.
+    RecommendationEntry:
+      type: object
+      required:
+        - nmID
+        - tagsIDs
+      properties:
+        nmID:
+          type: integer
+          format: int64
+          description: Артикул WB товара
+        tagsIDs:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Артикулы WB товаров, установленные как рекомендации для данного товара
+    ListRecommendationsRequest:
+      type: object
+      description: |
+        Фильтр списка рекомендаций. Точная форма фильтра подтверждается по live-спецификации (task-156 AC#9).
+      properties:
+        nmIDs:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Опциональный список артикулов WB. Без фильтра возвращаются все рекомендации.
+    ListRecommendationsResponse:
+      type: object
+      required:
+        - errors
+      properties:
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/RecommendationEntry'
+          description: Рекомендации по товарам (null, если данные отсутствуют)
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationError'
+          description: Ошибки по товарам при частичном успехе (HTTP 200)
+        additionalErrors:
+          nullable: true
+          description: Дополнительные детали ошибок (структура не задокументирована; null при отсутствии)
+    SetRecommendationsRequest:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/components/schemas/RecommendationsSetItem'
+      description: Массив назначений рекомендаций по товарам
+    SetRecommendationsResponse:
+      type: object
+      required:
+        - errors
+      properties:
+        data:
+          nullable: true
+          description: Всегда null для метода set
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationError'
+          description: Ошибки по товарам при частичном успехе (HTTP 200)
+        additionalErrors:
+          nullable: true
+          description: Дополнительные детали ошибок (структура не задокументирована; null при отсутствии)
     400Response:
       type: object
       properties:
@@ -1543,6 +1640,123 @@ components:
           type: string
         message:
           type: string
+    V4FullStatsResponse:
+      type: object
+      description: Ответ метода GET /api/advert/v4/fullstats
+      required:
+        - rows
+      properties:
+        rows:
+          description: Плоские строки статистики по кампаниям, артикулам и датам
+          type: array
+          items:
+            $ref: '#/components/schemas/V4FullStatsRow'
+    V4FullStatsRow:
+      type: object
+      description: |
+        Строка статистики V4 fullstats: кампания × артикул × дата × размещение × тип конверсии.
+        Денежные поля (`sum`, `cpc`, `sumPrice`) приходят числами в валюте `currency`.
+      required:
+        - advertId
+        - nmId
+        - date
+        - placement
+        - conversionType
+        - currency
+        - views
+        - clicks
+        - ctr
+        - cpc
+        - sum
+        - atbs
+        - orders
+        - cr
+        - shks
+        - sumPrice
+        - canceled
+      properties:
+        advertId:
+          type: integer
+          format: int64
+          description: ID кампании
+        nmId:
+          type: integer
+          format: int64
+          description: ID артикула
+        date:
+          type: string
+          format: date
+          description: Дата
+        placement:
+          type: string
+          description: |
+            Размещение:
+            - `search` — поиск
+            - `recommendation` — рекомендации
+          enum:
+            - search
+            - recommendation
+        conversionType:
+          type: string
+          description: |
+            Тип конверсии:
+            - `direct` — переход в карточку товара
+            - `multicard` — мультикарточка
+            - `associated` — связанная карточка
+          enum:
+            - direct
+            - multicard
+            - associated
+        currency:
+          type: string
+          description: Валюта кабинета продавца (ISO 4217, напр. 'RUB')
+        views:
+          type: integer
+          format: int64
+          description: |
+            Количество просмотров. `0` для `multicard` / `associated`,
+            если показ был засчитан на другом товаре
+        clicks:
+          type: integer
+          format: int64
+          description: Количество кликов. Только для `conversionType = 'direct'`
+        ctr:
+          type: number
+          format: double
+          description: CTR (click-through rate)
+        cpc:
+          type: number
+          format: double
+          description: Средняя стоимость клика в валюте `currency`
+        sum:
+          type: number
+          format: double
+          description: Затраты в валюте `currency`. Только для `conversionType = 'direct'`
+        atbs:
+          type: integer
+          description: Количество добавлений товаров в корзину
+        orders:
+          type: integer
+          description: Количество заказов
+        cr:
+          type: number
+          format: double
+          description: CR (conversion rate)
+        shks:
+          type: integer
+          description: Количество заказанных товаров, шт.
+        sumPrice:
+          type: number
+          format: double
+          description: Сумма заказов в валюте `currency`
+        canceled:
+          type: integer
+          description: Отмены, шт.
+        avgPos:
+          type: number
+          format: double
+          description: |
+            Средняя позиция. Только для `placement = 'search'` и `conversionType = 'direct'`
     ResponseFullStats:
       type: array
       description: Статистика по кампаниям за период, указанный в запросе. По всем артикулам WB и платформам
