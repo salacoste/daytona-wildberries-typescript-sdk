@@ -1,14 +1,14 @@
 ---
 title: Миграция отчёта по регионам на Ленту заказов
-description: Переход с устаревшего регионального отчёта на корректную группировку Ленты заказов до 03.11.2026.
+description: Как при переходе на SDK 8.x считать выкупы по географии доставки в Ленте заказов.
 layout: doc
 ---
 
 # Миграция отчёта по регионам на Ленту заказов
 
-Wildberries отключит `GET /api/v1/analytics/region-sale` **3 ноября 2026 года**. В SDK 4.x метод `sdk.reports.getAnalyticsRegionSale()` остаётся доступным для совместимости и один раз за процесс выводит предупреждение. Новые региональные выборки следует строить на `sdk.analytics.getOrderFeed()`.
+Wildberries отключил `GET /api/v1/analytics/region-sale` **3 ноября 2026 года**. Метод `sdk.reports.getAnalyticsRegionSale()` пометили как устаревший в SDK 4.7.0 и сохранили в 7.x для совместимости. В готовящейся версии 8.x удалены метод и типы `RegionSaleItem` и `RegionSaleResponse` из `/reports`. Если вы переходите с 4.x или более поздней версии, используйте `sdk.analytics.getOrderFeed()` и группируйте строки на каждой странице.
 
-Лента заказов возвращает отдельные события, а старый эндпоинт — готовые региональные агрегаты. По Ленте можно считать заказы по географии доставки, но она не является точной заменой полей `saleInvoiceCostPrice`, `saleInvoiceCostPricePerc` и `saleItemInvoiceQty`.
+В Ленте заказов каждый заказ представлен одной строкой с текущим статусом. Старый метод возвращал готовые региональные агрегаты. По Ленте можно считать заказы по географии доставки, но она не является точной заменой полей `saleInvoiceCostPrice`, `saleInvoiceCostPricePerc` и `saleItemInvoiceQty`.
 
 ## Границы контракта
 
@@ -82,6 +82,6 @@ async function getPurchasedItemsByRegion(
 
 ## Связанные материалы
 
-- [Модуль Analytics: Лента заказов](/modules/analytics#getorderfeed---order-feed-new-wb-news-2026-09)
+- [Модуль Analytics: Лента заказов](/modules/analytics#getorderfeed-order-feed-new-wb-news-2026-09)
 - [Модуль отчётов](/ru/guides/reports-module)
 - [Официальная статья о Ленте заказов](https://dev.wildberries.ru/knowledge-base/articles/01a09d9e-4f79-7016-b641-0718252e6572/lenta-zakazov#prodazhi-po-regionam)

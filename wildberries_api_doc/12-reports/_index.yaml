@@ -10,10 +10,9 @@ _description: |
     3. [Удержаниях](/openapi/reports#tag/Otchyoty-ob-uderzhaniyah)
     4. [Платной приёмке](/openapi/reports#tag/Platnaya-priyomka)
     5. [Платном хранении](/openapi/reports#tag/Platnoe-hranenie)
-    6. [Продажах по регионам](/openapi/reports#tag/Prodazhi-po-regionam)
-    7. [Доле бренда в продажах](/openapi/reports#tag/Dolya-brenda-v-prodazhah)
-    8. [Скрытых товарах](/openapi/reports#tag/Skrytye-tovary)
-    9. [Возвратах и перемещении товаров](/openapi/reports#tag/Otchyot-o-vozvratah-i-peremeshenii-tovarov)
+    6. [Доле бренда в продажах](/openapi/reports#tag/Dolya-brenda-v-prodazhah)
+    7. [Скрытых товарах](/openapi/reports#tag/Skrytye-tovary)
+    8. [Возвратах и перемещении товаров](/openapi/reports#tag/Otchyot-o-vozvratah-i-peremeshenii-tovarov)
 _original_file: 12-reports.yaml
 _base_url: N/A
 _shards:
@@ -49,16 +48,12 @@ _shards:
     domain: Отчёт о товарах c обязательной маркировкой
     endpoints: 1
     description: Mandatory Labeling Report
-  - file: prodazhi-po-regionam.yaml
-    domain: Продажи по регионам
-    endpoints: 1
-    description: Sales by Region
   - file: otchet-o-vozvratakh-i-peremeshchenii-tovarov.yaml
     domain: Отчёт о возвратах и перемещении товаров
     endpoints: 1
     description: Returns and Transfers Report
 _shared_schemas: _schemas.yaml
-_total_endpoints: 26
+_total_endpoints: 25
 _base_urls:
   - https://seller-analytics-api.wildberries.ru
   - https://statistics-api.wildberries.ru

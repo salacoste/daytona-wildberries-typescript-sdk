@@ -146,7 +146,7 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Check paid storage status | `sdk.reports.getPaidStorageTaskStatus(taskId)` | Check paid storage report |
 | Download paid storage | `sdk.reports.downloadPaidStorageReport(taskId)` | Download paid storage report |
 | Acceptance report | `sdk.reports.acceptanceReport({ dateFrom, dateTo })` | Acceptance report |
-| Region sale | `sdk.reports.getAnalyticsRegionSale({ dateFrom, dateTo })` | Regional sales |
+| Purchases by region | [Aggregate Order Feed rows](./region-sale-to-order-feed.md) | 8.x removes the regional sales report. Define monetary metrics separately |
 
 ### Communications
 

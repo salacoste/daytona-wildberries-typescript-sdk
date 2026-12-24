@@ -161,14 +161,6 @@ describe('EPIC 45: Reports Code Quality', () => {
       );
     });
 
-    it('should pass rateLimitKey for getAnalyticsRegionSale', async () => {
-      await module.getAnalyticsRegionSale({ dateFrom: '2026-01-01', dateTo: '2026-01-31' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
     it('should pass rateLimitKey for getBrandShareBrands', async () => {
       await module.getBrandShareBrands();
       expect(mockClient.get).toHaveBeenCalledWith(

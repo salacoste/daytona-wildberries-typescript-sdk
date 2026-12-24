@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking change targeting 8.x (task-223)** — Removed `reports.getAnalyticsRegionSale()`,
+  its rate limit and the `RegionSaleItem` and `RegionSaleResponse` exports from
+  `/reports`. WB disabled the endpoint on 2026-11-03. The historical operation
+  metadata key remains available. See [regional sales migration](docs/guides/region-sale-to-order-feed.md)
+  for counting purchased items by delivery location and the limits of that comparison.
+
 ### Added
 
 - **inStorePickup** exposes optional per-order marking errors in `prepareBulk()`

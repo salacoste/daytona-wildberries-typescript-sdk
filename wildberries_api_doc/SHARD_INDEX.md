@@ -108,7 +108,7 @@ Large OpenAPI YAML files have been sharded into smaller, domain-organized module
 ---
 
 ### 5. Reports Module (`12-reports/`)
-**Original**: `12-reports.yaml` (3,677 lines, 26 endpoints)
+**Source**: `12-reports.yaml` (26 paths, 25 represented in shards)
 **Base URL**: `https://seller-analytics-api.wildberries.ru`
 
 | Shard File | Domain | Endpoints | Lines | Description |
@@ -119,7 +119,6 @@ Large OpenAPI YAML files have been sharded into smaller, domain-organized module
 | `otchety-ob-uderzhaniyakh.yaml` | Deduction Reports | 5 | 568 | Deduction reports |
 | `platnaya-priemka.yaml` | Paid Receiving | 3 | 270 | Paid receiving operations |
 | `platnoe-khranenie.yaml` | Paid Storage | 3 | 383 | Paid storage operations |
-| `prodazhi-po-regionam.yaml` | Regional Sales | 1 | 77 | Regional sales reports |
 | `dolya-brenda-v-prodazhakh.yaml` | Brand Share | 3 | 197 | Brand share reports |
 | `skrytye-tovary.yaml` | Hidden Items | 2 | 245 | Hidden items reports |
 | `otchet-o-vozvratakh-i-peremeshchenii-tovarov.yaml` | Returns and Movement Reports | 1 | 192 | Returns and movement reporting |
@@ -250,7 +249,6 @@ wildberries_api_doc/
 │   ├── otchety-ob-uderzhaniyakh.yaml
 │   ├── platnaya-priemka.yaml
 │   ├── platnoe-khranenie.yaml
-│   ├── prodazhi-po-regionam.yaml
 │   ├── dolya-brenda-v-prodazhakh.yaml
 │   ├── skrytye-tovary.yaml
 │   └── otchet-o-vozvratakh-i-peremeshchenii-tovarov.yaml

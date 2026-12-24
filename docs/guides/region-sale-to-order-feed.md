@@ -1,14 +1,14 @@
 ---
 title: Migrate Regional Sales to Order Feed
-description: Replace the deprecated regional-sales report with source-faithful Order Feed grouping before 2026-11-03.
+description: Count purchased items by delivery location with Order Feed when upgrading to SDK 8.x.
 layout: doc
 ---
 
 # Migrate Regional Sales to Order Feed
 
-Wildberries disables `GET /api/v1/analytics/region-sale` on **2026-11-03**. In SDK 4.x, `sdk.reports.getAnalyticsRegionSale()` remains callable for compatibility and emits one deprecation warning per process. New regional workflows should read `sdk.analytics.getOrderFeed()`.
+Wildberries disabled `GET /api/v1/analytics/region-sale` on **2026-11-03**. The SDK deprecated `sdk.reports.getAnalyticsRegionSale()` in 4.7.0 and kept it through 7.x for compatibility. The upcoming 8.x release removes the method and the `RegionSaleItem` and `RegionSaleResponse` types from `/reports`. If you are upgrading from 4.x or later, use `sdk.analytics.getOrderFeed()` and group rows as each page arrives.
 
-Order Feed is an event-level source, while the legacy endpoint returns regional aggregates. It can support order counts by delivery geography, but it is not a drop-in source for the legacy `saleInvoiceCostPrice`, `saleInvoiceCostPricePerc`, or `saleItemInvoiceQty` semantics.
+Order Feed returns one row per order with its current status. The legacy endpoint returned regional aggregates. It can support order counts by delivery geography, but it is not a drop-in source for the legacy `saleInvoiceCostPrice`, `saleInvoiceCostPricePerc`, or `saleItemInvoiceQty` semantics.
 
 ## Contract boundaries
 
@@ -82,6 +82,6 @@ The example intentionally produces purchased-item counts only. Before replacing 
 
 ## Related resources
 
-- [Analytics module: Order Feed](/modules/analytics#getorderfeed---order-feed-new-wb-news-2026-09)
+- [Analytics module: Order Feed](/modules/analytics#getorderfeed-order-feed-new-wb-news-2026-09)
 - [Reports module](/modules/reports)
 - [Official Order Feed knowledge-base article](https://dev.wildberries.ru/knowledge-base/articles/01a09d9e-4f79-7016-b641-0718252e6572/lenta-zakazov#prodazhi-po-regionam)

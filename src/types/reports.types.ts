@@ -529,41 +529,6 @@ export interface GoodsLabelingResponse {
 }
 
 /**
- * Region sale report item
- * @see EPIC 43 - Response type for getAnalyticsRegionSale
- * OpenAPI schema: `SuccessRegionSaleResponse` in `12-reports.yaml`.
- */
-export interface RegionSaleItem {
-  /** Населённый пункт (location) */
-  cityName?: string;
-  /** Страна */
-  countryName?: string;
-  /** Федеральный округ */
-  foName?: string;
-  /** Артикул WB */
-  nmID?: number;
-  /** Регион */
-  regionName?: string;
-  /** Артикул продавца */
-  sa?: string;
-  /** К оплате за единицу товара, руб. */
-  saleInvoiceCostPrice?: number;
-  /** Доля, % */
-  saleInvoiceCostPricePerc?: number;
-  /** Выкуплено, шт. */
-  saleItemInvoiceQty?: number;
-}
-
-/**
- * Response for getAnalyticsRegionSale
- * @see EPIC 43 - Response type for getAnalyticsRegionSale
- * OpenAPI schema: `SuccessRegionSaleResponse` in `12-reports.yaml`; wrapper key: `report`.
- */
-export interface RegionSaleResponse {
-  report?: RegionSaleItem[];
-}
-
-/**
  * Response for getBrandShareBrands
  * @see EPIC 43 - Response type for getBrandShareBrands
  * OpenAPI schema: `SuccessBrandsResponse` in `12-reports.yaml`; `data` is an array of bare

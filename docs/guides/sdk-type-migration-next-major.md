@@ -1,8 +1,14 @@
 # SDK type migration plan for the next major version
 
-**Proposed.** The 7.x sections describe the current SDK. The next-major changes
-require a separate release decision. You can prepare now without changing the
-SDK version or casting responses.
+The 7.x sections describe the compatibility baseline. Changes targeting 8.x
+are unreleased. Sections marked as proposals still require a release decision.
+
+## Regional sales in 8.x
+
+The 8.x SDK removes `reports.getAnalyticsRegionSale()` and the `/reports` types
+`RegionSaleItem` and `RegionSaleResponse`. WB disabled the endpoint on 2026-11-03.
+Follow the [Order Feed migration guide](./region-sale-to-order-feed.md) to count
+purchased items by delivery location. Define revenue and regional shares separately.
 
 ## Pickup marking details
 

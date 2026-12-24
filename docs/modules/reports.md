@@ -1,6 +1,6 @@
 # Reports Module
 
-The **Reports** module provides access to supplier reports, warehouse stock reports, penalty reports, paid storage/acceptance reports, regional sales, brand share analytics, and blocked product listings.
+The **Reports** module provides access to supplier reports, warehouse stock reports, penalty reports, paid storage/acceptance reports, brand share analytics, and blocked product listings.
 
 ---
 
@@ -12,7 +12,7 @@ The **Reports** module provides access to supplier reports, warehouse stock repo
 | **SDK Namespace** | `sdk.reports.*` |
 | **Base URLs** | `https://statistics-api.wildberries.ru`, `https://seller-analytics-api.wildberries.ru`, `https://api.wildberries.ru` |
 | **Source Swagger** | `wildberries_api_doc/12-reports/` |
-| **Methods** | 25 |
+| **Methods** | 24 |
 | **Authentication** | API Key (Header) |
 
 ---
@@ -29,12 +29,6 @@ const sales = await sdk.reports.getSupplierSales({ dateFrom: '2026-01-01' });
 
 // Get warehouse stock balance
 const stocks = await sdk.reports.getSupplierStocks({ dateFrom: '2026-01-01' });
-
-// Get regional sales report
-const regions = await sdk.reports.getAnalyticsRegionSale({
-  dateFrom: '2026-01-01',
-  dateTo: '2026-01-31',
-});
 
 // Get brand share in sales
 const brandShare = await sdk.reports.getAnalyticsBrandShare();
@@ -132,11 +126,10 @@ Rate limits are unchanged. Source: WB news 2026-12-21 (`#reports`).
 | `getPaidStorageTaskStatus()` | GET | `/api/v1/paid_storage/tasks/{task_id}/status` | Check paid storage task status |
 | `downloadPaidStorageReport()` | GET | `/api/v1/paid_storage/tasks/{task_id}/download` | Download paid storage report |
 
-### Regional & Brand Analytics (4 methods)
+### Brand Analytics (3 methods)
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `getAnalyticsRegionSale()` | GET | `/api/v1/analytics/region-sale` | **Deprecated:** WB disables on 2026-11-03; see the [Order Feed migration guide](/guides/region-sale-to-order-feed) |
 | `getBrandShareBrands()` | GET | `/api/v1/analytics/brand-share/brands` | Get seller brands list |
 | `getBrandShareParentSubjects()` | GET | `/api/v1/analytics/brand-share/parent-subjects` | Get brand parent categories |
 | `getAnalyticsBrandShare()` | GET | `/api/v1/analytics/brand-share` | Get brand share in sales |
@@ -161,13 +154,14 @@ Rate limits are unchanged. Source: WB news 2026-12-21 (`#reports`).
 | T4 Penalties | Measurement, labeling, characteristics penalties | 1-5 req/min | 12-60s |
 | T5 Antifraud | Self-purchase penalties | 10 req/100min | 10min |
 | T6 Excise | Excisable goods report | 10 req/5h | 30min |
-| T7 Regional | Regional sales, blocked products | 6 req/10s | ~1.7s |
+| T7 Blocked | Blocked products | 1 req/10s, burst 6 | 10s |
 | T8 Brand Share | Brand share, parent subjects | 12 req/5s | ~420ms |
 
 ---
 
 ## Related Resources
 
+- [Regional sales migration for 8.x](/guides/region-sale-to-order-feed)
 - [API Reference: ReportsModule](/api/classes/ReportsModule)
 - [Reports Module Guide](/guides/reports-module)
 - [Realization Report Guide](/guides/realization-report)

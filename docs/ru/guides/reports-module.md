@@ -4,7 +4,7 @@
 
 ## Обзор
 
-Модуль содержит 25 методов в двух API WB:
+Модуль содержит 24 метода в двух API WB:
 
 - **Statistics API** (`statistics-api.wildberries.ru`) — три синхронных потока данных: остатки, заказы, продажи и возвраты. Данные обновляются раз в 30 минут.
 - **Seller Analytics API** (`seller-analytics-api.wildberries.ru`) — отчёты, которые WB формирует по запросу (`создать задание → опросить статус → скачать`), и набор синхронных аналитических отчётов.
@@ -14,7 +14,7 @@
 | Потоки данных | `getSupplierStocks()`, `getSupplierOrders()`, `getSupplierSales()` |
 | Асинхронные отчёты | `warehouseRemains()`, `paidStorage()`, `acceptanceReport()` — у каждого есть метод `…TaskStatus()` и `download…()` |
 | Удержания и штрафы | `getAnalyticsAntifraudDetails()`, `getAnalyticsGoodsLabeling()`, `getMeasurementPenalties()`, `getWarehouseMeasurementsV2()`, `getDeductions()` |
-| Аналитика продаж | `getBrandShareBrands()`, `getBrandShareParentSubjects()`, `getAnalyticsBrandShare()`, `getAnalyticsRegionSale()` (устарел) |
+| Аналитика продаж | `getBrandShareBrands()`, `getBrandShareParentSubjects()`, `getAnalyticsBrandShare()` |
 | Состояние каталога | `getBannedProductsBlocked()`, `getBannedProductsShadowed()` (устарел) |
 | Маркировка и возвраты | `createAnalyticsExciseReport()`, `getAnalyticsV1GoodsReturn()` |
 
@@ -597,10 +597,9 @@ console.log(deductions.data?.reports);
 
 | Метод | Статус | Чем заменить |
 |-------|--------|--------------|
-| `getAnalyticsRegionSale()` | Отключён WB 2026-11-03 | `sdk.analytics.getOrderFeed()` с агрегацией по географии доставки — см. [Region Sale → Order Feed](./region-sale-to-order-feed) |
 | `getBannedProductsShadowed()` | Выводился из эксплуатации 2026-07-30 — считайте недоступным | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; видимость — в `data.items[].isShadowed` |
 
-Вызов `getAnalyticsRegionSale()` выводит однократное предупреждение об устаревании.
+В SDK 8.x региональный отчёт удалён. См. [как считать выкупы по регионам в Ленте заказов](./region-sale-to-order-feed).
 
 ---
 
@@ -627,7 +626,6 @@ console.log(deductions.data?.reports);
 | `getMeasurementPenalties()` | Синхр. | — | 1/мин, всплеск 1 |
 | `getWarehouseMeasurementsV2()` | Синхр. | — | 1/мин, всплеск 1 |
 | `getDeductions()` | Синхр. | — | 1/мин, всплеск 1 |
-| `getAnalyticsRegionSale()` | Устарел | — | 1 за 10 с, всплеск 5 |
 | `getBannedProductsShadowed()` | Устарел | — | 1 за 10 с, всплеск 6 |
 
 Три метода `…TaskStatus()` позволяют 1 запрос в 5 секунд (всплеск 5, для отчёта о приёмке — всплеск 1); три метода `download…()` — 1 запрос в минуту (всплеск 1).

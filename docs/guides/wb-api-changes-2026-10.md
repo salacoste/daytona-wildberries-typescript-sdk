@@ -11,7 +11,7 @@
 
 | Date | What happens | Action |
 |------|--------------|--------|
-| **2026-11-03** | WB **disables** `GET /api/v1/analytics/region-sale` | Migrate `reports.getAnalyticsRegionSale()` → Order Feed aggregation (deprecated since v4.7.0, removal in v5) |
+| **2026-11-03** | WB **disabled** `GET /api/v1/analytics/region-sale` | [Aggregate Order Feed rows](./region-sale-to-order-feed.md). The SDK deprecated the method in 4.7.0 and removes it in 8.x |
 | **2026-11-05** | WB **disables 3 legacy sandboxes** (statistics / supplies / advert) | No SDK code impact; sandbox testing for FBW supplies, promotion and statistics reports disappears entirely — see below |
 | **2026-11-16** | WB **disables** `GET /adv/v1/budget` | Migrate `getAdvBudget()` → `postV2Budget()` (deprecated since v4.3.0, removal in v5) |
 | **2026-11-20** | WB **disables** `GET /api/marketplace/v3/fbs/shipping-points` | Migrate `ordersFBS.getShippingPoints()` → `getSupplyShippingPoints()` (deprecated since v4.8.0, removal in v5) |

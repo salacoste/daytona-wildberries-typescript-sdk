@@ -5,7 +5,7 @@ async warehouse-remains, paid-acceptance and paid-storage reports.
 
 ## Overview
 
-The module exposes 25 methods split across two WB APIs:
+The module exposes 24 methods split across two WB APIs:
 
 - **Statistics API** (`statistics-api.wildberries.ru`) — three synchronous feeds: stock levels,
   orders, sales and returns. Data is refreshed every 30 minutes.
@@ -17,7 +17,7 @@ The module exposes 25 methods split across two WB APIs:
 | Statistics feeds | `getSupplierStocks()`, `getSupplierOrders()`, `getSupplierSales()` |
 | Async reports | `warehouseRemains()`, `paidStorage()`, `acceptanceReport()` — each with a `…TaskStatus()` and a `download…()` method |
 | Deductions and penalties | `getAnalyticsAntifraudDetails()`, `getAnalyticsGoodsLabeling()`, `getMeasurementPenalties()`, `getWarehouseMeasurementsV2()`, `getDeductions()` |
-| Sales analytics | `getBrandShareBrands()`, `getBrandShareParentSubjects()`, `getAnalyticsBrandShare()`, `getAnalyticsRegionSale()` (deprecated) |
+| Sales analytics | `getBrandShareBrands()`, `getBrandShareParentSubjects()`, `getAnalyticsBrandShare()` |
 | Catalog status | `getBannedProductsBlocked()`, `getBannedProductsShadowed()` (deprecated) |
 | Compliance and returns | `createAnalyticsExciseReport()`, `getAnalyticsV1GoodsReturn()` |
 
@@ -622,10 +622,9 @@ are in [Returns Module](./returns-module.md).
 
 | Method | Status | Use instead |
 |--------|--------|-------------|
-| `getAnalyticsRegionSale()` | Disabled by WB on 2026-11-03 | `sdk.analytics.getOrderFeed()` aggregated by delivery geography — see [Region Sale → Order Feed](./region-sale-to-order-feed.md) |
 | `getBannedProductsShadowed()` | Scheduled for removal on 2026-07-30 — treat as unavailable | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; visibility is in `data.items[].isShadowed` |
 
-Calling `getAnalyticsRegionSale()` prints a one-time deprecation warning.
+SDK 8.x removes the regional sales report. See [how to count purchases by region with Order Feed](./region-sale-to-order-feed.md).
 
 ---
 
@@ -652,7 +651,6 @@ Limits are the values the SDK enforces (`src/config/reports-rate-limits.ts`).
 | `getMeasurementPenalties()` | Sync | — | 1/min, burst 1 |
 | `getWarehouseMeasurementsV2()` | Sync | — | 1/min, burst 1 |
 | `getDeductions()` | Sync | — | 1/min, burst 1 |
-| `getAnalyticsRegionSale()` | Deprecated | — | 1 per 10 s, burst 5 |
 | `getBannedProductsShadowed()` | Deprecated | — | 1 per 10 s, burst 6 |
 
 The three `…TaskStatus()` methods allow 1 request per 5 seconds (burst 5, or burst 1 for the

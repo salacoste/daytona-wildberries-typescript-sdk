@@ -104,11 +104,6 @@ export const reportsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 60,
     burstLimit: 1,
   },
-  'reports.analyticsRegionSale': {
-    requestsPerMinute: 6,
-    intervalSeconds: 10,
-    burstLimit: 5,
-  },
   'reports.analyticsBrandShareBrands': {
     requestsPerMinute: 1,
     intervalSeconds: 60,

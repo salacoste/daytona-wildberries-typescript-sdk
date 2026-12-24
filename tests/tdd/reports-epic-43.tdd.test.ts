@@ -108,15 +108,6 @@ describe('EPIC 43: Reports Type & Schema Fixes', () => {
       expect(result).toBeDefined();
     });
 
-    it('should use typed response for getAnalyticsRegionSale instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsRegionSale({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
     it('should use typed response for getBrandShareBrands instead of unknown', async () => {
       mockClient.get.mockResolvedValue({ data: [] });
       const result = await module.getBrandShareBrands();
@@ -155,7 +146,6 @@ describe('EPIC 43: Reports Type & Schema Fixes', () => {
     it.todo('IncorrectAttachmentsResponse type is generated from _schemas.yaml');
     it.todo('GoodsLabelingResponse type is generated from _schemas.yaml');
     it.todo('CharacteristicsChangeResponse type is generated from _schemas.yaml');
-    it.todo('RegionSaleResponse type is generated from _schemas.yaml');
     it.todo('BrandShareBrandsResponse type is generated from _schemas.yaml');
     it.todo('BrandShareParentSubjectsResponse type is generated from _schemas.yaml');
     it.todo('BrandShareResponse type is generated from _schemas.yaml');

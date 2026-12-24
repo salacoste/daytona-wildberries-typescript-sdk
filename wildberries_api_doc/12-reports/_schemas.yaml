@@ -1147,56 +1147,6 @@ components:
             status: 429
             statusText: Too Many Requests
             timestamp: '2024-09-30T06:52:38Z'
-    SuccessRegionSaleResponse:
-      description: Успешно
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              report:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    cityName:
-                      type: string
-                      description: Населённый пункт
-                      example: деревня Суханово
-                    countryName:
-                      type: string
-                      description: Страна
-                      example: Россия
-                    foName:
-                      type: string
-                      description: Федеральный округ
-                      example: Центральный федеральный округ
-                    nmID:
-                      type: integer
-                      description: Артикул WB
-                      example: 177974431
-                    regionName:
-                      type: string
-                      description: Регион
-                      example: Московская область
-                    sa:
-                      type: string
-                      description: Артикул продавца
-                      example: '112233445566778899'
-                    saleInvoiceCostPrice:
-                      type: number
-                      format: float
-                      description: К перечислению за товар, ₽
-                      example: 592.11
-                    saleInvoiceCostPricePerc:
-                      type: number
-                      format: float
-                      description: Доля, %
-                      example: 43.0547333297454
-                    saleItemInvoiceQty:
-                      type: integer
-                      description: Выкупили, шт.
-                      example: 4
     SuccessTaskResponse:
       description: Успешно
       content:

@@ -143,7 +143,7 @@ layout: doc
 | Проверить статус платного хранения | `sdk.reports.getPaidStorageTaskStatus(taskId)` | Проверить отчет платного хранения |
 | Скачать платное хранение | `sdk.reports.downloadPaidStorageReport(taskId)` | Скачать отчет платного хранения |
 | Отчет приемки | `sdk.reports.acceptanceReport({ dateFrom, dateTo })` | Отчет приемки |
-| Региональные продажи | `sdk.reports.getAnalyticsRegionSale({ dateFrom, dateTo })` | Региональные продажи |
+| Выкупы по регионам | [Агрегация Ленты заказов](./region-sale-to-order-feed) | В 8.x региональный отчёт удалён. Денежные показатели требуют отдельного расчёта |
 
 ### Коммуникации
 

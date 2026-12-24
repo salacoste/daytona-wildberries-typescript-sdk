@@ -11,7 +11,7 @@
 
 | Дата | Что происходит | Действие |
 |------|----------------|----------|
-| **03.11.2026** | WB **отключает** `GET /api/v1/analytics/region-sale` | Мигрируйте `reports.getAnalyticsRegionSale()` → агрегация Order Feed (deprecated с v4.7.0, удаление в v5) |
+| **03.11.2026** | WB **отключил** `GET /api/v1/analytics/region-sale` | [Группируйте данные Ленты заказов](./region-sale-to-order-feed). Метод устарел в 4.7.0 и удалён в 8.x |
 | **05.11.2026** | WB **отключает 3 legacy-песочницы** (statistics / supplies / advert) | Код SDK не затронут; песочница для поставок FBW, продвижения и отчётов статистики исчезает совсем — см. ниже |
 | **16.11.2026** | WB **отключает** `GET /adv/v1/budget` | Мигрируйте `getAdvBudget()` → `postV2Budget()` (deprecated с v4.3.0, удаление в v5) |
 | **20.11.2026** | WB **отключает** `GET /api/marketplace/v3/fbs/shipping-points` | Мигрируйте `ordersFBS.getShippingPoints()` → `getSupplyShippingPoints()` (deprecated с v4.8.0, удаление в v5) |

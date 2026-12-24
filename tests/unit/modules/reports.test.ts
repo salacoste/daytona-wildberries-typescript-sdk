@@ -2,10 +2,10 @@
  * Unit Tests for Reports Module (EPIC 43, 44 & 45)
  *
  * Tests cover:
- * - rateLimitKey wiring for all 29 active methods
+ * - rateLimitKey wiring for active methods
  * - Type fixes (response types properly typed)
  * - New endpoints (measurement-penalties, warehouse-measurements, deductions)
- * - Deprecated method warnings
+ * - Absence of the retired regional sales report
  * - Async task workflows (create/poll/download)
  *
  * @see {@link docs/epics/EPIC_43_REPORTS_TYPE_SCHEMA_FIXES.md}
@@ -16,7 +16,7 @@
 /* eslint-disable @typescript-eslint/no-deprecated */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { ReportsModule } from '../../../src/modules/reports';
 import { reportsRateLimits } from '../../../src/config/reports-rate-limits';
 import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
@@ -323,29 +323,6 @@ describe('ReportsModule', () => {
           `${ANALYTICS_URL}/api/v1/analytics/goods-labeling`,
           expect.objectContaining({ rateLimitKey: 'reports.analyticsGoodsLabeling' })
         );
-      });
-
-      it('getAnalyticsRegionSale passes rateLimitKey', async () => {
-        resetDeprecationWarnings();
-        mockClient.get.mockResolvedValue({});
-        const params = { dateFrom: '2026-01-01', dateTo: '2026-01-31' };
-        await module.getAnalyticsRegionSale(params);
-        await module.getAnalyticsRegionSale(params);
-
-        expect(mockClient.get).toHaveBeenNthCalledWith(
-          1,
-          `${ANALYTICS_URL}/api/v1/analytics/region-sale`,
-          expect.objectContaining({
-            params,
-            rateLimitKey: 'reports.analyticsRegionSale',
-          })
-        );
-        expect(mockClient.get).toHaveBeenCalledTimes(2);
-        /* eslint-disable no-console */
-        expect(console.warn).toHaveBeenCalledTimes(1);
-        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('2026-11-03'));
-        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('getOrderFeed'));
-        /* eslint-enable no-console */
       });
     });
 
@@ -734,7 +711,13 @@ describe('ReportsModule', () => {
   // ==========================================================================
 
   describe('All module methods exist', () => {
-    it('should have all 31 methods (27 active + 4 deprecated wrappers)', () => {
+    it('omits the retired regional sales method and limiter in 8.x (task-223)', () => {
+      expectTypeOf<ReportsModule>().not.toHaveProperty('getAnalyticsRegionSale');
+      expect(module).not.toHaveProperty('getAnalyticsRegionSale');
+      expect('reports.analyticsRegionSale' in reportsRateLimits).toBe(false);
+    });
+
+    it('exposes the 24 supported methods', () => {
       // Statistics API (3)
       expect(typeof module.getSupplierStocks).toBe('function');
       expect(typeof module.getSupplierOrders).toBe('function');
@@ -748,10 +731,9 @@ describe('ReportsModule', () => {
       expect(typeof module.getWarehouseRemainsTaskStatus).toBe('function');
       expect(typeof module.downloadWarehouseRemainsReport).toBe('function');
 
-      // Active analytics (3)
+      // Active analytics (2)
       expect(typeof module.getAnalyticsAntifraudDetails).toBe('function');
       expect(typeof module.getAnalyticsGoodsLabeling).toBe('function');
-      expect(typeof module.getAnalyticsRegionSale).toBe('function');
 
       // Acceptance report (3)
       expect(typeof module.acceptanceReport).toBe('function');
