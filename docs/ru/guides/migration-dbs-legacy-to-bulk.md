@@ -383,6 +383,6 @@ interface GetStatusInfoResponse {
 
 ## См. также
 
-- [Пример базового процесса DBS](../../examples/orders-dbs-core-workflow.ts)
-- [Пример B2B заказов DBS](../../examples/orders-dbs-b2b.ts)
+- [Пример базового процесса DBS](../../../examples/orders-dbs-core-workflow.ts)
+- [Пример B2B заказов DBS](../../../examples/orders-dbs-b2b.ts)
 - [Официальная документация WB DBS API](https://dev.wildberries.ru/openapi/orders-dbs)

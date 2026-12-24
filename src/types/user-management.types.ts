@@ -1,6 +1,6 @@
 /**
  * Hand-maintained types for user-management module
- * OpenAPI reference: wildberries_api_doc/01-general.yaml (components/schemas, lines 658-967)
+ * OpenAPI: wildberries_api_doc/01-general.yaml (components/schemas, Access through errorResponse)
  *
  * Manages seller team members: invitations, access rights, user listing, and deletion.
  * Domain: https://user-management-api.wildberries.ru

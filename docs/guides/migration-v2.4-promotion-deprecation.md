@@ -68,7 +68,7 @@ async function findType8Campaigns() {
 
   if (type8Count > 0) {
     console.log('Available type 8 campaign IDs:', type8Ids);
-    console.log(`\n⏰ Deadline: February 2, 2026\n`);
+    console.log(`\n⏰ The deadline was February 2, 2026.\n`);
   }
 
   return type8Ids;
@@ -149,7 +149,7 @@ async function testMigration() {
 
 **Migration Path**:
 ```typescript
-// ❌ DEPRECATED (will stop working Feb 2, 2026)
+// ❌ DEPRECATED (the deadline was February 2, 2026)
 const cards = await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
 
 // ✅ RECOMMENDED: Use type 9 campaigns
@@ -171,7 +171,7 @@ console.log('Products:', campaign.nm_settings.map(item => item.nm_id));
 
 **Migration Path**:
 ```typescript
-// ❌ DEPRECATED (will stop working Feb 2, 2026)
+// ❌ DEPRECATED (the deadline was February 2, 2026)
 await sdk.promotion.createAutoUpdatenm({
   add: [123456, 789012],
   delete: [345678]
@@ -199,7 +199,7 @@ await sdk.promotion.updateAuctionNm({
 
 **Migration Path**:
 ```typescript
-// ❌ DEPRECATED (will stop working Feb 2, 2026)
+// ❌ DEPRECATED (the deadline was February 2, 2026)
 const stats = await sdk.promotion.getAutoStatWords({ id: campaignId });
 console.log('Clusters:', stats.clusters);
 console.log('Excluded:', stats.excluded);
@@ -236,7 +236,7 @@ if (result) {
 
 **Migration Path**:
 ```typescript
-// ❌ DEPRECATED (will stop working Feb 2, 2026)
+// ❌ DEPRECATED (the deadline was February 2, 2026)
 await sdk.promotion.createAutoSetExcluded({
   excluded: ['Samsung', 'Xiaomi']
 }, { id: campaignId });
@@ -254,7 +254,7 @@ await sdk.promotion.createAutoSetExcluded({
 
 - **Single bid** for all products in campaign
 - **Limited control** over individual product bids
-- **Being phased out** on February 2, 2026
+- The **phase-out deadline** was February 2, 2026.
 
 ### Type 9: Custom/Standard Bid Campaigns (Current)
 
@@ -314,13 +314,13 @@ for (const group of campaigns.adverts ?? []) {
 
 ## IDE Support
 
-The SDK now marks deprecated methods with `@deprecated` JSDoc tags. Your IDE will display:
+The original v2.4.0 guide claimed that all four methods carried the `@deprecated` JSDoc tag and described the IDE hints below. In SDK v2.4.0–v2.4.3, the comments for all four methods contained the word `DEPRECATED` without the `@deprecated` tag.
 
 - ~~Strikethrough~~ on deprecated method names
 - Warning messages with migration hints
 - Links to alternative methods
 
-**Example in VS Code**:
+**Original VS Code warning example from the v2.4.0 guide**
 ```typescript
 // IDE shows strikethrough and warning
 sdk.promotion.getAutoStatWords({ id: 123 });
@@ -333,13 +333,13 @@ sdk.promotion.getAutoStatWords({ id: 123 });
 
 ## Timeline
 
-| Date | Event |
+| Date in the v2.4.0 guide | Event |
 |------|-------|
-| **December 24, 2024** | Wildberries announces deprecation |
+| **December 24, 2024** | Wildberries announced the deprecation |
 | **January 15, 2025** | Original deprecation date for `createAutoSetExcluded()` |
-| **February 2, 2026** | **All 4 methods will be disabled** |
+| **February 2, 2026** | **Scheduled shutdown of all four methods** |
 
-**Recommendation**: Migrate **before January 31, 2025** to allow buffer time for testing.
+The original guide recommended migrating **before January 31, 2025** to leave time for testing.
 
 ---
 
@@ -537,7 +537,7 @@ async function getProducts(campaignId: number): Promise<number[]> {
   // Step 2: Use appropriate method based on type
   if (group.type === 8) {
     console.warn(`⚠️  Campaign ${campaignId} is type 8 (deprecated). Please migrate to type 9!`);
-    // Still works until Feb 2, 2026, but show warning
+    // This fallback was intended for use before February 2, 2026.
     return await sdk.promotion.getAutoGetnmtoadd({ id: campaignId });
   } else if (group.type === 9) {
     // Use modern type 9 method
@@ -583,7 +583,7 @@ import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
-// ❌ All these methods will stop working Feb 2, 2026
+// ❌ The deadline for all four methods was February 2, 2026.
 const campaignId = 12345;
 
 // Get products available for campaign
@@ -675,6 +675,6 @@ if (result) {
 
 ---
 
-**Last Updated**: December 24, 2024
+**Update date in the original guide**: December 24, 2024
 **Applies to**: SDK v2.4+
-**Deadline**: February 2, 2026
+**Past deadline**: February 2, 2026
