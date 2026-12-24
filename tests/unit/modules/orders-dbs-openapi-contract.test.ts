@@ -157,6 +157,22 @@ describe('DBS bulk results (WB RU 05-dbs.yaml, 2026-12-24)', () => {
     });
   });
 
+  /** @since task-370 */
+  it('keeps deliver response codes and 409 marking recovery guidance aligned', () => {
+    const orders = '/api/marketplace/v3/dbs/orders';
+    const path = `${orders}/status/deliver`;
+    const description =
+      'Метаданные маркировки (SGTIN/IMEI) не прошли проверку. ' +
+      `Используйте ${orders}/meta/details для предварительной проверки или ` +
+      `исправьте идентификаторы маркировки через ${orders}/meta/sgtin перед повторной попыткой.`;
+
+    for (const spec of [root, status]) {
+      const responses = spec.paths![path].post!.responses;
+      expect(Object.keys(responses).sort()).toEqual(['200', '400', '401', '403', '409', '429']);
+      expect(responses['409']).toMatchObject({ description });
+    }
+  });
+
   it('declares HTTP 200 as the sole success response for marking and status writes', () => {
     for (const [group, shard, actions] of [
       ['meta', metadata, ['delete', 'sgtin', 'uin', 'imei', 'gtin', 'customs-declaration']],

@@ -616,7 +616,7 @@ paths:
                 requestId: f1787bd2d1fdс35d6f537316514у4a05
                 title: AccessDenied
         "409":
-          description: Метаданные маркировки (SGTIN/IMEI) не прошли проверку. Используйте /api/marketplace/v3/dbs/orders/meta/details для предварительной проверки или исправьте метаданные через /api/marketplace/v3/dbs/orders/meta/sgtin перед повторной попыткой.
+          description: Метаданные маркировки (SGTIN/IMEI) не прошли проверку. Используйте /api/marketplace/v3/dbs/orders/meta/details для предварительной проверки или исправьте идентификаторы маркировки через /api/marketplace/v3/dbs/orders/meta/sgtin перед повторной попыткой.
           content:
             application/json:
               schema:
