@@ -509,7 +509,7 @@ function calculateBoxStorage(
 
 **Пример:**
 ```typescript
-// Краснодар (Тихорецкая), warehouseID: 130744
+// Для примера считаем ставки и коэффициент постоянными все 30 дней.
 const storageBaseLiter = "0,13";      // ₽ за первый литр
 const storageAdditionalLiter = "0,13"; // ₽ за каждый доп. литр
 const storageCoef = "165";            // 165%
@@ -523,8 +523,8 @@ const cost = calculateBoxStorage(
   volume,
   days
 );
-// Результат: 643.50 ₽
-// Расчёт: (0.13 + (50-1) * 0.13) * (165 / 100) * 30 = 643.50
+// Результат: 321.75 ₽
+// Расчёт: (0.13 + (50-1) * 0.13) * (165 / 100) * 30 = 321.75
 ```
 
 #### Монопаллеты (Pallets, BoxTypeID: 5)

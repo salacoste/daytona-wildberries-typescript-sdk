@@ -417,7 +417,7 @@ const warehouse = coefficients.find(c =>
   c.boxTypeID === 2             // Короба (Boxes)
 );
 
-// Real API response values:
+// Example only. Assume these rates and the coefficient stay fixed for 30 days.
 // storageBaseLiter: "0,13"
 // storageAdditionalLiter: "0,13"
 // storageCoef: "165"
@@ -427,8 +427,8 @@ const days = 30;
 
 const storageCost = calculateBoxStorage(warehouse, volume, days);
 console.log(`Storage cost: ${storageCost.toFixed(2)} ₽`);
-// Output: Storage cost: 643.50 ₽
-// Calculation: (0.13 + (50-1) * 0.13) * (165 / 100) * 30 = 643.50
+// Output: Storage cost: 321.75 ₽
+// Calculation: (0.13 + (50-1) * 0.13) * (165 / 100) * 30 = 321.75
 ```
 
 **Example 2: Pallet Storage (BoxTypeID: 5)**

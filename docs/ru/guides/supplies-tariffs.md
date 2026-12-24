@@ -417,7 +417,7 @@ const warehouse = coefficients.find(c =>
   c.boxTypeID === 2             // Короба
 );
 
-// Реальные значения из API:
+// Для примера считаем ставки и коэффициент постоянными все 30 дней.
 // storageBaseLiter: "0,13"
 // storageAdditionalLiter: "0,13"
 // storageCoef: "165"
@@ -427,8 +427,8 @@ const days = 30;
 
 const storageCost = calculateBoxStorage(warehouse, volume, days);
 console.log(`Стоимость хранения: ${storageCost.toFixed(2)} ₽`);
-// Результат: Стоимость хранения: 643.50 ₽
-// Расчёт: (0.13 + (50-1) * 0.13) * (165 / 100) * 30 = 643.50
+// Результат: Стоимость хранения: 321.75 ₽
+// Расчёт: (0.13 + (50-1) * 0.13) * (165 / 100) * 30 = 321.75
 ```
 
 **Пример 2: хранение на паллетах (BoxTypeID: 5)**

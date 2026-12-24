@@ -39,6 +39,25 @@ it.each(roots)('isolates the two pre-v4 probes from current Jam calls in %s', (r
   }
 });
 
+/** @since task-362 */
+it.each([
+  ['docs/guides', 'storage-fees-integration'],
+  ['docs/guides', 'supplies-tariffs'],
+  ['docs/ru/guides', 'supplies-tariffs'],
+])('matches the printed box storage cost to the example inputs in %s/%s', (root, guide) => {
+  const example = find(snippets(root, guide), '= calculateBoxStorage(');
+  expect(example).toMatch(/storageBaseLiter\s*[:=]\s*"0,13"/);
+  expect(example).toMatch(/storageAdditionalLiter\s*[:=]\s*"0,13"/);
+  expect(example).toMatch(/storageCoef\s*[:=]\s*"165"/);
+  expect(example).toContain('const volume = 50;');
+  expect(example).toContain('const days = 30;');
+
+  // Compute in kopecks, converting the percentage and currency only at the end.
+  const total = (((13 + 49 * 13) * 165 * 30) / 10000).toFixed(2);
+  expect(example).toContain(`${total} ₽`);
+  expect(example).toContain(`(0.13 + (50-1) * 0.13) * (165 / 100) * 30 = ${total}`);
+});
+
 /** @since task-373 */
 it.each(roots)('matches seller stock limits in %s to the SDK rate keys', (root) => {
   const page = readFileSync(`${root}/stock-management.md`, 'utf8');
