@@ -124,9 +124,9 @@ WB_API_KEY=your_api_key_here
 
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
-| `getMetaBulk(request)` | Get label identifiers for orders | T1 (300 rpm) |
-| `deleteMetaBulk(request)` | Delete metadata for orders by key | T1 (300 rpm) |
-| `checkMetaValidation(orders)` | Check marking-metadata validation status | T1 (300 rpm) |
+| `getMetaBulk(request)` | Get label identifiers for orders | Shared (150 rpm) |
+| `deleteMetaBulk(request)` | Delete metadata for orders by key | Shared (150 rpm) |
+| `checkMetaValidation(orders)` | Check marking-metadata validation status | Shared (150 rpm) |
 | `setSgtinBulk(request)` | Set SGTIN marking codes | T4 (1000 rpm) |
 | `setUinBulk(request)` | Set UIN codes | T4 (1000 rpm) |
 | `setImeiBulk(request)` | Set IMEI codes | T4 (1000 rpm) |
@@ -317,13 +317,17 @@ await sdk.inStorePickup.setImeiBulk({
 
 ## Rate Limits
 
-The In-Store Pickup API uses a **4-tier rate limit system**. The SDK enforces these limits automatically, but understanding them helps you design efficient integrations.
+Reuse one SDK client per seller profile so marking reads and deletions share their
+quota. For example, after a burst of 20 calls to `getMetaBulk()`, a call to
+`deleteMetaBulk()` or `checkMetaValidation()` waits for the next slot. All three
+methods share any server-directed 429 cooldown. Each HTTP 4xx costs 10 requests.
 
 ### Rate Limit Tiers
 
 | Tier | Name | Requests/Min | Interval | Applies To |
 |------|------|-------------|----------|------------|
-| **T1** | Assembly Reads | 300 | 200ms | `getOrdersNew`, `getClickCollectOrders`, `getStatusesBulk`, `createOrdersClient`, `getMetaBulk`, `deleteMetaBulk`, `checkMetaValidation` |
+| **T1** | Assembly Reads | 300 | 200ms | `getOrdersNew`, `getClickCollectOrders`, `getStatusesBulk`, `createOrdersClient` |
+| **Shared** | Marking reads and deletions | 150 | 400ms | `getMetaBulk`, `deleteMetaBulk`, `checkMetaValidation` |
 | **T2** | State Transitions | 100 | 600ms | `confirmBulk`, `prepareBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
 | **T3** | Identity Check | 30 | 2s | `createClientIdentity` |
 | **T4** | Metadata Set | 1000 | 60ms | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk` |

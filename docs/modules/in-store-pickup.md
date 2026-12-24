@@ -123,9 +123,15 @@ multiplied by 100.
 
 ## Rate Limits
 
-All methods have a **10x penalty multiplier** on 409 Conflict responses, except
-`getOrdersFinalPrice()`: WB documents its penalty for **any 4XX** response
-(`penaltyStatuses: 'all4xx'`), and the limiter books ten requests for each one.
+WB sets one quota per seller profile for marking reads and deletions. On the same SDK client,
+`getMetaBulk()`, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 requests
+and any server-directed 429 cooldown. The default quota refills one slot every 400 ms
+(150 requests/min). Basic and Test tokens keep the SDK's reduced estimate of one request
+per minute across all three methods, including Basic with a secret.
+
+Each HTTP 4xx response on these three methods costs **10 requests**. The same penalty
+applies to `getOrdersFinalPrice()` under its own quota. Other methods charge this penalty
+on 409 Conflict.
 
 | Tier | Operations | Limit | Interval |
 |------|-----------|-------|----------|
@@ -133,6 +139,7 @@ All methods have a **10x penalty multiplier** on 409 Conflict responses, except
 | T2 | State transitions | 100 req/min | 600ms |
 | T3 | Identity check | 30 req/min | 2s |
 | T4 | Metadata set (PUT) | 1000 req/min | 60ms |
+| Shared | Marking reads and deletions | 150 req/min | 400ms |
 
 ---
 

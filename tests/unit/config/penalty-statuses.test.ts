@@ -4,7 +4,8 @@
  * WB publishes the x10 penalty in two wordings, and the SDK follows the wording of each
  * endpoint: «one request with response code 409 counts as 10 requests» (the default) and
  * «one request with response code 4XX counts as 10 requests» (`penaltyStatuses: 'all4xx'`).
- * The wording per endpoint is read from the operation descriptions in `wildberries_api_doc/`.
+ * Use WB operation descriptions, including the current Pickup batch routes missing from
+ * the local snapshot.
  *
  * @module tests/unit/config/penalty-statuses
  */
@@ -27,6 +28,10 @@ const ALL4XX_KEYS = [
   'orders-fbs.postSuppliesWaybillStatus',
   // 04-orders-dbs.yaml — marking identifier details
   'orders-dbs.checkMetaValidation',
+  // 06-in-store-pickup.yaml — shared marking identifier details and deletion quota
+  'in-store-pickup.getMetaBulk',
+  'in-store-pickup.checkMetaValidation',
+  'in-store-pickup.deleteMetaBulk',
   // 04-orders-dbs.yaml and 06-in-store-pickup.yaml — order final price
   'orders-dbs.getOrdersFinalPrice',
   'in-store-pickup.getOrdersFinalPrice',

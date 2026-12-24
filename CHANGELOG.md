@@ -416,6 +416,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **In-store pickup** now shares one marking quota across `getMetaBulk()`,
+  `checkMetaValidation()` and `deleteMetaBulk()` on the same client. Switching methods
+  no longer bypasses the burst limit or a 429 cooldown. Each HTTP 4xx counts as ten
+  requests. Both reads retain their retry policy and deletion remains a write.
 - **General and User Management** now share a separate quota for each of `createInvite()`,
   `getUsers()`, `updateUserAccess()` and `deleteUser()` on the same SDK instance.
   Switching modules no longer gives a method a second burst or bypasses its cooldown.

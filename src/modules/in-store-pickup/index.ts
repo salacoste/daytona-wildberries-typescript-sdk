@@ -340,6 +340,8 @@ export class InStorePickupModule {
    *
    * Returns label identifiers for up to 1000 assembly orders in a single request.
    * Replaces the dead single-order GET `.../orders/{id}/meta` path.
+   * Shares the marking quota with checkMetaValidation and deleteMetaBulk.
+   * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
    *
    * @param request - Request with order IDs (max 1000)
    * @returns Label identifiers for each order
@@ -373,6 +375,8 @@ export class InStorePickupModule {
    * Deletes one label-identifier type (imei/uin/gtin/sgtin/customsDeclaration)
    * for up to 1000 assembly orders. Replaces the dead single-order DELETE
    * `.../orders/{id}/meta` path.
+   * Shares the marking quota with getMetaBulk and checkMetaValidation.
+   * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
    *
    * @param request - Request with key + order IDs (max 1000)
    * @returns Per-order results
@@ -524,7 +528,8 @@ export class InStorePickupModule {
    * MetaValidationFail. WB deprecated bulk `POST .../meta/info` on July 15 —
    * use this `meta/details` method instead.
    *
-   * Rate limit: 150 req/min, 400ms interval, burst 20 (409×10 penalty)
+   * Shares the marking quota with getMetaBulk and deleteMetaBulk.
+   * The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
    *
    * @param orders - Array of assembly order IDs (max 1000)
    * @returns Per-order label identifiers + validation statuses

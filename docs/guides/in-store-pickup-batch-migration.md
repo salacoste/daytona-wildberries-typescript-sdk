@@ -59,14 +59,15 @@ pre-flight lens; use `getMetaBulk` for the raw label-identifier lens.
 
 ## Rate Limits
 
-All batch endpoints follow the marketplace-api convention: a request with a `409`
-response counts as **10 requests** (`penaltyMultiplier: 10`).
+On one SDK client, both marking reads and the deletion share a burst and any 429
+cooldown. Each HTTP 4xx costs **10 requests** against that quota. Status and marking
+set operations have separate limits and charge 10 requests for a 409.
 
 | Bucket | Methods | RPM | Interval | Burst |
 |---|---|---|---|---|
 | Status write | `confirmBulk`, `prepareBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 100 | 600ms | 20 |
-| Status info + meta read | `getStatusesBulk`, `getMetaBulk` | 150 | 400ms | 20 |
-| Meta delete | `deleteMetaBulk` | 150 | 400ms | 20 |
+| Status info | `getStatusesBulk` | 150 | 400ms | 20 |
+| Shared marking reads and deletions | `getMetaBulk`, `checkMetaValidation`, `deleteMetaBulk` | 150 | 400ms | 20 |
 | Meta set | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk` | 20 | 3s | 500 |
 
 ## Migration Examples

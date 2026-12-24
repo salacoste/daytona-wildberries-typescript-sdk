@@ -7,6 +7,7 @@ import type { RateLimiter } from '../../../src/client/rate-limiter';
 import type { SDKConfig } from '../../../src/config';
 import { MetaValidationFailError } from '../../../src/errors/meta-validation-fail-error';
 import { GeneralModule } from '../../../src/modules/general';
+import { InStorePickupModule } from '../../../src/modules/in-store-pickup';
 import { OrdersFbwModule } from '../../../src/modules/orders-fbw';
 import { OrdersFbsModule } from '../../../src/modules/orders-fbs';
 import { ProductsModule } from '../../../src/modules/products';
@@ -153,6 +154,87 @@ describe.each(['general', 'userManagement'] as const)('user quotas starting with
     } else {
       await expect(result).rejects.toMatchObject({ statusCode: 503 });
       expect(mock.history[verb]).toHaveLength(1);
+    }
+  });
+});
+
+describe('Pickup marking reads and deletions', () => {
+  const methods = ['getMetaBulk', 'checkMetaValidation', 'deleteMetaBulk'] as const;
+  type Method = (typeof methods)[number];
+  const calls = {
+    getMetaBulk: (pickup: InStorePickupModule) => pickup.getMetaBulk({ ordersIds: [1] }),
+    checkMetaValidation: (pickup: InStorePickupModule) => pickup.checkMetaValidation([1]),
+    deleteMetaBulk: (pickup: InStorePickupModule) =>
+      pickup.deleteMetaBulk({ key: 'imei', ordersIds: [1] }),
+  };
+  const directions = methods.flatMap((first) =>
+    methods.filter((next) => next !== first).map((next) => ({ first, next }))
+  );
+
+  describe.each([
+    { config: {}, reduced: false },
+    { config: { tokenType: 'personal' }, reduced: false },
+    { config: { tokenType: 'service' }, reduced: false },
+    { config: { tokenType: 'basic' }, reduced: true },
+    { config: { tokenType: 'basic', basicTokenHasSecret: true }, reduced: true },
+    { config: { tokenType: 'test' }, reduced: true },
+  ] as const)('quota for %j', ({ config, reduced }) => {
+    it.each(directions)('$first exhausts the burst for $next', async ({ first, next }) => {
+      const { mock, client } = setup(config);
+      const pickup = new InStorePickupModule(client);
+      mock.onPost().reply(200, {});
+      const burst = reduced ? 1 : 20;
+      const refillMs = reduced ? 60_000 : 400;
+      await Promise.all(Array.from({ length: burst }, () => calls[first](pickup)));
+      const pending = calls[next](pickup);
+      await vi.advanceTimersByTimeAsync(refillMs - 1);
+      expect(mock.history.post).toHaveLength(burst);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(mock.history.post).toHaveLength(burst + 1);
+      await pending;
+    });
+  });
+
+  it.each(directions)('shares a 429 cooldown from $first with $next', async ({ first, next }) => {
+    const { mock, client, limiter } = setup();
+    const pickup = new InStorePickupModule(client);
+    mock.onPost().replyOnce(429, {}, { 'Retry-After': '2' }).onPost().reply(200, {});
+    await expect(calls[first](pickup)).rejects.toMatchObject({ statusCode: 429 });
+    expect(limiter.getRemainingTokens('in-store-pickup.' + next)).toBe(10);
+    const pending = calls[next](pickup);
+    await pickup.getStatusesBulk([1]);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(mock.history.post).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mock.history.post).toHaveLength(3);
+    await pending;
+  });
+
+  it.each(methods)('charges ten shared slots for a 4xx on %s', async (method: Method) => {
+    const { mock, client, limiter } = setup();
+    const pickup = new InStorePickupModule(client);
+    mock.onPost().replyOnce(400, {}).onPost().replyOnce(409, {});
+    for (const statusCode of [400, 409]) {
+      await expect(calls[method](pickup)).rejects.toMatchObject({ statusCode });
+      for (const key of methods) {
+        expect(limiter.getRemainingTokens('in-store-pickup.' + key)).toBe(
+          statusCode === 400 ? 10 : 0
+        );
+      }
+    }
+  });
+
+  it.each(methods)('preserves the default 503 retry policy for %s', async (method: Method) => {
+    const { mock, client } = setup({ retryConfig: { maxRetries: 1, retryDelay: 10 } });
+    mock.onPost().replyOnce(503, {}).onPost().reply(200, {});
+    const result = calls[method](new InStorePickupModule(client));
+    if (method === 'deleteMetaBulk') {
+      await expect(result).rejects.toMatchObject({ statusCode: 503 });
+      expect(mock.history.post).toHaveLength(1);
+    } else {
+      await vi.advanceTimersByTimeAsync(20);
+      await result;
+      expect(mock.history.post).toHaveLength(2);
     }
   });
 });
