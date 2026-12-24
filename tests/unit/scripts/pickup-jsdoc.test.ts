@@ -48,7 +48,7 @@ it('strictly compiles pickup, communications and DBS examples without executing 
       'claims',
       'updateClaim',
     ],
-    'orders-dbs': ['getNewOrders', 'getClientInfo'],
+    'orders-dbs': ['getNewOrders', 'getClientInfo', 'getB2BInfo', 'createOrdersStickers'],
   };
   for (const [module, names] of Object.entries(methods)) {
     const text = readFileSync(`src/modules/${module}/index.ts`, 'utf8');

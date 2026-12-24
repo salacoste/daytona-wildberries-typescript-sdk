@@ -299,18 +299,9 @@ export class OrdersDbsModule {
    *
    * @example
    * ```typescript
-   * const b2bInfo = await sdk.ordersDBS.getB2BInfo([123456, 234567]);
-   *
-   * for (const result of b2bInfo.results ?? []) {
-   *   if (result.isError) {
-   *     console.log(`Order ${result.orderId}: Not a B2B order`);
-   *   } else {
-   *     console.log(`Order ${result.orderId}:`);
-   *     console.log(`  Organization: ${result.data?.orgName}`);
-   *     console.log(`  INN: ${result.data?.inn}`);
-   *     console.log(`  KPP: ${result.data?.kpp || 'N/A (IP)'}`);
-   *   }
-   * }
+   * const { results = [] } = await sdk.ordersDBS.getB2BInfo([123456, 234567]);
+   * // Count orders with buyer details without logging identifiers or tax information.
+   * const b2bOrderCount = results.filter(({ isError, data }) => !isError && data).length;
    * ```
    */
   async getB2BInfo(orderIds: number[]): Promise<GetB2BInfoResponse> {
@@ -911,7 +902,8 @@ export class OrdersDbsModule {
    *   { type: 'png', width: 58, height: 40 },
    *   { orders: [123, 456] },
    * );
-   * console.log(result.stickers);
+   * // Keep sticker files in the printing workflow.
+   * const stickerCount = result.stickers?.length ?? 0;
    * ```
    */
   async createOrdersStickers(
