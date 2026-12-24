@@ -352,11 +352,16 @@ function showBids(body: Bids | V0BidsRecommendationsWireResponse) {
 showBids(await sdk.promotion.getBidsRecommendations({ advertId: 123, nmId: 456 }));
 ```
 
-Before using `extractBidRange`, `validateBid` or `clampBid` in 7.x, check that
-the CPM list is nonempty and **every** cluster supplies finite amounts at both
-bounds. Missing reach objects can throw and missing amounts can produce
-`NaN`. Skip range-based decisions when the bounds are incomplete. CPC position
-ranges do not provide CPM bounds.
+The 7.x range helpers use a CPM cluster only when `reachMin.bidKopecks` and
+`reachMax.bidKopecks` are both finite and the lower amount does not exceed
+the upper. Zero counts as a supplied amount. A missing bound excludes that
+whole cluster. The helpers ignore `bidKopecksMin` and `reachMedium`.
+
+`extractBidRange` takes the lowest lower bound and highest upper bound across
+usable clusters. For example, ranges of 10–30 and 20–50 alongside a cluster
+with only a lower bound of 1 give 10–50 kopecks. If no pair qualifies, including
+an empty list or a CPC response, `extractBidRange` returns `null`, `validateBid`
+skips the check and `clampBid` returns the original bid.
 
 ### Proposed next major for bid recommendations
 
@@ -365,7 +370,7 @@ ranges do not provide CPM bounds.
    unchanged. Update wrappers and mocks to supply the discriminator and its
    corresponding array, including empty arrays.
 2. Narrow by `paymentType` before reading model-specific fields. Keep the
-   optional reach and amount guards. Decide how the range helpers should
-   accept the new result and handle incomplete bounds before switching callers.
+   optional reach and amount guards. Update the range helper signatures to
+   accept the new result before switching callers.
 3. Compile consumers in strict mode. Test full and sparse responses for both
    models, including missing reaches, minimum-only bids, zero and empty ranges.

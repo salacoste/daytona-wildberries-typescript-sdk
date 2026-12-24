@@ -1,18 +1,18 @@
-import type { BidsRecommendationsResponse } from '../types/promotion.types';
+import type {
+  BidsRecommendationsResponse,
+  V0BidsRecommendationsWireResponse,
+} from '../types/promotion.types';
 import { BidOutOfRangeError } from '../errors';
 
+type CpmResponse = Extract<V0BidsRecommendationsWireResponse, { paymentType: 'cpm' }>;
+
 /**
- * Effective accepted bid range for an article, in kopecks.
+ * Recommended bid range for an article, in kopecks.
  *
- * Derived from a {@link BidsRecommendationsResponse}:
- * - `min` — the lowest `reachMin.bidKopecks` across the returned search clusters.
- *   This is the floor WB enforces: a bid below it is rejected with HTTP 400
- *   `wrong bid value: <X>; min: <Y>` (parsed into {@link BidOutOfRangeError}).
- * - `max` — the highest `reachMax.bidKopecks` across clusters. An advisory ceiling
- *   (the top-reach bid); bidding above it is not rejected by WB, only wasteful.
+ * Derived from complete CPM recommendation pairs by {@link extractBidRange}.
  */
 export interface BidRange {
-  /** Minimum accepted bid in kopecks (the WB 400 floor). */
+  /** Lowest recommended minimum-reach bid in kopecks. */
   min: number;
   /** Maximum recommended bid in kopecks (advisory reachMax ceiling). */
   max: number;
@@ -21,15 +21,17 @@ export interface BidRange {
 /**
  * Compute the effective bid range for an article from a recommendations response.
  *
- * Aggregates across all returned search clusters (`normQueries`):
- * `min = min(reachMin.bidKopecks)`, `max = max(reachMax.bidKopecks)`.
+ * Each CPM cluster must supply finite `reachMin.bidKopecks` and
+ * `reachMax.bidKopecks` with the lower amount at most the upper. Zero is valid.
+ * Skip other clusters entirely. The range spans the lowest lower amount and
+ * highest upper amount across usable clusters. Separate minimum metadata
+ * (`bidKopecksMin`) never substitutes for a recommended amount.
  *
- * Pure and network-free. Returns `null` when the response carries no cluster data
- * (e.g. a paused campaign) — treat `null` as "unknown range" and skip pre-validation
- * rather than fabricating bounds.
+ * Pure and network-free. Without a usable pair (including CPC and empty lists),
+ * {@link validateBid} skips validation and {@link clampBid} returns the input bid.
  *
  * @param recommendations - A `getBidsRecommendations` response (one advertId + nmId)
- * @returns The `{ min, max }` envelope in kopecks, or `null` if no cluster data
+ * @returns The `{ min, max }` envelope in kopecks, or `null` if no pair is usable
  *
  * @example
  * ```typescript
@@ -41,16 +43,22 @@ export interface BidRange {
  * @since 3.16.0
  */
 export function extractBidRange(recommendations: BidsRecommendationsResponse): BidRange | null {
-  const clusters = recommendations.normQueries;
+  // The wire schema allows sparser clusters than the public 7.x declaration.
+  const clusters: CpmResponse['normQueries'] | undefined = recommendations.normQueries;
   if (!clusters || clusters.length === 0) return null;
 
   let min = Infinity;
   let max = -Infinity;
   for (const cluster of clusters) {
-    min = Math.min(min, cluster.reachMin.bidKopecks);
-    max = Math.max(max, cluster.reachMax.bidKopecks);
+    const lower = cluster.reachMin?.bidKopecks;
+    const upper = cluster.reachMax?.bidKopecks;
+    if (lower === undefined || upper === undefined) continue;
+    if (!Number.isFinite(lower) || !Number.isFinite(upper) || lower > upper) continue;
+
+    min = Math.min(min, lower);
+    max = Math.max(max, upper);
   }
-  return { min, max };
+  return min === Infinity ? null : { min, max };
 }
 
 /**

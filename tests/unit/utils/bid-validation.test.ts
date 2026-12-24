@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { extractBidRange, validateBid, clampBid } from '../../../src/utils/bid-validation';
 import { BidOutOfRangeError, ValidationError } from '../../../src/errors';
-import type { BidsRecommendationsResponse } from '../../../src/types/promotion.types';
+import type {
+  BidsRecommendationsResponse,
+  V0BidsRecommendationsWireResponse,
+} from '../../../src/types/promotion.types';
 
 /** Build a recommendations response with the given per-cluster reachMin/reachMax (kopecks). */
 function reco(
@@ -21,6 +24,110 @@ function reco(
 }
 
 const noReco: BidsRecommendationsResponse = { advertId: 1, nmId: 2, normQueries: [] };
+
+type CpmResponse = Extract<V0BidsRecommendationsWireResponse, { paymentType: 'cpm' }>;
+
+function cpm(normQueries: CpmResponse['normQueries']): BidsRecommendationsResponse {
+  const body: CpmResponse = { advertId: 1, nmId: 2, paymentType: 'cpm', normQueries };
+  // The 7.x client passes this wire body through under its narrower declaration.
+  return body as BidsRecommendationsResponse;
+}
+
+describe('bid helpers with optional recommendation data', () => {
+  const cpc: BidsRecommendationsResponse = {
+    advertId: 1,
+    nmId: 2,
+    paymentType: 'cpc',
+    levels: [
+      {
+        range1To2: { bidKopecks: 30 },
+        range3To10: { bidKopecks: 20 },
+        range11To34: { bidKopecks: 10 },
+      },
+    ],
+  };
+
+  it.each([
+    ['empty clusters', noReco],
+    ['CPC position bids', cpc],
+    ['missing reach objects', cpm([{ normQuery: 'none' }])],
+    ['empty levels', cpm([{ normQuery: 'empty', reachMin: {}, reachMax: {} }])],
+    [
+      'missing lower amount',
+      cpm([{ normQuery: 'low', reachMin: {}, reachMax: { bidKopecks: 20 } }]),
+    ],
+    [
+      'missing upper amount',
+      cpm([{ normQuery: 'high', reachMin: { bidKopecks: 10 }, reachMax: {} }]),
+    ],
+    [
+      'minimum only',
+      cpm([{ normQuery: 'min', reachMin: { bidKopecksMin: 5 }, reachMax: { bidKopecks: 20 } }]),
+    ],
+    [
+      'upper minimum only',
+      cpm([{ normQuery: 'max', reachMin: { bidKopecks: 5 }, reachMax: { bidKopecksMin: 20 } }]),
+    ],
+    [
+      'unrelated bounds',
+      cpm([
+        { normQuery: 'a', reachMin: { bidKopecks: 10 } },
+        { normQuery: 'b', reachMax: { bidKopecks: 20 } },
+      ]),
+    ],
+    ['non-finite lower bound', reco([{ min: NaN, max: 20 }])],
+    ['non-finite upper bound', reco([{ min: 10, max: Infinity }])],
+    ['reversed bounds', reco([{ min: 20, max: 10 }])],
+  ] as const)('leaves bids alone for %s', (_, response) => {
+    expect(extractBidRange(response)).toBeNull();
+    for (const bid of [1, 100]) {
+      expect(() => {
+        validateBid(response, bid);
+      }).not.toThrow();
+      expect(clampBid(response, bid)).toBe(bid);
+    }
+  });
+
+  it('uses zero even when both recommended amounts are zero', () => {
+    const response = cpm([
+      { normQuery: 'zero', reachMin: { bidKopecks: 0 }, reachMax: { bidKopecks: 0 } },
+    ]);
+    expect(extractBidRange(response)).toStrictEqual({ min: 0, max: 0 });
+    expect(() => {
+      validateBid(response, 0);
+    }).not.toThrow();
+    expect(() => {
+      validateBid(response, 1);
+    }).toThrow(BidOutOfRangeError);
+    expect(clampBid(response, 1)).toBe(0);
+  });
+
+  it('aggregates only paired recommendations, ignoring partial extremes and minimum metadata', () => {
+    const response = cpm([
+      { normQuery: 'low', reachMin: { bidKopecks: 1 } },
+      { normQuery: 'a', reachMin: { bidKopecks: 20 }, reachMax: { bidKopecks: 50 } },
+      { normQuery: 'empty', reachMin: {}, reachMax: {} },
+      {
+        normQuery: 'b',
+        reachMin: { bidKopecks: 10, bidKopecksMin: 5 },
+        reachMax: { bidKopecks: 30 },
+      },
+      { normQuery: 'high', reachMax: { bidKopecks: 100 } },
+    ]);
+    expect(extractBidRange(response)).toStrictEqual({ min: 10, max: 50 });
+    expect(() => {
+      validateBid(response, 25);
+    }).not.toThrow();
+    expect(() => {
+      validateBid(response, 9);
+    }).toThrow(BidOutOfRangeError);
+    expect(() => {
+      validateBid(response, 51);
+    }).toThrow(BidOutOfRangeError);
+    expect(clampBid(response, 9)).toBe(10);
+    expect(clampBid(response, 51)).toBe(50);
+  });
+});
 
 describe('extractBidRange', () => {
   it('returns min(reachMin) / max(reachMax) across clusters', () => {

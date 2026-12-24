@@ -439,6 +439,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **promotion** fixes `extractBidRange`, `validateBid` and `clampBid` for sparse
+  CPM recommendations. Only clusters with both recommended bounds contribute
+  to the range. Zero is valid. Without a usable pair, the range is `null`,
+  validation is skipped and clamping leaves the bid unchanged.
 - **SDK generator** protects hand-maintained modules, types and rate limits even
   with explicit YAML paths and `--force`. The read-only `--check` validates the
   output inventory and checks generated files for drift. Use `--audit` to
