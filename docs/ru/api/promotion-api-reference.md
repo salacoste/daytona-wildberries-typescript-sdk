@@ -13,7 +13,7 @@ const sdk = new WildberriesSDK({ apiKey: 'ваш-api-ключ' });
 const balance = await sdk.promotion.getAdvBalance();
 ```
 
-**Всего методов**: 56 в следующем релизе 7.x
+**Всего методов**: 56 (с релиза 7.1.0)
 **Базовый URL**: `https://advert-api.wildberries.ru`
 
 ::: tip Именованные типы
@@ -1046,7 +1046,7 @@ async getCalendarPromotions(options?: {
 
 Типы SDK: `GetCalendarPromotionsParams` (параметры), `PromotionsListResponse` (ответ), `PromotionsListResponseData` (поле `data`) и `PromotionItem` (акция). В релизе 7.1.0 они импортируются из корня пакета.
 
-::: warning Появится в релизе 7.1.0
+::: info Типизировано в 7.1.0
 Типизированный ответ появился в релизе 7.1.0. В версии 7.0.0 `getCalendarPromotions()` возвращает `Promise<unknown>` — результат нужно сужать вручную.
 :::
 

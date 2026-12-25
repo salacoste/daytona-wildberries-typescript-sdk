@@ -79,7 +79,7 @@ The tables list methods removed in v3.0.0 and replacements available by **7.0.0*
 
 | Removed Method | Alternative | Notes |
 |----------------|-------------|-------|
-| `createAdvFullstat()` | `getAdvFullstats()` | Campaign totals in 7.0.0, `getAdvV4Fullstats()` in Unreleased |
+| `createAdvFullstat()` | `getAdvFullstats()` | Campaign totals in 7.0.0, `getAdvV4Fullstats()` in 7.1.0 |
 | `getAutoStatWords()` | `getSearchClusterStats(data)` | Search clusters by campaign and article, with a different response shape |
 | `getStatWords()` | `getSearchClusterStats(data)` | Search clusters by campaign and article, with a different response shape |
 

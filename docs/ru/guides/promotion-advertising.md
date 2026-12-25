@@ -941,7 +941,7 @@ products.data?.nomenclatures?.forEach(nm => {
 
 `uploadPromotionProducts(data)` создаёт задание на загрузку товаров в акцию. Тело запроса — конверт WB `{ data: { promotionID, uploadNow, nomenclatures } }`, оно отправляется в WB без изменений; ответ типизирован: `{ data?: { alreadyExists?, uploadID? } }`.
 
-::: warning Появится в релизе 7.1.0
+::: warning Меняет цены
 В 8.x `createPromotionsUpload(data)` требует тело запроса. `uploadPromotionProducts(data)` (добавлен в 7.1.0) принимает то же тело и возвращает тот же ответ. В 7.x устаревший `createPromotionsUpload(): Promise<unknown>` сохранял сигнатуру 7.0.0 без аргументов и отправлял пустой POST, который не добавляет товары.
 
 Оба метода используют общий лимит календаря. По умолчанию после отправки SDK не повторяет запись при ответе 5xx или сетевом сбое. Включайте `retryConfig.retryWrites`, только если повторная запись безопасна. При HTTP 429 повтор возможен независимо от этой настройки.

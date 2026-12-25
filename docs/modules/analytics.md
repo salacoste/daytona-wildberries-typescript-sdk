@@ -15,13 +15,16 @@ The **Analytics** module provides access to sales funnel analytics, search query
 | **Methods** | 21 |
 | **Authentication** | API Key (Header) |
 
-### What's New (Unreleased)
+### What's New (7.1.0)
+
+- **`countryName` + `cargoType` fields** (WB news 2026-12-21): optional `countryName` (dispatch country, `string`) and `cargoType` (cargo type, `number`) added to the response items of `getWbWarehousesStock()`, `getSellerWarehousesStock()`, `createProductsSize()` and `createStocksReportOffice()`. The same release changed how WB warehouses are displayed in the Stocks Report (see the *Warehouse display change* note in Stock History). No new types: existing item types were extended.
+
+### What's New (v4.3.0–v4.4.0 - September 2026)
 
 - **NEW `getOrderFeed()`** (WB news 2026-09): real-time **Order Feed** report — orders and buyouts unified in one method, with statuses (`created`/`buyout`/`cancel`/`return`/`returnDefective`), cancel reasons (`cancelType`), a B2B flag, and `snapshotTime`-cursor offset pagination. Replaces `sdk.reports.getSupplierOrders()` and `sdk.reports.getSupplierSales()` (both still work; WB announced a future shutdown without a date).
 - **6 new types**: `OrderFeedSelectedPeriod`, `OrderFeedPagination`, `OrderFeedRequest`, `OrderFeedOrder`, `OrderFeedResponse`, `OrderFeedResponseWrapper`
 - **NEW `getSellerWarehousesStock()`** (WB news 2026-09): current inventory across ALL seller warehouses — no warehouse/size IDs required in the request. Replaces per-warehouse `POST /api/v3/stocks/{warehouseId}` usage. Data refreshes once every 30 minutes.
 - **3 new types**: `SellerWarehousesStockRequest`, `SellerWarehouseStockItem`, `SellerWarehousesStockResponse`
-- **`countryName` + `cargoType` fields** (WB news 2026-12-21): optional `countryName` (dispatch country, `string`) and `cargoType` (cargo type, `number`) added to the response items of `getWbWarehousesStock()`, `getSellerWarehousesStock()`, `createProductsSize()` and `createStocksReportOffice()`. The same release changed how WB warehouses are displayed in the Stocks Report (see the *Warehouse display change* note in Stock History). No new types: existing item types were extended.
 
 ### What's New (v3.4.0 - March 2026)
 

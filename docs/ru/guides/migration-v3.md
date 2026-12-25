@@ -44,7 +44,7 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 | `getAdvPause()` | `pauseCampaign(id)` | Пауза |
 | `createAdvSaveAd()`, `createSeacatSaveAd()` | `createCampaign(data)` | Создание кампании |
 | `getAutoGetnmtoadd()` | `getAdvertsV2()` + `updateCampaignProducts()` | Просмотр и изменение состава товаров |
-| `createAdvFullstat()` | `getAdvFullstats()` | В Unreleased доступен `getAdvV4Fullstats()` |
+| `createAdvFullstat()` | `getAdvFullstats()` | В 7.1.0 добавлен `getAdvV4Fullstats()` |
 | `getAutoStatWords()`, `getStatWords()` | `getSearchClusterStats(data)` | Статистика кластеров по кампании и артикулу с другой структурой ответа |
 
 #### Примеры миграции

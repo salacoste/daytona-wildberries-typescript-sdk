@@ -20,10 +20,10 @@ This guide describes the v2.4 surface and is kept as migration history. The four
 | Method in this guide | Removed in | Current SDK method |
 |----------------------|------------|--------------------|
 | `getPromotionCount()` | v3.0.0 | `getCampaignCount()` |
-| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (Unreleased). WB plans to retire V2 on 2027-01-10. |
-| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0) or `getAdvertsV3()` (Unreleased). Change them with `updateCampaignProducts()`. |
+| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (7.1.0). WB plans to retire V2 on 2027-01-10. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0) or `getAdvertsV3()` (7.1.0). Change them with `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` or `updateAuctionNm()` (as in this guide) |
-| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) |
+| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (7.1.0) |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
 
 Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Guide](/guides/migration-v4).
@@ -94,7 +94,7 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |-------------------|--------------|---------------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 min |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 min |
-| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) | 10 min |
+| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (7.1.0) | 10 min |
 | `createAutoSetExcluded()` | Type 9 campaign creation | 15 min |
 
 ### Step 3: Test and Deploy (15 minutes)

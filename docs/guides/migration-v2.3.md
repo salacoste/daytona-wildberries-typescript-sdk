@@ -26,7 +26,7 @@ This guide describes the v2.3.0 surface and is kept as migration history. Severa
 | `getSearchSetPlus()`, `createSearchSetPlu()` | v3.0.0 | no replacement |
 | `createSearchSetExcluded()` | v3.0.0 | `setMinusPhrases()` |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
-| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0) or `getAdvertsV3()` (Unreleased). Change them with `updateCampaignProducts()`. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0) or `getAdvertsV3()` (7.1.0). Change them with `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` |
 
 The other methods listed under [Affected Methods](#affected-methods) still exist. Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Guide](/guides/migration-v4).
