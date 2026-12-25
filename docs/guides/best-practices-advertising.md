@@ -673,7 +673,7 @@ const nmIDs = (eligible.data?.nomenclatures ?? [])
   .filter((id): id is number => typeof id === 'number');
 
 if (nmIDs.length > 0) {
-  const upload = await sdk.promotion.createPromotionsUpload({
+  const upload = await sdk.promotion.uploadPromotionProducts({
     data: {
       promotionID: 1854,
       uploadNow: true,      // true = set the discount now, false = at promotion start
@@ -687,11 +687,11 @@ if (nmIDs.length > 0) {
 ```
 
 ::: warning Ships in the release after 7.0.0
-The request body of `createPromotionsUpload()` and its typed response ship in the release after 7.0.0. On 7.0.0 the method takes **no arguments**, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion. In 7.0.0, all three Calendar API reads return `Promise<unknown>`. The release after 7.0.0 provides typed responses for all three.
+In the 7.x release after 7.0.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`. In 7.0.0, all three Calendar API reads return `Promise<unknown>`. The release after 7.0.0 provides typed responses for all three.
 :::
 
 ::: warning This call changes prices
-`createPromotionsUpload()` applies the promotion discount to real products. It is not applicable to auto-promotions (`type: 'auto'`). Pass `uploadNow` explicitly — WB does not document the default. Check the result by upload ID: `sdk.products.getHistoryTasks({ uploadID })` for a processed upload, `sdk.products.getBufferTasks({ uploadID })` for an upload still in processing (discounts that apply only when the promotion starts).
+`uploadPromotionProducts(data)` applies the promotion discount to real products. It is not applicable to auto-promotions (`type: 'auto'`). Pass `uploadNow` explicitly — WB does not document the default. Check the result by upload ID: `sdk.products.getHistoryTasks({ uploadID })` for a processed upload, `sdk.products.getBufferTasks({ uploadID })` for an upload still in processing (discounts that apply only when the promotion starts).
 :::
 
 ::: tip Combine Promotions with Advertising

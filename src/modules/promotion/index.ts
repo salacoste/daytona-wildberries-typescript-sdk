@@ -868,6 +868,21 @@ export class PromotionModule {
   }
 
   /**
+   * Совместимость с версией 7.0.0. Вызов без аргументов отправляет пустой POST.
+   * WB требует тело запроса, поэтому такой вызов не добавляет товары в акцию.
+   * Если JavaScript-код передаёт тело, SDK отправляет его без изменений. Это может изменить цены.
+   *
+   * @deprecated В 7.x используйте {@link PromotionModule.uploadPromotionProducts}.
+   * В отдельной ветке 8.x метод `createPromotionsUpload(data)` требует тело запроса.
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post}
+   */
+  async createPromotionsUpload(): Promise<unknown> {
+    // eslint-disable-next-line prefer-rest-params -- Keep the exact 7.0.0 signature and accept untyped JS input.
+    const args: ArrayLike<unknown> = arguments;
+    return postPromotionUpload(this.client, args[0]);
+  }
+
+  /**
    * Добавить товары в акцию
    *
    * Метод создаёт задание на загрузку товаров в
@@ -882,7 +897,7 @@ export class PromotionModule {
    *   документировано — передавайте его явно.
    *
    * Метод меняет цены: акционная скидка применяется к реальным товарам продавца.
-   * SDK не проверяет тело на стороне клиента — ограничения выше проверяет WB (400/422).
+   * SDK требует конверт с полем `data`. Значения полей проверяет WB (400/422).
    *
    * Неприменим для автоакций (`type: 'auto'` в ответе `getCalendarPromotions`).
    *
@@ -892,13 +907,17 @@ export class PromotionModule {
    * акций, которые применятся только в момент старта акции). Ошибки по отдельным товарам:
    * `sdk.products.getGoodsTask()` и `sdk.products.getBufferGoodsTask()`.
    *
-   * Параметр `data` и типизированный ответ добавлены в task-293. До этого (включая
-   * версию 7.0.0) метод не принимал аргументов, отправлял пустое тело и возвращал
-   * `Promise<unknown>`, поэтому не мог добавить товары в акцию.
+   * В 7.x заменяет устаревший вызов без аргументов. В отдельной ветке 8.x
+   * используйте `createPromotionsUpload(data)` с тем же телом.
+   * По умолчанию после отправки SDK не повторяет запись при 5xx или сетевом сбое.
+   * Повторы в этих случаях можно включить через `retryConfig.retryWrites`.
+   * При HTTP 429 повтор возможен независимо от этой настройки.
    *
    * Rate limit: 10 запросов за 6 секунд, интервал 600 мс, всплеск 5 (общий для всех
    * методов календаря акций)
    *
+   * @since task-392
+   * @throws {TypeError} Если отсутствует тело запроса или его поле `data`
    * @param data - Тело запроса: `{ data: { promotionID, uploadNow, nomenclatures } }`
    * @returns `data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
    * @throws {AuthenticationError} When API key is invalid (401/403)
@@ -908,7 +927,7 @@ export class PromotionModule {
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post}
    * @example
    * ```typescript
-   * const result = await sdk.promotion.createPromotionsUpload({
+   * const result = await sdk.promotion.uploadPromotionProducts({
    *   data: {
    *     promotionID: 1854,
    *     uploadNow: true,
@@ -924,14 +943,14 @@ export class PromotionModule {
    * }
    * ```
    */
-  async createPromotionsUpload(
+  async uploadPromotionProducts(
     data: PromotionSupplierTaskRequest
   ): Promise<PromotionUploadResponse> {
-    return this.client.post<PromotionUploadResponse>(
-      'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload',
-      data,
-      { rateLimitKey: 'promotion.postCalendarPromotionsUpload' }
-    );
+    // Untyped JavaScript callers can omit the required envelope.
+    if (!(data as Partial<PromotionSupplierTaskRequest> | undefined)?.data) {
+      throw new TypeError('uploadPromotionProducts requires a request body with data');
+    }
+    return postPromotionUpload(this.client, data);
   }
 
   // ============================================================================
@@ -2337,4 +2356,12 @@ export class PromotionModule {
       }
     );
   }
+}
+
+function postPromotionUpload(client: BaseClient, body: unknown): Promise<PromotionUploadResponse> {
+  return client.post<PromotionUploadResponse>(
+    'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload',
+    body,
+    { rateLimitKey: 'promotion.postCalendarPromotionsUpload' }
+  );
 }

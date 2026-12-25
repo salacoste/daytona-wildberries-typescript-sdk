@@ -939,14 +939,16 @@ products.data?.nomenclatures?.forEach(nm => {
 
 ### Добавление товаров в акцию
 
-`createPromotionsUpload()` создаёт задание на загрузку товаров в акцию. Тело запроса — конверт WB `{ data: { promotionID, uploadNow, nomenclatures } }`, оно отправляется в WB без изменений; ответ типизирован: `{ data?: { alreadyExists?, uploadID? } }`.
+`uploadPromotionProducts(data)` создаёт задание на загрузку товаров в акцию. Тело запроса — конверт WB `{ data: { promotionID, uploadNow, nomenclatures } }`, оно отправляется в WB без изменений; ответ типизирован: `{ data?: { alreadyExists?, uploadID? } }`.
 
 ::: warning Появится в релизе после 7.0.0
-Тело запроса и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. Обновите SDK, прежде чем использовать код ниже.
+В релизе 7.x после 7.0.0 используйте `uploadPromotionProducts(data)`. Устаревший метод `createPromotionsUpload(): Promise<unknown>` при вызове без аргументов по-прежнему отправляет пустой POST. Для добавления товаров WB требует тело запроса. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. В отдельной ветке 8.x передайте то же тело в `createPromotionsUpload(data)`, где аргумент обязателен.
+
+Если вы использовали промежуточную сборку 7.x с `createPromotionsUpload(data)`, поменяйте только имя метода на `uploadPromotionProducts`. В 7.x оба метода используют общий лимит календаря. По умолчанию после отправки SDK не повторяет запись при ответе 5xx или сетевом сбое. Включайте `retryConfig.retryWrites`, только если повторная запись безопасна. При HTTP 429 повтор возможен независимо от этой настройки.
 :::
 
 ```typescript
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 1854,                              // Обязательно - ID акции
     uploadNow: true,                                // true = установить скидку сейчас, false = в момент старта акции
@@ -967,7 +969,7 @@ if (uploadID !== undefined) {
 - **Вызов меняет цены**: акционная скидка применяется к реальным товарам кабинета продавца.
 - **Неприменим для автоакций** (`type: 'auto'` в ответе `getCalendarPromotions`).
 - `uploadNow` в схеме WB необязателен, значение по умолчанию WB не документирует — передавайте его явно.
-- SDK не проверяет тело на стороне клиента. Некорректное тело WB отклоняет с 400/422 — SDK выбрасывает `ValidationError`.
+- Если отсутствует тело запроса или его поле `data`, SDK выбрасывает `TypeError` до отправки. Некорректное тело WB отклоняет с 400/422 — SDK выбрасывает `ValidationError`.
 - **Состояние загрузки**: `sdk.products.getHistoryTasks({ uploadID })` возвращает обработанную загрузку; `sdk.products.getBufferTasks({ uploadID })` — загрузку в обработке (скидки календаря акций, которые применятся только в момент старта акции). Ошибки по отдельным товарам: `sdk.products.getGoodsTask()` и `sdk.products.getBufferGoodsTask()`.
 
 ### Типы ответов Calendar API
@@ -979,7 +981,7 @@ if (uploadID !== undefined) {
 | `getCalendarPromotions` | `GetCalendarPromotionsParams` | `PromotionsListResponse` | `PromotionsListResponseData`, `PromotionItem` |
 | `getPromotionsDetails` | `GetPromotionsDetailsQuery` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
 | `getPromotionsNomenclatures` | `GetPromotionsNomenclaturesParams` | `PromotionsNomenclaturesResponse` | `PromotionsNomenclaturesResponseData`, `PromotionsGoodsList` |
-| `createPromotionsUpload` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
+| `uploadPromotionProducts` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
 
 ```typescript
 import type { PromotionDetailItem, PromotionsGoodsList } from 'daytona-wildberries-typescript-sdk';
@@ -1028,7 +1030,8 @@ const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 | `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Получить акции WB. Именованные типы и типизированный результат появятся в релизе после 7.0.0; в версии 7.0.0 сигнатура — `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
 | `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Массив ID и типизированный ответ появятся в релизе после 7.0.0. Сигнатура в 7.0.0 `(options?: { promotionIDs: string }) => Promise<unknown>` |
 | `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Товары для акции |
-| `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавить товары в акцию (создаёт задание на загрузку). Тело и типизированный ответ появятся в релизе после 7.0.0; в 7.0.0 сигнатура — `() => Promise<unknown>`, тело пустое |
+| `createPromotionsUpload` | `() => Promise<unknown>` | Устарел в 7.x. Без аргументов отправляет пустой POST. |
+| `uploadPromotionProducts` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавляет товары в акцию и меняет цены. Доступен после 7.0.0. |
 
 ## Критические изменения (v2.2.3)
 

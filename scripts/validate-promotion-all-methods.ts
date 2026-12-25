@@ -129,6 +129,7 @@ const structuralMethods = [
   'getMediaGroupsStats',
   'getMediaCreativesStats',
   'createPromotionsUpload',
+  'uploadPromotionProducts',
   'getNormqueryStats',
   'getNormqueryList',
   'getNormqueryStatsV1',

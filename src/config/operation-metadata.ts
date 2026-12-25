@@ -2365,6 +2365,13 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'promotion.postCalendarPromotionsUpload',
   },
 
+  /** Add products to a promotion with a typed request (task-392). */
+  'promotion.uploadPromotionProducts': {
+    readonly: false,
+    category: 'discountsandprices',
+    rateLimitKey: 'promotion.postCalendarPromotionsUpload',
+  },
+
   // --- Search Clusters (poiskovye-klastery.yaml) ---
 
   /**

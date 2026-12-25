@@ -13,14 +13,14 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 | **Base URLs** | `https://advert-api.wildberries.ru`, `https://advert-media-api.wildberries.ru`, `https://dp-calendar-api.wildberries.ru`, `https://api.wildberries.ru` |
 | **Source Swagger** | `wildberries_api_doc/08-promotion/` |
 | **Swagger Endpoints** | 50+ (34 active + 16 deprecated) |
-| **Implemented Methods** | 52 (50 active + 2 deprecated: `getAdvertsV2`, `createAdvStat`) |
+| **Implemented Methods** | 56 (52 active + 4 deprecated: `getAdvertsV2`, `createAdvStat`, `getAdvFullstats`, `createPromotionsUpload`) |
 | **Total Types** | 101+ TypeScript interfaces/types |
 | **Authentication** | API Key (Header) |
 
 ### What's New (Unreleased)
 
-- **Named types for six methods; `getCalendarPromotions()` is typed**: `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` and `getCalendarPromotions()` no longer declare their request / response shapes inline. The shapes are unchanged and now have names: `AdvBalanceResponse` (`AdvBalanceCashback`), `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse` (`BidsMinItem`, `BidsMinPlacementBid`), `GetCalendarPromotionsParams`. `getCalendarPromotions()` returns `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`); on 7.0.0 it returns `Promise<unknown>`. These names, `PromotionsListResponseData`, `PromotionItem` and the `createPromotionsUpload()` types (`PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`) can be imported from the package root. The parameter type of the deprecated `createAdvStat()` also accepts the array of mixed `{ id, dates }` / `{ id, interval }` / `{ id }` items that WB documents; on 7.0.0 it rejects `dates` and `interval` inside the array. Ships in the release after 7.0.0; no runtime change. [Usage](#calendar-promotions)
-- **`createPromotionsUpload()` takes a request body**: the method now accepts the WB envelope `{ data: { promotionID, uploadNow?, nomenclatures } }` (`PromotionSupplierTaskRequest`), posts it unchanged to `POST /api/v1/calendar/promotions/upload` and returns `PromotionUploadResponse` (`{ data?: { alreadyExists?, uploadID? } }`). On 7.0.0 the method takes no arguments, posts an empty body and returns `Promise<unknown>`, so it cannot add products to a promotion; a call without arguments is a compile error from the release after 7.0.0. This is a **WRITE that changes prices**. Not applicable to auto-promotions. [Usage](#calendar-promotions)
+- **Named types for six methods; `getCalendarPromotions()` is typed**: `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` and `getCalendarPromotions()` no longer declare their request / response shapes inline. The shapes are unchanged and now have names: `AdvBalanceResponse` (`AdvBalanceCashback`), `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse` (`BidsMinItem`, `BidsMinPlacementBid`), `GetCalendarPromotionsParams`. `getCalendarPromotions()` returns `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`); on 7.0.0 it returns `Promise<unknown>`. These names, `PromotionsListResponseData`, `PromotionItem` and the `uploadPromotionProducts(data)` types (`PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`) can be imported from the package root. The parameter type of the deprecated `createAdvStat()` also accepts the array of mixed `{ id, dates }` / `{ id, interval }` / `{ id }` items that WB documents; on 7.0.0 it rejects `dates` and `interval` inside the array. Ships in the release after 7.0.0; no runtime change. [Usage](#calendar-promotions)
+- **`uploadPromotionProducts(data)`** sends the WB envelope `{ data: { promotionID, uploadNow?, nomenclatures } }` unchanged to `POST /api/v1/calendar/promotions/upload` and returns a typed `PromotionUploadResponse`. This **changes prices** and does not apply to auto-promotions. The deprecated zero-argument method remains available in 7.x. [Usage](#calendar-promotions)
 - **`computeROAS()` accepts v4 rows**: the ROAS helper takes the flat `V4FullStatsRow[]` of `getAdvV4Fullstats()` in addition to the v3 `FullStatsItem` / `DaysV3Item[]`. Rows are folded per `date`; spend is the Σ `sum` of the `direct` rows, revenue the Σ `sumPrice` of every row. Filter the rows to one campaign before passing them. [ROAS over v4 rows](#roas-over-v4-rows-computeroas)
 - **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **deprecated**, WB disables it on **2027-02-08**. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
 - **NEW WB Media statistics**: `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — `POST /advert/v1/media/{campaigns|groups|creatives}/stats`. Request body `{ dateFrom, dateTo, campaignIds?, groupIds? / creativeIds? }`, paginated response `{ data, next }`. Money fields (`sum`, `cpc`, `cpm`) are **strings**. New types: `MediaStatsParams`, `MediaStatsBaseRequest`, `MediaCampaignsStatsRequest`, `MediaGroupsStatsRequest`, `MediaCreativesStatsRequest`, `MediaCampaignsStatsResponse`, `MediaGroupsStatsResponse`, `MediaCreativesStatsResponse`, `MediaCampaignStats`, `MediaGroupStats`, `MediaCreativeStats`, `CampaignAttribution`, `CampaignAttributionMetrics`, `Attribution`, `AttributionMetrics`, `VideoStats`, `MediaStatsPaymentType`, `MediaCampaignType`. See [WB Media Statistics](#wb-media-statistics-getmedia-stats).
@@ -346,13 +346,14 @@ New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), 
 `sum`, `cpc` and `cpm` are **strings** in the seller account currency (for example `'5000.00'`), unlike the numeric money fields of `getAdvFullstats()`. Parse them with `Number()` or a decimal library before doing arithmetic.
 :::
 
-### Calendar Promotions (4 methods)
+### Calendar Promotions (5 methods) {#calendar-promotions-4-methods}
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getCalendarPromotions()` | GET | `/api/v1/calendar/promotions` | Get WB promotions list with dates |
 | `getPromotionsDetails()` | GET | `/api/v1/calendar/promotions/details` | Get promotion details by ID |
 | `getPromotionsNomenclatures()` | GET | `/api/v1/calendar/promotions/nomenclatures` | Get eligible products for promotion |
-| `createPromotionsUpload()` | POST | `/api/v1/calendar/promotions/upload` | Add products to a promotion (creates an upload task). Takes `PromotionSupplierTaskRequest`, returns `PromotionUploadResponse` — in the release after 7.0.0; on 7.0.0 it takes no arguments and posts an empty body |
+| `createPromotionsUpload()` | POST | `/api/v1/calendar/promotions/upload` | Deprecated. The 7.0.0 signature sends an empty body and returns `Promise<unknown>` |
+| `uploadPromotionProducts(data)` | POST | `/api/v1/calendar/promotions/upload` | Add products to a promotion. Requires `PromotionSupplierTaskRequest` and returns `Promise<PromotionUploadResponse>` in the release after 7.0.0 |
 
 ### Campaign Creation & Lifecycle (6 methods)
 
@@ -1445,7 +1446,7 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
 });
 
 // Add products to the promotion (request body: release after 7.0.0)
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 12345,
     uploadNow: true,                               // true = set the discount now, false = at promotion start
@@ -1461,10 +1462,12 @@ if (uploadID !== undefined) {
 }
 ```
 
-::: warning createPromotionsUpload() — release after 7.0.0, changes prices
-The request body and the typed response of `createPromotionsUpload()` ship in the release after 7.0.0. On 7.0.0 the method takes no arguments, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion.
+::: warning uploadPromotionProducts(data) — release after 7.0.0, changes prices
+In the 7.x release after 7.0.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`.
 
-The call applies the promotion discount to real products and is not applicable to auto-promotions (`type: 'auto'`). `uploadNow` is optional in the WB schema and its default is not documented — pass it explicitly. The SDK does not validate the body; WB answers 400/422 for an invalid one. Upload status: `sdk.products.getHistoryTasks({ uploadID })` (processed upload) or `sdk.products.getBufferTasks({ uploadID })` (upload still in processing — discounts that apply only when the promotion starts).
+Both 7.x methods share the calendar quota. By default, the SDK does not retry a dispatched write after a 5xx response or network failure. Set `retryConfig.retryWrites` to `true` only if repeating the write is safe. HTTP 429 remains retryable regardless of this setting.
+
+The call applies the promotion discount to real products and is not applicable to auto-promotions (`type: 'auto'`). `uploadNow` is optional in the WB schema and its default is not documented — pass it explicitly. The SDK throws `TypeError` if the body or its `data` field is missing. WB checks the field values and can return 400/422. Upload status: `sdk.products.getHistoryTasks({ uploadID })` (processed upload) or `sdk.products.getBufferTasks({ uploadID })` (upload still in processing — discounts that apply only when the promotion starts).
 :::
 
 ### Campaign Creation & Lifecycle

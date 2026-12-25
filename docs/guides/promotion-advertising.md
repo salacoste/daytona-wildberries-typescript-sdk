@@ -1001,14 +1001,16 @@ products.data?.nomenclatures?.forEach(nm => {
 
 ### Add Products to Promotion
 
-`createPromotionsUpload()` creates an upload task that adds products to a promotion. The request body is the WB envelope `{ data: { promotionID, uploadNow, nomenclatures } }` and is sent to WB unchanged; the response is typed as `{ data?: { alreadyExists?, uploadID? } }`.
+`uploadPromotionProducts(data)` creates an upload task that adds products to a promotion. The request body is the WB envelope `{ data: { promotionID, uploadNow, nomenclatures } }` and is sent to WB unchanged; the response is typed as `{ data?: { alreadyExists?, uploadID? } }`.
 
 ::: warning Ships in the release after 7.0.0
-The request body and the typed response ship in the release after 7.0.0. On 7.0.0 `createPromotionsUpload()` takes **no arguments**, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion. Upgrade before using the code below.
+In the 7.x release after 7.0.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`.
+
+If you used `createPromotionsUpload(data)` in an interim 7.x build, rename the method to `uploadPromotionProducts` and keep the body. Both 7.x methods share the calendar quota. By default, the SDK does not retry a dispatched write after a 5xx response or network failure. Set `retryConfig.retryWrites` to `true` only if repeating the write is safe. HTTP 429 remains retryable regardless of this setting.
 :::
 
 ```typescript
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 1854,                              // Required - promotion ID
     uploadNow: true,                                // true = set the discount now, false = at promotion start
@@ -1029,7 +1031,7 @@ if (uploadID !== undefined) {
 - **This call changes prices**: the promotion discount is applied to real products of the seller account.
 - **Not applicable to auto-promotions** (`type: 'auto'` in the `getCalendarPromotions` response).
 - `uploadNow` is optional in the WB schema and WB does not document its default — pass it explicitly.
-- The SDK does not validate the body on the client side. WB rejects an invalid body with 400/422, which the SDK throws as `ValidationError`.
+- The SDK throws `TypeError` before sending if the body or its `data` field is missing. WB rejects an invalid body with 400/422, which the SDK throws as `ValidationError`.
 - **Upload status**: `sdk.products.getHistoryTasks({ uploadID })` returns a processed upload; `sdk.products.getBufferTasks({ uploadID })` returns an upload that is still in processing (promotion-calendar discounts that apply only when the promotion starts). Per-product errors: `sdk.products.getGoodsTask()` and `sdk.products.getBufferGoodsTask()`.
 
 ### Calendar API Response Types
@@ -1041,7 +1043,7 @@ The release after 7.0.0 exports these types from the package root. Both detail a
 | `getCalendarPromotions` | `GetCalendarPromotionsParams` | `PromotionsListResponse` | `PromotionsListResponseData`, `PromotionItem` |
 | `getPromotionsDetails` | `GetPromotionsDetailsQuery` | `PromotionsDetailsResponse` | `PromotionsDetailsResponseData`, `PromotionDetailItem`, `PromotionRangingItem` |
 | `getPromotionsNomenclatures` | `GetPromotionsNomenclaturesParams` | `PromotionsNomenclaturesResponse` | `PromotionsNomenclaturesResponseData`, `PromotionsGoodsList` |
-| `createPromotionsUpload` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
+| `uploadPromotionProducts` | `PromotionSupplierTaskRequest` | `PromotionUploadResponse` | `PromotionSupplierTaskRequestData`, `PromotionUploadResponseData` |
 
 ```typescript
 import type { PromotionDetailItem, PromotionsGoodsList } from 'daytona-wildberries-typescript-sdk';
@@ -1089,7 +1091,8 @@ const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 | `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Get WB promotions. The named types and the typed result ship in the release after 7.0.0; on 7.0.0 the signature is `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
 | `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Arrays and the typed response ship in the release after 7.0.0. The 7.0.0 signature is `(options?: { promotionIDs: string }) => Promise<unknown>` |
 | `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Get products for promotion |
-| `createPromotionsUpload` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Add products to a promotion (creates an upload task). The body and the typed response ship in the release after 7.0.0; on 7.0.0 the signature is `() => Promise<unknown>` and the body is empty |
+| `createPromotionsUpload` | `() => Promise<unknown>` | Deprecated in 7.x. Sends an empty POST with no arguments. |
+| `uploadPromotionProducts` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Adds products to a promotion and changes prices. Available after 7.0.0. |
 
 ## Breaking Changes (v2.2.3)
 

@@ -553,7 +553,7 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
 ### Добавление товара в акцию
 
 ```typescript
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 12345,
     uploadNow: true,                               // true = установить скидку сейчас, false = в момент старта акции
@@ -572,7 +572,7 @@ if (uploadID !== undefined) {
 ```
 
 ::: warning Появится в релизе после 7.0.0
-Тело запроса `{ data: { promotionID, uploadNow, nomenclatures } }` и типизированный ответ `{ data?: { alreadyExists?, uploadID? } }` появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` не принимает аргументов, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе после 7.0.0 у всех трёх методов будут типизированные ответы.
+В релизе 7.x после 7.0.0 используйте `uploadPromotionProducts(data)`. Устаревший метод `createPromotionsUpload(): Promise<unknown>` при вызове без аргументов по-прежнему отправляет пустой POST. Для добавления товаров WB требует тело запроса. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. В отдельной ветке 8.x передайте то же тело в `createPromotionsUpload(data)`, где аргумент обязателен. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе после 7.0.0 у всех трёх методов будут типизированные ответы.
 :::
 
 ::: warning Вызов меняет цены

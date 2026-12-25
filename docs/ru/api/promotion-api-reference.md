@@ -13,7 +13,7 @@ const sdk = new WildberriesSDK({ apiKey: 'ваш-api-ключ' });
 const balance = await sdk.promotion.getAdvBalance();
 ```
 
-**Всего методов**: 55
+**Всего методов**: 56 в следующем релизе 7.x
 **Базовый URL**: `https://advert-api.wildberries.ru`
 
 ::: tip Именованные типы
@@ -1134,10 +1134,14 @@ interface PromotionsGoodsList {
 
 ### createPromotionsUpload()
 
+Устаревший вызов `createPromotionsUpload(): Promise<unknown>` сохранён для совместимости с 7.0.0. Без аргументов он отправляет пустой POST. WB требует тело запроса для добавления товаров. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. Перейдите на [uploadPromotionProducts](#uploadpromotionproducts).
+
+### uploadPromotionProducts()
+
 Создаёт задание на загрузку товаров в акцию. Тело запроса отправляется в WB без изменений.
 
 ```typescript
-async createPromotionsUpload(data: {
+async uploadPromotionProducts(data: {
   data: {
     promotionID: number;      // ID акции (не меньше 1)
     uploadNow?: boolean;      // true — установить скидку сейчас, false — в момент старта акции
@@ -1154,11 +1158,13 @@ async createPromotionsUpload(data: {
 Типы SDK: `PromotionSupplierTaskRequest` (тело), `PromotionSupplierTaskRequestData` (поле `data` тела), `PromotionUploadResponse` (ответ) и `PromotionUploadResponseData` (поле `data` ответа). В релизе после 7.0.0 они импортируются из корня пакета: `import type { PromotionSupplierTaskRequest } from 'daytona-wildberries-typescript-sdk'`.
 
 ::: warning Появится в релизе после 7.0.0
-Параметр `data` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя.
+В 7.x передавайте тело в `uploadPromotionProducts(data)`. При переходе на отдельную ветку 8.x используйте `createPromotionsUpload(data)` с тем же обязательным телом.
+
+В 7.x оба метода используют общий лимит календаря. По умолчанию после отправки SDK не повторяет запись при ответе 5xx или сетевом сбое. Включайте `retryConfig.retryWrites`, только если повторная запись безопасна. При HTTP 429 повтор возможен независимо от этой настройки.
 :::
 
 ```typescript
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 1854,
     uploadNow: true,
@@ -1176,7 +1182,7 @@ if (uploadID !== undefined) {
 - **Метод меняет цены**: акционная скидка применяется к реальным товарам продавца.
 - **Неприменим для автоакций** (`type: 'auto'` в ответе `getCalendarPromotions()`).
 - `uploadNow` в схеме WB необязателен, значение по умолчанию WB не документирует — передавайте его явно.
-- SDK не проверяет тело на стороне клиента: некорректное тело WB отклоняет с 400/422 (`ValidationError`).
+- Если отсутствует тело или поле `data`, SDK выбрасывает `TypeError` до отправки. Некорректные значения WB отклоняет с 400/422 (`ValidationError`).
 - **Состояние загрузки** проверяется методами раздела «Цены и скидки» модуля `products`: `getHistoryTasks({ uploadID })` — обработанная загрузка, `getBufferTasks({ uploadID })` — загрузка в обработке (скидки календаря акций, которые применятся только в момент старта акции); ошибки по отдельным товарам — `getGoodsTask()` и `getBufferGoodsTask()`.
 
 **Базовый URL**: `https://dp-calendar-api.wildberries.ru`

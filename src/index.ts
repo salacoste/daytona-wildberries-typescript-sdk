@@ -794,7 +794,7 @@ export type {
 } from './types/promotion.types';
 // Promotion finance / minimum bids / calendar types (task-295 — named request, query and
 // response types of getAdvBalance, createBudgetDeposit, getAdvUpd, getAdvPayments, getBidsMinV2,
-// getCalendarPromotions; task-293 — request and response of createPromotionsUpload)
+// getCalendarPromotions; tasks 293/392 — request and response of uploadPromotionProducts)
 // @since task-295
 export type {
   /** sdk.promotion.getAdvBalance() response */
@@ -831,13 +831,13 @@ export type {
   PromotionsListResponseData,
   /** Item of `data.promotions` in the sdk.promotion.getCalendarPromotions() response */
   PromotionItem,
-  /** Request body of sdk.promotion.createPromotionsUpload() */
+  /** Request body of sdk.promotion.uploadPromotionProducts(data) */
   PromotionSupplierTaskRequest,
-  /** `data` of the sdk.promotion.createPromotionsUpload() request body */
+  /** `data` of the sdk.promotion.uploadPromotionProducts(data) request body */
   PromotionSupplierTaskRequestData,
-  /** sdk.promotion.createPromotionsUpload() response */
+  /** sdk.promotion.uploadPromotionProducts(data) response */
   PromotionUploadResponse,
-  /** `data` of the sdk.promotion.createPromotionsUpload() response */
+  /** `data` of the sdk.promotion.uploadPromotionProducts(data) response */
   PromotionUploadResponseData,
 } from './types/promotion.types';
 // Promotion campaign management, media, statistics and calendar queries

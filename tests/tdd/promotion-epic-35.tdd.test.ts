@@ -104,6 +104,7 @@ describe('EPIC 35: Promotion Code Quality', () => {
         'getPromotionsDetails',
         'getPromotionsNomenclatures',
         'createPromotionsUpload',
+        'uploadPromotionProducts',
       ];
 
       for (const method of expectedMethods) {

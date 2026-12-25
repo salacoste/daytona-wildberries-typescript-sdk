@@ -2167,7 +2167,7 @@ export interface PromotionSupplierTaskRequestData {
 
 /**
  * Тело запроса `POST /api/v1/calendar/promotions/upload` — добавление товаров в акцию
- * ({@link PromotionModule.createPromotionsUpload}). Передаётся в WB без изменений.
+ * ({@link PromotionModule.uploadPromotionProducts}). Передаётся в WB без изменений.
  *
  * @since task-293
  */

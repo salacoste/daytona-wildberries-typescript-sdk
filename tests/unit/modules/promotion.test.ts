@@ -564,8 +564,30 @@ describe('PromotionModule', () => {
       );
     });
 
-    describe('createPromotionsUpload (task-293: typed request body)', () => {
+    describe('Calendar uploads (task-392)', () => {
       const uploadUrl = 'https://dp-calendar-api.wildberries.ru/api/v1/calendar/promotions/upload';
+
+      it('preserves the exact 7.0.0 signature and empty POST', async () => {
+        expectTypeOf<PromotionModule['createPromotionsUpload']>().toEqualTypeOf<
+          () => Promise<unknown>
+        >();
+        expect(module.createPromotionsUpload.length).toBe(0);
+        const response = { data: { uploadID: 1 } };
+        mockClient.post.mockResolvedValue(response);
+        expect(await module.createPromotionsUpload()).toBe(response);
+        expect(mockClient.post).toHaveBeenCalledTimes(1);
+        expect(mockClient.post).toHaveBeenCalledWith(uploadUrl, undefined, {
+          rateLimitKey: 'promotion.postCalendarPromotionsUpload',
+        });
+      });
+
+      it('preserves a body supplied by JavaScript to the legacy name', async () => {
+        const body = { data: { promotionID: 1, nomenclatures: [2] } };
+        // @ts-expect-error 7.x declares only the zero-argument legacy signature
+        await module.createPromotionsUpload(body);
+        expect(mockClient.post).toHaveBeenCalledTimes(1);
+        expect(mockClient.post.mock.calls[0]?.[1]).toBe(body);
+      });
 
       it('forwards the request body unchanged with the calendar upload rateLimitKey', async () => {
         const body: PromotionSupplierTaskRequest = {
@@ -577,7 +599,7 @@ describe('PromotionModule', () => {
         };
         const snapshot = structuredClone(body);
 
-        await module.createPromotionsUpload(body);
+        await module.uploadPromotionProducts(body);
 
         expect(mockClient.post).toHaveBeenCalledTimes(1);
         expect(mockClient.post).toHaveBeenCalledWith(uploadUrl, body, {
@@ -589,7 +611,7 @@ describe('PromotionModule', () => {
       });
 
       it('does not add uploadNow when the caller omits it', async () => {
-        await module.createPromotionsUpload({
+        await module.uploadPromotionProducts({
           data: { promotionID: 1854, nomenclatures: [75632091] },
         });
 
@@ -604,7 +626,7 @@ describe('PromotionModule', () => {
         };
         mockClient.post.mockResolvedValue(apiResponse);
 
-        const result = await module.createPromotionsUpload({
+        const result = await module.uploadPromotionProducts({
           data: { promotionID: 1854, uploadNow: false, nomenclatures: [75632091] },
         });
 
@@ -616,10 +638,17 @@ describe('PromotionModule', () => {
         expect(alreadyExists).toBe(false);
       });
 
-      it('requires the request body at compile time', () => {
-        // @ts-expect-error task-293: a call without a body can never succeed
-        const call = (): Promise<PromotionUploadResponse> => module.createPromotionsUpload();
-        expect(typeof call).toBe('function');
+      it('requires the typed body and rejects missing input before dispatch', async () => {
+        expectTypeOf<PromotionModule['uploadPromotionProducts']>().toEqualTypeOf<
+          (data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>
+        >();
+        // @ts-expect-error the new method must require a body
+        await expect(module.uploadPromotionProducts()).rejects.toThrow(TypeError);
+        // @ts-expect-error JavaScript callers can also pass null
+        await expect(module.uploadPromotionProducts(null)).rejects.toThrow(TypeError);
+        // @ts-expect-error a request without the WB envelope cannot be dispatched
+        await expect(module.uploadPromotionProducts({})).rejects.toThrow(TypeError);
+        expect(mockClient.post).not.toHaveBeenCalled();
       });
     });
   });
@@ -650,7 +679,7 @@ describe('PromotionModule', () => {
       expectTypeOf<BidsMinResponse['bids']>().toEqualTypeOf<BidsMinItem[]>();
       expectTypeOf<BidsMinItem['bids']>().toEqualTypeOf<BidsMinPlacementBid[]>();
 
-      // The createPromotionsUpload types (task-293) are the same types under the root names.
+      // The uploadPromotionProducts types (task-293) are the same types under the root names.
       expectTypeOf<RootPromotionSupplierTaskRequest>().toEqualTypeOf<PromotionSupplierTaskRequest>();
       expectTypeOf<RootPromotionUploadResponse>().toEqualTypeOf<PromotionUploadResponse>();
       expectTypeOf<

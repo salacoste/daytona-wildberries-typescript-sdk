@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **promotion** adds `uploadPromotionProducts(data: PromotionSupplierTaskRequest)` returning
+  `Promise<PromotionUploadResponse>` in 7.x (tasks 293, 392). This **changes prices** and
+  does not apply to auto-promotions. Pass `{ data: { promotionID, uploadNow?, nomenclatures } }`
+  with 1–1000 unique WB article numbers. Set `uploadNow` explicitly because WB documents no
+  default. A missing body or missing `data` causes a local `TypeError`. The SDK forwards the
+  envelope unchanged and WB validates the values. The response is
+  `{ data?: { alreadyExists?, uploadID? } }`. Check the upload with
+  `products.getHistoryTasks({ uploadID })` or `products.getBufferTasks({ uploadID })`.
+  Both 7.x upload methods use `POST /api/v1/calendar/promotions/upload` and share the calendar
+  quota. By default, the SDK does not retry a dispatched write after a 5xx response or
+  network failure. Enable `retryConfig.retryWrites` only when repeating the write is safe.
+  HTTP 429 remains retryable independently. The contract was checked locally against the
+  WB specification without a live write.
+  The package root exports both envelope types and their nested types
+  `PromotionSupplierTaskRequestData` (optional `uploadNow`) and `PromotionUploadResponseData`
+  (optional fields). The SDK requires `promotionID` and `nomenclatures` even though the WB
+  schema omits a `required` list.
+
 - **inStorePickup** exposes optional per-order marking errors in `prepareBulk()`
   and exports `PickupPrepareResponse` from the package root in the release after
   7.0.0. See [how to distinguish mixed HTTP 200 results from HTTP errors](docs/modules/in-store-pickup.md#marking-errors-in-preparebulk).
@@ -354,25 +372,6 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   `@typescript-eslint/no-deprecated` on access). Identify users by `id`; display `position`,
   `phone`, `email` or `role`. Physically removing the three fields is a breaking change queued
   for the next major (v8.0.0) (task-259).
-- **promotion**: `createPromotionsUpload()` now takes the request body and returns a typed
-  response: `createPromotionsUpload(data: PromotionSupplierTaskRequest):
-Promise<PromotionUploadResponse>`. Until now the method took no arguments, posted an empty
-  body to `POST /api/v1/calendar/promotions/upload` and returned `Promise<unknown>`, so it could
-  not add products to a promotion. The body is the WB envelope
-  `{ data: { promotionID, uploadNow?, nomenclatures } }` (1–1000 unique WB article numbers) and
-  is sent unchanged; the response is `{ data?: { alreadyExists?, uploadID? } }`. Check the
-  upload by ID with `products.getHistoryTasks({ uploadID })` / `products.getBufferTasks({ uploadID })`.
-  **Compile-time change:** a call without arguments is now a type error (such a call could
-  never succeed). `promotionID` and `nomenclatures` are required by the SDK type although the WB
-  schema declares no `required` list; `uploadNow` is optional and WB does not document its
-  default — pass it explicitly. No client-side validation is added (WB answers 400/422). The
-  method is a WRITE that changes prices and is not applicable to auto-promotions. The existing
-  types `PromotionSupplierTaskRequestData` (`uploadNow` now optional) and
-  `PromotionUploadResponseData` (fields now optional) were unused before; together with the two
-  envelope types they are exported from the package root (task-295). The contract comes
-  from the WB spec; the endpoint was not called live. The "SDK limitation" warnings in the
-  promotion guides (EN + RU), the RU API reference and `docs/modules/promotion.md` are replaced
-  with real usage (task-293).
 - **promotion**: six methods use named types instead of inline anonymous ones, and
   `getCalendarPromotions()` returns a typed result. `getAdvBalance()` → `AdvBalanceResponse`;
   `createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams)`;
@@ -385,7 +384,7 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   the former inline types, so existing callers compile as before. **Compile-time change:** code
   that asserted the `getCalendarPromotions()` result to an unrelated local type (`as X`) can
   now fail with TS2352; drop the cast or assert through `unknown`. A cast to a shape compatible
-  with the WB envelope keeps compiling. These 16 names and the four `createPromotionsUpload()`
+  with the WB envelope keeps compiling. These 16 names and the four `uploadPromotionProducts(data)`
   types are exported from the package root (20 names). `createAdvStat()` (deprecated) accepts
   the array form WB documents — 1–100 items of `{ id, dates }`, `{ id, interval }` or `{ id }`
   in any mix; the former parameter type is still accepted. The duplicate declaration of
@@ -395,18 +394,19 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `StandardizedBatchError`). No runtime change (task-295).
 
 - **promotion (`operationMetadata`)**: every current `sdk.promotion` method is now backed by an
-  entry in the public operation registry. 20 keys are added (9 state-changing, 11 read-only),
-  named after the method: `promotion.createCampaign`, `promotion.startCampaign`,
+  entry in the public operation registry. Of the 73 promotion entries, 56 correspond to
+  current methods and 17 preserve historical keys. The following 21 keys (10 state-changing,
+  11 read-only) cover the registry update and the new calendar upload method (tasks 297, 392).
+  They include `promotion.uploadPromotionProducts`, `promotion.createCampaign`, `promotion.startCampaign`,
   `promotion.pauseCampaign`, `promotion.updateBids`, `promotion.updateCampaignProducts`,
   `promotion.putV0DailyLimits`, `promotion.setMinusPhrases`, `promotion.postV1NormqueryBids`,
   `promotion.setRecommendations`, `promotion.getCampaignCount`, `promotion.getSupplierNms`,
   `promotion.getV1Config`, `promotion.getV0DailyLimits`, `promotion.getBidsRecommendations`,
   `promotion.postV2Budget`, `promotion.getMinusPhrases`, `promotion.getSearchClusterStats`,
   `promotion.getNormqueryList`, `promotion.getNormqueryStatsV1`,
-  `promotion.getRecommendationsList`. The retry behaviour of the client does **not** change for
-  any of the 55 promotion methods: state-changing calls were already never re-sent after a 5xx
-  or a timeout and read-only POSTs were already retried, but 21 methods got that answer from
-  the URL / rate-limit-key fallbacks instead of the registry. Visible differences:
+  `promotion.getRecommendationsList`. The registry update preserves the classification of
+  21 methods that previously relied on URL or rate-limit-key fallbacks. Both calendar upload
+  names are writes and share `promotion.postCalendarPromotionsUpload`.
   `isOperationReadonly()` returns `true` for the 11 new read-only keys (unknown keys return
   `false`); `getReadonlyOperations()`, `getWriteOperations()` and `getOperationsByCategory()`
   list the new keys (the two recommendations keys are in category `content`, as in the WB
@@ -420,6 +420,13 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   entries under `promotion.getV0Autobid` / `promotion.putV0Autobid` (task-297).
 
 ### Deprecated
+
+- **promotion** retains the exact 7.0.0 signature `createPromotionsUpload(): Promise<unknown>`
+  throughout 7.x. A no-argument call compiles and sends an empty POST. WB requires a body to
+  add products. Move to `uploadPromotionProducts(data)` in 7.x. If you already passed a body
+  to `createPromotionsUpload` in an interim build, rename the method and keep the same body.
+  JavaScript calls that supply a body to the legacy name still forward it and can change prices.
+  The separate 8.x branch requires `createPromotionsUpload(data)` (task-392).
 
 - **promotion**: `getAdvertsV2()` (`GET /api/advert/v2/adverts`). WB disables the endpoint on
   **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
@@ -606,10 +613,10 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `settings.payment_type`, not `advert_id`/`name`/`payment_type`); `docs/modules/promotion.md`
   no longer lists `updateBidsV2()` as an active alias. `docs/ru/guides/best-practices-advertising.md`
   was replaced with a translation of the corrected EN guide (1846 → 952 lines — the v3-era
-  sections documented methods with no SDK equivalent since v4.0.0). New "SDK limitation" notes:
-  `createPromotionsUpload()` ships without a body and cannot add products to a promotion; promotion
-  request/response types are not root-exported, so guide examples now derive types via
-  `Parameters<…>` or local shapes instead of importing non-exported names (task-247).
+  sections documented methods with no SDK equivalent since v4.0.0). The guides now
+  distinguish 7.0.0's empty `createPromotionsUpload()` from the typed 7.x replacement
+  `uploadPromotionProducts(data)`, show the package-root upload types and explain the strict
+  8.x migration (tasks 247, 293, 295, 392).
 - **docs (RU promotion API reference)**: `docs/ru/api/promotion-api-reference.md` rewritten against
   the current promotion surface — it documented 18 removed methods as current (`getPromotionCount`,
   `createPromotionAdvert`, `getAuctionAdverts`, `createSeacatSaveAd`, `createBidsMin`,
@@ -619,12 +626,12 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `getBidsMinV2()`, `startCampaign(id)` / `pauseCampaign(id)`, `updateBids()` (`bid_kopecks`),
   `postV2Budget()`, `getMinusPhrases()` / `setMinusPhrases()`, `getSearchClusterStats()`,
   `getAdvV4Fullstats()` (with `getAdvFullstats()` marked deprecated) and `getV1Config()`; return
-  types corrected (`Promise<void>` for stop/delete/rename), method count 42 → 55, rate-limit
-  summary rebuilt from the config, and all 55 module methods are at least listed. Removed names
+  types corrected (`Promise<void>` for stop/delete/rename), method count 42 → 56, rate-limit
+  summary rebuilt from the config, and all 56 module methods are at least listed. Removed names
   remain only in a labelled "Удалённые методы" table (method / removed in / replacement) and two
   prose notes that name them as removed.
-  `createPromotionsUpload()` carries the empty-body limitation warning. All 49 TypeScript blocks
-  in the page were type-checked against `src/` (task-290).
+  The calendar section documents the deprecated `createPromotionsUpload()` compatibility
+  call and demonstrates `uploadPromotionProducts(data)` for 7.x (tasks 290, 392).
 - **promotion (JSDoc, error hint, examples, README)**: remaining stale promotion method names
   removed from source-side text. `src/index.ts` promotion example now calls `getCampaignCount()`,
   `createCampaign()` and `getBidsMinV2()` instead of the removed `getPromotionCount()` /

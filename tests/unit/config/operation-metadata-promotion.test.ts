@@ -19,7 +19,9 @@ import {
 } from '../../../src/client/operation-effect';
 import type { RateLimiter } from '../../../src/client/rate-limiter';
 import { isOperationReadonly, operationMetadata } from '../../../src/config/operation-metadata';
+import { RATE_LIMIT_ALIASES } from '../../../src/config/rate-limits';
 import { promotionRateLimits } from '../../../src/config/promotion-rate-limits';
+import { NetworkError } from '../../../src/errors';
 import { PromotionModule } from '../../../src/modules/promotion';
 
 interface Row {
@@ -144,6 +146,13 @@ const METHODS: Row[] = [
     'POST',
     '/api/v1/calendar/promotions/upload',
     'postCalendarPromotionsUpload',
+    'write'
+  ),
+  row(
+    'uploadPromotionProducts',
+    'POST',
+    '/api/v1/calendar/promotions/upload',
+    'postCalendarPromotionsUpload',
     'write',
     [{ data: { promotionID: 1, uploadNow: true, nomenclatures: [1] } }]
   ),
@@ -263,6 +272,7 @@ const STATE_CHANGING = [
   'createBudgetDeposit',
   'createCampaign',
   'createPromotionsUpload',
+  'uploadPromotionProducts',
   'deleteNormqueryBids',
   'getAdvDelete',
   'getAdvStop',
@@ -418,6 +428,56 @@ describe('Promotion retry classification (task-297)', () => {
       expect(isOperationReadonly(r.registryKey)).toBe(false);
     });
   });
+
+  describe.each(['createPromotionsUpload', 'uploadPromotionProducts'])(
+    '%s (task-392)',
+    (method) => {
+      it('uses the shared calendar quota', () => {
+        const key = 'promotion.postCalendarPromotionsUpload';
+        expect(operationMetadata['promotion.' + method]).toEqual({
+          category: 'discountsandprices',
+          readonly: false,
+          rateLimitKey: key,
+        });
+        expect(RATE_LIMIT_ALIASES.get(key)).toBe('promotion.calendarPromotions');
+      });
+
+      // The full method table below covers a single dispatch after 503 by default.
+      it.each([
+        { failure: 'network', config: {}, attempts: 1 },
+        { failure: 429, config: {}, attempts: 2 },
+        { failure: 503, config: { retryWrites: true }, attempts: 2 },
+      ])(
+        'dispatches $attempts time(s) after $failure with $config',
+        async ({ failure, config, attempts }) => {
+          const row = byMethod.get(method);
+          if (!row) throw new Error('Missing calendar upload fixture');
+          const client = new BaseClient({
+            apiKey: 'sdk01-synthetic',
+            logLevel: 'error',
+            retryConfig: { maxRetries: 1, retryDelay: 0, ...config },
+          });
+          const mock = new MockAdapter((client as unknown as { axios: AxiosInstance }).axios);
+          const response = { data: { uploadID: 42 } };
+          if (typeof failure === 'number') {
+            mock.onPost().replyOnce(failure, {}, { 'Retry-After': '0' });
+          } else {
+            mock.onPost().networkErrorOnce();
+          }
+          mock.onPost().reply(200, response);
+
+          const result = callMethod(new PromotionModule(client), row);
+          if (attempts === 1) {
+            await expect(result).rejects.toBeInstanceOf(NetworkError);
+          } else {
+            await expect(result).resolves.toEqual(response);
+            expect(mock.history.post[1]?.data).toEqual(mock.history.post[0].data);
+          }
+          expect(mock.history.post).toHaveLength(attempts);
+        }
+      );
+    }
+  );
 
   describe('through the real client: 503 then 200', () => {
     it.each(METHODS)('$method is dispatched as a $effect', async (r) => {

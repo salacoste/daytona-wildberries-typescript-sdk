@@ -605,7 +605,7 @@ describe('SDK-05 quotas by token class', () => {
     await second;
   });
 
-  it('shares the WB Calendar quota across paths', async () => {
+  it('shares the WB Calendar quota across reads and both upload methods', async () => {
     const { promotion, mock } = setup({ tokenType: 'basic' });
     mock.onGet().reply(200, {});
     const first = promotion.getCalendarPromotions();
@@ -616,6 +616,22 @@ describe('SDK-05 quotas by token class', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(mock.history.get).toHaveLength(2);
     await Promise.all([first, second]);
+
+    mock.onPost().reply(200, {});
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Verify the 7.0.0 call shares the quota.
+    const legacy = promotion.createPromotionsUpload();
+    const typed = promotion.uploadPromotionProducts({
+      data: { promotionID: 1, nomenclatures: [2] },
+    });
+    for (const dispatched of [0, 1]) {
+      await vi.advanceTimersByTimeAsync(3_599_999);
+      expect(mock.history.post).toHaveLength(dispatched);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(mock.history.post).toHaveLength(dispatched + 1);
+    }
+    await Promise.all([legacy, typed]);
+    expect(mock.history.post[0].data).toBeUndefined();
+    expect(mock.history.post[1].data).toBe('{"data":{"promotionID":1,"nomenclatures":[2]}}');
   });
 });
 
