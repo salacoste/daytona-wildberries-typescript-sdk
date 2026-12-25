@@ -31,13 +31,12 @@ import type {
   DeliveryDatesInfoResponse,
   GetMetaBulkRequest,
   DeleteMetaBulkRequest,
-  DeleteMetaBulkResponse,
+  DBSBulkMetaWireResponse,
   SetSgtinBulkRequest,
   SetUinBulkRequest,
   SetImeiBulkRequest,
   SetGtinBulkRequest,
   SetCustomsDeclarationBulkRequest,
-  SetMetaBulkResponse,
   DBSCheckMetaValidationResponse,
   DBSMarkingDetailsResponse,
   StickerParams,
@@ -378,7 +377,7 @@ export class OrdersDbsModule {
    * Shares the 150/min budget with both marking reads on this client. Each HTTP 4XX costs 10.
    *
    * @param request - Request with order IDs and metadata key to delete
-   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   * @returns Unmodified WB body with requestId and one results[] row per order.
    *   Check results[].isError for every requested order before continuing.
    *
    * @example
@@ -386,8 +385,8 @@ export class OrdersDbsModule {
    * const result = await sdk.ordersDBS.deleteMetaBulk({ orders: [123456], key: 'imei' });
    * ```
    */
-  async deleteMetaBulk(request: DeleteMetaBulkRequest): Promise<DeleteMetaBulkResponse> {
-    return this.client.post<DeleteMetaBulkResponse>(
+  async deleteMetaBulk(request: DeleteMetaBulkRequest): Promise<DBSBulkMetaWireResponse> {
+    return this.client.post<DBSBulkMetaWireResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/delete`,
       { key: request.key, orderIds: request.orders },
       { rateLimitKey: 'orders-dbs.deleteMetaBulk' }
@@ -401,7 +400,7 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order SGTIN data
-   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   * @returns Unmodified WB body with requestId and one results[] row per order.
    *   Check results[].isError for every requested order before continuing.
    *
    * @example
@@ -411,8 +410,8 @@ export class OrdersDbsModule {
    * });
    * ```
    */
-  async setSgtinBulk(request: SetSgtinBulkRequest): Promise<SetMetaBulkResponse> {
-    return this.client.post<SetMetaBulkResponse>(
+  async setSgtinBulk(request: SetSgtinBulkRequest): Promise<DBSBulkMetaWireResponse> {
+    return this.client.post<DBSBulkMetaWireResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/sgtin`,
       request,
       { rateLimitKey: 'orders-dbs.setSgtinBulk' }
@@ -426,7 +425,7 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order UIN data
-   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   * @returns Unmodified WB body with requestId and one results[] row per order.
    *   Check results[].isError for every requested order before continuing.
    *
    * @example
@@ -436,8 +435,8 @@ export class OrdersDbsModule {
    * });
    * ```
    */
-  async setUinBulk(request: SetUinBulkRequest): Promise<SetMetaBulkResponse> {
-    return this.client.post<SetMetaBulkResponse>(
+  async setUinBulk(request: SetUinBulkRequest): Promise<DBSBulkMetaWireResponse> {
+    return this.client.post<DBSBulkMetaWireResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/uin`,
       request,
       { rateLimitKey: 'orders-dbs.setUinBulk' }
@@ -451,7 +450,7 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order IMEI data
-   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   * @returns Unmodified WB body with requestId and one results[] row per order.
    *   Check results[].isError for every requested order before continuing.
    *
    * @example
@@ -461,8 +460,8 @@ export class OrdersDbsModule {
    * });
    * ```
    */
-  async setImeiBulk(request: SetImeiBulkRequest): Promise<SetMetaBulkResponse> {
-    return this.client.post<SetMetaBulkResponse>(
+  async setImeiBulk(request: SetImeiBulkRequest): Promise<DBSBulkMetaWireResponse> {
+    return this.client.post<DBSBulkMetaWireResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/imei`,
       request,
       { rateLimitKey: 'orders-dbs.setImeiBulk' }
@@ -476,7 +475,7 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order GTIN data
-   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   * @returns Unmodified WB body with requestId and one results[] row per order.
    *   Check results[].isError for every requested order before continuing.
    *
    * @example
@@ -486,8 +485,8 @@ export class OrdersDbsModule {
    * });
    * ```
    */
-  async setGtinBulk(request: SetGtinBulkRequest): Promise<SetMetaBulkResponse> {
-    return this.client.post<SetMetaBulkResponse>(
+  async setGtinBulk(request: SetGtinBulkRequest): Promise<DBSBulkMetaWireResponse> {
+    return this.client.post<DBSBulkMetaWireResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/gtin`,
       request,
       { rateLimitKey: 'orders-dbs.setGtinBulk' }
@@ -501,7 +500,7 @@ export class OrdersDbsModule {
    * Rate limit: 500 requests/min, 120ms interval, 20 burst
    *
    * @param request - Request with order customs declaration data
-   * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+   * @returns Unmodified WB body with requestId and one results[] row per order.
    *   Check results[].isError even on HTTP 200. InvalidOriginCountryCode is a row error detail.
    *
    * **B2B requirement (since 2026-07-08):** B2B orders MUST include `originCountryCode` (numeric
@@ -516,8 +515,8 @@ export class OrdersDbsModule {
    */
   async setCustomsDeclarationBulk(
     request: SetCustomsDeclarationBulkRequest
-  ): Promise<SetMetaBulkResponse> {
-    return this.client.post<SetMetaBulkResponse>(
+  ): Promise<DBSBulkMetaWireResponse> {
+    return this.client.post<DBSBulkMetaWireResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/customs-declaration`,
       request,
       { rateLimitKey: 'orders-dbs.setCustomsDeclarationBulk' }

@@ -40,6 +40,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `clampBid` accept both the legacy and 8.x results and ignore CPC bids.
   See the [bid recommendations migration guide](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
+- **Breaking change targeting 8.x (task-409)** — `ordersDBS.deleteMetaBulk()`,
+  `setSgtinBulk()`, `setUinBulk()`, `setImeiBulk()`, `setGtinBulk()` and
+  `setCustomsDeclarationBulk()` now declare `Promise<DBSBulkMetaWireResponse>`,
+  the WB body with `requestId` and per-order `results[]`. Replace reads of
+  `orders[].success`, `orders[].error` and top-level `errors` with
+  `results[].isError` and the per-row `errors`. `DeleteMetaBulkResponse` and
+  `SetMetaBulkResponse` stay exported but are deprecated. The request and
+  response body are unchanged.
+  See [bulk marking migration](docs/guides/sdk-type-migration-next-major.md#migrating-bulk-marking-results-from-7-x-to-8-x).
+
 - **Breaking change targeting 8.x (task-408)** — `analytics.getSalesFunnelGroupedHistory()`
   now declares `Promise<SalesFunnelGroupedHistoryWireResponse>`, the WB object
   whose required `data` field holds the grouped rows. Read `result.data` instead

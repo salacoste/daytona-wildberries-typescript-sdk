@@ -562,4 +562,4 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [OrdersDbsModule#getMarkingDetails](../src/modules/orders-dbs/index.ts#L904) — typed DBS marking read in 7.1.0.
+- [OrdersDbsModule#getMarkingDetails](../src/modules/orders-dbs/index.ts#L903) — typed DBS marking read in 7.1.0.

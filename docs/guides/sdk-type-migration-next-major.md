@@ -513,10 +513,29 @@ HTTP request can include failed orders. Reconcile missing or failed rows before
 retrying any write. Keep `getMarkingDetails()` separate. It reads decisions
 from `orders[].metaDetails`.
 
-### Proposed next major for DBS
+### Migrating bulk marking results from 7.x to 8.x
 
-1. Change the six return declarations together to `Promise<DBSBulkMetaWireResponse>`.
-   Keep the input shapes and pass the body through unchanged.
-2. Replace legacy mocks and reads of `orders[].success`, `error` and top-level
-   `errors` with `results[].isError` and per-row `errors`. Require exactly one
-   confirmed row per requested ID before dependent writes, even after upgrading.
+In 8.x, all six methods return `Promise<DBSBulkMetaWireResponse>`. The input
+shapes and the transport are unchanged, and the SDK still forwards the WB body
+without validation. `DeleteMetaBulkResponse` and `SetMetaBulkResponse` remain
+exported for 7.x code but are deprecated. WB never returns them.
+
+Code that reads `orders[].success`, `orders[].error` or top-level `errors` now
+fails strict compilation. Read `results[].isError` and the per-row `errors`
+instead, and change mocks to `{ requestId, results }`. Before any dependent
+write, still require exactly one confirmed row per requested ID.
+
+```typescript
+const ids = [7, 8];
+const result = await sdk.ordersDBS.setImeiBulk({
+  orders: ids.map(orderId => ({ orderId, imei: '123456789012345' })),
+});
+const failed = ids.filter(id => {
+  const rows = result.results.filter(row => row.orderId === id);
+  return rows.length !== 1 || rows[0].isError || rows[0].errors?.length;
+});
+if (failed.length) throw new Error(`Reconcile orders ${failed.join(', ')}`);
+```
+
+The `requireMarkingSuccess` helper in the DBS workflow guide takes `unknown`,
+so it accepts both the 7.x and 8.x declarations.

@@ -26,8 +26,6 @@ import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { NetworkError } from '../../../src/errors/network-error';
 import { ValidationError } from '../../../src/errors/validation-error';
 import type {
-  DeleteMetaBulkResponse,
-  SetMetaBulkResponse,
   OrdersFinalPriceResponse,
 } from '../../../src/types/orders-dbs.types';
 
@@ -694,13 +692,13 @@ describe('OrdersDbsModule', () => {
   // Bulk marking responses
   // ==========================================================================
 
-  it('keeps legacy 7.x signatures separate from the required WB fields', () => {
+  it('returns the WB bulk marking envelope from all six methods in 8.x', () => {
     expectTypeOf<DBSBulkMetaWireResponse>().toEqualTypeOf<{
       requestId: string;
       results: { orderId: number; isError: boolean; errors?: { code: number; detail: string }[] }[];
     }>();
     expectTypeOf<OrdersDbsModule['deleteMetaBulk']>().returns.toEqualTypeOf<
-      Promise<DeleteMetaBulkResponse>
+      Promise<DBSBulkMetaWireResponse>
     >();
     type Setter =
       | 'setImeiBulk'
@@ -709,7 +707,7 @@ describe('OrdersDbsModule', () => {
       | 'setUinBulk'
       | 'setCustomsDeclarationBulk';
     expectTypeOf<ReturnType<OrdersDbsModule[Setter]>>().toEqualTypeOf<
-      Promise<SetMetaBulkResponse>
+      Promise<DBSBulkMetaWireResponse>
     >();
   });
 

@@ -538,7 +538,8 @@ export interface DeleteMetaBulkRequest {
 /**
  * WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters.
  * Check each requested order ID for an explicit isError === false before proceeding.
- * The 7.x methods forward this body unchanged despite their legacy declarations.
+ * Returned by all six methods since 8.x. The 7.x methods forward the same body
+ * despite their legacy declarations.
  * @since 7.1.0
  */
 export interface DBSBulkMetaWireResponse {
@@ -551,8 +552,8 @@ export interface DBSBulkMetaWireResponse {
 }
 
 /**
- * Legacy 7.x deleteMetaBulk declaration. See {@link DBSBulkMetaWireResponse}
- * for the WB body. The SDK does not synthesize orders or success flags.
+ * Legacy 7.x deleteMetaBulk declaration. WB never returns this shape.
+ * @deprecated Since 8.x deleteMetaBulk returns {@link DBSBulkMetaWireResponse}.
  */
 export interface DeleteMetaBulkResponse {
   /** Results for each order */
@@ -630,7 +631,8 @@ export interface BulkMetaError {
 
 /**
  * Legacy 7.x declaration for the five bulk marking setters, including customs.
- * See {@link DBSBulkMetaWireResponse} for the WB body with per-row errors.
+ * WB never returns this shape.
+ * @deprecated Since 8.x the setters return {@link DBSBulkMetaWireResponse}.
  */
 export interface SetMetaBulkResponse {
   /** Results for each order */

@@ -57,9 +57,9 @@ This guide covers common workflows for processing DBS (Delivery by Seller) order
 
 ### Bulk marking results
 
-7.1.0 exports `DBSBulkMetaWireResponse` from the package root for validated data and fixtures. In 7.x, `DeleteMetaBulkResponse` and `SetMetaBulkResponse` still declare `orders[].success`. The SDK passes through the WB body unchanged. For deletion and the IMEI, SGTIN, UIN, GTIN and customs declaration setters, check `results[].isError` by requested ID.
+In 8.x, deletion and all five marking setters return `DBSBulkMetaWireResponse`, which is also exported from the package root for fixtures. The 7.x declarations `DeleteMetaBulkResponse` and `SetMetaBulkResponse` described `orders[].success`, which WB never returns. The SDK passes through the WB body unchanged. For deletion and the IMEI, SGTIN, UIN, GTIN and customs declaration setters, check `results[].isError` by requested ID.
 
-Even HTTP 200 can include failed orders. Inspect `errors[].code` and `errors[].detail` on the affected row. If a row is missing, duplicated or failed, stop and reconcile before retrying. Reuse this helper in the following examples. See the [next-major migration plan](/guides/sdk-type-migration-next-major#dbs-bulk-marking-results).
+Even HTTP 200 can include failed orders. Inspect `errors[].code` and `errors[].detail` on the affected row. If a row is missing, duplicated or failed, stop and reconcile before retrying. Reuse this helper in the following examples. See the [7.x to 8.x migration guide](/guides/sdk-type-migration-next-major#dbs-bulk-marking-results).
 
 ```typescript
 function requireMarkingSuccess(body: unknown, ids: number[]) {
