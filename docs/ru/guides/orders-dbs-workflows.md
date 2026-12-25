@@ -335,7 +335,7 @@ function groupByTimeSlot(orders: any[]): TimeSlot[] {
 До изменения статуса разберите пропущенные заказы, ошибки, пустые результаты, незавершённые проверки и незнакомые решения. Успешный запрос сам по себе не разрешает доставку.
 
 ```typescript
-// Требуется релиз, следующий за 7.0.0.
+// Требуется релиз 7.1.0.
 async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   await processMetadataBulk(orders);
   const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({
@@ -354,7 +354,7 @@ async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
 > В релизе 7.1.0 вызов `deleteMetaBulk({ orders, key })` остаётся прежним. SDK отправляет в WB `{ key, orderIds }`. Заменяйте значения только после подтверждения удаления для всех заказов.
 
 ```typescript
-// Требуется релиз, следующий за 7.0.0.
+// Требуется релиз 7.1.0.
 // Исправление метаданных для нескольких заказов одновременно
 async function correctMetadata(
   orderIds: number[],
@@ -392,7 +392,7 @@ async function correctMetadata(
 ### Автоматизированный процесс работы с метаданными
 
 ```typescript
-// Требуется релиз, следующий за 7.0.0.
+// Требуется релиз 7.1.0.
 async function reviewRequiredMarkings(orderIds: number[]) {
   const { orders } = await sdk.ordersDBS.getNewOrders();
   const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
@@ -849,7 +849,7 @@ for (const orderId of orderIds) {
 **После миграции.** Проверьте каждое решение перед дальнейшими действиями.
 
 ```typescript
-// Требуется релиз, следующий за 7.0.0.
+// Требуется релиз 7.1.0.
 // Проверьте заказы, для которых WB явно требует IMEI.
 const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked

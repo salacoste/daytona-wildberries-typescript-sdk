@@ -33,7 +33,7 @@ it.each(pages)('isolates only the removed calls in %s', (file) => {
   if (dbs) {
     const checks = blocks.filter((code) => code.includes('sdk.ordersDBS.getMarkingDetails('));
     expect(checks).toHaveLength(4);
-    for (const check of checks) expect(check.split('\n')[0]).toContain('7.0.0');
+    for (const check of checks) expect(check.split('\n')[0]).toContain('7.1.0');
   }
   if (index < 0) return;
   expect(blocks[index].match(/sdk\.\w+\.\w+/g)).toEqual(

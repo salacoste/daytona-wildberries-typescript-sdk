@@ -70,14 +70,15 @@ async function main() {
 
   const dates = { beginDate: period.from, endDate: period.to };
   // The documented HTTP 400 diagnostic targets V3 specifically, until its 2027-02-08 shutdown.
+  /* eslint-disable @typescript-eslint/no-deprecated -- checks V3 on purpose until WB disables it on 2027-02-08. */
   await check(
     'getAdvFullstats',
     advertIds.length
-      ? // eslint-disable-next-line @typescript-eslint/no-deprecated -- checks V3 on purpose until WB disables it on 2027-02-08.
-        () => promotion.getAdvFullstats({ ids: advertIds.join(','), ...dates })
+      ? () => promotion.getAdvFullstats({ ids: advertIds.join(','), ...dates })
       : undefined,
     20000
   );
+  /* eslint-enable @typescript-eslint/no-deprecated */
   await check(
     'getAdvV4Fullstats',
     advertIds.length ? () => promotion.getAdvV4Fullstats({ advertIds, ...dates }) : undefined,
