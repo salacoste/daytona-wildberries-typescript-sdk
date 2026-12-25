@@ -448,7 +448,7 @@ export interface ProductSearchTextsResponse {
  * The schema marks every top-level field as required; they are optional here, as in
  * {@link TableProductItem}, because WB omits empty fields.
  *
- * @since task-410
+ * @since 8.1.0
  */
 export interface TableSearchTextItem {
   /** Текст поискового запроса */

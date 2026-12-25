@@ -608,7 +608,7 @@ export type DBWMetaValidationDetail = MetaValidationDetail;
  * `NotFound`, `StatusMismatch`, `ImeiIsNotFilled` or `FailedToUpdateMeta`.
  * Check each requested order ID for an explicit `isError === false` before proceeding.
  * The SDK forwards this body unchanged; the 8.x return declarations are legacy.
- * @since task-412
+ * @since 8.1.0
  */
 export type DBWBulkMetaWireResponse = DBSBulkMetaWireResponse;
 
