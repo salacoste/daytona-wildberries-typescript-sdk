@@ -13,7 +13,7 @@ hero:
       text: Справочник API
       link: /api/
     - theme: alt
-      text: Что нового в 7.1.0
+      text: Что нового в 8.0.0
       link: /ru/#whats-new
 
 features:
@@ -64,9 +64,18 @@ console.log(categories.data);
 
 <a id="whats-new"></a>
 
-## Что нового в 7.1.0 и 7.0.0
+## Что нового в 8.0.0, 7.1.0 и 7.0.0
 
-Текущая версия пакета — **7.1.0** (2026-12-25). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+Текущая версия пакета — **8.0.0** (2026-12-25). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+### 8.0.0 (2026-12-25) — ломающие изменения типов
+
+Методы объявляют те ответы, которые WB возвращает на самом деле. Тела запросов, лимиты и транспорт не меняются, поэтому обновление обычно сводится к исправлению ошибок компиляции — [руководство по переходу с 7.x на 8.x (EN)](/guides/sdk-type-migration-next-major).
+
+- **Удалено:** `reports.getAnalyticsRegionSale()` и типы `RegionSaleItem` / `RegionSaleResponse` (WB отключил эндпоинт 2026-11-03) — [замена через Order Feed (EN)](/guides/region-sale-to-order-feed).
+- **Продвижение:** `createPromotionsUpload(data)` требует тело запроса и больше не помечен устаревшим. `getBidsRecommendations()`, `getNormqueryList()`, `getNormqueryStatsV1()` и `getAdvPayments()` возвращают типы ответов WB.
+- **Заказы:** DBS `checkMetaValidation()` возвращает `orders[].metaDetails` и больше не помечен устаревшим. Шесть массовых методов записи маркировки DBS возвращают `DBSBulkMetaWireResponse` с построчными `results[]`. Pickup `getMetaBulk()` / `checkMetaValidation()` возвращают `PickupMetaDetailsResponse`.
+- **Аналитика:** `getSalesFunnelGroupedHistory()` возвращает `{ data }` вместо массива.
 
 ### 7.1.0 (2026-12-25)
 

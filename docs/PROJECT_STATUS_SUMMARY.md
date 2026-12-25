@@ -1,7 +1,7 @@
 # Wildberries TypeScript SDK — Project Status Summary
 
 **As of:** 2026-12-25
-**SDK Version:** 7.1.0
+**SDK Version:** 8.0.0
 **Status:** 🟢 Production Ready
 **Source of truth:** `package.json`, `src/index.ts`, `CHANGELOG.md`, `backlog/tasks/`
 
@@ -15,10 +15,10 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 
 | Metric | Value |
 |--------|-------|
-| **Current release** | 7.1.0 (2026-12-25) |
+| **Current release** | 8.0.0 (2026-12-25) |
 | **Public modules** | 14 (`sdk.*` properties) |
-| **Public module methods** | 324 |
-| **Test suite** | 4,337 tests across 131 test files (default Vitest config) |
+| **Public module methods** | 323 |
+| **Test suite** | 4,343 tests across 131 test files (default Vitest config) |
 | **Work tracking** | Backlog.md (`backlog/tasks/`) |
 | **OpenAPI source specs** | 14 files in `wildberries_api_doc/` (read-only) |
 | **Build** | Vite (dual ESM/CJS) + `vite-plugin-dts` |
@@ -96,14 +96,14 @@ methods of each module class as seen by the TypeScript checker on
 | 6 | `sdk.finances` | FinancesModule | finance-api / statistics-api | 11 |
 | 7 | `sdk.analytics` | AnalyticsModule | seller-analytics-api | 21 |
 | 8 | `sdk.communications` | CommunicationsModule | common-api | 25 |
-| 9 | `sdk.reports` | ReportsModule | statistics-api | 25 |
+| 9 | `sdk.reports` | ReportsModule | statistics-api | 24 |
 | 10 | `sdk.promotion` | PromotionModule | advert-api / advert-media-api | 56 |
 | 11 | `sdk.tariffs` | TariffsModule | — | 5 |
 | 12 | `sdk.inStorePickup` | InStorePickupModule | click & collect | 19 |
 | 13 | `sdk.userManagement` | UserManagementModule | common-api | 4 |
 | 14 | `sdk.returns` | ReturnsModule | aggregator (since v3.10.0) | 3 |
 
-**Total: 324 public methods across the 14 modules.**
+**Total: 323 public methods across the 14 modules.**
 
 **Supplemental (not a public `sdk.*` property):** `src/modules/1_0_0/` exposes a
 handful of legacy methods (`getContentTags`, `getAdvAdvert`, `createAdvFullstat`,
@@ -181,7 +181,7 @@ v3 sales-funnel migration.
 ## Test Suite
 
 - **Runner:** Vitest 4 + `@vitest/coverage-v8`; MSW 2 for integration (jsdom).
-- **Default config:** 4,337 tests across 131 test files (2026-12-25 run).
+- **Default config:** 4,343 tests across 131 test files (2026-12-25 run).
 - **TDD specs:** run separately via `npm run test:tdd` (~39 files, excluded
   from the default config).
 - **Coverage thresholds:** ≥ 90% core infrastructure (`src/client/`),
@@ -241,10 +241,10 @@ optional work:
 
 ## Conclusion
 
-The Wildberries TypeScript SDK is a stable, production-ready v7.1.0 library:
+The Wildberries TypeScript SDK is a stable, production-ready v8.0.0 library:
 
-- 14 public modules with 324 public methods covering the Wildberries marketplace API surface.
-- 4,337 tests across 131 files in the default suite, plus a separate TDD suite.
+- 14 public modules with 323 public methods covering the Wildberries marketplace API surface.
+- 4,343 tests across 131 files in the default suite, plus a separate TDD suite.
 - Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs
   (bilingual EN/RU).

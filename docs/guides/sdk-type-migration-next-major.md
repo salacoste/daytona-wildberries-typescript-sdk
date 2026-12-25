@@ -1,7 +1,8 @@
-# SDK type migration plan for the next major version
+# SDK type migration from 7.x to 8.x
 
-The 7.x sections describe the compatibility baseline. Changes targeting 8.x
-are unreleased. Sections marked as proposals still require a release decision.
+8.0.0 declares the response shapes WB actually returns. Each section describes
+the 7.x behavior first, then how to migrate to 8.x. Request bodies, quotas and
+transport are unchanged unless a section says otherwise.
 
 ## Regional sales in 8.x
 

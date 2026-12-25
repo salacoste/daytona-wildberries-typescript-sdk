@@ -13,8 +13,8 @@ hero:
       text: View API Reference
       link: /api/
     - theme: alt
-      text: What's New in 7.1.0
-      link: /modules/promotion#what-s-new-7-1-0
+      text: What's New in 8.0.0
+      link: /guides/sdk-type-migration-next-major
 
 features:
   - icon: 🔒
@@ -62,7 +62,23 @@ console.log(categories);
 
 ---
 
-## What's New in 7.1.0 (2026-12-25)
+## What's New in 8.0.0 (2026-12-25) — Breaking Type Changes
+
+8.0.0 declares the response shapes WB actually returns. Request bodies, quotas and transport
+are unchanged, so most upgrades are compile-time fixes.
+[7.x → 8.x migration guide](/guides/sdk-type-migration-next-major)
+
+- **Removed** — `reports.getAnalyticsRegionSale()` and the `RegionSaleItem` / `RegionSaleResponse`
+  types (WB disabled the endpoint on 2026-11-03). [Order Feed replacement](/guides/region-sale-to-order-feed)
+- **Promotion** — `createPromotionsUpload(data)` requires a request body and is no longer
+  deprecated. `getBidsRecommendations()`, `getNormqueryList()`, `getNormqueryStatsV1()` and
+  `getAdvPayments()` return the WB response shapes.
+- **Orders** — DBS `checkMetaValidation()` returns `orders[].metaDetails` and is no longer
+  deprecated. The six DBS bulk marking writes return `DBSBulkMetaWireResponse` with per-order
+  `results[]`. Pickup `getMetaBulk()` / `checkMetaValidation()` return `PickupMetaDetailsResponse`.
+- **Analytics** — `getSalesFunnelGroupedHistory()` returns `{ data }` instead of an array.
+
+## 7.1.0 (2026-12-25)
 
 - **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on
   **2027-01-10**); `getAdvV4Fullstats()` replaces `getAdvFullstats()` (disabled on **2027-02-08**);
@@ -82,7 +98,7 @@ console.log(categories);
   upload task. [Media upload status](/modules/products#media-upload-status-getmediauploadstatus)
 - **Named wire types** — type-only root exports for WB responses whose shape differs from the
   7.x declarations. The 7.x signatures stay unchanged.
-  [SDK type migration plan](/guides/sdk-type-migration-next-major)
+  [SDK type migration guide](/guides/sdk-type-migration-next-major)
 
 ## 7.0.0 (2026-12-21) — Breaking Removals
 
@@ -172,7 +188,7 @@ and the [full CHANGELOG](https://github.com/salacoste/daytona-wildberries-typesc
 
 ### 🎯 Production Ready
 
-Battle-tested with 90%+ statement coverage and 4,337 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
+Battle-tested with 90%+ statement coverage and 4,343 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
 
 ### ⚡ Time Savings
 

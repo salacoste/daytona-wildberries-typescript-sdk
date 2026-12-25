@@ -34,21 +34,30 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 - **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with a configurable timeout per SDK instance
 - **🛡️ Rich Error Handling** - Typed error hierarchy with detailed recovery guidance
 - **📦 Tree-Shakeable** - Dual ESM/CommonJS builds, import only what you need (<100KB gzipped)
-- **✅ Battle-Tested** - 4,337 tests passing across all modules
+- **✅ Battle-Tested** - 4,343 tests passing across all modules
 - **🎯 100% API Coverage** - All YAML endpoints implemented including v1 Finance Reports and Acquiring Reports
 - **📚 Comprehensive Documentation** - Complete API reference, 44 guides, tutorials, and working examples in English and Russian
 - **🔧 Zero Configuration** - Works out of the box with sensible defaults, configurable for advanced use
 - **💰 Finance v1 Reports** - Sales Reports and Acquiring Reports with `parseMoneyAmount()` helper and field union types for autocomplete
 - **🔔 Deprecation Utilities** - `warnOnce()` and `resetDeprecationWarnings()` for clean migration workflows
 
-## What's New (7.1.0) — 2026-12-25
+## What's New (8.0.0) — 2026-12-25 (breaking type changes)
+
+8.0.0 declares the response shapes WB actually returns. Request bodies, quotas and transport are unchanged, so most upgrades are compile-time fixes. [7.x → 8.x migration guide](./docs/guides/sdk-type-migration-next-major.md)
+
+- **Removed** — `reports.getAnalyticsRegionSale()` and its `RegionSaleItem` / `RegionSaleResponse` types (WB disabled the endpoint on 2026-11-03). [Order Feed replacement](./docs/guides/region-sale-to-order-feed.md)
+- **Promotion** — `createPromotionsUpload(data)` requires a request body and is no longer deprecated (a call without one throws `TypeError`). `getBidsRecommendations()`, `getNormqueryList()`, `getNormqueryStatsV1()` and `getAdvPayments()` return the WB `*WireResponse` / `AdvPaymentsResponse` shapes.
+- **Orders** — DBS `checkMetaValidation()` is no longer deprecated and returns `orders[].metaDetails`. The six DBS bulk marking writes (`deleteMetaBulk()`, `set*Bulk()`) return `DBSBulkMetaWireResponse` with per-order `results[]`. Pickup `getMetaBulk()` / `checkMetaValidation()` return `PickupMetaDetailsResponse`.
+- **Analytics** — `getSalesFunnelGroupedHistory()` returns `{ data }` instead of an array.
+
+## 7.1.0 — 2026-12-25
 
 - **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on **2027-01-10**), `getAdvV4Fullstats()` replaces `getAdvFullstats()` (**2027-02-08**), and `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` replace `createAdvStat()` (**2027-02-15**). The deprecated methods keep working and log a once-per-process warning. [Migration notes](./docs/modules/promotion.md#migrating-from-getadvertsv2-to-getadvertsv3)
 - **Autobidder and search positions** — `getAutobidSettings()` / `manageAutobidder()` for CPC campaigns (a bidding write that moves real money) and `getV0Positions()` for median search positions with and without boost. [Autobidder](./docs/modules/promotion.md#cpc-campaign-autobidder)
 - **Calendar promotions** — `uploadPromotionProducts(data)` adds products to a promotion and **changes prices**; it replaces the zero-argument `createPromotionsUpload()`.
 - **Orders** — DBW `sdk.ordersFBW.confirmBulk()` / `cancelBulk()`, FBS `getSuppliesWaybillStatus()` (electronic waybills) and DBS `getMarkingDetails()`. Bulk methods resolve with HTTP 200 even when some orders fail — check `isError` per order.
 - **Products** — `getMediaUploadStatus()` reports when WB has placed every media file of an upload task.
-- **Named wire types** — type-only root exports for WB responses whose shape differs from the 7.x declarations; 7.x signatures are unchanged. [SDK type migration plan](./docs/guides/sdk-type-migration-next-major.md)
+- **Named wire types** — type-only root exports for WB responses whose shape differs from the 7.x declarations; 7.x signatures are unchanged. [SDK type migration guide](./docs/guides/sdk-type-migration-next-major.md)
 
 ## 7.0.0 — 2026-12-21 (breaking removals)
 
@@ -175,7 +184,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Project Status & Development
 
-**Current Status:** 🟢 Production Ready | **SDK Version:** 7.1.0
+**Current Status:** 🟢 Production Ready | **SDK Version:** 8.0.0
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Comprehensive overview of all epics, stories, and implementation status.
 
@@ -184,8 +193,8 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | Metric            | Value                     |
 | ----------------- | ------------------------- |
 | **API Modules**   | 14 (100%)                 |
-| **API Methods**   | 324 implemented           |
-| **Test Suite**    | 4,337 tests passing       |
+| **API Methods**   | 323 implemented           |
+| **Test Suite**    | 4,343 tests passing       |
 | **Documentation** | 45+ guides, 22 examples   |
 | **Bundle Size**   | ~110KB gzipped (ESM full) |
 
@@ -283,14 +292,23 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - **🔄 Умная Логика Повторов** - Экспоненциальная задержка для временных сбоев с поддержкой таймаута для каждого запроса
 - **🛡️ Богатая Обработка Ошибок** - Типизированная иерархия ошибок с подробными рекомендациями
 - **📦 Tree-Shakeable** - Двойная сборка ESM/CommonJS, импортируйте только то, что нужно (<100KB gzip)
-- **✅ Проверено в Бою** - 4 337 тестов для всех модулей
+- **✅ Проверено в Бою** - 4 343 теста для всех модулей
 - **🎯 100% Покрытие API** - Все эндпоинты YAML реализованы, включая Финансовые Отчеты v1 и Эквайринг
 - **📚 Полная Документация** - Справочник API, 44 руководства, примеры на английском и русском
 - **🔧 Без Настройки** - Работает из коробки с разумными значениями по умолчанию
 - **💰 Финансовые Отчеты v1** - Отчеты о продажах и эквайринге с хелпером `parseMoneyAmount()` и union-типами полей для автодополнения
 - **🔔 Утилиты Для Устаревших Методов** - `warnOnce()` и `resetDeprecationWarnings()` для удобной миграции
 
-## Что нового (7.1.0) — 25.12.2026
+## Что нового (8.0.0) — 25.12.2026 (ломающие изменения типов)
+
+В 8.0.0 методы объявляют те ответы, которые WB возвращает на самом деле. Тела запросов, лимиты и транспорт не меняются, поэтому обновление обычно сводится к исправлению ошибок компиляции. [Руководство по переходу с 7.x на 8.x (EN)](./docs/guides/sdk-type-migration-next-major.md)
+
+- **Удалено** — `reports.getAnalyticsRegionSale()` и типы `RegionSaleItem` / `RegionSaleResponse` (WB отключил эндпоинт 03.11.2026). [Замена через Order Feed](./docs/guides/region-sale-to-order-feed.md)
+- **Продвижение** — `createPromotionsUpload(data)` требует тело запроса и больше не помечен устаревшим (вызов без тела бросает `TypeError`). `getBidsRecommendations()`, `getNormqueryList()`, `getNormqueryStatsV1()` и `getAdvPayments()` возвращают типы ответов WB `*WireResponse` / `AdvPaymentsResponse`.
+- **Заказы** — DBS `checkMetaValidation()` больше не помечен устаревшим и возвращает `orders[].metaDetails`. Шесть массовых методов записи маркировки DBS (`deleteMetaBulk()`, `set*Bulk()`) возвращают `DBSBulkMetaWireResponse` с построчными `results[]`. Pickup `getMetaBulk()` / `checkMetaValidation()` возвращают `PickupMetaDetailsResponse`.
+- **Аналитика** — `getSalesFunnelGroupedHistory()` возвращает `{ data }` вместо массива.
+
+## 7.1.0 — 25.12.2026
 
 - **Promotion: эндпоинты v3/v4** — `getAdvertsV3()` заменяет `getAdvertsV2()` (WB отключает v2 **10.01.2027**), `getAdvV4Fullstats()` заменяет `getAdvFullstats()` (**08.02.2027**), а `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` заменяют `createAdvStat()` (**15.02.2027**). Устаревшие методы продолжают работать и один раз за процесс выводят предупреждение. [Заметки по миграции](./docs/modules/promotion.md#migrating-from-getadvertsv2-to-getadvertsv3)
 - **Автобиддер и позиции в поиске** — `getAutobidSettings()` / `manageAutobidder()` для CPC-кампаний (запись ставок, двигает реальные деньги) и `getV0Positions()` — медианные позиции в поиске с бустом и без. [Автобиддер](./docs/modules/promotion.md#cpc-campaign-autobidder)
@@ -424,7 +442,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Статус Проекта и Разработка
 
-**Текущий Статус:** 🟢 Production Ready | **Версия SDK:** 7.1.0
+**Текущий Статус:** 🟢 Production Ready | **Версия SDK:** 8.0.0
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Комплексный обзор всех эпиков, историй и статуса реализации.
 
@@ -433,8 +451,8 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | Метрика           | Значение                       |
 | ----------------- | ------------------------------ |
 | **API модули**    | 14 (100%)                      |
-| **API методы**    | 324 реализовано                |
-| **Тесты**         | 4 337 тестов проходят          |
+| **API методы**    | 323 реализовано                |
+| **Тесты**         | 4 343 теста проходят           |
 | **Документация**  | 45+ руководств, 22 примера     |
 | **Размер бандла** | ~110KB gzipped (ESM полностью) |
 

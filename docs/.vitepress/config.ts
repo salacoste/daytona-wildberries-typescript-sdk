@@ -257,7 +257,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
             text: 'Guides',
             items: [
               { text: 'Overview', link: '/guides/' },
-              { text: 'SDK Type Migration Plan (7.x → Next Major)', link: '/guides/sdk-type-migration-next-major' },
+              { text: 'SDK Type Migration (7.x → 8.x)', link: '/guides/sdk-type-migration-next-major' },
               { text: 'Migration v4.0.0 — Breaking Removals', link: '/guides/migration-v4' },
               { text: 'WB API Changes — October 2026', link: '/guides/wb-api-changes-2026-10' },
               { text: 'WB API Changes — September 2026', link: '/guides/wb-api-changes-2026-09' },
@@ -534,7 +534,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
             text: 'Руководства',
             items: [
               { text: 'Обзор', link: '/ru/guides/' },
-              { text: 'План миграции типов SDK (7.x → следующая мажорная, English)', link: '/guides/sdk-type-migration-next-major' },
+              { text: 'Миграция типов SDK (7.x → 8.x, English)', link: '/guides/sdk-type-migration-next-major' },
               { text: 'Миграция v4.0.0 — Критические удаления (English)', link: '/guides/migration-v4' },
               { text: 'Изменения WB API — октябрь 2026', link: '/ru/guides/wb-api-changes-2026-10' },
               { text: 'Изменения WB API — сентябрь 2026', link: '/ru/guides/wb-api-changes-2026-09' },
