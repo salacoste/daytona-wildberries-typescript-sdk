@@ -1,168 +1,199 @@
-/**
- * TDD RED-PHASE Tests for EPIC 43: Reports Type & Schema Fixes
- *
- * These tests define the expected behavior for type alignment with swagger
- * schemas and new _schemas.yaml type generation. They are EXPECTED TO FAIL
- * until the implementation is complete.
- *
- * Acceptance Criteria verified:
- *  1. Reports types match swagger schema definitions
- *  2. Types from new reports/_schemas.yaml file are generated
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ReportsModule } from '../../src/modules/reports';
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { BaseClient } from '../../src/client/base-client';
+import { ReportsModule } from '../../src/modules/reports';
+import type {
+  AcceptanceReportDownloadItem,
+  AntifraudDetailsResponse,
+  BannedProductsBlockedResponse,
+  BannedProductsShadowedResponse,
+  BrandShareBrandsResponse,
+  BrandShareParentSubjectsResponse,
+  BrandShareResponse,
+  DeductionsResponse,
+  ExciseReportRequest,
+  ExciseReportResponse,
+  GoodsLabelingResponse,
+  GoodsReturnV1Response,
+  MeasurementPenaltiesResponse,
+  RegionSaleResponse,
+  WarehouseMeasurementsV2Response,
+  WarehouseRemainsDownloadItem,
+} from '../../src/types/reports.types';
 
-describe('EPIC 43: Reports Type & Schema Fixes', () => {
-  let mockClient: {
-    get: ReturnType<typeof vi.fn>;
-    post: ReturnType<typeof vi.fn>;
-    put: ReturnType<typeof vi.fn>;
-    patch: ReturnType<typeof vi.fn>;
-    delete: ReturnType<typeof vi.fn>;
-  };
-  let module: ReportsModule;
+const period = { dateFrom: '2026-01-01', dateTo: '2026-01-07' };
+const page = { ...period, limit: 10, offset: 0 };
+
+describe('EPIC 43: Reports response schemas', () => {
+  const get = vi.fn<BaseClient['get']>();
+  const post = vi.fn<BaseClient['post']>();
+  const client = { get, post };
+  const reports = new ReportsModule(client as unknown as BaseClient);
 
   beforeEach(() => {
-    mockClient = {
-      get: vi.fn().mockResolvedValue({}),
-      post: vi.fn().mockResolvedValue({}),
-      put: vi.fn().mockResolvedValue({}),
-      patch: vi.fn().mockResolvedValue({}),
-      delete: vi.fn().mockResolvedValue({}),
-    };
-    module = new ReportsModule(mockClient as unknown as BaseClient);
+    get.mockReset();
+    post.mockReset();
   });
 
-  describe('AC #1: Types aligned with swagger schemas', () => {
-    it('should use named interface for getTasksDownload response instead of inline type', async () => {
-      // Currently uses inline { brand?: string; ... }[] - should use a named interface
-      mockClient.get.mockResolvedValue([{ brand: 'TestBrand', nmId: 123 }]);
-      const result = await module.getTasksDownload('task-id');
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBe(true);
-    });
-
-    it('should use named interface for getTasksDownload2 response instead of inline type', async () => {
-      // Currently uses inline { count?: number; ... }[] - should use a named interface
-      mockClient.get.mockResolvedValue([{ count: 5, incomeId: 1 }]);
-      const result = await module.getTasksDownload2('task-id');
-      expect(result).toBeDefined();
-    });
-
-    it('should use named interface for getBannedProductsBlocked response instead of inline type', async () => {
-      // Currently uses inline { report?: { brand?: ... }[] } - should use a named interface
-      mockClient.get.mockResolvedValue({ report: [] });
-      const result = await module.getBannedProductsBlocked({ sort: 'brand', order: 'asc' });
-      expect(result).toBeDefined();
-    });
-
-    it('should use named interface for getBannedProductsShadowed response instead of inline type', async () => {
-      mockClient.get.mockResolvedValue({ report: [] });
-      const result = await module.getBannedProductsShadowed({ sort: 'brand', order: 'asc' });
-      expect(result).toBeDefined();
-    });
-
-    it('should use named interface for getAnalyticsGoodsReturn response instead of inline type', async () => {
-      // Currently uses massive inline type - should use a named interface
-      mockClient.get.mockResolvedValue({ report: [] });
-      const result = await module.getAnalyticsGoodsReturn({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getAnalyticsAntifraudDetails instead of unknown', async () => {
-      // Currently returns Promise<unknown> - should use proper response type
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsAntifraudDetails();
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getAnalyticsIncorrectAttachments instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsIncorrectAttachments({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getAnalyticsGoodsLabeling instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsGoodsLabeling({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getAnalyticsCharacteristicsChange instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsCharacteristicsChange({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getAnalyticsRegionSale instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsRegionSale({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getBrandShareBrands instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getBrandShareBrands();
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getBrandShareParentSubjects instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getBrandShareParentSubjects({
-        brand: 'TestBrand',
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it('should use typed response for getAnalyticsBrandShare instead of unknown', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-      const result = await module.getAnalyticsBrandShare({
-        parentId: 1,
-        brand: 'TestBrand',
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(result).toBeDefined();
-    });
-
-    it.todo('Penalty interface fields match swagger schema exactly');
-    it.todo('Measurement interface fields match swagger schema exactly');
-    it.todo('ExciseReportRequest and ExciseReportResponse fields match swagger');
+  it('downloads warehouse quantities grouped by product', async () => {
+    const rows = [
+      { nmId: 123, warehouses: [{ warehouseName: 'North', quantity: 5 }] },
+    ] satisfies WarehouseRemainsDownloadItem[];
+    get.mockResolvedValueOnce(rows);
+    const result = await reports.downloadWarehouseRemainsReport('task-1');
+    expectTypeOf(result).toEqualTypeOf<WarehouseRemainsDownloadItem[]>();
+    expect(result).toStrictEqual(rows);
   });
 
-  describe('AC #2: New _schemas.yaml types generated', () => {
-    it.todo('types from reports/_schemas.yaml are importable from reports.types');
-    it.todo('AntifraudDetailsResponse type is generated from _schemas.yaml');
-    it.todo('IncorrectAttachmentsResponse type is generated from _schemas.yaml');
-    it.todo('GoodsLabelingResponse type is generated from _schemas.yaml');
-    it.todo('CharacteristicsChangeResponse type is generated from _schemas.yaml');
-    it.todo('RegionSaleResponse type is generated from _schemas.yaml');
-    it.todo('BrandShareBrandsResponse type is generated from _schemas.yaml');
-    it.todo('BrandShareParentSubjectsResponse type is generated from _schemas.yaml');
-    it.todo('BrandShareResponse type is generated from _schemas.yaml');
-    it.todo('GoodsReturnResponse type is generated from _schemas.yaml');
-    it.todo('BannedProductsBlockedResponse type is generated from _schemas.yaml');
-    it.todo('BannedProductsShadowedResponse type is generated from _schemas.yaml');
-    it.todo('WarehouseRemainsDownloadItem type is generated from _schemas.yaml');
-    it.todo('AcceptanceReportDownloadItem type is generated from _schemas.yaml');
+  it('downloads acceptance counts by shipment', async () => {
+    const rows = [{ nmID: 123, incomeId: 1, count: 5 }] satisfies AcceptanceReportDownloadItem[];
+    get.mockResolvedValueOnce(rows);
+    const result = await reports.downloadAcceptanceReport('task-2');
+    expectTypeOf(result).toEqualTypeOf<AcceptanceReportDownloadItem[]>();
+    expect(result).toStrictEqual(rows);
+  });
+
+  it.each([
+    [
+      'getBannedProductsBlocked',
+      { report: [{ nmId: 123, reason: 'Blocked' }] } satisfies BannedProductsBlockedResponse,
+    ],
+    [
+      'getBannedProductsShadowed',
+      { report: [{ nmId: 456, nmRating: 3 }] } satisfies BannedProductsShadowedResponse,
+    ],
+  ] as const)('preserves the catalog fields for %s', async (method, response) => {
+    get.mockResolvedValueOnce(response);
+    const result = await reports[method]({ sort: 'nmId', order: 'asc' });
+    expectTypeOf(result).toEqualTypeOf<
+      BannedProductsBlockedResponse | BannedProductsShadowedResponse
+    >();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('preserves the total on an empty page of item returns', async () => {
+    const response = { count: 10, report: [] } satisfies GoodsReturnV1Response;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getAnalyticsV1GoodsReturn({
+      ...page,
+      status: 'archive',
+      offset: 10,
+    });
+    expectTypeOf(result).toEqualTypeOf<GoodsReturnV1Response>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('returns antifraud details with the currency', async () => {
+    const response = {
+      details: [{ nmID: 123, sum: 25, currency: 'RUB' }],
+    } satisfies AntifraudDetailsResponse;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getAnalyticsAntifraudDetails({ date: period.dateFrom });
+    expectTypeOf(result).toEqualTypeOf<AntifraudDetailsResponse>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('returns old and new SKUs in paginated deductions', async () => {
+    const response = {
+      data: { reports: [{ oldSku: 'A', newSku: 'B', bonusSumm: 15 }], total: 1 },
+    } satisfies DeductionsResponse;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getDeductions(page);
+    expectTypeOf(result).toEqualTypeOf<DeductionsResponse>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it.each([
+    [
+      'getAnalyticsGoodsLabeling',
+      { report: [{ nmID: 123, sku: 'A', amount: 5 }] } satisfies GoodsLabelingResponse,
+    ],
+    [
+      'getAnalyticsRegionSale',
+      {
+        report: [
+          {
+            regionName: 'North',
+            saleItemInvoiceQty: 3,
+            saleInvoiceCostPrice: 125,
+            saleInvoiceCostPricePerc: 12.5,
+          },
+        ],
+      } satisfies RegionSaleResponse,
+    ],
+  ] as const)('preserves report rows for %s', async (method, response) => {
+    get.mockResolvedValueOnce(response);
+    const result = await reports[method](period);
+    expect(result).toStrictEqual(response);
+  });
+
+  it('distinguishes the goods labeling and regional sales response types', () => {
+    expectTypeOf<ReturnType<ReportsModule['getAnalyticsGoodsLabeling']>>().toEqualTypeOf<
+      Promise<GoodsLabelingResponse>
+    >();
+    expectTypeOf<ReturnType<ReportsModule['getAnalyticsRegionSale']>>().toEqualTypeOf<
+      Promise<RegionSaleResponse>
+    >();
+  });
+
+  it('returns brand names under data', async () => {
+    const response = { data: ['Brand'] } satisfies BrandShareBrandsResponse;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getBrandShareBrands();
+    expectTypeOf(result).toEqualTypeOf<BrandShareBrandsResponse>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('returns brand parent subjects under data', async () => {
+    const response = {
+      data: [{ parentId: 1, parentName: 'Shoes' }],
+    } satisfies BrandShareParentSubjectsResponse;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getBrandShareParentSubjects({ ...period, brand: 'Brand' });
+    expectTypeOf(result).toEqualTypeOf<BrandShareParentSubjectsResponse>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('returns brand shares under report', async () => {
+    const response = { report: [{ brandRating: 1, qtyPercent: 12 }] } satisfies BrandShareResponse;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getAnalyticsBrandShare({ ...period, brand: 'Brand', parentId: 1 });
+    expectTypeOf(result).toEqualTypeOf<BrandShareResponse>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('returns penalty amounts and the total for measurement penalties', async () => {
+    const response = {
+      data: { reports: [{ subjectName: 'Shoes', penaltyAmount: 15 }], total: 1 },
+    } satisfies MeasurementPenaltiesResponse;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getMeasurementPenalties(page);
+    expectTypeOf(result).toEqualTypeOf<MeasurementPenaltiesResponse>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('returns measured dimensions and the total for warehouse measurements', async () => {
+    const response = {
+      data: { reports: [{ subjectName: 'Shoes', width: 10, height: 5, length: 20 }], total: 1 },
+    } satisfies WarehouseMeasurementsV2Response;
+    get.mockResolvedValueOnce(response);
+    const result = await reports.getWarehouseMeasurementsV2(page);
+    expectTypeOf(result).toEqualTypeOf<WarehouseMeasurementsV2Response>();
+    expect(result).toStrictEqual(response);
+  });
+
+  it('accepts multiple excise countries and returns nested transactions', async () => {
+    const body = { countries: ['AM', 'RU'] } satisfies ExciseReportRequest;
+    const response = {
+      response: { data: [{ nm_id: 123, price: 250 }] },
+    } satisfies ExciseReportResponse;
+    post.mockResolvedValueOnce(response);
+    const result = await reports.createAnalyticsExciseReport(period, body);
+    expectTypeOf(result).toEqualTypeOf<ExciseReportResponse>();
+    expect(result).toStrictEqual(response);
+    expect(post).toHaveBeenCalledWith(
+      expect.any(String),
+      body,
+      expect.objectContaining({ params: period })
+    );
   });
 });

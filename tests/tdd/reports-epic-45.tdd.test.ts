@@ -1,242 +1,105 @@
-/**
- * TDD RED-PHASE Tests for EPIC 45: Reports Code Quality
- *
- * These tests define the expected behavior for JSDoc quality and rate limit
- * key wiring. They are EXPECTED TO FAIL until the implementation is complete.
- *
- * Acceptance Criteria verified:
- *  1. All @example blocks reference sdk.reports.* not sdk.general.*
- *  2. All reports methods pass rateLimitKey to BaseClient
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ReportsModule } from '../../src/modules/reports';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { describe, expect, it, vi } from 'vitest';
 import type { BaseClient } from '../../src/client/base-client';
+import { reportsRateLimits } from '../../src/config/reports-rate-limits';
+import { ReportsModule } from '../../src/modules/reports';
 
-describe('EPIC 45: Reports Code Quality', () => {
-  let mockClient: {
-    get: ReturnType<typeof vi.fn>;
-    post: ReturnType<typeof vi.fn>;
-    put: ReturnType<typeof vi.fn>;
-    patch: ReturnType<typeof vi.fn>;
-    delete: ReturnType<typeof vi.fn>;
-  };
-  let module: ReportsModule;
+const period = { dateFrom: '2026-01-01', dateTo: '2026-01-07' };
+const page = { ...period, limit: 10, offset: 0 };
+const brand = { ...period, brand: 'Brand' };
 
-  beforeEach(() => {
-    mockClient = {
-      get: vi.fn().mockResolvedValue({}),
-      post: vi.fn().mockResolvedValue({}),
-      put: vi.fn().mockResolvedValue({}),
-      patch: vi.fn().mockResolvedValue({}),
-      delete: vi.fn().mockResolvedValue({}),
-    };
-    module = new ReportsModule(mockClient as unknown as BaseClient);
+// Include both deprecated reports while they remain available in 7.x.
+const requests: {
+  [K in keyof ReportsModule]: [rateLimitKey: string, ...args: Parameters<ReportsModule[K]>];
+} = {
+  getSupplierStocks: ['reports.supplierStocks', { dateFrom: period.dateFrom }],
+  getSupplierOrders: ['reports.supplierOrders', { dateFrom: period.dateFrom }],
+  getSupplierSales: ['reports.supplierSales', { dateFrom: period.dateFrom }],
+  createAnalyticsExciseReport: ['reports.postAnalyticsExciseReport', period, { countries: ['RU'] }],
+  warehouseRemains: ['reports.warehouse_remains', { groupByBrand: true }],
+  getWarehouseRemainsTaskStatus: ['reports.warehouse_remainsTasksStatus', 'task-1'],
+  downloadWarehouseRemainsReport: ['reports.warehouse_remainsTasksDownload', 'task-1'],
+  getAnalyticsAntifraudDetails: ['reports.analyticsAntifraudDetails', { date: period.dateFrom }],
+  getAnalyticsGoodsLabeling: ['reports.analyticsGoodsLabeling', period],
+  acceptanceReport: ['reports.acceptance_report', period],
+  getAcceptanceReportTaskStatus: ['reports.acceptance_reportTasksStatus', 'task-2'],
+  downloadAcceptanceReport: ['reports.acceptance_reportTasksDownload', 'task-2'],
+  paidStorage: ['reports.paid_storage', period],
+  getPaidStorageTaskStatus: ['reports.paid_storageTasksStatus', 'task-3'],
+  downloadPaidStorageReport: ['reports.paid_storageTasksDownload', 'task-3'],
+  getAnalyticsRegionSale: ['reports.analyticsRegionSale', period],
+  getBrandShareBrands: ['reports.analyticsBrandShareBrands'],
+  getBrandShareParentSubjects: ['reports.analyticsBrandShareParentSubjects', brand],
+  getAnalyticsBrandShare: ['reports.analyticsBrandShare', { ...brand, parentId: 1 }],
+  getBannedProductsBlocked: [
+    'reports.analyticsBannedProductsBlocked',
+    { sort: 'reason', order: 'asc' },
+  ],
+  getBannedProductsShadowed: [
+    'reports.analyticsBannedProductsShadowed',
+    { sort: 'nmRating', order: 'desc' },
+  ],
+  getAnalyticsV1GoodsReturn: ['reports.analyticsGoodsReturnV1', { ...page, status: 'active' }],
+  getMeasurementPenalties: ['reports.measurementPenalties', page],
+  getWarehouseMeasurementsV2: ['reports.warehouseMeasurementsV2', page],
+  getDeductions: ['reports.deductions', page],
+};
+
+describe('EPIC 45: Reports JSDoc examples', () => {
+  const path = 'src/modules/reports/index.ts';
+  const source = ts.createSourceFile(
+    path,
+    readFileSync(path, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const methods = source.statements
+    .filter(ts.isClassDeclaration)
+    .find((declaration) => declaration.name?.text === 'ReportsModule')
+    ?.members.filter(ts.isMethodDeclaration);
+
+  it.each(Object.keys(requests))('documents sdk.reports.%s in its own examples', (name) => {
+    const method = methods?.find((member) => member.name.getText(source) === name);
+    if (!method) throw new Error(`Missing ReportsModule.${name}`);
+    const examples = ts.getJSDocTags(method).filter((tag) => tag.tagName.text === 'example');
+    expect(examples.length).toBeGreaterThan(0);
+    for (const example of examples) {
+      const text = example.getText(source);
+      expect(text).toContain(`sdk.reports.${name}(`);
+      expect(text).not.toContain('sdk.general.');
+    }
+  });
+});
+
+describe('EPIC 45: Reports rate limits', () => {
+  it('keeps the regional sales quota and burst limit', () => {
+    expect(reportsRateLimits['reports.analyticsRegionSale']).toMatchObject({
+      requestsPerMinute: 6,
+      intervalSeconds: 10,
+      burstLimit: 5,
+    });
   });
 
-  describe('AC #1: JSDoc @example blocks use sdk.reports.*', () => {
-    it('getSupplierIncomes @example should reference sdk.reports not sdk.general', async () => {
-      // Currently: sdk.general.getSupplierIncomes -> should be: sdk.reports.getSupplierIncomes
-      await module.getSupplierIncomes({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalled();
-    });
-
-    it('getSupplierStocks @example should reference sdk.reports not sdk.general', async () => {
-      await module.getSupplierStocks({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalled();
-    });
-
-    it('getSupplierOrders @example should reference sdk.reports not sdk.general', async () => {
-      await module.getSupplierOrders({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalled();
-    });
-
-    it('getSupplierSales @example should reference sdk.reports not sdk.general', async () => {
-      await module.getSupplierSales({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalled();
-    });
-
-    it('warehouseRemains @example should reference sdk.reports not sdk.general', async () => {
-      await module.warehouseRemains();
-      expect(mockClient.get).toHaveBeenCalled();
-    });
-
-    it.todo('all @example blocks in source code reference sdk.reports.* not sdk.general.*');
-  });
-
-  describe('AC #2: Rate limit keys wired', () => {
-    it('should pass rateLimitKey for getSupplierIncomes', async () => {
-      await module.getSupplierIncomes({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getSupplierStocks', async () => {
-      await module.getSupplierStocks({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getSupplierOrders', async () => {
-      await module.getSupplierOrders({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getSupplierSales', async () => {
-      await module.getSupplierSales({ dateFrom: '2026-01-01' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for createAnalyticsExciseReport', async () => {
-      await module.createAnalyticsExciseReport(
-        { dateFrom: '2026-01-01', dateTo: '2026-01-31' },
-        {} as any
-      );
-      expect(mockClient.post).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.anything(),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for warehouseRemains', async () => {
-      await module.warehouseRemains();
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getTasksStatu (warehouse remains status)', async () => {
-      await module.getTasksStatu('task-123');
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getTasksDownload (warehouse remains download)', async () => {
-      await module.getTasksDownload('task-123');
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsWarehouseMeasurements', async () => {
-      await module.getAnalyticsWarehouseMeasurements({
-        dateTo: '2026-01-31',
-        tab: 'penalty',
-        limit: 10,
+  const names = Object.keys(requests) as (keyof ReportsModule)[];
+  it.each(names)('passes the configured rate limit key for %s', async (name) => {
+    const get = vi.fn<BaseClient['get']>();
+    const post = vi.fn<BaseClient['post']>();
+    const client = { get, post };
+    const reports = new ReportsModule(client as unknown as BaseClient);
+    const [rateLimitKey, ...args] = requests[name];
+    expect(reportsRateLimits[rateLimitKey]).toBeDefined();
+    await Reflect.apply(reports[name], reports, args);
+    if (name === 'createAnalyticsExciseReport') {
+      expect(post).toHaveBeenCalledWith(expect.any(String), args[1], {
+        params: args[0],
+        rateLimitKey,
       });
-      expect(mockClient.get).toHaveBeenCalledWith(
+    } else {
+      expect(get).toHaveBeenCalledWith(
         expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
+        expect.objectContaining({ rateLimitKey })
       );
-    });
-
-    it('should pass rateLimitKey for acceptanceReport', async () => {
-      await module.acceptanceReport({ dateFrom: '2026-01-01', dateTo: '2026-01-31' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for paidStorage', async () => {
-      await module.paidStorage({ dateFrom: '2026-01-01', dateTo: '2026-01-08' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsRegionSale', async () => {
-      await module.getAnalyticsRegionSale({ dateFrom: '2026-01-01', dateTo: '2026-01-31' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getBrandShareBrands', async () => {
-      await module.getBrandShareBrands();
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getBannedProductsBlocked', async () => {
-      await module.getBannedProductsBlocked({ sort: 'brand', order: 'asc' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getBannedProductsShadowed', async () => {
-      await module.getBannedProductsShadowed({ sort: 'brand', order: 'asc' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsGoodsReturn', async () => {
-      await module.getAnalyticsGoodsReturn({ dateFrom: '2026-01-01', dateTo: '2026-01-31' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsAntifraudDetails', async () => {
-      await module.getAnalyticsAntifraudDetails();
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsIncorrectAttachments', async () => {
-      await module.getAnalyticsIncorrectAttachments({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsGoodsLabeling', async () => {
-      await module.getAnalyticsGoodsLabeling({ dateFrom: '2026-01-01', dateTo: '2026-01-31' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
-    it('should pass rateLimitKey for getAnalyticsCharacteristicsChange', async () => {
-      await module.getAnalyticsCharacteristicsChange({
-        dateFrom: '2026-01-01',
-        dateTo: '2026-01-31',
-      });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
+    }
   });
 });
