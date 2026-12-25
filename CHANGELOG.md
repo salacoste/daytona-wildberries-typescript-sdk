@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-25
+
 ### Removed
 
-- **Breaking change targeting 8.x (task-223)** — Removed `reports.getAnalyticsRegionSale()`,
+- **Breaking change (task-223)** — Removed `reports.getAnalyticsRegionSale()`,
   its rate limit and the `RegionSaleItem` and `RegionSaleResponse` exports from
   `/reports`. WB disabled the endpoint on 2026-11-03. The historical operation
   metadata key remains available. See [regional sales migration](docs/guides/region-sale-to-order-feed.md)
@@ -17,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking change targeting 8.x (task-401)** — `promotion.createPromotionsUpload(data)`
+- **Breaking change (task-401)** — `promotion.createPromotionsUpload(data)`
   requires `PromotionSupplierTaskRequest` and returns `Promise<PromotionUploadResponse>`.
   It is no longer deprecated. A call without a body or without `data` rejects
   with a `TypeError` before dispatch. In 7.x the deprecated method kept the
@@ -25,14 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from 7.1.0 stays available with the same body, quota and response.
   This write **changes prices**.
 
-- **Breaking change targeting 8.x (task-401)** — `ordersDBS.checkMetaValidation()`
+- **Breaking change (task-401)** — `ordersDBS.checkMetaValidation()`
   declares the nested WB response (`requestId`, `orders[].metaDetails`) and is no
   longer deprecated. `DBSCheckMetaValidationResponse` becomes an alias of
   `DBSMarkingDetailsResponse`. Remove reads of the top-level `metaDetails` that
   the 7.x declaration allowed. `getMarkingDetails()` from 7.1.0 stays available.
   See [DBS marking reads](docs/guides/sdk-type-migration-next-major.md#dbs-marking-reads).
 
-- **Breaking change targeting 8.x (task-332)** — `promotion.getBidsRecommendations()`
+- **Breaking change (task-332)** — `promotion.getBidsRecommendations()`
   now declares `Promise<V0BidsRecommendationsWireResponse>`. Narrow by `paymentType`
   to read CPM `normQueries` or CPC `levels`. Guard optional CPM reaches and
   missing amounts in both models with `?.` and `??` to preserve zero.
@@ -40,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `clampBid` accept both the legacy and 8.x results and ignore CPC bids.
   See the [bid recommendations migration guide](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
-- **Breaking change targeting 8.x (task-409)** — `ordersDBS.deleteMetaBulk()`,
+- **Breaking change (task-409)** — `ordersDBS.deleteMetaBulk()`,
   `setSgtinBulk()`, `setUinBulk()`, `setImeiBulk()`, `setGtinBulk()` and
   `setCustomsDeclarationBulk()` now declare `Promise<DBSBulkMetaWireResponse>`,
   the WB body with `requestId` and per-order `results[]`. Replace reads of
@@ -50,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   response body are unchanged.
   See [bulk marking migration](docs/guides/sdk-type-migration-next-major.md#migrating-bulk-marking-results-from-7-x-to-8-x).
 
-- **Breaking change targeting 8.x (task-408)** — `analytics.getSalesFunnelGroupedHistory()`
+- **Breaking change (task-408)** — `analytics.getSalesFunnelGroupedHistory()`
   now declares `Promise<SalesFunnelGroupedHistoryWireResponse>`, the WB object
   whose required `data` field holds the grouped rows. Read `result.data` instead
   of indexing the result. Change grouped mocks from `rows` to `{ data: rows }`.
@@ -59,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and response body are unchanged.
   See [grouped history migration](docs/guides/sdk-type-migration-next-major.md#migrating-grouped-history-from-7-x-to-8-x).
 
-- **Breaking change targeting 8.x (task-407)** — `promotion.getNormqueryList()`
+- **Breaking change (task-407)** — `promotion.getNormqueryList()`
   now declares `Promise<V0GetNormQueryListWireResponse>`. `items` is required and
   may be `null`. Rows are never `null`, and each row has both IDs and all three
   cluster lists. Only `active` may be `null`. Update mocks that omit fields or
@@ -67,19 +69,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and response body are unchanged.
   See [cluster list migration](docs/guides/sdk-type-migration-next-major.md#migrating-cluster-lists-from-7-x-to-8-x).
 
-- **Breaking change targeting 8.x (task-331)** — `promotion.getNormqueryStatsV1()`
+- **Breaking change (task-331)** — `promotion.getNormqueryStatsV1()`
   now declares `Promise<V1GetNormQueryStatsWireResponse>`. Guard missing `dailyStats`
   and `stat`. For CPC campaigns, `views`, `ctr` and `cpm` may be null. Use `??`
   to preserve zero. The request and response body are unchanged.
   See the [daily statistics migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
 
-- **Breaking change targeting 8.x (task-327)** — `promotion.getAdvPayments()`
+- **Breaking change (task-327)** — `promotion.getAdvPayments()`
   now declares `Promise<AdvPaymentsResponse>`. HTTP 200 returns an array
   (including `[]`). A bodyless HTTP 204 resolves to `''` in Node.js.
   Check `Array.isArray(body)` before calling array methods. The request and
   runtime behavior are unchanged. See the [payment history migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
 
-- **Breaking change targeting 8.x (task-325)** — `inStorePickup.getMetaBulk()`
+- **Breaking change (task-325)** — `inStorePickup.getMetaBulk()`
   and `inStorePickup.checkMetaValidation()` both declare `Promise<PickupMetaDetailsResponse>`.
   Replace flat fields with `isError`, optional `errors` and `metaDetails` per order.
   Each entry requires a string or `null` for `value`. Arguments, response bodies,
