@@ -139,7 +139,7 @@ Rate limits are unchanged. Source: WB news 2026-12-21 (`#reports`).
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getBannedProductsBlocked()` | GET | `/api/v1/analytics/banned-products/blocked` | Get blocked products list |
-| `getBannedProductsShadowed()` | GET | `/api/v1/analytics/banned-products/shadowed` | **Deprecated:** WB removal on 2026-07-30; use `analytics.getItemRatingV2({ onlyShadowedNms: true, ... })` |
+| `getBannedProductsShadowed()` | GET | `/api/v1/analytics/banned-products/shadowed` | **Deprecated, disabled by WB** (shutdown 2026-07-30, returns 404; warns once, removed in the next major); use `analytics.getItemRatingV2({ onlyShadowedNms: true, ... })` |
 | `getAnalyticsV1GoodsReturn()` | GET | `/api/analytics/v1/item-returns` | Goods-return report v1 (task-212): `status=active\|archive` filter, `limit`/`offset` pagination, `count` total. Window ≤ 31 days. Optional `locale` (task-265) |
 
 ---

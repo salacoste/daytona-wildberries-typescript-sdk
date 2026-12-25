@@ -597,7 +597,7 @@ console.log(deductions.data?.reports);
 
 | Метод | Статус | Чем заменить |
 |-------|--------|--------------|
-| `getBannedProductsShadowed()` | Выводился из эксплуатации 2026-07-30 — считайте недоступным | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; видимость — в `data.items[].isShadowed` |
+| `getBannedProductsShadowed()` | Отключён WB (вывод из эксплуатации 2026-07-30, отвечает 404) — одно предупреждение за процесс, удаляется в следующем мажорном релизе | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; видимость — в `data.items[].isShadowed` |
 
 В SDK 8.x региональный отчёт удалён. См. [как считать выкупы по регионам в Ленте заказов](./region-sale-to-order-feed).
 

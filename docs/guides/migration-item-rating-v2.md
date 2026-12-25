@@ -1,6 +1,9 @@
 # Item Rating v1 → v2 migration
 
-Wildberries will disable both of these endpoints on **2026-07-30**:
+Wildberries disabled both of these endpoints (shutdown date **2026-07-30**). On 2026-12-25 the
+shadowed report answered `404 This method is deprecated`, and the v1 item-rating route was no
+longer in the WB analytics schema. The SDK methods log a once-per-process warning; they are
+removed in the next major release:
 
 - `POST /api/analytics/v1/item-rating`
 - `GET /api/v1/analytics/banned-products/shadowed`

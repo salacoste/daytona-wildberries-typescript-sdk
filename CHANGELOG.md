@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- **task-415** — `reports.getBannedProductsShadowed()` and `analytics.getItemRating()`
+  (v1) now log a once-per-process warning. WB disabled both endpoints after the
+  2026-07-30 shutdown: on 2026-12-25 `GET /api/v1/analytics/banned-products/shadowed`
+  answered `404 This method is deprecated`, and `POST /api/analytics/v1/item-rating`
+  was no longer in the WB analytics schema. Use `analytics.getItemRatingV2()`
+  (with `onlyShadowedNms: true` for catalog-hidden products). Both methods are
+  removed in the next major release. See the
+  [item rating v2 migration](docs/guides/migration-item-rating-v2.md).
+
 ## [8.1.0] - 2026-12-25
 
 ### Added

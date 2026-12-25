@@ -19,6 +19,7 @@ import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { analyticsRateLimits } from '../../../src/config/analytics-rate-limits';
+import { resetDeprecationWarnings } from '../../../src/utils/deprecation';
 import type {
   AvailabilityFilters,
   TableProductItem,
@@ -1076,6 +1077,37 @@ describe('AnalyticsModule', () => {
 
   describe('getItemRating()', () => {
     const ITEM_RATING_URL = `${BASE_URL}/api/analytics/v1/item-rating`;
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('warns once that WB disabled the v1 endpoint (task-415)', async () => {
+      resetDeprecationWarnings();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      mockClient.post.mockResolvedValue({
+        data: { sellerRating: { current: 0 }, feedbackIncrease: {} as any, cards: [] },
+      });
+      const request = {
+        currentPeriod: { start: '2026-02-10', end: '2026-02-10' },
+        orderBy: { field: 'feedbackCount' as const, mode: 'desc' as const },
+        offset: 0,
+      };
+
+      await module.getItemRating(request);
+      await module.getItemRating(request);
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(String(warnSpy.mock.calls[0][0])).toContain('getItemRatingV2()');
+
+      resetDeprecationWarnings();
+      await module.getItemRating(request);
+      expect(warnSpy).toHaveBeenCalledTimes(2);
+    });
 
     it('should call correct URL with request body and rateLimitKey (period mode)', async () => {
       mockClient.post.mockResolvedValue({

@@ -5,6 +5,7 @@
  */
 
 import { BaseClient } from '../../client/base-client';
+import { warnOnce } from '../../utils/deprecation';
 import type {
   CommonResponseProperties,
   MainRequest,
@@ -882,9 +883,12 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @deprecated Scheduled for removal by Wildberries on 2026-07-30. Use
+   * @deprecated Wildberries has disabled `POST /api/analytics/v1/item-rating`
+   * (shutdown date 2026-07-30; absent from the WB analytics schema on 2026-12-25), so
+   * calls are expected to fail. Logs a once-per-process warning. Use
    * {@link AnalyticsModule.getItemRatingV2}; note the v2 response uses `items`
    * instead of `cards` and the no-sales filter is `isNotIncludeNmsWithoutSales`.
+   * Removed in the next major release.
    * @since 3.16.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating}
    * @example
@@ -910,6 +914,11 @@ export class AnalyticsModule {
    * ```
    */
   async getItemRating(data: ItemRatingRequest): Promise<ItemRatingResponseWrapper> {
+    warnOnce(
+      'analytics.getItemRating:disabled',
+      'analytics.getItemRating (POST /api/analytics/v1/item-rating) is deprecated — WB disabled ' +
+        'the endpoint (shutdown 2026-07-30). Migrate to sdk.analytics.getItemRatingV2().'
+    );
     return this.client.post<ItemRatingResponseWrapper>(
       'https://seller-analytics-api.wildberries.ru/api/analytics/v1/item-rating',
       data,

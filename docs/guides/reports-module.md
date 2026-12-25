@@ -622,7 +622,7 @@ are in [Returns Module](./returns-module.md).
 
 | Method | Status | Use instead |
 |--------|--------|-------------|
-| `getBannedProductsShadowed()` | Scheduled for removal on 2026-07-30 — treat as unavailable | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; visibility is in `data.items[].isShadowed` |
+| `getBannedProductsShadowed()` | Disabled by WB (shutdown 2026-07-30; returns 404) — warns once, removed in the next major | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; visibility is in `data.items[].isShadowed` |
 
 SDK 8.x removes the regional sales report. See [how to count purchases by region with Order Feed](./region-sale-to-order-feed.md).
 

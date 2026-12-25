@@ -5,6 +5,7 @@
  */
 
 import { BaseClient } from '../../client/base-client';
+import { warnOnce } from '../../utils/deprecation';
 import type {
   AcceptanceReportDownloadItem,
   AntifraudDetailsResponse,
@@ -518,9 +519,13 @@ export class ReportsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @deprecated Scheduled for removal by Wildberries on 2026-07-30. Use
+   * @deprecated Wildberries has disabled `GET /api/v1/analytics/banned-products/shadowed`
+   * (shutdown date 2026-07-30). On 2026-12-25 it answered 404 "This method is deprecated"
+   * ([release-notes id 555](https://dev.wildberries.ru/release-notes?id=555)), so calls fail.
+   * Logs a once-per-process warning. Use
    * `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true, ... })` instead;
-   * v2 returns catalog visibility in `data.items[].isShadowed`.
+   * v2 returns catalog visibility in `data.items[].isShadowed`. Removed in the next major
+   * release.
    * @example
    * const result = await sdk.reports.getBannedProductsShadowed({});
    * console.log(result);
@@ -529,6 +534,12 @@ export class ReportsModule {
     sort: 'brand' | 'nmId' | 'title' | 'vendorCode' | 'nmRating';
     order: 'desc' | 'asc';
   }): Promise<BannedProductsShadowedResponse> {
+    warnOnce(
+      'reports.getBannedProductsShadowed:disabled',
+      'reports.getBannedProductsShadowed (GET /api/v1/analytics/banned-products/shadowed) is ' +
+        'deprecated — WB disabled the endpoint (404 since its 2026-07-30 shutdown). Migrate to ' +
+        'sdk.analytics.getItemRatingV2({ onlyShadowedNms: true }).'
+    );
     return this.client.get<BannedProductsShadowedResponse>(
       'https://seller-analytics-api.wildberries.ru/api/v1/analytics/banned-products/shadowed',
       { params: options, rateLimitKey: 'reports.analyticsBannedProductsShadowed' }

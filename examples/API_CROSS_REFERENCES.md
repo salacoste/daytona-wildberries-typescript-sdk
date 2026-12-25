@@ -281,9 +281,9 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [ReportsModule#getPaidStorageTaskStatus](../src/modules/reports/index.ts#L383)
-- [ReportsModule#paidStorage](../src/modules/reports/index.ts#L363)
-- [ReportsModule#downloadPaidStorageReport](../src/modules/reports/index.ts#L403)
+- [ReportsModule#getPaidStorageTaskStatus](../src/modules/reports/index.ts#L384)
+- [ReportsModule#paidStorage](../src/modules/reports/index.ts#L364)
+- [ReportsModule#downloadPaidStorageReport](../src/modules/reports/index.ts#L404)
 - [FinancesModule#getDocumentsList](../src/modules/finances/index.ts#L103)
 - [FinancesModule#getDocumentsDownload](../src/modules/finances/index.ts#L141)
 - [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L211)
@@ -307,7 +307,7 @@ Each section lists calls in the example and links to their public declarations i
 **SDK methods**
 
 - [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
-- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L122)
+- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L123)
 
 **Related examples**
 
@@ -327,14 +327,14 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [AnalyticsModule#getNmReportDownloads](../src/modules/analytics/index.ts#L78)
-- [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L534)
-- [AnalyticsModule#createTableGroup](../src/modules/analytics/index.ts#L249)
-- [AnalyticsModule#getSalesFunnelProductsHistory](../src/modules/analytics/index.ts#L569)
-- [AnalyticsModule#getSalesFunnelGroupedHistory](../src/modules/analytics/index.ts#L605)
-- [AnalyticsModule#createNmReportDownload](../src/modules/analytics/index.ts#L116)
-- [AnalyticsModule#getDownloadsFile](../src/modules/analytics/index.ts#L185)
-- [AnalyticsModule#getWbWarehousesStock](../src/modules/analytics/index.ts#L671)
+- [AnalyticsModule#getNmReportDownloads](../src/modules/analytics/index.ts#L79)
+- [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L535)
+- [AnalyticsModule#createTableGroup](../src/modules/analytics/index.ts#L250)
+- [AnalyticsModule#getSalesFunnelProductsHistory](../src/modules/analytics/index.ts#L570)
+- [AnalyticsModule#getSalesFunnelGroupedHistory](../src/modules/analytics/index.ts#L606)
+- [AnalyticsModule#createNmReportDownload](../src/modules/analytics/index.ts#L117)
+- [AnalyticsModule#getDownloadsFile](../src/modules/analytics/index.ts#L186)
+- [AnalyticsModule#getWbWarehousesStock](../src/modules/analytics/index.ts#L672)
 
 **Related examples**
 
@@ -352,16 +352,16 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [ReportsModule#acceptanceReport](../src/modules/reports/index.ts#L298)
-- [ReportsModule#getAcceptanceReportTaskStatus](../src/modules/reports/index.ts#L321)
-- [ReportsModule#downloadAcceptanceReport](../src/modules/reports/index.ts#L341)
-- [ReportsModule#getSupplierStocks](../src/modules/reports/index.ts#L54)
-- [ReportsModule#getSupplierOrders](../src/modules/reports/index.ts#L88)
-- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L122)
-- [ReportsModule#createAnalyticsExciseReport](../src/modules/reports/index.ts#L148)
-- [ReportsModule#warehouseRemains](../src/modules/reports/index.ts#L174)
-- [ReportsModule#getWarehouseRemainsTaskStatus](../src/modules/reports/index.ts#L204)
-- [ReportsModule#downloadWarehouseRemainsReport](../src/modules/reports/index.ts#L224)
+- [ReportsModule#acceptanceReport](../src/modules/reports/index.ts#L299)
+- [ReportsModule#getAcceptanceReportTaskStatus](../src/modules/reports/index.ts#L322)
+- [ReportsModule#downloadAcceptanceReport](../src/modules/reports/index.ts#L342)
+- [ReportsModule#getSupplierStocks](../src/modules/reports/index.ts#L55)
+- [ReportsModule#getSupplierOrders](../src/modules/reports/index.ts#L89)
+- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L123)
+- [ReportsModule#createAnalyticsExciseReport](../src/modules/reports/index.ts#L149)
+- [ReportsModule#warehouseRemains](../src/modules/reports/index.ts#L175)
+- [ReportsModule#getWarehouseRemainsTaskStatus](../src/modules/reports/index.ts#L205)
+- [ReportsModule#downloadWarehouseRemainsReport](../src/modules/reports/index.ts#L225)
 
 **Related examples**
 
@@ -523,7 +523,7 @@ Each section lists calls in the example and links to their public declarations i
 
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
 - [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
-- [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L534)
+- [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L535)
 - [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 
 **Related examples**
@@ -544,7 +544,7 @@ Each section lists calls in the example and links to their public declarations i
 **SDK methods**
 
 - [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
-- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L122)
+- [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L123)
 - [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
 

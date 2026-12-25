@@ -183,7 +183,7 @@ The same release adds two optional fields to the warehouse rows of `createProduc
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getItemRatingV2()` | POST | `/api/analytics/v2/item-rating` | Current item-rating report; supports catalog-hidden filtering and returns `items[].isShadowed` |
-| `getItemRating()` | POST | `/api/analytics/v1/item-rating` | **Deprecated:** WB removal on 2026-07-30 |
+| `getItemRating()` | POST | `/api/analytics/v1/item-rating` | **Deprecated, disabled by WB** (shutdown 2026-07-30; warns once, removed in the next major); use `getItemRatingV2()` |
 
 Use `onlyShadowedNms: true` with `getItemRatingV2()` to retrieve only products hidden
 from the catalog. See the [v2 migration guide](../guides/migration-item-rating-v2.md).
