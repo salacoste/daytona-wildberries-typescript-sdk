@@ -540,3 +540,48 @@ if (failed.length) throw new Error(`Reconcile orders ${failed.join(', ')}`);
 
 The `requireMarkingSuccess` helper in the DBS workflow guide takes `unknown`,
 so it accepts both the 7.x and 8.x declarations.
+
+## DBW bulk marking results
+
+8.1.0 keeps the return types of `sdk.ordersFBW.deleteMetaBulk()` and
+`setSgtinBulk()` and deprecates them. 9.0.0 will switch both methods to
+`Promise<DBWBulkMetaWireResponse>`.
+
+| Method on `sdk.ordersFBW` | 8.x return declaration | WB response |
+| --- | --- | --- |
+| `deleteMetaBulk` | `Promise<DBWDeleteMetaBulkResponse>` | `requestId` and `results` |
+| `setSgtinBulk` | `Promise<DBWSetMetaBulkResponse>` | Same envelope |
+
+The [Russian WB schema](https://dev.wildberries.ru/api/swagger/yaml/ru/04-orders-dbw.yaml)
+from 2026-12-25 (SHA-256 `b32122de9b7c2fe011f02b79882d85c63c193ad43d521a6be58e354ca9178fc2`)
+references `api.StatusSetResponses` for `meta/sgtin` and declares the same
+envelope inline for `meta/delete`. The legacy `orders[].success`,
+`orders[].error` and top-level `errors` fields never appear in WB responses.
+This comparison uses the schema only, without live order requests.
+
+The same schema requires `{ key, ordersIds }` for `meta/delete`. Up to 8.0.0
+the SDK sent `{ orders, key }`. Since 8.1.0 it maps `request.orders` to
+`ordersIds`; callers keep passing `orders`.
+
+8.1.0 exports `DBWBulkMetaWireResponse` from the package root. It is the same
+envelope as `DBSBulkMetaWireResponse`; `errors[].detail` is a free string such as
+`FailedToUpdateMeta` or `ImeiIsNotFilled`. In 8.x, cast the result to it and
+check every requested ID:
+
+```typescript
+import type { DBWBulkMetaWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+const ids = [7, 8];
+const result = (await sdk.ordersFBW.setSgtinBulk({
+  orders: ids.map(orderId => ({ orderId, sgtins: ['0104600000000000215ABCDEF'] })),
+})) as unknown as DBWBulkMetaWireResponse;
+const failed = ids.filter(id => {
+  const rows = result.results.filter(row => row.orderId === id);
+  return rows.length !== 1 || rows[0].isError || rows[0].errors?.length;
+});
+if (failed.length) throw new Error(`Reconcile orders ${failed.join(', ')}`);
+```
+
+In 9.0.0 the cast becomes unnecessary. Code that reads the legacy fields will
+fail strict compilation there, and mocks must use `{ requestId, results }`.
+

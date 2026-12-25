@@ -29,6 +29,7 @@ import type {
   DBWOrdersRequestV2,
   DBWStatusSetResult,
   DBWStatusSetResponses,
+  DBWBulkMetaWireResponse,
 } from '../../../src/types/orders-fbw.types';
 import { ordersFbwRateLimits } from '../../../src/config/orders-fbw-rate-limits';
 import { AuthenticationError } from '../../../src/errors/auth-error';
@@ -902,18 +903,26 @@ describe('OrdersFbwModule', () => {
   // ============================================================================
 
   describe('deleteMetaBulk', () => {
-    it('should post correct body to correct URL and return response', async () => {
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
+    it('should send { key, ordersIds } as WB requires and forward the WB body unchanged', async () => {
+      const wireBody: DBWBulkMetaWireResponse = {
+        requestId: 'req-1',
+        results: [
+          { orderId: 123456, isError: false },
+          { orderId: 234567, isError: true, errors: [{ code: 404, detail: 'NotFound' }] },
+        ],
+      };
+      mockClient.post.mockResolvedValue(wireBody);
 
-      const result = await ordersFbw.deleteMetaBulk({ orders: [123456], key: 'imei' });
+      const result = await ordersFbw.deleteMetaBulk({ orders: [123456, 234567], key: 'imei' });
 
       expect(mockClient.post).toHaveBeenCalledWith(
-        expect.stringContaining('/dbw/orders/meta/delete'),
-        { orders: [123456], key: 'imei' },
+        'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbw/orders/meta/delete',
+        { key: 'imei', ordersIds: [123456, 234567] },
         expect.objectContaining({ rateLimitKey: 'orders-fbw.deleteMetaBulkDBW' })
       );
-      expect(result).toEqual(mockResponse);
+      expect(mockClient.post.mock.calls[0][1]).not.toHaveProperty('orders');
+      expect(result).toEqual(wireBody);
+      expect((result as unknown as DBWBulkMetaWireResponse).results[1].isError).toBe(true);
     });
 
     it('should honour rateLimitKey orders-fbw.deleteMetaBulkDBW', async () => {
@@ -950,19 +959,22 @@ describe('OrdersFbwModule', () => {
   // ============================================================================
 
   describe('setSgtinBulk', () => {
-    it('should post correct body to correct URL and return response', async () => {
+    it('should post correct body to correct URL and forward the WB body unchanged', async () => {
       const request = { orders: [{ orderId: 123456, sgtins: ['1234567890123456'] }] };
-      const mockResponse = { orders: [{ orderId: 123456, success: true }] };
-      mockClient.post.mockResolvedValue(mockResponse);
+      const wireBody: DBWBulkMetaWireResponse = {
+        requestId: 'req-2',
+        results: [{ orderId: 123456, isError: false }],
+      };
+      mockClient.post.mockResolvedValue(wireBody);
 
       const result = await ordersFbw.setSgtinBulk(request);
 
       expect(mockClient.post).toHaveBeenCalledWith(
-        expect.stringContaining('/dbw/orders/meta/sgtin'),
+        'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbw/orders/meta/sgtin',
         request,
         expect.objectContaining({ rateLimitKey: 'orders-fbw.setSgtinBulkDBW' })
       );
-      expect(result).toEqual(mockResponse);
+      expect(result).toEqual(wireBody);
     });
 
     it('should honour rateLimitKey orders-fbw.setSgtinBulkDBW', async () => {
@@ -977,19 +989,22 @@ describe('OrdersFbwModule', () => {
       );
     });
 
-    it('should return errors array when some orders fail', async () => {
-      const mockResponse = {
-        orders: [{ orderId: 123, success: false, error: 'invalid sgtin' }],
-        errors: [{ orderId: 123, message: 'SGTIN validation failed', code: 'INVALID_SGTIN' }],
+    it('should surface per-order failures in results[] when some orders fail', async () => {
+      const wireBody: DBWBulkMetaWireResponse = {
+        requestId: 'req-3',
+        results: [
+          { orderId: 123, isError: true, errors: [{ code: 400, detail: 'invalid sgtin' }] },
+        ],
       };
-      mockClient.post.mockResolvedValue(mockResponse);
+      mockClient.post.mockResolvedValue(wireBody);
 
-      const result = await ordersFbw.setSgtinBulk({
+      const result = (await ordersFbw.setSgtinBulk({
         orders: [{ orderId: 123, sgtins: ['bad'] }],
-      });
+      })) as unknown as DBWBulkMetaWireResponse;
 
-      expect(result.errors).toHaveLength(1);
-      expect(result.errors![0].code).toBe('INVALID_SGTIN');
+      const failed = result.results.filter((row) => row.isError);
+      expect(failed).toHaveLength(1);
+      expect(failed[0].errors?.[0].detail).toBe('invalid sgtin');
     });
 
     it('should throw ValidationError when orders is empty', async () => {

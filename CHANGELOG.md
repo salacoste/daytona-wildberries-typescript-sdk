@@ -17,6 +17,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, it was an empty interface. Top-level fields are optional because WB
   omits empty fields; existing code keeps compiling.
 
+- **task-412** — `DBWBulkMetaWireResponse` (package root): the `api.StatusSetResponses` body that DBW `deleteMetaBulk()` and
+  `setSgtinBulk()` return, the same envelope as `DBSBulkMetaWireResponse`.
+
+### Fixed
+
+- **task-412** — `ordersFBW.deleteMetaBulk()` now sends `{ key, ordersIds }`,
+  the body WB requires for `POST /api/marketplace/v3/dbw/orders/meta/delete`.
+  It sent `{ orders, key }` before. The method signature is unchanged: keep
+  passing `orders`.
+
+### Deprecated
+
+- **task-412** — `DBWDeleteMetaBulkResponse` and `DBWSetMetaBulkResponse`.
+  WB returns `api.StatusSetResponses` from DBW `deleteMetaBulk()` and
+  `setSgtinBulk()`, and the SDK forwards it unchanged. Read the result as
+  `DBWBulkMetaWireResponse`. Both return types switch to it in 9.0.0. See the
+  [migration guide](docs/guides/sdk-type-migration-next-major.md#dbw-bulk-marking-results).
+
 ## [8.0.0] - 2026-12-25
 
 ### Removed

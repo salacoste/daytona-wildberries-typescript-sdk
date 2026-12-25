@@ -226,7 +226,7 @@ SKUs are removed from the draft.
 | Method | HTTP | Endpoint | Domain | Description |
 |--------|------|----------|--------|-------------|
 | `getClientInfo(orderIds)` | POST | `/api/marketplace/v3/dbw/orders/client` | `marketplace-api.wildberries.ru` | Get buyer information for DBW orders |
-| `deleteMetaBulk(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/delete` | `marketplace-api.wildberries.ru` | Delete marking metadata (IMEI/UIN/GTIN/SGTIN/customs declaration) for several orders |
+| `deleteMetaBulk(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/delete` | `marketplace-api.wildberries.ru` | Delete one marking identifier type (IMEI/UIN/GTIN/SGTIN) for several orders |
 | `setSgtinBulk(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/sgtin` | `marketplace-api.wildberries.ru` | Set SGTIN marking codes for several orders |
 | `checkMetaValidation(request)` | POST | `/api/marketplace/v3/dbw/orders/meta/details` | `marketplace-api.wildberries.ru` | Pre-flight check of marking metadata (read-only) |
 | `deliverBulk(orderIds)` | POST | `/api/marketplace/v3/dbw/orders/status/deliver` | `marketplace-api.wildberries.ru` | `confirm` → `deliver`: hand orders to the carrier |
@@ -292,6 +292,36 @@ for (const order of result.orders ?? []) {
 - Throws `ValidationError` if `orderIds` array is empty
 - Uses `marketplace-api.wildberries.ru` domain (not `supplies-api`)
 - Returns `null` for `orders` when no matching orders are found
+
+### DBW bulk marking results
+
+`deleteMetaBulk()` and `setSgtinBulk()` forward WB's `api.StatusSetResponses`
+body unchanged: a `requestId` and one `results[]` row per order with `orderId`,
+`isError` and optional `errors[]` (`code`, `detail`). Their 8.x return types
+(`DBWDeleteMetaBulkResponse`, `DBWSetMetaBulkResponse`) are legacy declarations
+that WB never returns, so read the result as `DBWBulkMetaWireResponse`. The return
+types switch to it in 9.0.0.
+
+```typescript
+import type { DBWBulkMetaWireResponse } from 'daytona-wildberries-typescript-sdk';
+
+const ids = [123456, 234567];
+const result = (await sdk.ordersFBW.deleteMetaBulk({
+  orders: ids,
+  key: 'imei',
+})) as unknown as DBWBulkMetaWireResponse;
+
+const failed = ids.filter((id) => {
+  const rows = result.results.filter((row) => row.orderId === id);
+  return rows.length !== 1 || rows[0].isError;
+});
+if (failed.length) throw new Error(`Reconcile orders ${failed.join(', ')}`);
+```
+
+A successful HTTP response can still contain failed orders. Since 8.1.0,
+`deleteMetaBulk()` sends `orders` to WB as `ordersIds`, the field WB requires;
+earlier versions sent `orders` unchanged. DBW accepts only `imei`, `uin`, `gtin`
+and `sgtin` as `key`.
 
 ### confirmBulk() / cancelBulk() methods
 

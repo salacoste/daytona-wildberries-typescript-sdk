@@ -918,8 +918,10 @@ export type {
 // Orders FBW / DBW bulk types (v3.11.0)
 export type {
   DBWDeleteMetaBulkRequest,
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy 8.x return type, kept until 9.0.0
   DBWDeleteMetaBulkResponse,
   DBWSetSgtinBulkRequest,
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy 8.x return type, kept until 9.0.0
   DBWSetMetaBulkResponse,
   DBWBulkStatusChangeResponse,
   DBWStatusSetResponse,
@@ -931,6 +933,8 @@ export type {
   DBWBatchErrorResponse,
   DBWStatusSetResult,
   DBWStatusSetResponses,
+  // DBW bulk marking wire body (task-412)
+  DBWBulkMetaWireResponse,
 } from './types/orders-fbw.types';
 
 // Orders FBW supply / warehouse types (task-286 — return types of sdk.ordersFBW.* methods)

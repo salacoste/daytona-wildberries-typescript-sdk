@@ -513,21 +513,23 @@ export interface GetDBWClientInfoResponse {
 
 /**
  * Request body for bulk deletion of marking metadata from DBW orders.
- * Mirrors DBS `DeleteMetaBulkRequest`.
+ * The SDK sends `orders` to WB as `ordersIds`.
  *
  * @since 3.11.0
  */
 export interface DBWDeleteMetaBulkRequest {
-  /** Array of order IDs whose metadata should be deleted */
+  /** Array of order IDs whose metadata should be deleted (max 1000). Sent as `ordersIds`. */
   orders: number[];
-  /** Metadata key to delete — e.g. 'imei' | 'uin' | 'gtin' | 'sgtin' | 'customsDeclaration' */
+  /** Metadata key to delete, one per request: 'imei' | 'uin' | 'gtin' | 'sgtin' */
   key: string;
 }
 
 /**
- * Response from bulk metadata deletion for DBW orders.
- * Mirrors DBS `DeleteMetaBulkResponse`.
+ * Legacy declaration of the DBW deleteMetaBulk response. WB never returns this shape:
+ * the method forwards WB's `api.StatusSetResponses` body unchanged.
  *
+ * @deprecated Read the result as {@link DBWBulkMetaWireResponse} (`requestId` plus one
+ *   `results[]` row per order). The return type of `deleteMetaBulk` switches to it in 9.0.0.
  * @since 3.11.0
  */
 export interface DBWDeleteMetaBulkResponse {
@@ -547,9 +549,11 @@ export interface DBWSetSgtinBulkRequest {
 }
 
 /**
- * Response from bulk metadata set operations for DBW orders.
- * Mirrors DBS `SetMetaBulkResponse`.
+ * Legacy declaration of the DBW setSgtinBulk response. WB never returns this shape:
+ * the method forwards WB's `api.StatusSetResponses` body unchanged.
  *
+ * @deprecated Read the result as {@link DBWBulkMetaWireResponse} (`requestId` plus one
+ *   `results[]` row per order). The return type of `setSgtinBulk` switches to it in 9.0.0.
  * @since 3.11.0
  */
 export interface DBWSetMetaBulkResponse {
@@ -573,6 +577,7 @@ export type {
 // or the DBW-prefixed alias — they resolve to the same type.
 import type {
   BulkStatusChangeResponse,
+  DBSBulkMetaWireResponse,
   StatusSetResponse,
   MetaValidationDetail,
 } from './orders-dbs.types';
@@ -595,6 +600,17 @@ export type DBWStatusSetResponse = StatusSetResponse;
  * @since 3.11.0
  */
 export type DBWMetaValidationDetail = MetaValidationDetail;
+
+/**
+ * WB body of DBW `deleteMetaBulk` and `setSgtinBulk` (`api.StatusSetResponses` in
+ * 04-orders-dbw.yaml): `requestId` plus one `results[]` row per order. Same shape as
+ * the DBS bulk marking envelope; per-row `errors[].detail` is a free string such as
+ * `NotFound`, `StatusMismatch`, `ImeiIsNotFilled` or `FailedToUpdateMeta`.
+ * Check each requested order ID for an explicit `isError === false` before proceeding.
+ * The SDK forwards this body unchanged; the 8.x return declarations are legacy.
+ * @since task-412
+ */
+export type DBWBulkMetaWireResponse = DBSBulkMetaWireResponse;
 
 // ============================================================================
 // DBW bulk confirm / cancel (WB news 2026-12-21, task-261)
