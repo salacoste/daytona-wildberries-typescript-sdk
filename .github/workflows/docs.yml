@@ -52,6 +52,8 @@ jobs:
       - name: Build VitePress documentation
         env:
           NODE_ENV: production
+          # The VitePress build exceeds the default ~2 GB heap on Node 20 (OOM on 2026-12-25)
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run docs:build
 
       # 6. Validate documentation output
