@@ -1431,7 +1431,7 @@ TypeError: sdk.products.creatCardsUpload is not a function
 
    // TypeScript provides autocomplete
    // After sdk.products. select getCardsList from autocomplete.
-   sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
+   await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    ```
 
 **How to Prevent:**

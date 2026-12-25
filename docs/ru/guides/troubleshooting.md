@@ -1299,7 +1299,7 @@ TypeError: sdk.products.creatCardsUpload is not a function
 
    // TypeScript предоставляет автодополнение
    // После sdk.products. выберите getCardsList в подсказках.
-   sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
+   await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    ```
 
 **Как предотвратить:**
