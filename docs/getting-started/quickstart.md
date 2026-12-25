@@ -83,7 +83,7 @@ async function main() {
     console.log('Categories:', categories.data);
     console.log('Success! 🎉');
   } catch (error) {
-    console.error('Error:', error.message);
+    console.error('Error:', error instanceof Error ? error.message : error);
   }
 }
 
@@ -111,7 +111,7 @@ Categories: [
 Success! 🎉
 ```
 
-**API Reference:** See [ProductsModule](/api/classes/ProductsModule) for all product management methods including `getParentAll()`, `createProduct()`, and `updatePricing()`.
+**API Reference:** See [ProductsModule](/api/classes/ProductsModule) for all product management methods including `getParentAll()`, `getCardsList()`, `createCardsUpload()`, and `createUploadTask()` (prices and discounts).
 
 ---
 
@@ -121,7 +121,7 @@ Success! 🎉
 - ✅ **Solution**: Verify your API key is correct and active
 
 **Issue: "Rate limit exceeded"**
-- ✅ **Solution**: SDK automatically handles rate limits with retries
+- ✅ **Solution**: The SDK queues requests per endpoint and retries HTTP 429 after the `Retry-After` delay
 
 **Issue: "Network timeout"**
 - ✅ **Solution**: Check your internet connection and Wildberries API status
@@ -134,14 +134,14 @@ Now that you've made your first API call, explore:
 
 1. **[Tutorials](/getting-started/tutorials/)** - Step-by-step guides for common workflows
 2. **[API Reference](/api/)** - Complete method documentation
-   - [All SDK Modules](/api/#sdk-modules) - 13 specialized modules
+   - [All SDK Modules](/api/#sdk-modules) - 14 specialized modules
    - [WildberriesSDK](/api/classes/WildberriesSDK) - Main SDK class
    - [ProductsModule](/api/classes/ProductsModule) - Product management
    - [OrdersFbsModule](/api/classes/OrdersFbsModule) - FBS order fulfillment
    - [OrdersDbsModule](/api/classes/OrdersDbsModule) - DBS delivery-by-seller orders
    - [FinancesModule](/api/classes/FinancesModule) - Financial data (v1 Sales Reports, Acquiring Reports)
    - [AnalyticsModule](/api/classes/AnalyticsModule) - Performance metrics
-   - [ReturnsModule](/api/classes/ReturnsModule) - Unified return analytics (`sdk.returns`, new in v3.10.0)
+   - [ReturnsModule](/api/classes/ReturnsModule) - Unified return analytics (`sdk.returns`)
    - [UserManagementModule](/api/classes/UserManagementModule) - Seller profile user management
 3. **[Configuration Guide](/guides/configuration)** - Configure SDK for your environment
 4. **[Best Practices](/guides/best-practices)** - Production-ready patterns and error handling

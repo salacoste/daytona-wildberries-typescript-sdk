@@ -2,7 +2,7 @@
 
 # Class: ProductsModule
 
-Defined in: [modules/products/index.ts:82](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L82)
+Defined in: [modules/products/index.ts:86](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L86)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/products/index.ts:82](https://github.com/salacoste/daytona-
 new ProductsModule(client: BaseClient): ProductsModule;
 ```
 
-Defined in: [modules/products/index.ts:83](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L83)
+Defined in: [modules/products/index.ts:87](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L87)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ getParentAll(options?: {
 }): Promise<GetParentAllResponse>;
 ```
 
-Defined in: [modules/products/index.ts:106](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L106)
+Defined in: [modules/products/index.ts:110](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L110)
 
 Родительские категории товаров
 
@@ -106,7 +106,7 @@ getObjectAll(options?: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:141](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L141)
+Defined in: [modules/products/index.ts:145](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L145)
 
 Список предметов
 
@@ -183,7 +183,7 @@ getObjectCharc(subjectId: number, options?: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:187](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L187)
+Defined in: [modules/products/index.ts:191](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L191)
 
 Характеристики предмета
 
@@ -248,7 +248,7 @@ getDirectoryColors(options?: {
 }): Promise<GetDirectoryColorsResponse>;
 ```
 
-Defined in: [modules/products/index.ts:228](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L228)
+Defined in: [modules/products/index.ts:232](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L232)
 
 Цвет
 
@@ -311,7 +311,7 @@ getDirectoryKinds(options?: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:259](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L259)
+Defined in: [modules/products/index.ts:263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L263)
 
 Пол
 
@@ -374,7 +374,7 @@ getDirectoryCountries(options?: {
 }): Promise<GetDirectoryCountriesResponse>;
 ```
 
-Defined in: [modules/products/index.ts:294](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L294)
+Defined in: [modules/products/index.ts:298](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L298)
 
 Страна производства
 
@@ -437,7 +437,7 @@ getDirectorySeasons(options?: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:327](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L327)
+Defined in: [modules/products/index.ts:331](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L331)
 
 Сезон
 
@@ -505,7 +505,7 @@ getDirectoryVat(options?: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:362](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L362)
+Defined in: [modules/products/index.ts:366](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L366)
 
 Ставка НДС
 
@@ -578,7 +578,7 @@ getDirectoryTnved(options?: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:399](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L399)
+Defined in: [modules/products/index.ts:403](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L403)
 
 ТНВЭД-код
 
@@ -644,7 +644,7 @@ console.log(result.data); // [{ tnved: '6403919100', isKiz: true }]
 getDirectoryTnvedAll(options?: GetDirectoryTnvedAllOptions): Promise<GetDirectoryTnvedAllResponse>;
 ```
 
-Defined in: [modules/products/index.ts:434](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L434)
+Defined in: [modules/products/index.ts:438](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L438)
 
 Полный справочник кодов ТН ВЭД
 
@@ -677,7 +677,7 @@ TN VED directory entries
 getDirectoryOkpd(options: GetDirectoryOkpdOptions): Promise<GetDirectoryOkpdResponse>;
 ```
 
-Defined in: [modules/products/index.ts:460](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L460)
+Defined in: [modules/products/index.ts:464](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L464)
 
 Справочник кодов ОКПД2 по предмету
 
@@ -709,7 +709,7 @@ OKPD2 directory entries for the subject
 getDirectoryOkpdAll(options?: GetDirectoryOkpdAllOptions): Promise<GetDirectoryOkpdResponse>;
 ```
 
-Defined in: [modules/products/index.ts:484](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L484)
+Defined in: [modules/products/index.ts:488](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L488)
 
 Полный справочник кодов ОКПД2
 
@@ -742,7 +742,7 @@ Full OKPD2 directory entries
 getBrands(subjectId: number, next?: number): Promise<BrandsResponse>;
 ```
 
-Defined in: [modules/products/index.ts:528](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L528)
+Defined in: [modules/products/index.ts:532](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L532)
 
 Бренды
 
@@ -808,7 +808,7 @@ do {
 getContentTags(): Promise<GetContentTagsResponse>;
 ```
 
-Defined in: [modules/products/index.ts:557](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L557)
+Defined in: [modules/products/index.ts:561](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L561)
 
 Список ярлыков
 
@@ -860,7 +860,7 @@ createContentTag(data: {
 }): Promise<ResponseContentError>;
 ```
 
-Defined in: [modules/products/index.ts:588](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L588)
+Defined in: [modules/products/index.ts:592](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L592)
 
 Создание ярлыка
 
@@ -920,7 +920,7 @@ updateContentTag(id: number, data: {
 }): Promise<ResponseContentError>;
 ```
 
-Defined in: [modules/products/index.ts:619](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L619)
+Defined in: [modules/products/index.ts:623](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L623)
 
 Изменение ярлыка
 
@@ -978,7 +978,7 @@ console.log(result);
 deleteContentTag(id: number): Promise<ResponseContentError>;
 ```
 
-Defined in: [modules/products/index.ts:650](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L650)
+Defined in: [modules/products/index.ts:654](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L654)
 
 Удаление ярлыка
 
@@ -1036,7 +1036,7 @@ createNomenclatureLink(data: {
 }): Promise<ResponseContentError>;
 ```
 
-Defined in: [modules/products/index.ts:681](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L681)
+Defined in: [modules/products/index.ts:685](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L685)
 
 Управление ярлыками в карточке товара
 
@@ -1091,93 +1091,20 @@ console.log(result);
 ### getCardsList()
 
 ```ts
-getCardsList(data: {
-  settings?: {
-     sort?: {
-        ascending?: boolean;
-     };
-     filter?: {
-        withPhoto?: number;
-        textSearch?: string;
-        tagIDs?: number[];
-        allowedCategoriesOnly?: boolean;
-        objectIDs?: number[];
-        brands?: string[];
-        imtID?: number;
-     };
-     cursor?: {
-        limit?: number;
-        updatedAt?: string;
-        nmID?: number;
-     };
-  };
-}, options?: {
+getCardsList(data: CardListRequest, options?: {
   locale?: string;
-}): Promise<{
-  cards?: {
-     nmID?: number;
-     imtID?: number;
-     nmUUID?: string;
-     subjectID?: number;
-     subjectName?: string;
-     vendorCode?: string;
-     brand?: string;
-     title?: string;
-     gtin?: string;
-     description?: string;
-     needKiz?: boolean;
-     kizMarked?: boolean;
-     photos?: {
-        big?: string;
-        c246x328?: string;
-        c516x688?: string;
-        square?: string;
-        tm?: string;
-     }[];
-     video?: string;
-     wholesale?: {
-        enabled?: boolean;
-        quantum?: number;
-     };
-     dimensions?: {
-        length?: number;
-        width?: number;
-        height?: number;
-        weightBrutto?: number;
-        isValid?: boolean;
-     };
-     characteristics?: CardCharacteristicOutput[];
-     sizes?: {
-        chrtID?: number;
-        techSize?: string;
-        wbSize?: string;
-        skus?: string[];
-     }[];
-     tags?: {
-        id?: number;
-        name?: string;
-        color?: string;
-     }[];
-     documents?: CardDocumentsResponse;
-     createdAt?: string;
-     updatedAt?: string;
-  }[];
-  cursor?: {
-     updatedAt?: string;
-     nmID?: number;
-     total?: number;
-  };
-}>;
+}): Promise<CardListResponse>;
 ```
 
-Defined in: [modules/products/index.ts:732](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L732)
+Defined in: [modules/products/index.ts:743](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L743)
 
 Список карточек товаров
 
 Returns a paginated list of product cards. Trashed cards are excluded; use getTrashedCards() instead.
 Use cursor-based pagination with updatedAt and nmID from the response cursor to fetch more than 100 cards.
 
-Rate limit: 100 req/min, 600ms interval, burst 5
+`POST /content/v2/get/cards/list`
+Rate limit per seller: 80 req/min, 750 ms interval, burst 5.
 
 ⚠️ **Deadline 2026-06-16**: WB changes the `withPhoto` filter schema.
 `withPhoto: 0` (or missing) currently means "only no-photo cards" but will mean
@@ -1187,86 +1114,23 @@ filter for no-photo cards, you MUST migrate to `withPhoto: 2` (or
 `WITH_PHOTO_FILTER.NO_PHOTO`) before 2026-06-16. See
 `docs/guides/withphoto-semantic-migration.md` for the full migration matrix.
 
+During [Content maintenance on 12 November 2026](https://t.me/wb_api_notifications/496),
+WB warned that batches could be incomplete or the first request could fail.
+For that maintenance window only, WB recommended omitting
+`settings.filter.textSearch` or using it only for SKU barcode searches.
+WB [announced completion on 16 November](https://t.me/wb_api_notifications/497).
+
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | \{ `settings?`: \{ `sort?`: \{ `ascending?`: `boolean`; \}; `filter?`: \{ `withPhoto?`: `number`; `textSearch?`: `string`; `tagIDs?`: `number`[]; `allowedCategoriesOnly?`: `boolean`; `objectIDs?`: `number`[]; `brands?`: `string`[]; `imtID?`: `number`; \}; `cursor?`: \{ `limit?`: `number`; `updatedAt?`: `string`; `nmID?`: `number`; \}; \}; \} | Request body with settings, filters, and cursor |
-| `data.settings?` | \{ `sort?`: \{ `ascending?`: `boolean`; \}; `filter?`: \{ `withPhoto?`: `number`; `textSearch?`: `string`; `tagIDs?`: `number`[]; `allowedCategoriesOnly?`: `boolean`; `objectIDs?`: `number`[]; `brands?`: `string`[]; `imtID?`: `number`; \}; `cursor?`: \{ `limit?`: `number`; `updatedAt?`: `string`; `nmID?`: `number`; \}; \} | - |
-| `data.settings.sort?` | \{ `ascending?`: `boolean`; \} | - |
-| `data.settings.sort.ascending?` | `boolean` | - |
-| `data.settings.filter?` | \{ `withPhoto?`: `number`; `textSearch?`: `string`; `tagIDs?`: `number`[]; `allowedCategoriesOnly?`: `boolean`; `objectIDs?`: `number`[]; `brands?`: `string`[]; `imtID?`: `number`; \} | - |
-| `data.settings.filter.withPhoto?` | `number` | Photo filter. Schema changes 2026-06-16: - `-1` — all cards (unchanged) - `0` or missing — all cards (was "no photo only" until 2026-06-16) - `1` — only with photo (unchanged) - `2` — only without photo (NEW; replaces legacy `0` semantic) Use [WITH\_PHOTO\_FILTER](../variables/WITH_PHOTO_FILTER.md) for self-documenting code that survives the schema change. |
-| `data.settings.filter.textSearch?` | `string` | - |
-| `data.settings.filter.tagIDs?` | `number`[] | - |
-| `data.settings.filter.allowedCategoriesOnly?` | `boolean` | - |
-| `data.settings.filter.objectIDs?` | `number`[] | - |
-| `data.settings.filter.brands?` | `string`[] | - |
-| `data.settings.filter.imtID?` | `number` | - |
-| `data.settings.cursor?` | \{ `limit?`: `number`; `updatedAt?`: `string`; `nmID?`: `number`; \} | - |
-| `data.settings.cursor.limit?` | `number` | - |
-| `data.settings.cursor.updatedAt?` | `string` | - |
-| `data.settings.cursor.nmID?` | `number` | - |
+| `data` | [`CardListRequest`](../interfaces/CardListRequest.md) | Request body with settings, filters, and cursor |
 | `options?` | \{ `locale?`: `string`; \} | Query parameters |
 | `options.locale?` | `string` | Language locale (e.g., 'ru', 'en') |
 
 #### Returns
 
-`Promise`\<\{
-  `cards?`: \{
-     `nmID?`: `number`;
-     `imtID?`: `number`;
-     `nmUUID?`: `string`;
-     `subjectID?`: `number`;
-     `subjectName?`: `string`;
-     `vendorCode?`: `string`;
-     `brand?`: `string`;
-     `title?`: `string`;
-     `gtin?`: `string`;
-     `description?`: `string`;
-     `needKiz?`: `boolean`;
-     `kizMarked?`: `boolean`;
-     `photos?`: \{
-        `big?`: `string`;
-        `c246x328?`: `string`;
-        `c516x688?`: `string`;
-        `square?`: `string`;
-        `tm?`: `string`;
-     \}[];
-     `video?`: `string`;
-     `wholesale?`: \{
-        `enabled?`: `boolean`;
-        `quantum?`: `number`;
-     \};
-     `dimensions?`: \{
-        `length?`: `number`;
-        `width?`: `number`;
-        `height?`: `number`;
-        `weightBrutto?`: `number`;
-        `isValid?`: `boolean`;
-     \};
-     `characteristics?`: [`CardCharacteristicOutput`](../-internal-/interfaces/CardCharacteristicOutput.md)[];
-     `sizes?`: \{
-        `chrtID?`: `number`;
-        `techSize?`: `string`;
-        `wbSize?`: `string`;
-        `skus?`: `string`[];
-     \}[];
-     `tags?`: \{
-        `id?`: `number`;
-        `name?`: `string`;
-        `color?`: `string`;
-     \}[];
-     `documents?`: [`CardDocumentsResponse`](../interfaces/CardDocumentsResponse.md);
-     `createdAt?`: `string`;
-     `updatedAt?`: `string`;
-  \}[];
-  `cursor?`: \{
-     `updatedAt?`: `string`;
-     `nmID?`: `number`;
-     `total?`: `number`;
-  \};
-\}\>
+`Promise`\<[`CardListResponse`](../interfaces/CardListResponse.md)\>
 
 Product cards with pagination cursor
 
@@ -1288,7 +1152,7 @@ When network request fails or times out
 
 #### See
 
-[https://dev.wildberries.ru/openapi/work-with-products](https://dev.wildberries.ru/openapi/work-with-products)
+[https://dev.wildberries.ru/docs/openapi/item-management](https://dev.wildberries.ru/docs/openapi/item-management)
 
 #### Example
 
@@ -1316,14 +1180,19 @@ createErrorList(data: RequestPublicViewerPublicErrorsTableListV2, options?: {
 }): Promise<ResponsePublicViewerPublicErrorsTableListV2>;
 ```
 
-Defined in: [modules/products/index.ts:922](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L922)
+Defined in: [modules/products/index.ts:827](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L827)
 
 Список несозданных карточек товаров с ошибками
 
 Returns product cards (drafts) that failed during creation or editing, with error descriptions.
 Data is returned in batches. Use cursor pagination with updatedAt and batchUUID.
 
-Rate limit: 10 req/min, 6s interval, burst 5
+`POST /content/v2/cards/error/list`
+Rate limit per seller: 8 req/min, 7500 ms interval, burst 5.
+
+During [Content maintenance on 12 November 2026](https://t.me/wb_api_notifications/496),
+WB warned that batches could be incomplete or the first request could fail.
+WB [announced completion on 16 November](https://t.me/wb_api_notifications/497).
 
 #### Parameters
 
@@ -1357,7 +1226,7 @@ When network request fails or times out
 
 #### See
 
-[https://dev.wildberries.ru/openapi/work-with-products](https://dev.wildberries.ru/openapi/work-with-products)
+[https://dev.wildberries.ru/docs/openapi/item-management](https://dev.wildberries.ru/docs/openapi/item-management)
 
 #### Example
 
@@ -1374,32 +1243,10 @@ console.log(result);
 ### createCardsUpdate()
 
 ```ts
-createCardsUpdate(data?: {
-  nmID: number;
-  vendorCode: string;
-  brand?: string;
-  title?: string;
-  gtin?: string;
-  description?: string;
-  dimensions?: {
-     length?: number;
-     width?: number;
-     height?: number;
-     weightBrutto?: number;
-  };
-  characteristics?: CardCharacteristicInput[];
-  sizes: {
-     chrtID?: number;
-     techSize?: string;
-     wbSize?: string;
-     skus?: string[];
-  }[];
-  kizMarked?: boolean;
-  documents?: CardUpdateDocumentsRequest;
-}[]): Promise<ResponseCardCreate>;
+createCardsUpdate(data?: CardsUpdateRequest): Promise<ResponseCardCreate>;
 ```
 
-Defined in: [modules/products/index.ts:965](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L965)
+Defined in: [modules/products/index.ts:870](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L870)
 
 Редактирование карточек товаров
 
@@ -1417,7 +1264,7 @@ Rate limit: 10 req/min, 6s interval, burst 5
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data?` | \{ `nmID`: `number`; `vendorCode`: `string`; `brand?`: `string`; `title?`: `string`; `gtin?`: `string`; `description?`: `string`; `dimensions?`: \{ `length?`: `number`; `width?`: `number`; `height?`: `number`; `weightBrutto?`: `number`; \}; `characteristics?`: [`CardCharacteristicInput`](../-internal-/interfaces/CardCharacteristicInput.md)[]; `sizes`: \{ `chrtID?`: `number`; `techSize?`: `string`; `wbSize?`: `string`; `skus?`: `string`[]; \}[]; `kizMarked?`: `boolean`; `documents?`: [`CardUpdateDocumentsRequest`](../interfaces/CardUpdateDocumentsRequest.md); \}[] | Array of product cards to update |
+| `data?` | [`CardsUpdateRequest`](../type-aliases/CardsUpdateRequest.md) | Array of product cards to update |
 
 #### Returns
 
@@ -1468,7 +1315,7 @@ createCardsMovenm(data?:
 | RequestMoveNmsImtDisconn): Promise<ResponseCardCreate>;
 ```
 
-Defined in: [modules/products/index.ts:1025](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1025)
+Defined in: [modules/products/index.ts:903](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L903)
 
 Объединение и разъединение карточек товаров
 
@@ -1535,7 +1382,7 @@ createDeleteTrash(data: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:1057](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1057)
+Defined in: [modules/products/index.ts:935](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L935)
 
 Перенос карточек товаров в корзину
 
@@ -1604,7 +1451,7 @@ createCardsRecover(data: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:1094](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1094)
+Defined in: [modules/products/index.ts:972](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L972)
 
 Восстановление карточек товаров из корзины
 
@@ -1665,7 +1512,7 @@ console.log(result);
 deleteCardsFromTrash(data: DeleteCardsFromTrashRequest): Promise<DeleteCardsFromTrashResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1168](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1168)
+Defined in: [modules/products/index.ts:1046](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1046)
 
 Окончательно удалить карточки товаров из корзины
 
@@ -1818,7 +1665,7 @@ getTrashedCards(data: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:1205](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1205)
+Defined in: [modules/products/index.ts:1083](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1083)
 
 Список карточек товаров в корзине
 
@@ -1939,7 +1786,7 @@ getCardsLimits(): Promise<{
 }>;
 ```
 
-Defined in: [modules/products/index.ts:1303](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1303)
+Defined in: [modules/products/index.ts:1181](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1181)
 
 Лимиты карточек товаров
 
@@ -2004,7 +1851,7 @@ createContentBarcode(data: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:1340](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1340)
+Defined in: [modules/products/index.ts:1218](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1218)
 
 Генерация баркодов
 
@@ -2062,38 +1909,10 @@ console.log(result.data); // ['1234567890123', '1234567890124', ...]
 ### createCardsUpload()
 
 ```ts
-createCardsUpload(data?: {
-  subjectID: number;
-  variants: {
-     brand?: string;
-     title?: string;
-     gtin?: string;
-     description?: string;
-     vendorCode: string;
-     wholesale?: {
-        enabled?: boolean;
-        quantum?: number;
-     };
-     dimensions?: {
-        length?: number;
-        width?: number;
-        height?: number;
-        weightBrutto?: number;
-     };
-     sizes?: {
-        techSize?: string;
-        wbSize?: string;
-        price?: number;
-        skus?: string[];
-     }[];
-     characteristics?: CardCharacteristicInput[];
-     kizMarked?: boolean;
-     documents?: CardDocumentsRequest;
-  }[];
-}[]): Promise<ResponseCardCreate>;
+createCardsUpload(data?: CardsUploadRequest): Promise<ResponseCardCreate>;
 ```
 
-Defined in: [modules/products/index.ts:1383](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1383)
+Defined in: [modules/products/index.ts:1261](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1261)
 
 Создание карточек товаров
 
@@ -2106,7 +1925,7 @@ Rate limit: 10 req/min, 6s interval, burst 5
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data?` | \{ `subjectID`: `number`; `variants`: \{ `brand?`: `string`; `title?`: `string`; `gtin?`: `string`; `description?`: `string`; `vendorCode`: `string`; `wholesale?`: \{ `enabled?`: `boolean`; `quantum?`: `number`; \}; `dimensions?`: \{ `length?`: `number`; `width?`: `number`; `height?`: `number`; `weightBrutto?`: `number`; \}; `sizes?`: \{ `techSize?`: `string`; `wbSize?`: `string`; `price?`: `number`; `skus?`: `string`[]; \}[]; `characteristics?`: [`CardCharacteristicInput`](../-internal-/interfaces/CardCharacteristicInput.md)[]; `kizMarked?`: `boolean`; `documents?`: [`CardDocumentsRequest`](../interfaces/CardDocumentsRequest.md); \}[]; \}[] | Array of product card groups to create |
+| `data?` | [`CardsUploadRequest`](../type-aliases/CardsUploadRequest.md) | Array of product card groups to create |
 
 #### Returns
 
@@ -2186,7 +2005,7 @@ createUploadAdd(data?: {
 }): Promise<ResponseCardCreate>;
 ```
 
-Defined in: [modules/products/index.ts:1449](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1449)
+Defined in: [modules/products/index.ts:1297](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1297)
 
 Создание карточек товаров с присоединением
 
@@ -2251,15 +2070,10 @@ console.log(result);
 createMediaFile(
    nmId: string | number, 
    photoNumber: number, 
-   formData: FormData): Promise<{
-  data?: Record<string, never>;
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: Record<string, never>;
-}>;
+formData: FormData): Promise<MediaFilesUploadResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1523](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1523)
+Defined in: [modules/products/index.ts:1375](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1375)
 
 Загрузить медиафайл
 
@@ -2277,6 +2091,10 @@ The WB spec (POST /content/v3/media/file) requires three inputs:
 
 Rate limit: 100 req/min, 600ms interval, burst 5
 
+The upload is asynchronous: a `200` response only means the task was accepted.
+Poll [ProductsModule.getMediaUploadStatus](#getmediauploadstatus) with the returned
+`data.taskId` until `status === 'success'`.
+
 #### Parameters
 
 | Parameter | Type | Description |
@@ -2287,14 +2105,9 @@ Rate limit: 100 req/min, 600ms interval, burst 5
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: `Record`\<`string`, `never`\>;
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `Record`\<`string`, `never`\>;
-\}\>
+`Promise`\<[`MediaFilesUploadResponse`](../interfaces/MediaFilesUploadResponse.md)\>
 
-Upload result
+Upload result — `data.taskId` (UUID) identifies the upload task
 
 #### Throws
 
@@ -2322,7 +2135,7 @@ When network request fails or times out
 const formData = new FormData();
 formData.append('uploadfile', fileBlob, 'photo.jpg');
 const result = await sdk.products.createMediaFile(12345678, 2, formData);
-console.log(result);
+console.log(result.data.taskId);
 ```
 
 ***
@@ -2333,15 +2146,10 @@ console.log(result);
 createMediaSave(data: {
   nmId?: number;
   data?: string[];
-}): Promise<{
-  data?: Record<string, never>;
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: Record<string, never>;
-}>;
+}): Promise<MediaFilesUploadResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1573](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1573)
+Defined in: [modules/products/index.ts:1423](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1423)
 
 Загрузить медиафайлы по ссылкам
 
@@ -2349,6 +2157,10 @@ Uploads media files to a product card via URLs. New files fully replace old ones
 Links must be direct file URLs (no auth required). If any file fails validation, none are uploaded.
 
 Rate limit: 100 req/min, 600ms interval, burst 5
+
+The upload is asynchronous: a `200` response only means the task was accepted.
+Poll [ProductsModule.getMediaUploadStatus](#getmediauploadstatus) with the returned
+`data.taskId` until `status === 'success'`.
 
 #### Parameters
 
@@ -2360,14 +2172,9 @@ Rate limit: 100 req/min, 600ms interval, burst 5
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: `Record`\<`string`, `never`\>;
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `Record`\<`string`, `never`\>;
-\}\>
+`Promise`\<[`MediaFilesUploadResponse`](../interfaces/MediaFilesUploadResponse.md)\>
 
-Upload result
+Upload result — `data.taskId` (UUID) identifies the upload task
 
 #### Throws
 
@@ -2396,7 +2203,89 @@ const result = await sdk.products.createMediaSave({
   nmId: 12345678,
   data: ['https://example.com/photo1.jpg', 'https://example.com/photo2.jpg'],
 });
-console.log(result);
+console.log(result.data.taskId);
+```
+
+***
+
+### getMediaUploadStatus()
+
+```ts
+getMediaUploadStatus(taskId: string): Promise<MediaUploadStatusResponse>;
+```
+
+Defined in: [modules/products/index.ts:1483](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1483)
+
+Статус загрузки медиафайлов
+
+Checks whether WB has finished placing the media files of an upload task in the
+product card listing. The `taskId` comes from the `data.taskId` of
+[ProductsModule.createMediaFile](#createmediafile) / [ProductsModule.createMediaSave](#createmediasave).
+
+WB answers `200` with `data.status === 'success'` only after the **last** media file
+of the task is placed in the listing, so keep polling until you get `'success'`
+(respecting the rate limit). The status enum has no other value. Video is converted
+the longest, so a task with a video takes more time than an images-only task.
+
+While the upload is **not complete yet** the method answers `404`
+`RequestedEntityNotFound` (`errorText: 'requested entity not found'`) — treat that as
+"keep polling", not as a failure. The same `404` is returned 24 hours after the upload
+is complete and for a well-formed but unknown `taskId`. A malformed `taskId` answers
+`404` `InvalidTaskId` (`errorText: 'invalid task id'`).
+
+Rate limit: 200 req/min, 300ms interval, burst 5.
+Available for Personal, Service and Base-with-secret tokens only.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `taskId` | `string` | Media upload task ID (UUID) from the upload response |
+
+#### Returns
+
+`Promise`\<[`MediaUploadStatusResponse`](../interfaces/MediaUploadStatusResponse.md)\>
+
+Task status. `data.status` is always `'success'` in a `200` response
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+404 with a `MediaErrors` body — `RequestedEntityNotFound` (upload
+not finished yet / finished more than 24 hours ago / unknown task) or `InvalidTaskId`
+(malformed `taskId`)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When network request fails or times out
+
+#### See
+
+[https://dev.wildberries.ru/openapi/work-with-products](https://dev.wildberries.ru/openapi/work-with-products)
+
+#### Example
+
+```typescript
+const upload = await sdk.products.createMediaSave({ nmId: 12345678, data: [imageUrl] });
+// Poll until every file of the task is placed in the listing
+let done = false;
+while (!done) {
+  await sleep(2_000); // respect the 200 req/min limit
+  try {
+    const { data } = await sdk.products.getMediaUploadStatus(upload.data.taskId);
+    done = data.status === 'success';
+  } catch (error) {
+    // 404 "requested entity not found" = the upload is not finished yet
+    if (!(error instanceof WBAPIError) || error.statusCode !== 404) throw error;
+  }
+}
 ```
 
 ***
@@ -2407,7 +2296,7 @@ console.log(result);
 createUploadTask(data: Goods): Promise<UploadTaskResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1614](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1614)
+Defined in: [modules/products/index.ts:1515](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1515)
 
 Установить цены и скидки
 
@@ -2465,7 +2354,7 @@ console.log(result);
 createTaskSize(data: SizeGoodsBody): Promise<UploadTaskResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1647](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1647)
+Defined in: [modules/products/index.ts:1548](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1548)
 
 Установить цены для размеров
 
@@ -2523,7 +2412,7 @@ console.log(result);
 createTaskClubDiscount(data: ClubDisc): Promise<UploadTaskResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1679](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1679)
+Defined in: [modules/products/index.ts:1580](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1580)
 
 Установить скидки WB Клуба
 
@@ -2580,7 +2469,7 @@ console.log(result);
 createUploadTaskB2bWholesale(data: B2bWholesaleGoods): Promise<B2bWholesaleUploadTaskResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1723](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1723)
+Defined in: [modules/products/index.ts:1624](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1624)
 
 Установить оптовые скидки для B2B-продаж
 
@@ -2653,7 +2542,7 @@ getHistoryTasks(options?: {
 }): Promise<TaskHistoryResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1754](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1754)
+Defined in: [modules/products/index.ts:1655](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1655)
 
 Состояние обработанной загрузки
 
@@ -2713,7 +2602,7 @@ getGoodsTask(options?: {
 }): Promise<GoodsHistoryResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1784](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1784)
+Defined in: [modules/products/index.ts:1685](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1685)
 
 Детализация обработанной загрузки
 
@@ -2773,7 +2662,7 @@ getBufferTasks(options?: {
 }): Promise<TaskBufferResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1816](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1816)
+Defined in: [modules/products/index.ts:1717](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1717)
 
 Состояние необработанной загрузки
 
@@ -2833,7 +2722,7 @@ getBufferGoodsTask(options?: {
 }): Promise<GoodsBufferResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1846](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1846)
+Defined in: [modules/products/index.ts:1747](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1747)
 
 Детализация необработанной загрузки
 
@@ -2895,7 +2784,7 @@ getGoodsFilter(options?: {
 }): Promise<GoodsFilterResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1881](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1881)
+Defined in: [modules/products/index.ts:1782](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1782)
 
 Получить товары с ценами
 
@@ -2956,7 +2845,7 @@ createGoodsFilter(data: {
 }): Promise<GoodsFilterByNmResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1914](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1914)
+Defined in: [modules/products/index.ts:1815](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1815)
 
 Получить товары с ценами по артикулам
 
@@ -3016,7 +2905,7 @@ getSizeNm(options?: {
 }): Promise<SizeGoodsResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1945](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1945)
+Defined in: [modules/products/index.ts:1846](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1846)
 
 Получить размеры товара с ценами
 
@@ -3077,7 +2966,7 @@ getQuarantineGoods(options?: {
 }): Promise<QuarantineGoodsResponse>;
 ```
 
-Defined in: [modules/products/index.ts:1979](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L1979)
+Defined in: [modules/products/index.ts:1880](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1880)
 
 Получить товары в карантине
 
@@ -3135,7 +3024,7 @@ console.log(result);
 getStocks(warehouseId: number, data: StocksRequest): Promise<GetStocksResponse>;
 ```
 
-Defined in: [modules/products/index.ts:2016](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2016)
+Defined in: [modules/products/index.ts:1917](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1917)
 
 Получить остатки товаров
 
@@ -3197,7 +3086,7 @@ console.log(result.stocks); // [{ chrtId: 12345678, amount: 50 }, ...]
 updateStock(warehouseId: number, data: UpdateStockRequest): Promise<void>;
 ```
 
-Defined in: [modules/products/index.ts:2048](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2048)
+Defined in: [modules/products/index.ts:1949](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1949)
 
 Обновить остатки товаров
 
@@ -3259,14 +3148,14 @@ await sdk.products.updateStock(12345, {
 deleteStock(warehouseId: number, data: StocksRequest): Promise<void>;
 ```
 
-Defined in: [modules/products/index.ts:2077](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2077)
+Defined in: [modules/products/index.ts:1978](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L1978)
 
 Удалить остатки товаров
 
 Irreversibly deletes stock records. Must re-upload stocks to resume sales.
 A 409 response counts as 10 requests.
 
-Rate limit: 300 req/min, 200ms interval, burst 20
+Rate limit: 10 req/min, 6s interval, burst 2
 
 #### Parameters
 
@@ -3315,7 +3204,7 @@ await sdk.products.deleteStock(12345, { chrtIds: [12345678, 12345679] });
 offices(): Promise<Office[]>;
 ```
 
-Defined in: [modules/products/index.ts:2104](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2104)
+Defined in: [modules/products/index.ts:2005](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2005)
 
 Получить список складов WB
 
@@ -3364,7 +3253,7 @@ console.log(result); // [{ id: 1, name: 'Коледино', ... }]
 warehouses(): Promise<Warehouse[]>;
 ```
 
-Defined in: [modules/products/index.ts:2129](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2129)
+Defined in: [modules/products/index.ts:2030](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2030)
 
 Получить список складов продавца
 
@@ -3418,7 +3307,7 @@ createWarehouse(data: {
 }>;
 ```
 
-Defined in: [modules/products/index.ts:2159](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2159)
+Defined in: [modules/products/index.ts:2060](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2060)
 
 Создать склад продавца
 
@@ -3481,7 +3370,7 @@ updateWarehouse(warehouseId: number, data: {
 }): Promise<void>;
 ```
 
-Defined in: [modules/products/index.ts:2190](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2190)
+Defined in: [modules/products/index.ts:2091](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2091)
 
 Обновить склад продавца
 
@@ -3539,7 +3428,7 @@ await sdk.products.updateWarehouse(12345, { name: 'Updated Warehouse', officeId:
 deleteWarehouse(warehouseId: number): Promise<void>;
 ```
 
-Defined in: [modules/products/index.ts:2220](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2220)
+Defined in: [modules/products/index.ts:2121](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2121)
 
 Удалить склад продавца
 
@@ -3598,7 +3487,7 @@ getWarehousesContact(warehouseId: number): Promise<{
 }>;
 ```
 
-Defined in: [modules/products/index.ts:2248](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2248)
+Defined in: [modules/products/index.ts:2149](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2149)
 
 Список контактов
 
@@ -3658,7 +3547,7 @@ console.log(result.contacts); // [{ phone: '+79001234567', comment: 'Main' }]
 updateWarehousesContact(warehouseId: number, data: StoreContactRequestBody): Promise<void>;
 ```
 
-Defined in: [modules/products/index.ts:2280](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/products/index.ts#L2280)
+Defined in: [modules/products/index.ts:2181](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/products/index.ts#L2181)
 
 Обновить список контактов
 

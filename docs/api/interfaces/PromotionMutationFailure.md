@@ -1,0 +1,15 @@
+[Wildberries API TypeScript SDK](../modules.md) / PromotionMutationFailure
+
+# Interface: PromotionMutationFailure
+
+Defined in: [errors/promotion-mutation-error.ts:14](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/errors/promotion-mutation-error.ts#L14)
+
+An application-level rejection reported by Wildberries.
+
+## Properties
+
+| Property | Type | Description | Defined in |
+| ------ | ------ | ------ | ------ |
+| <a id="cluster"></a> `cluster?` | [`PromotionClusterKey`](PromotionClusterKey.md) | Search cluster identity, if reported by Wildberries. | [errors/promotion-mutation-error.ts:16](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/errors/promotion-mutation-error.ts#L16) |
+| <a id="reason"></a> `reason` | `string` | Reason reported by Wildberries or a description of the rejection payload. | [errors/promotion-mutation-error.ts:18](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/errors/promotion-mutation-error.ts#L18) |
+| <a id="details"></a> `details` | `unknown` | Original Wildberries error entry or envelope. | [errors/promotion-mutation-error.ts:20](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/errors/promotion-mutation-error.ts#L20) |

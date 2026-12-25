@@ -12,9 +12,9 @@ hero:
     - theme: alt
       text: View API Reference
       link: /api/
-    - theme: warning
-      text: ⚠️ Item Rating v2 Migration
-      link: /guides/migration-item-rating-v2
+    - theme: alt
+      text: What's New in 7.1.0
+      link: /modules/promotion#what-s-new-7-1-0
 
 features:
   - icon: 🔒
@@ -34,8 +34,8 @@ features:
     details: 14 fully-typed modules covering the Wildberries API surface - Products, Orders (FBS/FBW/DBS), Finances, Analytics, Reports, Communications, Promotion, Tariffs, Returns, and more.
 
   - icon: 🔄
-    title: Automatic Retry Logic
-    details: Exponential backoff retry mechanism for transient failures (5xx errors, network issues) with configurable retry policies. Smart retry that distinguishes between retryable and permanent errors.
+    title: Safe Retry Logic
+    details: Reads retry transient failures (5xx errors, network issues) with exponential backoff, and HTTP 429 waits for Retry-After. Dispatched writes are single-attempt by default so a retry cannot repeat them; opt in with retryConfig.retryWrites.
 
   - icon: 🚀
     title: Developer Experience
@@ -54,7 +54,7 @@ npm install daytona-wildberries-typescript-sdk
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: 'your-api-key' });
-const categories = await sdk.products.getParentCategories();
+const categories = await sdk.products.getParentAll();
 console.log(categories);
 ```
 
@@ -62,56 +62,40 @@ console.log(categories);
 
 ---
 
-## 🆕 v4.1.0 — Item Rating v2
+## What's New in 7.1.0 (2026-12-25)
 
-Wildberries will disable Item Rating v1 and the dedicated hidden-from-catalog report on
-**July 30, 2026**. SDK v4.1.0 adds `analytics.getItemRatingV2()` with
-`onlyShadowedNms` filtering and `items[].isShadowed` visibility.
+- **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on
+  **2027-01-10**); `getAdvV4Fullstats()` replaces `getAdvFullstats()` (disabled on **2027-02-08**);
+  `getMediaCampaignsStats()`, `getMediaGroupsStats()` and `getMediaCreativesStats()` replace
+  `createAdvStat()` (disabled on **2027-02-15**). The deprecated methods still work and log a
+  once-per-process warning. [Migration notes](/modules/promotion#migrating-from-getadvertsv2-to-getadvertsv3)
+- **Autobidder and search positions** — `getAutobidSettings()` / `manageAutobidder()` for CPC
+  campaigns (a bidding write) and `getV0Positions()` for median search positions with and without
+  boost. [Autobidder](/modules/promotion#cpc-campaign-autobidder)
+- **Calendar promotions** — `uploadPromotionProducts(data)` adds products to a promotion and
+  **changes prices**; it replaces the zero-argument `createPromotionsUpload()`.
+- **Orders** — DBW `ordersFBW.confirmBulk()` / `cancelBulk()`, FBS
+  `getSuppliesWaybillStatus()` for electronic waybills, and DBS `getMarkingDetails()`.
+  Bulk methods resolve with HTTP 200 even when some orders fail, so check `isError` per order.
+  [DBW bulk status](/modules/orders-fbw#confirmbulk-cancelbulk-wb-news-2026-12-21)
+- **Products** — `getMediaUploadStatus()` reports when WB has placed every media file of an
+  upload task. [Media upload status](/modules/products#media-upload-status-getmediauploadstatus)
+- **Named wire types** — type-only root exports for WB responses whose shape differs from the
+  7.x declarations. The 7.x signatures stay unchanged.
+  [SDK type migration plan](/guides/sdk-type-migration-next-major)
 
-**👉 [Migrate Item Rating v1 and hidden-product reporting](/guides/migration-item-rating-v2)**
+## 7.0.0 (2026-12-21) — Breaking Removals
 
----
+- `promotion.getAdvBudget()` is removed (WB disabled the endpoint on 2026-11-16) — use `postV2Budget()`.
+- `ordersFBS.getShippingPoints()` is removed (WB disabled the endpoint on 2026-11-20) — use
+  `getSupplyShippingPoints(supplyId, { city, officeType })`.
+- Per-request `retryWrites` override in `RequestOptions` (direct `BaseClient` calls); 429 handling also reads WB's
+  `X-Ratelimit-Retry` header.
 
-## ⚠️ Critical API Update - February 2, 2026
-
-:::danger WILDBERRIES API DEPRECATION NOTICE
-**Four Promotion API methods were disabled on February 2, 2026**
-
-Wildberries is transitioning from type 8 (standard bid) campaigns to type 9 (custom/standard bid) campaigns. The v0/v1 advert API methods stopped working:
-
-- Product card listing and updates for type 8 campaigns
-- Phrase-cluster statistics
-- Minus-phrase management
-
-The removed method names and their replacements are listed in the [v4.0.0 migration guide](/guides/migration-v4).
-
-**⏱️ Migration Time: 30-60 minutes** | **⏰ Deadline: February 2, 2026**
-
-### Quick Migration Steps:
-
-**1. Check Your Campaigns** (2 min):
-```typescript
-const campaigns = await sdk.promotion.getCampaignCount();
-const type8 = campaigns.adverts?.filter(c => c.type === 8) || [];
-console.log(`⚠️  Type 8 campaigns to migrate: ${type8.length}`);
-```
-
-**2. Update Your Code** (10-30 min):
-```typescript
-// ❌ OLD (Type 8) — the v0/v1 advert methods were removed in v4.0.0
-
-// ✅ Type 9 campaigns — fetch via the v2 advert API (the v0/v1 methods
-//    shown in earlier migration guides were removed in v4.0.0)
-const campaigns = await sdk.promotion.getAdvertsV2({ ids: String(campaignId) });
-const products = campaigns.adverts?.[0]?.nm_settings || [];
-```
-
-> **v4.0.0 note**: the v0/v1 advert methods have been removed. See [docs/guides/migration-v4.md](/guides/migration-v4) for the full replacement table.
-
-**3. Test & Deploy** (15 min)
-
-📖 **[Complete Migration Guide with 6 Practical Examples →](/guides/migration-v2.4-promotion-deprecation)**
-:::
+**Upgrading from 5.x?** 6.0.0 changed runtime behaviour: dispatched writes are no longer retried
+after 5xx or network failures unless you set `retryConfig.retryWrites`, and `parseMoneyAmount()`
+returns `NaN` for malformed strings. See the [Configuration Guide](/guides/configuration#write-retry-protection)
+and the [full CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
 
 ---
 
@@ -127,7 +111,7 @@ const products = campaigns.adverts?.[0]?.nm_settings || [];
     <div class="stat-label">Test Coverage</div>
   </div>
   <div class="stat-card">
-    <div class="stat-number">2376</div>
+    <div class="stat-number">4337</div>
     <div class="stat-label">Tests</div>
   </div>
   <div class="stat-card">
@@ -188,7 +172,7 @@ const products = campaigns.adverts?.[0]?.nm_settings || [];
 
 ### 🎯 Production Ready
 
-Battle-tested with 90%+ statement coverage and 2,376 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
+Battle-tested with 90%+ statement coverage and 4,337 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
 
 ### ⚡ Time Savings
 
@@ -216,12 +200,12 @@ All 14 Wildberries API modules are supported:
 | **General** | 100% | Ping, connectivity testing, seller info, **user management**, **[Jam subscription](/guides/jam-subscription)**, seller rating |
 | **Products** | 100% | Catalog CRUD, pricing, media, inventory |
 | **Orders FBS** | 100% | Seller fulfillment, order status, supplies, metadata validation |
-| **Orders FBW** | 100% | WB warehouse fulfillment, supply planning, acceptance coefficients, cost calculator, DBW buyer info |
+| **Orders FBW** | 100% | WB warehouse fulfillment, supply planning, acceptance coefficients, cost calculator, DBW buyer info and bulk confirm/cancel |
 | **Finances** | 100% | Balance, transactions, reports, payouts |
 | **Analytics** | 100% | Sales funnel, search queries, CSV exports, WB warehouse inventory |
 | **Reports** | 100% | Income reports, sales reports, data exports |
 | **Communications** | 100% | Customer chat, Q&A, reviews management |
-| **Promotion** | 100% | Campaign lifecycle, bidding, statistics, search clusters, bid recommendations ⚠️ **[Migration Required](/guides/migration-v2.4-promotion-deprecation)** |
+| **Promotion** | 100% | Campaign lifecycle, bidding, autobidder, v4 and WB Media statistics, search clusters and positions, bid recommendations — **[2027 deadlines](/modules/promotion#what-s-new-7-1-0)** |
 | **Tariffs** | 100% | Commission rates, fee schedules |
 | **In-Store Pickup** | 100% | Pickup point orders and management |
 | **Orders DBS** | 100% | Delivery-by-Seller orders, bulk status ops, B2B, marking metadata |

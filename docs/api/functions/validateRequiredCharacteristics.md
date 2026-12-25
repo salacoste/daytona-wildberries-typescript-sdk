@@ -9,7 +9,7 @@ function validateRequiredCharacteristics(
    namedFields?: Record<string, unknown>): SubjectCharacteristic[];
 ```
 
-Defined in: [utils/validateRequiredCharacteristics.ts:46](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/validateRequiredCharacteristics.ts#L46)
+Defined in: [utils/validateRequiredCharacteristics.ts:46](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/validateRequiredCharacteristics.ts#L46)
 
 Validates that all mandatory characteristics are present in a card creation request.
 Returns the list of missing mandatory characteristics.

@@ -2,20 +2,15 @@
 
 # Interface: BidRange
 
-Defined in: [utils/bid-validation.ts:14](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/bid-validation.ts#L14)
+Defined in: [utils/bid-validation.ts:14](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L14)
 
-Effective accepted bid range for an article, in kopecks.
+Recommended bid range for an article, in kopecks.
 
-Derived from a [BidsRecommendationsResponse](../-internal-/interfaces/BidsRecommendationsResponse.md):
-- `min` — the lowest `reachMin.bidKopecks` across the returned search clusters.
-  This is the floor WB enforces: a bid below it is rejected with HTTP 400
-  `wrong bid value: <X>; min: <Y>` (parsed into [BidOutOfRangeError](../classes/BidOutOfRangeError.md)).
-- `max` — the highest `reachMax.bidKopecks` across clusters. An advisory ceiling
-  (the top-reach bid); bidding above it is not rejected by WB, only wasteful.
+Derived from complete CPM recommendation pairs by [extractBidRange](../functions/extractBidRange.md).
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="min"></a> `min` | `number` | Minimum accepted bid in kopecks (the WB 400 floor). | [utils/bid-validation.ts:16](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/bid-validation.ts#L16) |
-| <a id="max"></a> `max` | `number` | Maximum recommended bid in kopecks (advisory reachMax ceiling). | [utils/bid-validation.ts:18](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/bid-validation.ts#L18) |
+| <a id="min"></a> `min` | `number` | Lowest recommended minimum-reach bid in kopecks. | [utils/bid-validation.ts:16](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L16) |
+| <a id="max"></a> `max` | `number` | Maximum recommended bid in kopecks (advisory reachMax ceiling). | [utils/bid-validation.ts:18](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L18) |

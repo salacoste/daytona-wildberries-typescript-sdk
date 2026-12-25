@@ -2,7 +2,7 @@
 
 # Class: BaseClient
 
-Defined in: [client/base-client.ts:81](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L81)
+Defined in: [client/base-client.ts:137](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L137)
 
 Base HTTP client for all Wildberries API modules
 
@@ -14,6 +14,10 @@ This class provides a unified HTTP interface with:
 
 All API modules receive a BaseClient instance via dependency injection
 to ensure consistent behavior across the SDK.
+
+JSON response integers outside the safe JavaScript number range are returned as exact
+decimal strings. Safe integers remain numbers. For an integer-valued request field,
+an already serialized JSON body can be passed to `post`, `put`, or `patch`.
 
 ## Examples
 
@@ -48,7 +52,7 @@ const data = await client.post<CreateProductResponse>(
 new BaseClient(config: SDKConfig): BaseClient;
 ```
 
-Defined in: [client/base-client.ts:104](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L104)
+Defined in: [client/base-client.ts:163](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L163)
 
 Creates a new BaseClient instance
 
@@ -65,6 +69,10 @@ Creates a new BaseClient instance
 #### Throws
 
 If apiKey is not provided or invalid
+
+#### Throws
+
+If a baseUrls entry is not a valid HTTP or HTTPS origin
 
 #### Example
 
@@ -84,11 +92,13 @@ const client = new BaseClient({
 get<T>(url: string, options?: RequestOptions): Promise<T>;
 ```
 
-Defined in: [client/base-client.ts:161](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L161)
+Defined in: [client/base-client.ts:255](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L255)
 
-Make a GET request with automatic retry on transient failures
+Make a GET request
 
-Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+Read-only operations retry transient failures. Known state-changing GET
+operations only retry after 429 unless `retryConfig.retryWrites` or the
+per-request `retryWrites` option is enabled.
 Does NOT retry on authentication errors (401/403) or validation errors (400/422).
 
 #### Type Parameters
@@ -151,11 +161,12 @@ post<T>(
 options?: RequestOptions): Promise<T>;
 ```
 
-Defined in: [client/base-client.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L224)
+Defined in: [client/base-client.ts:294](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L294)
 
-Make a POST request with automatic retry on transient failures
+Make a POST request
 
-Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+Writes retry after 429. Repeating a dispatched write after network or server
+failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
 Does NOT retry on authentication errors (401/403) or validation errors (400/422).
 
 #### Type Parameters
@@ -223,11 +234,12 @@ put<T>(
 options?: RequestOptions): Promise<T>;
 ```
 
-Defined in: [client/base-client.ts:281](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L281)
+Defined in: [client/base-client.ts:324](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L324)
 
-Make a PUT request with automatic retry on transient failures
+Make a PUT request
 
-Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+Writes retry after 429. Repeating a dispatched write after network or server
+failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
 Does NOT retry on authentication errors (401/403) or validation errors (400/422).
 
 #### Type Parameters
@@ -286,11 +298,12 @@ patch<T>(
 options?: RequestOptions): Promise<T>;
 ```
 
-Defined in: [client/base-client.ts:334](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L334)
+Defined in: [client/base-client.ts:354](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L354)
 
-Make a PATCH request with automatic retry on transient failures
+Make a PATCH request
 
-Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+Writes retry after 429. Repeating a dispatched write after network or server
+failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
 Does NOT retry on authentication errors (401/403) or validation errors (400/422).
 
 #### Type Parameters
@@ -349,11 +362,12 @@ delete<T>(
 options?: RequestOptions): Promise<T>;
 ```
 
-Defined in: [client/base-client.ts:393](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L393)
+Defined in: [client/base-client.ts:390](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L390)
 
-Make a DELETE request with automatic retry on transient failures
+Make a DELETE request
 
-Automatically retries on network errors, 5xx server errors, and 429 rate limits.
+Writes retry after 429. Repeating a dispatched write after network or server
+failure requires `retryConfig.retryWrites` or the per-request `retryWrites` option.
 Does NOT retry on authentication errors (401/403) or validation errors (400/422).
 
 #### Type Parameters

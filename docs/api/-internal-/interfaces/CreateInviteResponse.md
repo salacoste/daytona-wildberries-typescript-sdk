@@ -2,7 +2,7 @@
 
 # Interface: CreateInviteResponse
 
-Defined in: [types/general.types.ts:194](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L194)
+Defined in: [types/general.types.ts:195](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L195)
 
 Response from create invitation endpoint
 
@@ -10,7 +10,7 @@ Response from create invitation endpoint
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="inviteid"></a> `inviteID` | `string` | Invitation ID (UUID) | [types/general.types.ts:196](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L196) |
-| <a id="expiredat"></a> `expiredAt` | `string` | Invitation expiration date/time | [types/general.types.ts:198](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L198) |
-| <a id="issuccess"></a> `isSuccess` | `boolean` | Whether invitation was created successfully | [types/general.types.ts:200](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L200) |
-| <a id="inviteurl"></a> `inviteUrl` | `string` | URL for the user to accept the invitation | [types/general.types.ts:202](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L202) |
+| <a id="inviteid"></a> `inviteID` | `string` | Invitation ID (UUID) | [types/general.types.ts:197](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L197) |
+| <a id="expiredat"></a> `expiredAt` | `string` | Invitation expiration date/time | [types/general.types.ts:199](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L199) |
+| <a id="issuccess"></a> `isSuccess` | `boolean` | Whether invitation was created successfully | [types/general.types.ts:201](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L201) |
+| <a id="inviteurl"></a> `inviteUrl` | `string` | URL for the user to accept the invitation | [types/general.types.ts:203](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L203) |

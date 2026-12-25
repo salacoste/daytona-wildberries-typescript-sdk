@@ -7,6 +7,7 @@
 | Class | Description |
 | ------ | ------ |
 | [\_TokenBucket](classes/TokenBucket.md) | Internal token bucket implementation for rate limiting. |
+| [\_GlobalBudget](classes/GlobalBudget.md) | Each rolling window needs only the timestamps of its most recent limit attempts. |
 | [RateLimiter](classes/RateLimiter.md) | Rate limiter for API endpoints using the token bucket algorithm. |
 | [RetryHandler](classes/RetryHandler.md) | RetryHandler - Automatic retry with exponential backoff |
 
@@ -15,6 +16,8 @@
 | Interface | Description |
 | ------ | ------ |
 | [ProblemJsonFields](interfaces/ProblemJsonFields.md) | Parsed fields from an RFC 7807 problem+json error response. |
+| [PendingRequest](interfaces/PendingRequest.md) | - |
+| [RequestWindow](interfaces/RequestWindow.md) | - |
 | [RetryConfig](interfaces/RetryConfig.md) | Configuration options for retry behavior |
 | [RetryOptions](interfaces/RetryOptions.md) | Options for controlling retry behavior per-operation |
 | [ParsedBidRange](interfaces/ParsedBidRange.md) | Parsed components of a WB advert "wrong bid value" 400 detail string. |
@@ -48,12 +51,10 @@
 | [SalesFunnelGroupReq](interfaces/SalesFunnelGroupReq.md) | GROUPED_HISTORY_REPORT: С 2026-09-24 данные обновляются раз в 2 часа. Это свежесть данных, а не лимит запросов. |
 | [SearchReportGroupReq](interfaces/SearchReportGroupReq.md) | SEARCH_QUERIES_PREMIUM_REPORT_GROUP: С 2026-10-12 данные обновляются раз в 2 часа. Это свежесть данных, а не лимит запросов. |
 | [SearchReportProductReq](interfaces/SearchReportProductReq.md) | SEARCH_QUERIES_PREMIUM_REPORT_PRODUCT: С 2026-10-12 данные обновляются раз в 2 часа. Это свежесть данных, а не лимит запросов. |
-| [SearchReportTextReq](interfaces/SearchReportTextReq.md) | SEARCH_QUERIES_PREMIUM_REPORT_TEXT: С 2026-10-12 данные обновляются раз в 2 часа. Это свежесть данных, а не лимит запросов. С 2026-10-12 только SEARCH_QUERIES_PREMIUM_REPORT_TEXT не содержит колонок OpenCardPercentile, AddToCartPercentile, OpenToCartPercentile, OrdersPercentile, CartToOrderPercentile. Остальные поля и варианты отчёта сохраняются. Это параметры генерации, а не тип строки CSV; скачивание возвращает ArrayBuffer. |
 | [StocksReportReq](interfaces/StocksReportReq.md) | - |
 | [InventoryHistoryReportReq](interfaces/InventoryHistoryReportReq.md) | Параметры запроса для отчёта по истории запасов (reportType `STOCK_HISTORY_DAILY_CSV`). |
 | [NmReportRetryReportRequest](interfaces/NmReportRetryReportRequest.md) | - |
 | [NmReportCreateReportResponse](interfaces/NmReportCreateReportResponse.md) | - |
-| [NmReportGetReportsResponse](interfaces/NmReportGetReportsResponse.md) | - |
 | [NmReportRetryReportResponse](interfaces/NmReportRetryReportResponse.md) | - |
 | [CommonReportFilters](interfaces/CommonReportFilters.md) | Общие фильтры по отчёту |
 | [PeriodSt](interfaces/PeriodSt.md) | Период |
@@ -88,7 +89,6 @@
 | [SalesFunnelComparison](interfaces/SalesFunnelComparison.md) | Сравнение двух периодов v3 (Swagger: Comparison) |
 | [SalesFunnelStatistics](interfaces/SalesFunnelStatistics.md) | Статистика по периодам v3 (Swagger: Statistics) |
 | [SalesFunnelHistory](interfaces/SalesFunnelHistory.md) | Запись истории v3 (Swagger: History) — использует `date` вместо `dt` |
-| [SalesFunnelProductsResponse](interfaces/SalesFunnelProductsResponse.md) | Ответ списка товаров воронки продаж v3 (Swagger: ProductsResponse) |
 | [WbWarehousesStockRequest](interfaces/WbWarehousesStockRequest.md) | Request for WB warehouses current inventory |
 | [WbWarehouseStockItem](interfaces/WbWarehouseStockItem.md) | Single inventory item — 1 size in 1 WB warehouse |
 | [WbWarehousesStockResponse](interfaces/WbWarehousesStockResponse.md) | Response from POST /api/analytics/v1/stocks-report/wb-warehouses |
@@ -134,15 +134,11 @@
 | [SellerLimitsData](interfaces/SellerLimitsData.md) | Seller limits data for subscription and tariff |
 | [PinnedReviewsLimitsResponse](interfaces/PinnedReviewsLimitsResponse.md) | Response from get pinned reviews limits |
 | [LastMessage](interfaces/LastMessage.md) | Информация о последнем сообщении в чате |
-| [Chat](interfaces/Chat.md) | - |
-| [ChatsResponse](interfaces/ChatsResponse.md) | - |
 | [Event](interfaces/Event.md) | - |
 | [EventAttachments](interfaces/EventAttachments.md) | Вложения |
 | [File](interfaces/File.md) | - |
 | [GoodCard](interfaces/GoodCard.md) | Информация о заказе |
 | [Image](interfaces/Image.md) | Изображение |
-| [MessageResponse](interfaces/MessageResponse.md) | - |
-| [EventsResponse](interfaces/EventsResponse.md) | - |
 | [EventsResult](interfaces/EventsResult.md) | - |
 | [AccountBalanceResponse](interfaces/AccountBalanceResponse.md) | Response from the balance endpoint |
 | [RequestDownload](interfaces/RequestDownload.md) | - |
@@ -188,7 +184,7 @@
 | [PlanBuilderOption](interfaces/PlanBuilderOption.md) | An option activated in the Plan Builder outside of any package. |
 | [PlanBuilderPackage](interfaces/PlanBuilderPackage.md) | An option package activated in the Plan Builder. |
 | [PlanBuilderOptionsInfo](interfaces/PlanBuilderOptionsInfo.md) | Information about all options and option packages the seller activated in the Plan Builder (Tariff Constructor). Returned by GET /api/common/v1/tariff-constructor/options. |
-| [ApiCheckedIdentity](interfaces/ApiCheckedIdentity.md) | Auto-generated TypeScript types for in-store-pickup module Generated from: wildberries_api_doc/06-in-store-pickup.yaml |
+| [ApiCheckedIdentity](interfaces/ApiCheckedIdentity.md) | Hand-maintained TypeScript types for in-store-pickup module OpenAPI reference: wildberries_api_doc/06-in-store-pickup.yaml |
 | [ApiCheckIdentityRequest](interfaces/ApiCheckIdentityRequest.md) | - |
 | [ApiNewOrder](interfaces/ApiNewOrder.md) | - |
 | [ApiNewOrders](interfaces/ApiNewOrders.md) | - |
@@ -207,11 +203,13 @@
 | [BatchError](interfaces/BatchError.md) | Per-order error in a batch response. |
 | [StatusSetResponse](interfaces/StatusSetResponse.md) | Per-order result in a batch status-change response. |
 | [BulkStatusChangeResponse](interfaces/BulkStatusChangeResponse.md) | Response from batch status setters (confirm/prepare/receive/reject/cancel). |
+| [PickupPrepareError](interfaces/PickupPrepareError.md) | - |
+| [PickupPrepareResult](interfaces/PickupPrepareResult.md) | - |
 | [PickupOrderStatusBulk](interfaces/PickupOrderStatusBulk.md) | Per-order status in the batch status-info response. |
 | [GetStatusInfoResponse](interfaces/GetStatusInfoResponse.md) | Response from [InStorePickupModule.getStatusesBulk](../classes/InStorePickupModule.md#getstatusesbulk). |
 | [GetMetaBulkRequest](interfaces/GetMetaBulkRequest.md) | Request body for [InStorePickupModule.getMetaBulk](../classes/InStorePickupModule.md#getmetabulk). |
-| [OrderMetaV2](interfaces/OrderMetaV2.md) | Single order's label identifiers (meta/details response item). |
-| [GetOrderMetaBulkResponse](interfaces/GetOrderMetaBulkResponse.md) | Response from [InStorePickupModule.getMetaBulk](../classes/InStorePickupModule.md#getmetabulk). |
+| [OrderMetaV2](interfaces/OrderMetaV2.md) | Legacy 7.x declaration. WB documents metaDetails entries instead of these flat fields. |
+| [GetOrderMetaBulkResponse](interfaces/GetOrderMetaBulkResponse.md) | Historical 7.x return type of [InStorePickupModule.getMetaBulk](../classes/InStorePickupModule.md#getmetabulk). See [PickupMetaDetailsResponse](../interfaces/PickupMetaDetailsResponse.md) for the documented body. The SDK does no flattening. |
 | [DeleteMetaBulkRequest](interfaces/DeleteMetaBulkRequest.md) | Request body for [InStorePickupModule.deleteMetaBulk](../classes/InStorePickupModule.md#deletemetabulk). |
 | [DeleteMetaBulkResponse](interfaces/DeleteMetaBulkResponse.md) | Response from [InStorePickupModule.deleteMetaBulk](../classes/InStorePickupModule.md#deletemetabulk). |
 | [SetSgtinBulkRequest](interfaces/SetSgtinBulkRequest.md) | Request body for [InStorePickupModule.setSgtinBulk](../classes/InStorePickupModule.md#setsgtinbulk). |
@@ -228,7 +226,7 @@
 | [DBSOrderNew](interfaces/DBSOrderNew.md) | New DBS order (assembly task) awaiting processing Contains delivery window, customer address, and required metadata |
 | [DBSOrder](interfaces/DBSOrder.md) | Completed DBS order information Returned by getOrders for completed/cancelled orders |
 | [DBSOrderStatusBulk](interfaces/DBSOrderStatusBulk.md) | Order status from bulk status info endpoint |
-| [DBSCheckMetaValidationResponse](interfaces/DBSCheckMetaValidationResponse.md) | Response from [OrdersDbsModule.checkMetaValidation](../classes/OrdersDbsModule.md#checkmetavalidation) (POST .../meta/details). Per-order marking-metadata validation results. Use before status/deliver to avoid the 409 MetaValidationFail guess-and-retry loop. |
+| [DBSCheckMetaValidationResponse](interfaces/DBSCheckMetaValidationResponse.md) | Historical 7.x declaration for [OrdersDbsModule.checkMetaValidation](../classes/OrdersDbsModule.md#checkmetavalidation). WB returns the raw body with orders[].metaDetails. Accessing top-level metaDetails is unsafe even when TypeScript accepts it. |
 | [StatusSetResponse](interfaces/StatusSetResponse-1.md) | Response item for bulk status change operations |
 | [OrderCodeRequest](interfaces/OrderCodeRequest.md) | Request item for receive/reject operations requiring confirmation code |
 | [B2BInfoResult](interfaces/B2BInfoResult.md) | B2B buyer information result |
@@ -244,9 +242,9 @@
 | [DeliveryDatesRequest](interfaces/DeliveryDatesRequest.md) | Request body for getDeliveryDates Used to query delivery date information for orders |
 | [DeliveryDateInfo](interfaces/DeliveryDateInfo.md) | Delivery date information for a single order |
 | [DeliveryDatesInfoResponse](interfaces/DeliveryDatesInfoResponse.md) | Response from getDeliveryDates |
-| [GetMetaBulkRequest](interfaces/GetMetaBulkRequest-1.md) | Request body for getMetaBulk |
+| [GetMetaBulkRequest](interfaces/GetMetaBulkRequest-1.md) | Public input for [OrdersDbsModule.getMarkingDetails](../classes/OrdersDbsModule.md#getmarkingdetails) and the legacy checkMetaValidation. |
 | [DeleteMetaBulkRequest](interfaces/DeleteMetaBulkRequest-1.md) | Request body for deleteMetaBulk |
-| [DeleteMetaBulkResponse](interfaces/DeleteMetaBulkResponse-1.md) | Response from deleteMetaBulk |
+| [DeleteMetaBulkResponse](interfaces/DeleteMetaBulkResponse-1.md) | Legacy 7.x deleteMetaBulk declaration. See [DBSBulkMetaWireResponse](../interfaces/DBSBulkMetaWireResponse.md) for the WB body. The SDK does not synthesize orders or success flags. |
 | [SetSgtinBulkRequest](interfaces/SetSgtinBulkRequest-1.md) | Request body for setSgtinBulk |
 | [SetUinBulkRequest](interfaces/SetUinBulkRequest-1.md) | Request body for setUinBulk |
 | [SetImeiBulkRequest](interfaces/SetImeiBulkRequest-1.md) | Request body for setImeiBulk |
@@ -254,7 +252,7 @@
 | [SetCustomsDeclarationBulkRequest](interfaces/SetCustomsDeclarationBulkRequest-1.md) | Request body for setCustomsDeclarationBulk |
 | [BulkMetaResultItem](interfaces/BulkMetaResultItem.md) | Result item for a single order in bulk metadata set response |
 | [BulkMetaError](interfaces/BulkMetaError.md) | Error detail for a single order in bulk metadata operations |
-| [SetMetaBulkResponse](interfaces/SetMetaBulkResponse-1.md) | Response from bulk metadata set operations (setSgtinBulk, setUinBulk, etc.) |
+| [SetMetaBulkResponse](interfaces/SetMetaBulkResponse-1.md) | Legacy 7.x declaration for the five bulk marking setters, including customs. See [DBSBulkMetaWireResponse](../interfaces/DBSBulkMetaWireResponse.md) for the WB body with per-row errors. |
 | [StickerParams](interfaces/StickerParams.md) | Query parameters for sticker format and dimensions. |
 | [StickerRequest](interfaces/StickerRequest.md) | Request body for retrieving DBS order stickers (max 100 order IDs). |
 | [StickerItem](interfaces/StickerItem.md) | Individual DBS sticker data item. |
@@ -333,10 +331,7 @@
 | [SupplySpotItem](interfaces/SupplySpotItem.md) | Per-supply entry in the SPOT data list response. Maps to swagger schema: SupplySpotDataResponse.supplies items |
 | [SuppliesSpotListResponse](interfaces/SuppliesSpotListResponse.md) | Response for POST /api/marketplace/v3/fbs/supplies/spot/list Maps to swagger schema: SupplySpotDataResponse |
 | [SupplySpotStickerResponse](interfaces/SupplySpotStickerResponse.md) | Response for GET /api/marketplace/v3/fbs/supplies/{supplyId}/stickers/spot Maps to swagger schema: SupplySpotQRCode |
-| [ShippingPoint](interfaces/ShippingPoint.md) | Supply shipping point — the point the supply is shipped to. Maps to swagger schema: ShippingPoint |
-| [ShippingPointsParams](interfaces/ShippingPointsParams.md) | Query parameters for GET /api/marketplace/v3/fbs/shipping-points Maps to the inline parameters of the shipping-points operation |
-| [ShippingPointsResponse](interfaces/ShippingPointsResponse.md) | Response for GET /api/marketplace/v3/fbs/shipping-points Maps to swagger schema: ShippingPointsResponse |
-| [SupplyShippingPoint](interfaces/SupplyShippingPoint.md) | Supply shipping point returned by the per-supply shipping-points method — the points available for the SPECIFIED supply. Unlike the deprecated global [ShippingPoint](interfaces/ShippingPoint.md): no `cargoTypes` filter (per-supply availability replaces it), `officeType` adds `pfc`/`gpp`, and each point reports whether it is available for this supply (`available`). Maps to swagger schema: SupplyShippingPoint |
+| [SupplyShippingPoint](interfaces/SupplyShippingPoint.md) | Supply shipping point returned by the per-supply shipping-points method — the points available for the SPECIFIED supply. Unlike the deprecated global ShippingPoint: no `cargoTypes` filter (per-supply availability replaces it), `officeType` adds `pfc`/`gpp`, and each point reports whether it is available for this supply (`available`). Maps to swagger schema: SupplyShippingPoint |
 | [SupplyShippingPointsParams](interfaces/SupplyShippingPointsParams.md) | Query parameters for GET /api/marketplace/v3/fbs/supplies/{supplyId}/shipping-points |
 | [SupplyShippingPointsResponse](interfaces/SupplyShippingPointsResponse.md) | Response for GET /api/marketplace/v3/fbs/supplies/{supplyId}/shipping-points Maps to swagger schema: SupplyShippingPointsResponse |
 | [UpdateSupplyShippingMethod](interfaces/UpdateSupplyShippingMethod.md) | Per-supply shipping parameters entry. Maps to swagger schema: UpdateSupplyShippingMethod |
@@ -346,22 +341,16 @@
 | [UpdateSuppliesResponse](interfaces/UpdateSuppliesResponse.md) | Response for PATCH /api/marketplace/v3/fbs/supplies/shipping-method Maps to swagger schema: UpdateSuppliesResponse |
 | [UpdateSupplyWaybill](interfaces/UpdateSupplyWaybill.md) | Per-supply electronic waybill (ETrN) entry. Maps to swagger schema: UpdateSupplyWaybill |
 | [UpdateSuppliesWaybillRequest](interfaces/UpdateSuppliesWaybillRequest.md) | Request body for PATCH /api/marketplace/v3/fbs/supplies/waybill Maps to swagger schema: UpdateSuppliesWaybill |
-| [ModelsTransitTariff](interfaces/ModelsTransitTariff.md) | Auto-generated TypeScript types for orders-fbw module Generated from: wildberries_api_doc/07-orders-fbw.yaml |
+| [SupplyWaybillStatusError](interfaces/SupplyWaybillStatusError.md) | Per-supply error entry in the waybill-status response. `detail` is one of: `IncorrectRequestBody` (400 — malformed supply ID), `NotFound` (404), `WaybillUUIDNotSpecified` (409 — no waybill ID set for the supply). Maps to swagger schema: SupplyWaybillStatus.error |
+| [SupplyWaybillStatus](interfaces/SupplyWaybillStatus.md) | Per-supply electronic waybill (ETrN) processing status. Maps to swagger schema: SupplyWaybillStatus |
+| [GetSuppliesWaybillStatusRequest](interfaces/GetSuppliesWaybillStatusRequest.md) | Request body for POST /api/marketplace/v3/fbs/supplies/waybill/status Maps to swagger schema: GetSuppliesWaybillStatusRequest |
+| [GetSuppliesWaybillStatusResponse](interfaces/GetSuppliesWaybillStatusResponse.md) | Response for POST /api/marketplace/v3/fbs/supplies/waybill/status Maps to swagger schema: GetSuppliesWaybillStatusResponse |
 | [ModelsVolumeTariff](interfaces/ModelsVolumeTariff.md) | - |
-| [ModelsBox](interfaces/ModelsBox.md) | - |
 | [ModelsGoodInBox](interfaces/ModelsGoodInBox.md) | - |
-| [ModelsSuppliesFiltersRequest](interfaces/ModelsSuppliesFiltersRequest.md) | - |
-| [ModelsGoodInSupply](interfaces/ModelsGoodInSupply.md) | - |
 | [ModelsDateFilterRequest](interfaces/ModelsDateFilterRequest.md) | - |
-| [ModelsSupplyDetails](interfaces/ModelsSupplyDetails.md) | - |
 | [ModelsItemDiscrepancyResponse](interfaces/ModelsItemDiscrepancyResponse.md) | - |
 | [ModelsDiscrepancyResponseItem](interfaces/ModelsDiscrepancyResponseItem.md) | - |
 | [ModelsItemScans](interfaces/ModelsItemScans.md) | - |
-| [ModelsSupply](interfaces/ModelsSupply.md) | - |
-| [ModelsAcceptanceCoefficient](interfaces/ModelsAcceptanceCoefficient.md) | - |
-| [ModelsWarehousesResultItems](interfaces/ModelsWarehousesResultItems.md) | - |
-| [ModelsGood](interfaces/ModelsGood.md) | - |
-| [ModelsOptionsResultModel](interfaces/ModelsOptionsResultModel.md) | - |
 | [DBWClientInfo](interfaces/DBWClientInfo.md) | Buyer information for a DBW order |
 | [GetDBWClientInfoResponse](interfaces/GetDBWClientInfoResponse.md) | Response from POST /api/marketplace/v3/dbw/orders/client |
 | [ModelsItem](interfaces/ModelsItem.md) | Товар в запросе добавления в черновик поставки (spec: `models.Item`). |
@@ -429,6 +418,7 @@
 | [CardCharacteristicInput](interfaces/CardCharacteristicInput.md) | Characteristic value for card create/update requests. Used in `createCardsUpload()`, `createUploadAdd()`, `createCardsUpdate()`. |
 | [CardCharacteristicOutput](interfaces/CardCharacteristicOutput.md) | Characteristic value returned in card listing responses. Includes the characteristic name in addition to id and value. Returned by `getCardsList()`, `getCardsCursorList()`. |
 | [ResponseWithReturn](interfaces/ResponseWithReturn.md) | - |
+| [Timestamps](interfaces/Timestamps.md) | Временные отметки |
 | [StatInterval](interfaces/StatInterval.md) | - |
 | [StatDate](interfaces/StatDate.md) | - |
 | [Stat](interfaces/Stat.md) | - |
@@ -437,6 +427,9 @@
 | [RequestWithDate](interfaces/RequestWithDate.md) | - |
 | [RequestWithCampaignID](interfaces/RequestWithCampaignID.md) | - |
 | [RequestWithInterval](interfaces/RequestWithInterval.md) | - |
+| [GetV4FullStatsParams](interfaces/GetV4FullStatsParams.md) | Query-параметры метода getAdvV4Fullstats (GET /api/advert/v4/fullstats). |
+| [V4FullStatsRow](interfaces/V4FullStatsRow.md) | Строка статистики V4 fullstats: кампания × артикул × дата × размещение × тип конверсии. |
+| [V4FullStatsResponse](interfaces/V4FullStatsResponse.md) | Ответ метода getAdvV4Fullstats (GET /api/advert/v4/fullstats). |
 | [FullStatsItem](interfaces/FullStatsItem.md) | Статистика по одной кампании за период, указанный в запросе. По всем артикулам WB и платформам |
 | [DaysV3Item](interfaces/DaysV3Item.md) | Элемент статистики по дням (V3) |
 | [DaysV3AppItem](interfaces/DaysV3AppItem.md) | Элемент статистики по платформе (V3) |
@@ -449,12 +442,12 @@
 | [V0GetNormQueryStatsItemStat](interfaces/V0GetNormQueryStatsItemStat.md) | Статистика по конкретному поисковому кластеру |
 | [V0GetNormQueryListRequest](interfaces/V0GetNormQueryListRequest.md) | Запрос списка активных и неактивных поисковых кластеров (v0) |
 | [V0GetNormQueryListRequestItem](interfaces/V0GetNormQueryListRequestItem.md) | Элемент запроса списка поисковых кластеров |
-| [V0GetNormQueryListResponse](interfaces/V0GetNormQueryListResponse.md) | Ответ со списком активных и неактивных поисковых кластеров (v0) |
+| [V0GetNormQueryListResponse](interfaces/V0GetNormQueryListResponse.md) | Ответ со списком поисковых кластеров (v0). Сохраняет опциональные поля SDK 7.x. |
 | [V0GetNormQueryListResponseItem](interfaces/V0GetNormQueryListResponseItem.md) | Элемент ответа со списком поисковых кластеров |
-| [V0GetNormQueryListResponseItemNormQueries](interfaces/V0GetNormQueryListResponseItemNormQueries.md) | Активные и исключённые поисковые кластеры |
+| [V0GetNormQueryListResponseItemNormQueries](interfaces/V0GetNormQueryListResponseItemNormQueries.md) | Поисковые кластеры по статусу |
 | [V1GetNormQueryStatsRequest](interfaces/V1GetNormQueryStatsRequest.md) | Запрос ежедневной статистики по поисковым кластерам (v1) |
 | [V1GetNormQueryStatsRequestItem](interfaces/V1GetNormQueryStatsRequestItem.md) | Элемент запроса ежедневной статистики по поисковым кластерам |
-| [V1GetNormQueryStatsResponse](interfaces/V1GetNormQueryStatsResponse.md) | Ответ с ежедневной статистикой по поисковым кластерам (v1) |
+| [V1GetNormQueryStatsResponse](interfaces/V1GetNormQueryStatsResponse.md) | Ответ с ежедневной статистикой по поисковым кластерам (v1) в SDK 7.x. Фактическая схема WB допускает пропуски и null, см. [V1GetNormQueryStatsWireResponse](../interfaces/V1GetNormQueryStatsWireResponse.md). |
 | [V1GetNormQueryStatsResponseItem](interfaces/V1GetNormQueryStatsResponseItem.md) | Элемент ответа с ежедневной статистикой |
 | [V1GetNormQueryStatsResponseItemDailyStat](interfaces/V1GetNormQueryStatsResponseItemDailyStat.md) | Статистика за конкретный день |
 | [V1GetNormQueryStatsResponseItemStat](interfaces/V1GetNormQueryStatsResponseItemStat.md) | Статистика по конкретному поисковому кластеру (v1) |
@@ -462,7 +455,6 @@
 | [V0SetNormQueryBidsRequestItem](interfaces/V0SetNormQueryBidsRequestItem.md) | Элемент запроса на установку ставки |
 | [V0GetNormQueryBidsRequest](interfaces/V0GetNormQueryBidsRequest.md) | Запрос на получение ставок поисковых кластеров |
 | [V0GetNormQueryBidsRequestItem](interfaces/V0GetNormQueryBidsRequestItem.md) | Элемент запроса на получение ставок |
-| [V0GetNormQueryBidsResponse](interfaces/V0GetNormQueryBidsResponse.md) | Ответ со списком ставок поисковых кластеров |
 | [V0GetNormQueryBidsItem](interfaces/V0GetNormQueryBidsItem.md) | Элемент ставки поискового кластера |
 | [V0SetMinusNormQueryRequest](interfaces/V0SetMinusNormQueryRequest.md) | Запрос на установку/удаление минус-фраз |
 | [V0GetNormQueryMinusRequest](interfaces/V0GetNormQueryMinusRequest.md) | Запрос на получение минус-фраз |
@@ -476,7 +468,28 @@
 | [AdvertSettings](interfaces/AdvertSettings.md) | Настройки кампании |
 | [AdvertPlacements](interfaces/AdvertPlacements.md) | Места размещения кампании |
 | [AdvertV2](interfaces/AdvertV2.md) | Информация о кампании из V2 API. Использует bid_type: 'unified' | 'manual' и ставки в копейках. |
-| [GetAdvertsV2Response](interfaces/GetAdvertsV2Response.md) | Ответ метода getAdvertsV2 (GET /adv/v2/adverts). Содержит список кампаний с типизированным bid_type и ставками в копейках. |
+| [GetV3AdvertsParams](interfaces/GetV3AdvertsParams.md) | Параметры метода getAdvertsV3 (GET /api/advert/v3/adverts). |
+| [V3AdvertSettings](interfaces/V3AdvertSettings.md) | Настройки кампании в V3. Поля в camelCase, `placements` — массив. |
+| [V3AdvertBidsKopecks](interfaces/V3AdvertBidsKopecks.md) | Ставка товара в V3 — по одному элементу на место размещения. В V2 ставки задавались объектом `bids_kopecks { search, recommendations }`. |
+| [V3AdvertNm](interfaces/V3AdvertNm.md) | Товар (артикул) кампании в V3. Заменяет `NmSettingV2` из V2: `nm_id` → `nmId`, `bids_kopecks` → `bids`. |
+| [V3AdvertRestrictions](interfaces/V3AdvertRestrictions.md) | Ограничения кампании в V3. |
+| [V3GetAdverts](interfaces/V3GetAdverts.md) | Информация о кампании из V3 API (GET /api/advert/v3/adverts). Поля в camelCase; `advertId` вместо `id` из V2. |
+| [V3GetAdvertsResponse](interfaces/V3GetAdvertsResponse.md) | Ответ метода getAdvertsV3 (GET /api/advert/v3/adverts). В отличие от V2 ответ постраничный: `next` — пустая строка, когда все кампании получены. |
+| [MediaStatsParams](interfaces/MediaStatsParams.md) | Query-параметры методов статистики WB Медиа (`getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()`). Серверные значения по умолчанию: `next = ''`, `limit = 20`. |
+| [MediaStatsBaseRequest](interfaces/MediaStatsBaseRequest.md) | Базовое тело запроса статистики WB Медиа. `dateFrom` и `dateTo` включаются в период; при постраничном обходе передавайте в каждом запросе те же значения, что и в первом. |
+| [MediaGroupsStatsRequest](interfaces/MediaGroupsStatsRequest.md) | Тело запроса метода getMediaGroupsStats (POST /advert/v1/media/groups/stats). |
+| [MediaCreativesStatsRequest](interfaces/MediaCreativesStatsRequest.md) | Тело запроса метода getMediaCreativesStats (POST /advert/v1/media/creatives/stats). |
+| [AttributionMetrics](interfaces/AttributionMetrics.md) | Метрики атрибуции для групп и креативов. |
+| [Attribution](interfaces/Attribution.md) | Атрибуция по группам и креативам (без ДРР). |
+| [CampaignAttributionMetrics](interfaces/CampaignAttributionMetrics.md) | Метрики атрибуции для кампаний — как [AttributionMetrics](interfaces/AttributionMetrics.md) плюс ДРР. |
+| [CampaignAttribution](interfaces/CampaignAttribution.md) | Атрибуция по кампаниям. |
+| [VideoStats](interfaces/VideoStats.md) | Видеометрика. Заполняется для кампаний типа `video`; у остальных типов поле `video` отсутствует. |
+| [MediaCampaignStats](interfaces/MediaCampaignStats.md) | Строка статистики по кампании — ответ метода getMediaCampaignsStats. |
+| [MediaGroupStats](interfaces/MediaGroupStats.md) | Строка статистики по группе — ответ метода getMediaGroupsStats. |
+| [MediaCreativeStats](interfaces/MediaCreativeStats.md) | Строка статистики по креативу — ответ метода getMediaCreativesStats. |
+| [MediaCampaignsStatsResponse](interfaces/MediaCampaignsStatsResponse.md) | Ответ метода getMediaCampaignsStats. `next` — пустая строка, когда все данные получены. |
+| [MediaGroupsStatsResponse](interfaces/MediaGroupsStatsResponse.md) | Ответ метода getMediaGroupsStats. `next` — пустая строка, когда все данные получены. |
+| [MediaCreativesStatsResponse](interfaces/MediaCreativesStatsResponse.md) | Ответ метода getMediaCreativesStats. `next` — пустая строка, когда все данные получены. |
 | [CampaignListItem](interfaces/CampaignListItem.md) | Campaign list item in count response |
 | [CampaignGroup](interfaces/CampaignGroup.md) | Campaign group by type/status in count response |
 | [GetCampaignCountResponse](interfaces/GetCampaignCountResponse.md) | Response from campaign count endpoint |
@@ -516,6 +529,8 @@
 | [BaseBidRecommendation](interfaces/BaseBidRecommendation.md) | Recommended base bids for the product card |
 | [CpcBidRecommendationLevel](interfaces/CpcBidRecommendationLevel.md) | Recommended CPC bids per listing position range. |
 | [BidsRecommendationsResponse](interfaces/BidsRecommendationsResponse.md) | Response from GET /api/advert/v0/bids/recommendations |
+| [WireBid](interfaces/WireBid.md) | - |
+| [WireReachBid](interfaces/WireReachBid.md) | - |
 | [RecommendationError](interfaces/RecommendationError.md) | Per-item error returned in the `errors` array on partial success (HTTP 200). |
 | [RecommendationsSetItem](interfaces/RecommendationsSetItem.md) | A recommended-items assignment for one product card (`/set` request item). |
 | [RecommendationEntry](interfaces/RecommendationEntry.md) | One product's current recommendation assignments (`/list` response entry). |
@@ -528,9 +543,18 @@
 | [V0DailyLimitAdvert](interfaces/V0DailyLimitAdvert.md) | Элемент ответа метода GET /api/advert/v0/daily-limits — настройки дневного лимита одной CPC-кампании. |
 | [V0GetDailyLimitsResponse](interfaces/V0GetDailyLimitsResponse.md) | Ответ метода GET /api/advert/v0/daily-limits — текущие настройки дневных лимитов CPC-кампаний. |
 | [V0PutDailyLimitsRequest](interfaces/V0PutDailyLimitsRequest.md) | Запрос метода PUT /api/advert/v0/daily-limits — включение, обновление или отключение дневного лимита бюджета CPC-кампаний. |
+| [V0AutobidPositionRange](interfaces/V0AutobidPositionRange.md) | Диапазон поисковых позиций, который поддерживает автобиддер. |
+| [V0AutobidSetting](interfaces/V0AutobidSetting.md) | Настройка автобиддера одной кампании и одного артикула — элемент ответа метода GET /api/advert/v0/autobid. |
+| [V0GetAutobidResponse](interfaces/V0GetAutobidResponse.md) | Ответ метода GET /api/advert/v0/autobid — текущие настройки автобиддера. |
+| [V0PutAutobidSetting](interfaces/V0PutAutobidSetting.md) | Настройка автобиддера — элемент запроса метода PUT /api/advert/v0/autobid. |
+| [V0PutAutobidRequest](interfaces/V0PutAutobidRequest.md) | Запрос метода PUT /api/advert/v0/autobid — настройка автобиддера кампании. |
 | [V0PutDailyLimitsAdvertResult](interfaces/V0PutDailyLimitsAdvertResult.md) | Элемент ответа метода PUT /api/advert/v0/daily-limits — результат установки дневного лимита одной кампании. |
 | [V0PutDailyLimitsResponse](interfaces/V0PutDailyLimitsResponse.md) | Ответ метода PUT /api/advert/v0/daily-limits — результаты установки дневных лимитов кампаний. |
-| [StocksItem](interfaces/StocksItem.md) | - |
+| [GetV0PositionsParams](interfaces/GetV0PositionsParams.md) | Query-параметры метода getV0Positions (GET /api/advert/v0/positions). |
+| [V0PositionsRange](interfaces/V0PositionsRange.md) | Распределение показов и кликов по одному диапазону поисковых позиций — элемент массива `ranges` ответа метода GET /api/advert/v0/positions. |
+| [V0PositionsRow](interfaces/V0PositionsRow.md) | Позиции в поисковой выдаче по одной кампании × артикул × дата — строка ответа метода GET /api/advert/v0/positions. |
+| [V0PositionsResponse](interfaces/V0PositionsResponse.md) | Ответ метода getV0Positions (GET /api/advert/v0/positions). |
+| [StocksItem](interfaces/StocksItem.md) | Hand-maintained TypeScript types for reports module OpenAPI reference: wildberries_api_doc/12-reports.yaml |
 | [OrdersItem](interfaces/OrdersItem.md) | - |
 | [SalesItem](interfaces/SalesItem.md) | - |
 | [ExciseReportRequest](interfaces/ExciseReportRequest.md) | - |
@@ -538,8 +562,6 @@
 | [ModelsExciseReportResponse](interfaces/ModelsExciseReportResponse.md) | - |
 | [Penalty](interfaces/Penalty.md) | Measurement-penalty report item (one element of `data.reports[]` in the `MeasurementPenalties` response schema). |
 | [Measurement](interfaces/Measurement.md) | Warehouse-measurement report item (one element of `data.reports[]` in the `WHM` response schema). |
-| [GetTasksResponse](interfaces/GetTasksResponse.md) | - |
-| [GetTasksResponseData](interfaces/GetTasksResponseData.md) | - |
 | [CreateTaskResponse](interfaces/CreateTaskResponse.md) | - |
 | [CreateTaskResponseData](interfaces/CreateTaskResponseData.md) | - |
 | [AntifraudDetailsItem](interfaces/AntifraudDetailsItem.md) | Antifraud details report item (self-purchase deductions) |
@@ -570,7 +592,7 @@
 | [DeductionsResponse](interfaces/DeductionsResponse.md) | Response for getDeductions |
 | [MeasurementPenaltiesResponse](interfaces/MeasurementPenaltiesResponse.md) | Response for getMeasurementPenalties Uses the Penalty interface for report items |
 | [WarehouseMeasurementsV2Response](interfaces/WarehouseMeasurementsV2Response.md) | Response for getWarehouseMeasurementsV2 Uses the Measurement interface for report items |
-| [ModelsTariffsBoxResponse](interfaces/ModelsTariffsBoxResponse.md) | Auto-generated TypeScript types for tariffs module Generated from: wildberries_api_doc/10-tariffs.yaml |
+| [ModelsTariffsBoxResponse](interfaces/ModelsTariffsBoxResponse.md) | Hand-maintained TypeScript types for tariffs module OpenAPI reference: wildberries_api_doc/10-tariffs.yaml |
 | [ModelsWarehousesBoxRates](interfaces/ModelsWarehousesBoxRates.md) | - |
 | [ModelsWarehouseBoxRates](interfaces/ModelsWarehouseBoxRates.md) | - |
 | [ModelsTariffsPalletResponse](interfaces/ModelsTariffsPalletResponse.md) | - |
@@ -587,13 +609,14 @@
 | [CommissionTurkey](interfaces/CommissionTurkey.md) | - |
 | [CommissionUzbekistan](interfaces/CommissionUzbekistan.md) | - |
 | [CommissionUAE](interfaces/CommissionUAE.md) | - |
-| [ModelsAcceptanceCoefficient](interfaces/ModelsAcceptanceCoefficient-1.md) | Acceptance coefficient for warehouse supplies Used by getAcceptanceCoefficients endpoint Returns tariffs for supplies to specific warehouses for the next 14 days |
 | [FboReturnInput](interfaces/FboReturnInput.md) | Minimal FBO return shape — what consumers should pass for FBO returns. Structural type: satisfies both the legacy goods-return report items (removed from the SDK in v5.0.0 — WB disabled the endpoint on 2026-10-26) and the current `GoodsReturnV1Item` records from `getAnalyticsV1GoodsReturn().report` (map `returnReason` → `reason` when feeding v1 data). |
 
 ## Type Aliases
 
 | Type Alias | Description |
 | ------ | ------ |
+| [HttpMethod](type-aliases/HttpMethod.md) | - |
+| [OperationEffect](type-aliases/OperationEffect.md) | - |
 | [PositionCluster](type-aliases/PositionCluster.md) | Товары с какой средней позицией в поиске показывать в отчёте: - `all` — все - `firstHundred` — от 1 до 100 - `secondHundred` — от 101 до 200 - `below` — от 201 и ниже |
 | [TableGroupRequestSt](type-aliases/TableGroupRequestSt.md) | - |
 | [StockType](type-aliases/StockType.md) | Тип складов хранения товаров: - `""` — все - `wb` — Склады WB - `mp` — Склады Маркетплейс (FBS) |
@@ -604,7 +627,7 @@
 | [TableProductRequest](type-aliases/TableProductRequest.md) | Параметры запроса об остатках по товарам |
 | [AggregationLevel](type-aliases/AggregationLevel.md) | Тип агрегации: по дням или по неделям |
 | [SalesFunnelProductsHistoryResponse](type-aliases/SalesFunnelProductsHistoryResponse.md) | Ответ истории по товарам воронки продаж v3 (Swagger: ProductHistoryResponse) |
-| [SalesFunnelGroupedHistoryResponse](type-aliases/SalesFunnelGroupedHistoryResponse.md) | Ответ сгруппированной истории воронки продаж v3 (Swagger: GroupedHistoryResponse) |
+| [SalesFunnelGroupedHistoryResponse](type-aliases/SalesFunnelGroupedHistoryResponse.md) | Строки сгруппированной истории v3 (GroupedHistoryResponse) внутри поля data. |
 | [ItemRatingOrderByField](type-aliases/ItemRatingOrderByField.md) | Sorting field for item rating. |
 | [ItemRatingOrderByMode](type-aliases/ItemRatingOrderByMode.md) | Sorting mode for item rating. |
 | [ReviewPinMethod](type-aliases/ReviewPinMethod.md) | Method for pinning reviews - `subscription` - Jam subscription (подписка Джем) - `tariff` - Tariff option (тарифная опция) |
@@ -614,7 +637,6 @@
 | [PinnedReviewErrorStatus](type-aliases/PinnedReviewErrorStatus.md) | Error status codes for pinned reviews operations |
 | [PinnedReviewsCreateRequest](type-aliases/PinnedReviewsCreateRequest.md) | Request body for pinning reviews (array of items, max 500) |
 | [PinnedReviewsDeleteRequest](type-aliases/PinnedReviewsDeleteRequest.md) | Request body for unpinning reviews (array of pin IDs, max 500) |
-| [ResponseFeedback](type-aliases/ResponseFeedback.md) | Массив отзывов |
 | [Sender](type-aliases/Sender.md) | Отправитель: - `client` — покупатель - `seller` — продавец - `wb` — Wildberries |
 | [DocumentsLocale](type-aliases/DocumentsLocale.md) | Supported locale values for document endpoints |
 | [AccessCode](type-aliases/AccessCode.md) | Access code for user permissions Determines which sections of the seller profile the user can access |
@@ -624,14 +646,13 @@
 | [DBSSupplierStatus](type-aliases/DBSSupplierStatus.md) | DBS supplier status Triggered by seller actions |
 | [StickerType](type-aliases/StickerType.md) | Output format for an assembly-order sticker. |
 | [OrderSupplierStatus](type-aliases/OrderSupplierStatus.md) | Supplier-side order status |
-| [OrderWbStatus](type-aliases/OrderWbStatus.md) | Wildberries system order status |
+| [OrderWbStatus](type-aliases/OrderWbStatus.md) | Wildberries system order status. |
 | [CargoType](type-aliases/CargoType.md) | Cargo type: 1 = small, 2 = oversized, 3 = large |
 | [StickerType](type-aliases/StickerType-1.md) | Sticker output format |
 | [SpotStatus](type-aliases/SpotStatus.md) | SPOT status — stage of the DOPP (Declaration of Upcoming Supply) formation. Maps to swagger schema: SupplySpotData.status |
-| [ShippingPointCargoType](type-aliases/ShippingPointCargoType.md) | Type of items a shipping point can accept: - `1` — small-sized items - `2` — over dimensional cargo (ODC) - `3` — dimensional cargo+ (CD+) Maps to swagger schema: ShippingPoint.cargoTypes items |
-| [ShippingPointOfficeType](type-aliases/ShippingPointOfficeType.md) | Shipping point type: - `sc` — sorting center - `sw` — warehouse - `pp` — pickup point Maps to swagger schema: ShippingPoint.officeType |
 | [SupplyShippingPointOfficeType](type-aliases/SupplyShippingPointOfficeType.md) | Shipping point type for the per-supply shipping-points method: - `sc` — sorting center - `sw` — warehouse - `pp` — pickup point - `pfc` — partner fulfillment center - `gpp` — items acceptance point |
 | [SupplyShippingType](type-aliases/SupplyShippingType.md) | Type of shipping to the shipping point: - `selfShipping` — shipping at the seller's expense - `transportCompany` — delivery via a transport company. For this shipping type the electronic waybill ID (ETrN) must also be attached to the supply — see `updateSuppliesWaybill()` Maps to swagger schema: UpdateSupplyShippingMethod.shippingType |
+| [SupplyWaybillProcessingStatus](type-aliases/SupplyWaybillProcessingStatus.md) | Electronic waybill (ETrN) processing status of a supply: - `processing` — the waybill is being processed - `complete` — processing completed - `error` — processing or signing error - `inconsistentTareType` — the declared shipping-unit type mismatches the actual type at acceptance Maps to swagger schema: SupplyWaybillStatus.status |
 | [ModelsHandySupplyStatus](type-aliases/ModelsHandySupplyStatus.md) | - |
 | [Goods](type-aliases/Goods.md) | Товары, цены и скидки для них. Максимум 1 000 товаров. Цена и скидка не могут быть пустыми одновременно. |
 | [SizeGoodsBody](type-aliases/SizeGoodsBody.md) | Размеры и цены для них. Максимум 1 000 размеров. |
@@ -642,12 +663,20 @@
 | [Stats1](type-aliases/Stats1.md) | - |
 | [DailyStats2](type-aliases/DailyStats2.md) | - |
 | [Stats2](type-aliases/Stats2.md) | - |
-| [ResponseFullStats](type-aliases/ResponseFullStats.md) | Статистика по кампаниям за период, указанный в запросе. По всем артикулам WB и платформам |
+| [V4FullStatsPlacement](type-aliases/V4FullStatsPlacement.md) | Размещение, на котором был показ, — строка статистики V4 fullstats. - `search` — поиск - `recommendation` — рекомендации |
+| [V4FullStatsConversionType](type-aliases/V4FullStatsConversionType.md) | Тип конверсии — строка статистики V4 fullstats. - `direct` — переход в карточку товара - `multicard` — мультикарточка - `associated` — связанная карточка |
 | [DaysV3](type-aliases/DaysV3.md) | Статистка по дням (V3) |
 | [BoosterStatsV3](type-aliases/BoosterStatsV3.md) | Статистика по средней позиции товара (для кампаний с единой ставкой) (V3) |
+| [V3AdvertStatus](type-aliases/V3AdvertStatus.md) | Статус кампании в V3. Статусы `-1` (удалена) и `8` (отменена), которые были в V2, больше не возвращаются. - `4` — готова к запуску - `7` — завершена - `9` — активна - `11` — на паузе |
+| [V3Placements](type-aliases/V3Placements.md) | Место размещения в V3. - `search` — поиск - `recommendations` — рекомендации (во множественном числе) - `combined` — поиск и рекомендации со стандартной ставкой |
+| [MediaStatsPaymentType](type-aliases/MediaStatsPaymentType.md) | Тип оплаты медиакампании. - `cpm` — за показы - `cpc` — за клик |
+| [MediaCampaignType](type-aliases/MediaCampaignType.md) | Тип медиакампании. |
 | [BidType](type-aliases/BidType.md) | Bid type for campaign (per WB OpenAPI etalon `08-promotion.yaml` enum). - `unified` — единая ставка (Type 8; ставкой управляет WB). - `manual` — ручная ставка (Type 9; ставку задаёт продавец). |
 | [CampaignPlacementType](type-aliases/CampaignPlacementType.md) | Campaign placement types (per WB OpenAPI etalon `PlacementType` enum). - `combined` — search and recommendation - `search` — search only - `recommendation` — recommendation only (singular) |
 | [SetRecommendationsRequest](type-aliases/SetRecommendationsRequest.md) | Request body for POST /api/content/v1/recommendations/set — array of per-product assignments. |
+| [V0PositionsRangeBucket](type-aliases/V0PositionsRangeBucket.md) | Диапазон поисковых позиций — фиксированный интервал выдачи, для которого считается распределение показов (перечисление WB). - `1-2` — позиции 1–2 - `3-10` — позиции 3–10 - `11-34` — позиции 11–34 - `35-50` — позиции 35–50 - `51-100` — позиции 51–100 - `101-300` — позиции 101–300 - `301+` — позиции 301 и далее |
 | [ModelsExciseReportResponseData](type-aliases/ModelsExciseReportResponseData.md) | - |
 | [ResponsePaidStorage](type-aliases/ResponsePaidStorage.md) | - |
 | [GoodsReturnStatus](type-aliases/GoodsReturnStatus.md) | Return status filter for the goods-return report (v1, analytics) |
+| [GoodsReturnLocale](type-aliases/GoodsReturnLocale.md) | Response language of the goods-return report (v1, analytics). |
+| [SupplyType](type-aliases/SupplyType.md) | Supply types offered by a warehouse, as used by the supply cost helpers |

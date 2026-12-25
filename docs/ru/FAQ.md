@@ -32,7 +32,7 @@ npm install --save-dev typescript@^5.0.0
 
 ### 2. Каковы минимальные требования для использования SDK?
 
-- **Node.js:** 18.x, 20.x или 22.x LTS
+- **Node.js:** ≥ 20.0.0 (18.x не поддерживается)
 - **TypeScript:** 5.0+ (для TypeScript проектов)
 - **Wildberries API ключ:** Необходим для аутентификации
 
@@ -125,17 +125,19 @@ const ping = await sdk.general.ping();
 
 ### 7. Могу ли я переопределить базовые URL для разных окружений?
 
-Да, вы можете переопределить базовые URL для каждого модуля:
+Да, `baseUrls` переопределяет origin для категории API. Категория относится к хосту по умолчанию: например, `products` — `content-api`, `marketplace` (псевдоним `orders`) — `marketplace-api`, `promotion` — `advert-api`. SDK сохраняет путь, query и тело каждого запроса и отправляет API ключ на заменённый origin:
 
 ```typescript
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY,
   baseUrls: {
     products: 'https://staging-content-api.wildberries.ru',
-    ordersFBS: 'https://staging-marketplace-api.wildberries.ru'
+    orders: 'https://staging-marketplace-api.wildberries.ru'
   }
 });
 ```
+
+Значение должно быть абсолютным HTTP(S) origin без пути, query и учётных данных. Иначе конструктор `WildberriesSDK` выбрасывает `TypeError`. Записи со значением `undefined` игнорируются. Ключи и псевдонимы категорий приведены в [руководстве по конфигурации (EN)](/guides/configuration.md#api-origin-overrides).
 
 **Вариант использования:** Тестирование с sandbox/staging окружениями.
 
@@ -149,12 +151,15 @@ const sdk = new WildberriesSDK({
   retryConfig: {
     maxRetries: 5,          // По умолчанию: 3
     retryDelay: 2000,       // По умолчанию: 1000ms
-    exponentialBackoff: true // По умолчанию: true
+    exponentialBackoff: true, // По умолчанию: true
+    retryWrites: false      // По умолчанию: false
   }
 });
 ```
 
-**Смотрите также:** [Руководство по обработке ошибок](/ru/guides/best-practices.md#логика-повторов)
+С версии 6.0.0 записи (POST/PUT/PATCH/DELETE), уже отправленные на сервер, не повторяются после 5xx, таймаута или сетевого сбоя: повтор может применить изменение дважды. Читающие POST-запросы (отчеты, фильтры цен, поиск остатков и заказов) повторяются как прежде, а ответ 429 повторяется независимо от `retryWrites`. Включайте `retryWrites: true`, только если ваши записи безопасно повторять.
+
+**Смотрите также:** [Руководство по обработке ошибок](/ru/guides/best-practices.md#логика-повторов) | [Защита повторов записи](/ru/guides/configuration.md#защита-повторов-записи)
 
 ---
 
@@ -200,24 +205,30 @@ console.log(categories.data); // Массив объектов категори�
 ### 12. Как создать новый товар?
 
 ```typescript
-import type { CreateProductRequest } from 'daytona-wildberries-typescript-sdk';
+import type { CardsUploadRequest } from 'daytona-wildberries-typescript-sdk';
 
-const newProduct: CreateProductRequest = {
-  brandName: 'MyBrand',
-  categoryId: '12345',
-  title: 'Название товара',
-  description: 'Описание товара',
-  characteristics: [
-    { id: 'size', value: 'L' },
-    { id: 'color', value: 'Red' }
-  ]
-};
+const cards: CardsUploadRequest = [
+  {
+    subjectID: 105, // ID предмета из sdk.products.getObjectAll()
+    variants: [
+      {
+        vendorCode: 'MY-ARTICLE-001',
+        brand: 'MyBrand',
+        title: 'Название товара',
+        description: 'Описание товара',
+        characteristics: [{ id: 12345, value: ['Красный'] }]
+      }
+    ]
+  }
+];
 
-const result = await sdk.products.createCardsUpload(newProduct);
-console.log(result.nmId); // ID нового товара
+const result = await sdk.products.createCardsUpload(cards);
+if (result.error) {
+  console.error(result.errorText, result.additionalErrors);
+}
 ```
 
-**Примечание:** Создание товара имеет строгие лимиты запросов (1 запрос за 10 секунд).
+**Примечание:** WB создает карточки асинхронно. Ошибки обработки проверяйте через `sdk.products.createErrorList()`. Лимит SDK для `createCardsUpload()` — 10 запросов/мин (интервал 6 секунд, всплеск 5).
 
 **Смотрите также:** [Полный рабочий процесс товара](../examples/complete-product-workflow.ts)
 
@@ -259,7 +270,8 @@ result.orders?.forEach(order => {
 
 ```typescript
 const balance = await sdk.finances.getAccountBalance();
-console.log(`Текущий баланс: ${balance.amount} RUB`);
+console.log(`Текущий баланс: ${balance.current} ${balance.currency}`);
+console.log(`Доступно для вывода: ${balance.for_withdraw}`);
 ```
 
 **Смотрите также:** [Пример финансовых операций](../examples/finances-balance-transactions.ts)
@@ -470,10 +482,13 @@ try {
 
 SDK автоматически обрабатывает лимиты запросов:
 
-1. **Обнаружение:** SDK обнаруживает ответ 429
-2. **Ожидание:** Автоматически ожидает период повтора
-3. **Повтор:** Повторяет запрос после задержки
-4. **Выброс:** Если превышено максимальное количество повторов, выбрасывает `RateLimitError`
+1. **Предотвращение:** До отправки запрос ждет свободный слот лимита своей конечной точки
+2. **Обнаружение:** SDK обнаруживает ответ 429
+3. **Ожидание:** Ждет не меньше значения `Retry-After` (не более 5 минут). Если заголовка нет, SDK использует заголовок WB `X-Ratelimit-Retry`, а без обоих заголовков ждет 5 секунд
+4. **Повтор:** Повторяет запрос после задержки (429 повторяется и для записей)
+5. **Выброс:** Если превышено максимальное количество повторов, выбрасывает `RateLimitError`
+
+Запрос, который ждет слот дольше 60 секунд, один раз выводит предупреждение уровня `warn`. Если задан `requestDeadlineMs` и ближайший слот наступает позже дедлайна, запрос сразу отклоняется с ошибкой дедлайна.
 
 **Ручная обработка:**
 ```typescript
@@ -494,16 +509,19 @@ try {
 
 ### 25. Каковы лимиты запросов для разных API?
 
-Лимиты запросов варьируются в зависимости от конечной точки:
+Лимиты запросов задаются для каждой конечной точки. Примеры лимитов SDK в версии 7.1.0:
 
-| Модуль API | Типичный лимит | Примечания |
-|------------|----------------|------------|
-| Products (create) | 1 запрос/10с | Самый строгий лимит |
-| Products (read) | 3 запроса/мин | Запросы категорий |
-| Orders | 5 запросов/мин | Получение заказов FBS/FBW |
-| Finances | 10 запросов/мин | Баланс, транзакции |
-| Analytics | 5 запросов/мин | Запросы производительности |
-| Reports (CSV export) | 1 запрос/2мин | Экспорт больших данных |
+| Метод | Лимит | Примечания |
+|-------|-------|------------|
+| `products.getParentAll()` | 100 запросов/мин | Интервал 0,6 с, всплеск 5 |
+| `products.getCardsList()` | 80 запросов/мин | Снижен с 100 в 7.0.0 |
+| `products.createCardsUpload()` | 10 запросов/мин | Интервал 6 с, всплеск 5 |
+| `ordersFBS.getOrdersNew()` | 300 запросов/мин | Ответ 4XX WB считает как 10 запросов |
+| `finances.getAccountBalance()` | 1 запрос/мин | |
+| `analytics.getSalesFunnelProducts()` | 3 запроса/мин | Интервал 20 с |
+| `reports.warehouseRemains()` | 1 запрос/мин | Создание задачи отчета |
+
+Полные значения находятся в `src/config/*-rate-limits.ts` и на страницах модулей.
 
 **Смотрите также:** [Руководство по производительности](/ru/guides/performance-tuning.md#оптимизация-лимитов-запросов)
 
@@ -611,7 +629,7 @@ expect(result.data).toEqual([]);
 class CustomProductsService {
   constructor(private sdk: WildberriesSDK) {}
 
-  async createProductWithRetry(data: CreateProductRequest, maxAttempts = 3) {
+  async createProductWithRetry(data: CardsUploadRequest, maxAttempts = 3) {
     for (let i = 0; i < maxAttempts; i++) {
       try {
         return await this.sdk.products.createCardsUpload(data);
@@ -691,7 +709,7 @@ app.post('/webhooks/wildberries', async (req, res) => {
    ```
 
 4. Проверьте сетевое подключение
-5. Повторите с экспоненциальной задержкой (SDK обрабатывает это автоматически)
+5. Повторите с экспоненциальной задержкой. SDK делает это автоматически для чтений; записи после таймаута по умолчанию не повторяются (см. [вопрос 8](#_8-как-настроить-логику-повторов))
 
 **Смотрите также:** [Руководство по конфигурации — Настройка таймаута](/ru/guides/configuration.md#конфигурация-таймаута) | [Ошибки сети](/ru/guides/troubleshooting.md#проблемы-сети)
 

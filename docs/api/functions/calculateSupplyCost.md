@@ -6,7 +6,7 @@
 function calculateSupplyCost(input: SupplyCostInput, getCoefficients: () => Promise<ModelsAcceptanceCoefficient[]>): Promise<SupplyCostResult>;
 ```
 
-Defined in: [utils/calculateSupplyCost.ts:221](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/calculateSupplyCost.ts#L221)
+Defined in: [utils/calculateSupplyCost.ts:212](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/calculateSupplyCost.ts#L212)
 
 Calculates the total supply cost including acceptance, storage, and logistics
 
@@ -15,7 +15,7 @@ Calculates the total supply cost including acceptance, storage, and logistics
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `input` | [`SupplyCostInput`](../interfaces/SupplyCostInput.md) | Supply cost input parameters |
-| `getCoefficients` | () => `Promise`\<[`ModelsAcceptanceCoefficient`](../-internal-/interfaces/ModelsAcceptanceCoefficient.md)[]\> | Function to retrieve acceptance coefficients from API |
+| `getCoefficients` | () => `Promise`\<[`ModelsAcceptanceCoefficient`](../interfaces/ModelsAcceptanceCoefficient.md)[]\> | Function to retrieve acceptance coefficients from API — pass `() => sdk.tariffs.getAcceptanceCoefficients()` as is (nullable money fields are handled) |
 
 ## Returns
 
@@ -44,7 +44,7 @@ Error when acceptance is unavailable (coefficient = -1)
 ```typescript
 const result = await calculateSupplyCost(
   { volume: 5, warehouseID: 507, days: 30 },
-  () => sdk.ordersFBW.getAcceptanceCoefficients()
+  () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
 console.log(result.totalCost); // Total cost in rubles

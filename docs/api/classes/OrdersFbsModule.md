@@ -2,7 +2,7 @@
 
 # Class: OrdersFbsModule
 
-Defined in: [modules/orders-fbs/index.ts:70](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L70)
+Defined in: [modules/orders-fbs/index.ts:69](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L69)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/orders-fbs/index.ts:70](https://github.com/salacoste/dayton
 new OrdersFbsModule(client: BaseClient): OrdersFbsModule;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:71](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L71)
+Defined in: [modules/orders-fbs/index.ts:70](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L70)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [modules/orders-fbs/index.ts:71](https://github.com/salacoste/dayton
 getPassesOffices(): Promise<PassOffice[]>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:92](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L92)
+Defined in: [modules/orders-fbs/index.ts:91](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L91)
 
 Get list of warehouses that require a pass
 
@@ -80,7 +80,7 @@ console.log(offices);
 passes(): Promise<Pass[]>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:117](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L117)
+Defined in: [modules/orders-fbs/index.ts:116](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L116)
 
 Get list of seller passes
 
@@ -127,7 +127,7 @@ console.log(passes);
 createPass(data: PassCreateRequest): Promise<PassCreateResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:148](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L148)
+Defined in: [modules/orders-fbs/index.ts:147](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L147)
 
 Create a seller pass
 
@@ -186,7 +186,7 @@ console.log(result.id);
 updatePass(passId: number, data: PassCreateRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:181](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L181)
+Defined in: [modules/orders-fbs/index.ts:180](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L180)
 
 Update a seller pass
 
@@ -245,7 +245,7 @@ await sdk.ordersFBS.updatePass(12345, {
 deletePass(passId: number): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:205](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L205)
+Defined in: [modules/orders-fbs/index.ts:204](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L204)
 
 Delete a seller pass
 
@@ -297,7 +297,7 @@ await sdk.ordersFBS.deletePass(12345);
 getOrdersNew(): Promise<OrdersNewResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:235](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L235)
+Defined in: [modules/orders-fbs/index.ts:236](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L236)
 
 Get list of new assembly tasks
 
@@ -350,7 +350,7 @@ console.log(result.orders);
 orders(options?: GetOrdersParams): Promise<OrdersResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:266](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L266)
+Defined in: [modules/orders-fbs/index.ts:267](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L267)
 
 Get assembly tasks information
 
@@ -408,7 +408,7 @@ console.log(result.orders);
 getOrdersReshipment(): Promise<ReshipmentResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:292](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L292)
+Defined in: [modules/orders-fbs/index.ts:293](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L293)
 
 Get all assembly tasks requiring reshipment
 
@@ -456,7 +456,7 @@ console.log(result);
 updateOrdersCancel(orderId: number): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:317](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L317)
+Defined in: [modules/orders-fbs/index.ts:318](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L318)
 
 Cancel an assembly task
 
@@ -508,7 +508,7 @@ await sdk.ordersFBS.updateOrdersCancel(123456);
 createOrdersSticker(options?: StickerParams, data?: StickerRequest): Promise<StickerResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:357](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L357)
+Defined in: [modules/orders-fbs/index.ts:358](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L358)
 
 Get assembly task stickers
 
@@ -577,7 +577,7 @@ console.log(result.stickers);
 deleteOrdersMeta(orderId: number, options?: DeleteMetaParams): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:388](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L388)
+Defined in: [modules/orders-fbs/index.ts:389](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L389)
 
 Delete assembly task metadata
 
@@ -631,7 +631,7 @@ await sdk.ordersFBS.deleteOrdersMeta(123456, { key: 'imei' });
 updateMetaSgtin(orderId: number, data?: MetaSgtinRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:415](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L415)
+Defined in: [modules/orders-fbs/index.ts:420](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L420)
 
 Attach marking codes (SGTIN) to an assembly task
 
@@ -685,7 +685,7 @@ await sdk.ordersFBS.updateMetaSgtin(123456, { sgtins: ['01046009544741002'] });
 updateMetaUin(orderId: number, data?: MetaUinRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:443](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L443)
+Defined in: [modules/orders-fbs/index.ts:448](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L448)
 
 Attach UIN to an assembly task
 
@@ -739,7 +739,7 @@ await sdk.ordersFBS.updateMetaUin(123456, { uin: 'UIN123456789' });
 updateMetaImei(orderId: number, data?: MetaImeiRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:471](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L471)
+Defined in: [modules/orders-fbs/index.ts:476](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L476)
 
 Attach IMEI to an assembly task
 
@@ -793,7 +793,7 @@ await sdk.ordersFBS.updateMetaImei(123456, { imei: '354567890123456' });
 updateMetaGtin(orderId: number, data?: MetaGtinRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:499](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L499)
+Defined in: [modules/orders-fbs/index.ts:504](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L504)
 
 Attach GTIN to an assembly task
 
@@ -847,7 +847,7 @@ await sdk.ordersFBS.updateMetaGtin(123456, { gtin: '4600000000001' });
 updateMetaExpiration(orderId: number, data?: MetaExpirationRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:527](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L527)
+Defined in: [modules/orders-fbs/index.ts:532](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L532)
 
 Attach expiration date to an assembly task
 
@@ -901,7 +901,7 @@ await sdk.ordersFBS.updateMetaExpiration(123456, { expiration: '2025-12-31' });
 setCustomsDeclaration(orderId: number, data: MetaCustomsDeclarationRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:565](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L565)
+Defined in: [modules/orders-fbs/index.ts:570](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L570)
 
 Attach customs declaration number to an assembly task
 
@@ -965,7 +965,7 @@ await sdk.ordersFBS.setCustomsDeclaration(123456, {
 createStickersCrossBorder(data?: CrossBorderStickerRequest): Promise<CrossBorderStickerResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:593](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L593)
+Defined in: [modules/orders-fbs/index.ts:598](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L598)
 
 Get cross-border assembly task stickers
 
@@ -1019,7 +1019,7 @@ console.log(result.stickers);
 createStatusHistory(data?: StatusHistoryRequest): Promise<StatusHistoryResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:622](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L622)
+Defined in: [modules/orders-fbs/index.ts:627](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L627)
 
 Get cross-border assembly task status history
 
@@ -1072,7 +1072,7 @@ console.log(result.orders);
 createOrdersClient(data: OrdersRequestAPI): Promise<CrossborderTurkeyClientInfoResp>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:649](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L649)
+Defined in: [modules/orders-fbs/index.ts:654](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L654)
 
 Get orders with client information (Turkey cross-border)
 
@@ -1125,7 +1125,7 @@ console.log(result);
 supplies(options?: GetSuppliesParams): Promise<SuppliesResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:676](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L676)
+Defined in: [modules/orders-fbs/index.ts:681](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L681)
 
 Get list of supplies
 
@@ -1178,7 +1178,7 @@ console.log(result.supplies);
 getSupplies(options?: GetSuppliesParams): Promise<SuppliesResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:703](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L703)
+Defined in: [modules/orders-fbs/index.ts:708](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L708)
 
 List FBO supplies (alias for `supplies()`)
 
@@ -1232,7 +1232,7 @@ console.log(result.supplies);
 createSupply(data: SupplyCreateRequest): Promise<SupplyCreateResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:727](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L727)
+Defined in: [modules/orders-fbs/index.ts:732](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L732)
 
 Create a new supply
 
@@ -1286,7 +1286,7 @@ console.log(result.id);
 getSupply(supplyId: string): Promise<Supply>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:754](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L754)
+Defined in: [modules/orders-fbs/index.ts:759](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L759)
 
 Get supply information
 
@@ -1339,7 +1339,7 @@ console.log(supply);
 deleteSupply(supplyId: string): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:779](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L779)
+Defined in: [modules/orders-fbs/index.ts:784](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L784)
 
 Delete a supply
 
@@ -1391,7 +1391,7 @@ await sdk.ordersFBS.deleteSupply('WB-GI-1234');
 updateSuppliesDeliver(supplyId: string): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:857](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L857)
+Defined in: [modules/orders-fbs/index.ts:876](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L876)
 
 Transfer supply to delivery
 
@@ -1415,6 +1415,19 @@ separators (ASCII 0x1D) and crypto-tail (код проверки подлинн�
 Check `metaDetails` via `getOrdersMetaBulk()` before calling deliver.
 Each metaDetail has `key`, `value`, and `decision` (filled/optional/required/invalid).
 
+**⚠️ 409 supply checks (WB news 2026-12-21, effective 2026-12-15).** Besides the
+metadata 409s above, the method returns **409** when:
+- `SupplyNeedBoxes` — the supply is dispatched to a pickup point (ПВЗ) but has no
+  shipping units (грузоместа). Create them first with `createSuppliesTrbx()`
+  (max units = half the orders in the supply; add the orders first);
+- `WaybillRequired` — the supply is delivered by a transport company
+  (`"shippingType":"transportCompany"`) but the mandatory electronic waybill ID
+  (ЭТрН) is missing or has not passed validation. Attach it with
+  `updateSuppliesWaybill()`; its processing state is reported by
+  `getSuppliesWaybillStatus()`.
+Both come as a plain [WBAPIError](WBAPIError.md) (no `metaDetails`); the code is in the
+response body (`error.response`, shape `{ code, message }`).
+
 **Rate limit penalty**: each 409 response counts as 10 requests against the
 FBS supply/order rate-limit budget. Use pre-flight validation to avoid burning budget.
 
@@ -1435,7 +1448,9 @@ Promise resolving to void on success
 409 — Metadata validation failed (thrown as MetaValidationFailError exposes
   `metaDetails[]` with per-code diagnostics), including `decision: 'required'` on the
   `customsDeclaration` key when a required ДТ is missing. Falls back to [WBAPIError](WBAPIError.md) for 409s
-  without `metaDetails` (e.g. supply has zero orders).
+  without `metaDetails` (e.g. supply has zero orders, `SupplyNeedBoxes` — pickup-point
+  supply without shipping units, `WaybillRequired` — transport-company supply without
+  a validated waybill).
 
 #### Throws
 
@@ -1496,7 +1511,7 @@ try {
 getSuppliesBarcode(supplyId: string, options?: BarcodeParams): Promise<BarcodeResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:886](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L886)
+Defined in: [modules/orders-fbs/index.ts:905](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L905)
 
 Get supply QR code
 
@@ -1551,7 +1566,7 @@ console.log(result.barcode);
 getSuppliesTrbx(supplyId: string): Promise<TrbxListResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:912](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L912)
+Defined in: [modules/orders-fbs/index.ts:931](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L931)
 
 Get list of supply boxes (trbx)
 
@@ -1604,25 +1619,41 @@ console.log(result.trbxes);
 createSuppliesTrbx(supplyId: string, data?: TrbxCreateRequest): Promise<TrbxCreateResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:940](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L940)
+Defined in: [modules/orders-fbs/index.ts:974](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L974)
 
 Add boxes to a supply
 
-Adds the required number of boxes to a supply. Only for supplies shipped to pickup points (PVZ).
-Can only be added to an open supply.
+Adds the required number of boxes (shipping units) to a supply. Only for supplies
+shipped to pickup points (ПВЗ). Can only be added to an open supply.
+
+**⚠️ Count rule (WB news 2026-12-21, effective 2026-12-15).** The number of shipping
+units must be **at most half the number of orders** in the supply: 10 orders →
+max 5 units, 20 → 10, 21 → 11 (one unit may hold several orders). WB does not say
+whether the limit applies to the units added per request or to the total in the
+supply — keep the total within the limit.
+
+**Add the orders to the supply FIRST** (`addOrdersToSupply()`), then create the
+units. A supply dispatched to a pickup point with no shipping units cannot be
+delivered: `updateSuppliesDeliver()` returns a 409 `SupplyNeedBoxes`.
+
+Exceeding the limit returns a **409** `FailedToAddSupplyTrbx`.
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
 | `supplyId` | `string` | ID of the supply |
-| `data?` | [`TrbxCreateRequest`](../-internal-/interfaces/TrbxCreateRequest.md) | Request body containing the number of boxes to add |
+| `data?` | [`TrbxCreateRequest`](../-internal-/interfaces/TrbxCreateRequest.md) | Request body containing the number of boxes to add (`amount`, 1..1000) |
 
 #### Returns
 
 `Promise`\<[`TrbxCreateResponse`](../-internal-/interfaces/TrbxCreateResponse.md)\>
 
 Promise resolving to created box IDs
+
+#### Throws
+
+409 — shipping-unit count exceeded (`FailedToAddSupplyTrbx`)
 
 #### Throws
 
@@ -1642,7 +1673,9 @@ When network request fails or times out
 
 #### See
 
-[https://openapi.wildberries.ru/#tag/Postavki-FBS/paths/~1api~1v3~1supplies~1%7BsupplyId%7D~1trbx/post](https://openapi.wildberries.ru/#tag/Postavki-FBS/paths/~1api~1v3~1supplies~1%7BsupplyId%7D~1trbx/post)
+ - [OrdersFbsModule.addOrdersToSupply](#addorderstosupply)
+ - [OrdersFbsModule.updateSuppliesDeliver](#updatesuppliesdeliver)
+ - [https://openapi.wildberries.ru/#tag/Postavki-FBS/paths/~1api~1v3~1supplies~1%7BsupplyId%7D~1trbx/post](https://openapi.wildberries.ru/#tag/Postavki-FBS/paths/~1api~1v3~1supplies~1%7BsupplyId%7D~1trbx/post)
 
 #### Example
 
@@ -1659,7 +1692,7 @@ console.log(result.trbxIds);
 deleteSuppliesTrbx(supplyId: string, data?: TrbxDeleteRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:970](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L970)
+Defined in: [modules/orders-fbs/index.ts:1004](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1004)
 
 Delete boxes from a supply
 
@@ -1717,7 +1750,7 @@ createTrbxSticker(
 }>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1003](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1003)
+Defined in: [modules/orders-fbs/index.ts:1037](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1037)
 
 Get supply box stickers
 
@@ -1780,7 +1813,7 @@ getOrderStatuses(data: {
 }): Promise<OrderStatusResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1039](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1039)
+Defined in: [modules/orders-fbs/index.ts:1073](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1073)
 
 Get assembly task statuses
 
@@ -1835,7 +1868,7 @@ console.log(result);
 getOrdersMetaBulk(data: GetMetaMultiRequest): Promise<OrdersMetaResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1072](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1072)
+Defined in: [modules/orders-fbs/index.ts:1106](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1106)
 
 Get metadata for multiple assembly tasks
 
@@ -1894,7 +1927,7 @@ console.log(result);
 addOrdersToSupply(supplyId: string, data: AddOrdersToSupplyRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1099](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1099)
+Defined in: [modules/orders-fbs/index.ts:1133](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1133)
 
 Add multiple assembly tasks to a supply (bulk)
 
@@ -1947,7 +1980,7 @@ await sdk.ordersFBS.addOrdersToSupply('WB-GI-1234', { orders: [123, 456] });
 transferSupplyOrders(supplyId: string, data: TransferSupplyOrdersRequest): Promise<TransferOrdersToAssemblyResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1151](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1151)
+Defined in: [modules/orders-fbs/index.ts:1185](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1185)
 
 Transfer orders from supply to assembly
 
@@ -2006,7 +2039,7 @@ When network request fails or times out
 
 #### Since
 
-task-241
+4.8.0
 
 #### Example
 
@@ -2028,7 +2061,7 @@ for (const order of result.transferredOrders ?? []) {
 getSupplyOrderIds(supplyId: string): Promise<SupplyOrderIdsResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1181](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1181)
+Defined in: [modules/orders-fbs/index.ts:1215](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1215)
 
 Get assembly task IDs in a supply
 
@@ -2081,7 +2114,7 @@ console.log(result);
 getOrdersArchive(params: ArchiveOrdersParams): Promise<ArchiveOrdersResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1220](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1220)
+Defined in: [modules/orders-fbs/index.ts:1254](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1254)
 
 Get archived FBS assembly orders
 
@@ -2147,7 +2180,7 @@ if (result.next !== null) {
 getSpotCountries(): Promise<SpotCountriesResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1256](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1256)
+Defined in: [modules/orders-fbs/index.ts:1290](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1290)
 
 Get the OKSM country list
 
@@ -2198,7 +2231,7 @@ const byName = countries.find(c => c.name === 'Киргизия');
 updateSupplySpot(supplyId: string, data: SupplySpotRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1299](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1299)
+Defined in: [modules/orders-fbs/index.ts:1333](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1333)
 
 Add SPOT data to a supply
 
@@ -2271,7 +2304,7 @@ await sdk.ordersFBS.updateSupplySpot('WB-GI-123456789', {
 getSuppliesSpotList(data: SuppliesSpotListRequest): Promise<SuppliesSpotListResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1341](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1341)
+Defined in: [modules/orders-fbs/index.ts:1375](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1375)
 
 Get SPOT data for a list of supplies
 
@@ -2339,7 +2372,7 @@ const readyForQr = result.supplies.filter(s => s.spot?.status === 'completed');
 getSupplySpotStickers(supplyId: string): Promise<SupplySpotStickerResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1376](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1376)
+Defined in: [modules/orders-fbs/index.ts:1410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1410)
 
 Get the supply SPOT QR code
 
@@ -2394,100 +2427,13 @@ fs.writeFileSync('spot-qr.png', Buffer.from(qrCode, 'base64'));
 
 ***
 
-### ~~getShippingPoints()~~
-
-```ts
-getShippingPoints(params: ShippingPointsParams): Promise<ShippingPointsResponse>;
-```
-
-Defined in: [modules/orders-fbs/index.ts:1434](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1434)
-
-Get supply shipping points
-
-Returns the supply shipping points available to the seller, filtered by
-Russian locality (`city`, Cyrillic) and by the type of items the point can
-accept (`cargoType`: 1 — small-sized, 2 — ODC, 3 — CD+). Each point reports
-whether the **Fulfillment in SC** service is available (`fulfillment`).
-
-Use the returned `id` values as `shippingPointId` when setting the supply
-shipping method via `updateShippingMethod()`.
-
-**WB disables this method on November 20, 2026** ([release note](https://dev.wildberries.ru/en/release-notes?id=585)).
-Use [OrdersFbsModule.getSupplyShippingPoints](#getsupplyshippingpoints) — it returns the points
-available for the specified supply.
-
-**Availability**: for sellers registered in the Russian Federation only,
-since 2026-09-01.
-
-**Important**: from **2026-10-01** supply shipping parameters are mandatory —
-`updateSuppliesDeliver()` (PATCH `/api/v3/supplies/{supplyId}/deliver`)
-returns a **409** error for supplies delivered without them. For
-`"shippingType":"transportCompany"` deliveries an electronic waybill ID
-(ETrN) is required as well — see the waybill note in `updateShippingMethod()`.
-
-**Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a 4XX
-response counts as 10 requests.
-
-#### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `params` | [`ShippingPointsParams`](../-internal-/interfaces/ShippingPointsParams.md) | Filters: locality (Cyrillic) and cargo type |
-
-#### Returns
-
-`Promise`\<[`ShippingPointsResponse`](../-internal-/interfaces/ShippingPointsResponse.md)\>
-
-Promise resolving to the available shipping points
-
-#### Throws
-
-When API key is invalid (401/403)
-
-#### Throws
-
-When rate limit exceeded (429)
-
-#### Throws
-
-When request data is invalid (400)
-
-#### Throws
-
-When network request fails or times out
-
-#### Deprecated
-
-WB отключает GET /api/marketplace/v3/fbs/shipping-points 20 ноября 2026 года.
-Используйте [OrdersFbsModule.getSupplyShippingPoints](#getsupplyshippingpoints). Метод будет удалён в v5 (task-245).
-
-#### See
-
-[https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/getV3FbsShippingPoints](https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/getV3FbsShippingPoints)
-
-#### Since
-
-task-198
-
-#### Example
-
-```typescript
-const { shippingPoints } = await sdk.ordersFBS.getShippingPoints({
-  city: 'Москва',
-  cargoType: 1,
-});
-const withFulfillment = shippingPoints.filter(p => p.fulfillment);
-```
-
-***
-
 ### getSupplyShippingPoints()
 
 ```ts
 getSupplyShippingPoints(supplyId: string, params: SupplyShippingPointsParams): Promise<SupplyShippingPointsResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1492](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1492)
+Defined in: [modules/orders-fbs/index.ts:1461](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1461)
 
 Get supply shipping points (per-supply)
 
@@ -2504,10 +2450,6 @@ only points that can ship the supply on that date are returned.
 
 Use the returned `id` values as `shippingPointId` in
 `updateShippingMethod()`.
-
-Replaces the deprecated [OrdersFbsModule.getShippingPoints](#getshippingpoints)
-(GET `/api/marketplace/v3/fbs/shipping-points`), which WB disables on
-**November 20, 2026**.
 
 **Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a
 4XX response counts as 10 requests.
@@ -2551,7 +2493,7 @@ When network request fails or times out
 
 #### Since
 
-task-240
+4.8.0
 
 #### Example
 
@@ -2571,7 +2513,7 @@ const ok = shippingPoints.filter(p => p.available);
 updateShippingMethod(data: UpdateSuppliesShippingMethodRequest): Promise<UpdateSuppliesResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1556](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1556)
+Defined in: [modules/orders-fbs/index.ts:1539](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1539)
 
 Set the supply shipping method
 
@@ -2585,10 +2527,22 @@ updated only until the supply and its boxes are scanned at the shipping
 point — after that this method returns a 409 error.
 
 For `"shippingType":"transportCompany"` the electronic waybill ID (ETrN)
-must be attached to the supply as well — see `updateSuppliesWaybill()`.
+must be attached to the supply as well — see `updateSuppliesWaybill()` and
+`getSuppliesWaybillStatus()` to read the waybill processing status.
 The waybill ID added to a supply is reset when the shipping type
 changes from `transportCompany` to `selfShipping`; changing it back to
 `transportCompany` requires re-adding the waybill ID.
+
+**`shippingDt` is optional since 2026-12-15** (WB news 2026-12-21): the planned
+date is required ONLY for supplies containing small-sized items
+(`cargoType: 1`, МГТ) and dimensional cargo+ (`cargoType: 3`, КГТ+) orders — for
+the rest it may be omitted.
+
+**The method applies only to supplies with at least one order.** A supply without
+orders is not processed: it comes back in `results[]` with `success: false` and
+`error.code` `409` inside the usual `200` response (the promise resolves — check
+`results[]`; the exact `error.detail` string is not published by WB). The same empty
+supply cannot be delivered — `updateSuppliesDeliver()` returns 409.
 
 **Availability**: for sellers registered in the Russian Federation only,
 since 2026-09-01.
@@ -2605,13 +2559,14 @@ response (including the 409s below) counts as 10 requests.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | [`UpdateSuppliesShippingMethodRequest`](../-internal-/interfaces/UpdateSuppliesShippingMethodRequest.md) | Shipping parameters per supply (1-100 items) |
+| `data` | [`UpdateSuppliesShippingMethodRequest`](../-internal-/interfaces/UpdateSuppliesShippingMethodRequest.md) | Shipping parameters per supply (1-100 items). `shippingDt` is optional since 2026-12-15 — required only for supplies with cargoType 1 (МГТ) / 3 (КГТ+) orders |
 
 #### Returns
 
 `Promise`\<[`UpdateSuppliesResponse`](../-internal-/interfaces/UpdateSuppliesResponse.md)\>
 
-Promise resolving to the per-supply processing results
+Promise resolving to the per-supply processing results. For a supply with
+  zero orders the entry carries `success: false` and `error.code` `409`
 
 #### Throws
 
@@ -2639,7 +2594,7 @@ When network request fails or times out
 
 #### Since
 
-task-198
+4.4.0
 
 #### Example
 
@@ -2665,7 +2620,7 @@ const failed = result.results.filter(r => !r.success);
 updateSuppliesWaybill(data: UpdateSuppliesWaybillRequest): Promise<UpdateSuppliesResponse>;
 ```
 
-Defined in: [modules/orders-fbs/index.ts:1622](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbs/index.ts#L1622)
+Defined in: [modules/orders-fbs/index.ts:1607](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1607)
 
 Set the supply electronic waybill ID (ETrN)
 
@@ -2684,6 +2639,8 @@ Prerequisites:
 
 While a previously submitted waybill UUID is still being processed, a new
 request for the same supply returns a `409` `WaybillUUIDIsProcessing`.
+Check the processing state with `getSuppliesWaybillStatus()` instead of
+re-sending the waybill ID.
 The waybill ID is reset when the shipping type changes from
 `transportCompany` to `selfShipping`; changing it back requires re-adding
 the waybill ID.
@@ -2737,7 +2694,7 @@ When network request fails or times out
 
 #### Since
 
-task-208
+4.5.0
 
 #### Example
 
@@ -2751,4 +2708,92 @@ const result = await sdk.ordersFBS.updateSuppliesWaybill({
   ],
 });
 const failed = result.results.filter(r => !r.success);
+```
+
+***
+
+### getSuppliesWaybillStatus()
+
+```ts
+getSuppliesWaybillStatus(data: GetSuppliesWaybillStatusRequest): Promise<GetSuppliesWaybillStatusResponse>;
+```
+
+Defined in: [modules/orders-fbs/index.ts:1663](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbs/index.ts#L1663)
+
+Get the supply electronic waybill (ETrN) processing status
+
+Returns the electronic waybill (ЭТрН) processing status for up to 100
+supplies per request; the result is returned for each supply separately
+(`results[]` with `status` and `waybillUuid`, or with `error`).
+
+`status` values:
+- `processing` — the waybill is being processed;
+- `complete` — processing completed;
+- `error` — processing or signing error;
+- `inconsistentTareType` — the declared shipping-unit type mismatches the
+  actual type at acceptance.
+
+Per-supply errors (in `error`, they do not throw):
+- `400` `IncorrectRequestBody` — malformed supply ID;
+- `404` `NotFound` — supply not found;
+- `409` `WaybillUUIDNotSpecified` — no waybill ID is set for the supply.
+
+The waybill ID must be attached first with `updateSuppliesWaybill()` —
+this method only reads the status and changes nothing. Poll it instead of
+re-sending `updateSuppliesWaybill()` while a waybill is `processing`.
+
+**Availability**: for sellers registered in the Russian Federation only.
+
+**Rate limit**: 300 req/min, 200 ms interval, burst 20. One request with a 4XX
+response counts as 10 requests.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`GetSuppliesWaybillStatusRequest`](../-internal-/interfaces/GetSuppliesWaybillStatusRequest.md) | Supply IDs (1-100 items) |
+
+#### Returns
+
+`Promise`\<[`GetSuppliesWaybillStatusResponse`](../-internal-/interfaces/GetSuppliesWaybillStatusResponse.md)\>
+
+Promise resolving to the per-supply waybill statuses
+
+#### Throws
+
+400 — incorrect request body
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400)
+
+#### Throws
+
+When network request fails or times out
+
+#### See
+
+ - [OrdersFbsModule.updateSuppliesWaybill](#updatesupplieswaybill)
+ - [https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/postV3FbsSuppliesWaybillStatus](https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/postV3FbsSuppliesWaybillStatus)
+
+#### Since
+
+7.1.0
+
+#### Example
+
+```typescript
+const { results } = await sdk.ordersFBS.getSuppliesWaybillStatus({
+  supplyIds: ['WB-GI-100', 'WB-GI-400'],
+});
+const ready = results.filter(r => r.status === 'complete');
+const failed = results.filter(r => r.error);
 ```

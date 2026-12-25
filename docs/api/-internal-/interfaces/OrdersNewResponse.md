@@ -2,7 +2,7 @@
 
 # Interface: OrdersNewResponse
 
-Defined in: [types/orders-fbs.types.ts:277](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L277)
+Defined in: [types/orders-fbs.types.ts:295](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L295)
 
 Response containing a list of new (unprocessed) orders
 
@@ -10,4 +10,4 @@ Response containing a list of new (unprocessed) orders
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orders"></a> `orders?` | [`OrderNew`](OrderNew.md)[] | List of new orders | [types/orders-fbs.types.ts:279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L279) |
+| <a id="orders"></a> `orders?` | [`OrderNew`](OrderNew.md)[] | List of new orders | [types/orders-fbs.types.ts:297](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L297) |

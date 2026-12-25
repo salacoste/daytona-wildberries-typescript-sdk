@@ -2,7 +2,7 @@
 
 # Interface: AdvertTimestamps
 
-Defined in: [types/promotion.types.ts:1273](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1273)
+Defined in: [types/promotion.types.ts:1433](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1433)
 
 Временные метки кампании
 
@@ -10,7 +10,7 @@ Defined in: [types/promotion.types.ts:1273](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="created"></a> `created` | `string` | Время создания кампании | [types/promotion.types.ts:1275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1275) |
-| <a id="updated"></a> `updated` | `string` | Время последнего изменения кампании | [types/promotion.types.ts:1277](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1277) |
-| <a id="started"></a> `started` | `string` \| `null` | Время последнего запуска кампании (null если не запускалась) | [types/promotion.types.ts:1279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1279) |
-| <a id="deleted"></a> `deleted` | `string` | Время удаления кампании. Если кампания не удалена, время указывается в будущем | [types/promotion.types.ts:1281](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1281) |
+| <a id="created"></a> `created` | `string` | Время создания кампании | [types/promotion.types.ts:1435](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1435) |
+| <a id="updated"></a> `updated` | `string` | Время последнего изменения кампании | [types/promotion.types.ts:1437](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1437) |
+| <a id="started"></a> `started` | `string` \| `null` | Время последнего запуска кампании (null если не запускалась) | [types/promotion.types.ts:1439](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1439) |
+| <a id="deleted"></a> `deleted` | `string` | Время удаления кампании. Если кампания не удалена, время указывается в будущем | [types/promotion.types.ts:1441](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1441) |

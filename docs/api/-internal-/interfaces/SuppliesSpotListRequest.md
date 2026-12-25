@@ -2,7 +2,7 @@
 
 # Interface: SuppliesSpotListRequest
 
-Defined in: [types/orders-fbs.types.ts:1087](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1087)
+Defined in: [types/orders-fbs.types.ts:1105](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1105)
 
 Request body for getting SPOT data for a list of supplies.
 Maps to the inline request body of POST /api/marketplace/v3/fbs/supplies/spot/list
@@ -11,4 +11,4 @@ Maps to the inline request body of POST /api/marketplace/v3/fbs/supplies/spot/li
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="supplyids"></a> `supplyIds` | `string`[] | Supply IDs list (1-100 items) | [types/orders-fbs.types.ts:1089](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1089) |
+| <a id="supplyids"></a> `supplyIds` | `string`[] | Supply IDs list (1-100 items) | [types/orders-fbs.types.ts:1107](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1107) |

@@ -2,7 +2,7 @@
 
 # Interface: UpdateUserAccessRequest
 
-Defined in: [types/user-management.types.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/user-management.types.ts#L224)
+Defined in: [types/user-management.types.ts:250](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/user-management.types.ts#L250)
 
 Запрос на обновление настроек доступа пользователей
 
@@ -10,4 +10,4 @@ Defined in: [types/user-management.types.ts:224](https://github.com/salacoste/da
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="usersaccesses"></a> `usersAccesses` | [`UserAccess`](UserAccess.md)[] | Настройки доступа для пользователей | [types/user-management.types.ts:226](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/user-management.types.ts#L226) |
+| <a id="usersaccesses"></a> `usersAccesses` | [`UserAccess`](UserAccess.md)[] | Настройки доступа для пользователей | [types/user-management.types.ts:252](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/user-management.types.ts#L252) |

@@ -2,7 +2,7 @@
 
 # Interface: UpdateBidsResponse
 
-Defined in: [types/promotion.types.ts:1775](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1775)
+Defined in: [types/promotion.types.ts:2535](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2535)
 
 Response from updateBids (V1 API)
 
@@ -10,5 +10,5 @@ Response from updateBids (V1 API)
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="bids"></a> `bids` | [`UpdateBidsResultCampaign`](UpdateBidsResultCampaign.md)[] | Results of bid updates | [types/promotion.types.ts:1777](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1777) |
-| <a id="currency"></a> `currency?` | `string` | Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB'). **Since** task-170 | [types/promotion.types.ts:1782](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1782) |
+| <a id="bids"></a> `bids` | [`UpdateBidsResultCampaign`](UpdateBidsResultCampaign.md)[] | Results of bid updates | [types/promotion.types.ts:2537](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2537) |
+| <a id="currency"></a> `currency?` | `string` | Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB'). **Since** 4.0.0 | [types/promotion.types.ts:2542](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2542) |

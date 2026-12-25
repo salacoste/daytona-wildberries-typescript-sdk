@@ -2,7 +2,7 @@
 
 # Interface: SetImeiBulkRequest
 
-Defined in: [types/orders-dbs.types.ts:546](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L546)
+Defined in: [types/orders-dbs.types.ts:582](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L582)
 
 Request body for setImeiBulk
 
@@ -10,4 +10,4 @@ Request body for setImeiBulk
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orders"></a> `orders` | \{ `orderId`: `number`; `imei`: `string`; \}[] | Array of orders with IMEI codes to set | [types/orders-dbs.types.ts:548](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L548) |
+| <a id="orders"></a> `orders` | \{ `orderId`: `number`; `imei`: `string`; \}[] | Array of orders with IMEI codes to set | [types/orders-dbs.types.ts:584](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L584) |

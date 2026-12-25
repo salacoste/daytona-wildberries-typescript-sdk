@@ -2,18 +2,16 @@
 
 # Class: \_TokenBucket
 
-Defined in: [client/rate-limiter.ts:130](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/rate-limiter.ts#L130)
+Defined in: [client/rate-limiter.ts:203](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L203)
 
 **`Internal`**
 
 Internal token bucket implementation for rate limiting.
 
 Implements the token bucket algorithm where:
-1. A bucket holds up to `capacity` tokens
-2. Tokens refill at a steady `refillRate` over time
+1. A bucket holds up to its burst limit
+2. Tokens refill at a steady rate over time
 3. Each request consumes 1 token
-4. Requests queue when no tokens are available
-5. Queued requests are processed FIFO when tokens become available
 
 This class is used internally by RateLimiter and not exported.
 
@@ -29,7 +27,7 @@ This class is used internally by RateLimiter and not exported.
 new _TokenBucket(config: RateLimitConfig): _TokenBucket;
 ```
 
-Defined in: [client/rate-limiter.ts:174](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/rate-limiter.ts#L174)
+Defined in: [client/rate-limiter.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L224)
 
 Creates a new token bucket with the specified rate limit configuration.
 
@@ -45,39 +43,77 @@ Creates a new token bucket with the specified rate limit configuration.
 
 ## Methods
 
-### consume()
+### nextAvailableAt()
 
 ```ts
-consume(): Promise<void>;
+nextAvailableAt(now: number): number;
 ```
 
-Defined in: [client/rate-limiter.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/rate-limiter.ts#L224)
+Defined in: [client/rate-limiter.ts:243](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L243)
 
-Attempts to consume a token for a request.
+#### Parameters
 
-If tokens are available, consumes one immediately and resolves.
-If no tokens are available, queues the request and returns a Promise
-that will resolve when a token becomes available.
-
-Queued requests are processed in FIFO order.
+| Parameter | Type |
+| ------ | ------ |
+| `now` | `number` |
 
 #### Returns
 
-`Promise`\<`void`\>
+`number`
 
-Promise that resolves when a token has been consumed
+***
 
-#### Example
+### consume()
 
-```typescript
-const bucket = new TokenBucket({ requestsPerMinute: 6, burstLimit: 1 });
-
-// First request: immediate (token available)
-await bucket.consume(); // Resolves immediately
-
-// Second request: queued (no tokens)
-await bucket.consume(); // Waits ~10 seconds for token refill
+```ts
+consume(): void;
 ```
+
+Defined in: [client/rate-limiter.ts:252](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L252)
+
+#### Returns
+
+`void`
+
+***
+
+### applyCooldown()
+
+```ts
+applyCooldown(delayMs: number): void;
+```
+
+Defined in: [client/rate-limiter.ts:256](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L256)
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `delayMs` | `number` |
+
+#### Returns
+
+`void`
+
+***
+
+### chargeExtraTokens()
+
+```ts
+chargeExtraTokens(tokens: number): void;
+```
+
+Defined in: [client/rate-limiter.ts:260](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L260)
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `tokens` | `number` |
+
+#### Returns
+
+`void`
 
 ***
 
@@ -87,7 +123,7 @@ await bucket.consume(); // Waits ~10 seconds for token refill
 getAvailableTokens(): number;
 ```
 
-Defined in: [client/rate-limiter.ts:282](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/rate-limiter.ts#L282)
+Defined in: [client/rate-limiter.ts:275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L275)
 
 **`Internal`**
 

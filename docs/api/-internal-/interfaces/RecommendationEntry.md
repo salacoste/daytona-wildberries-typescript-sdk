@@ -2,7 +2,7 @@
 
 # Interface: RecommendationEntry
 
-Defined in: [types/promotion.types.ts:2261](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L2261)
+Defined in: [types/promotion.types.ts:3082](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3082)
 
 One product's current recommendation assignments (`/list` response entry).
 
@@ -10,5 +10,5 @@ One product's current recommendation assignments (`/list` response entry).
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="nmid"></a> `nmID` | `number` | WB item number (product). | [types/promotion.types.ts:2263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L2263) |
-| <a id="tagsids"></a> `tagsIDs` | `number`[] | WB item numbers currently set as recommendations for this product. | [types/promotion.types.ts:2265](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L2265) |
+| <a id="nmid"></a> `nmID` | `number` | WB item number (product). | [types/promotion.types.ts:3084](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3084) |
+| <a id="tagsids"></a> `tagsIDs` | `number`[] | WB item numbers currently set as recommendations for this product. | [types/promotion.types.ts:3086](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3086) |

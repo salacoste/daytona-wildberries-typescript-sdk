@@ -8,7 +8,7 @@ layout: doc
 
 Подробные пошаговые руководства для освоения Wildberries TypeScript SDK.
 
-> **English Version** | [Русская версия](../../../getting-started/tutorials/)
+> [English Version](../../../getting-started/tutorials/) | **Русская версия**
 
 ## Обзор
 

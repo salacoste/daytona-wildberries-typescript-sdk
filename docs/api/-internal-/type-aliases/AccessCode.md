@@ -23,10 +23,11 @@ type AccessCode =
   | "pretrialClaims"
   | "sellersChat"
   | "brandzone"
-  | "brandzoneSubscribe";
+  | "brandzoneSubscribe"
+  | "reportRating";
 ```
 
-Defined in: [types/general.types.ts:139](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L139)
+Defined in: [types/general.types.ts:139](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L139)
 
 Access code for user permissions
 Determines which sections of the seller profile the user can access

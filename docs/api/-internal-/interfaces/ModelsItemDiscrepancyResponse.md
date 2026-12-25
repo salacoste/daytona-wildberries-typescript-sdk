@@ -2,7 +2,7 @@
 
 # Interface: ModelsItemDiscrepancyResponse
 
-Defined in: [types/orders-fbw.types.ts:266](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L266)
+Defined in: [types/orders-fbw.types.ts:314](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L314)
 
 ## Example
 
@@ -40,8 +40,8 @@ Defined in: [types/orders-fbw.types.ts:266](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="packagecode"></a> `packageCode` | `string` | Идентификатор упаковки | [types/orders-fbw.types.ts:268](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L268) |
-| <a id="videourl"></a> `videoUrl` | `string` | Видео расхождений при приёмке | [types/orders-fbw.types.ts:270](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L270) |
-| <a id="videostartsat"></a> `videoStartsAt` | `string` | Дата и время записи видео расхождений при приёмке | [types/orders-fbw.types.ts:272](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L272) |
-| <a id="videounavailable"></a> `videoUnavailable` | `boolean` | Доступно ли видео: - `false` — да - `true` — нет | [types/orders-fbw.types.ts:274](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L274) |
-| <a id="items"></a> `items` | [`ModelsDiscrepancyResponseItem`](ModelsDiscrepancyResponseItem.md)[] | Товары поставки | [types/orders-fbw.types.ts:276](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L276) |
+| <a id="packagecode"></a> `packageCode` | `string` | Идентификатор упаковки | [types/orders-fbw.types.ts:316](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L316) |
+| <a id="videourl"></a> `videoUrl` | `string` | Видео расхождений при приёмке | [types/orders-fbw.types.ts:318](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L318) |
+| <a id="videostartsat"></a> `videoStartsAt` | `string` | Дата и время записи видео расхождений при приёмке | [types/orders-fbw.types.ts:320](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L320) |
+| <a id="videounavailable"></a> `videoUnavailable` | `boolean` | Доступно ли видео: - `false` — да - `true` — нет | [types/orders-fbw.types.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L322) |
+| <a id="items"></a> `items` | [`ModelsDiscrepancyResponseItem`](ModelsDiscrepancyResponseItem.md)[] | Товары поставки | [types/orders-fbw.types.ts:324](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L324) |

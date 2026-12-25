@@ -2,7 +2,7 @@
 
 # Class: OrdersFbwModule
 
-Defined in: [modules/orders-fbw/index.ts:42](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L42)
+Defined in: [modules/orders-fbw/index.ts:43](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L43)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/orders-fbw/index.ts:42](https://github.com/salacoste/dayton
 new OrdersFbwModule(client: BaseClient): OrdersFbwModule;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:43](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L43)
+Defined in: [modules/orders-fbw/index.ts:44](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L44)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ createAcceptanceOption(data: ModelsGood[], options?: {
 }): Promise<ModelsOptionsResultModel>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:61](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L61)
+Defined in: [modules/orders-fbw/index.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L62)
 
 Опции приёмки
 
@@ -44,13 +44,13 @@ Defined in: [modules/orders-fbw/index.ts:61](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | [`ModelsGood`](../-internal-/interfaces/ModelsGood.md)[] | Request body data |
+| `data` | [`ModelsGood`](../interfaces/ModelsGood.md)[] | Request body data |
 | `options?` | \{ `warehouseID?`: `string`; \} | Query parameters |
 | `options.warehouseID?` | `string` | - |
 
 #### Returns
 
-`Promise`\<[`ModelsOptionsResultModel`](../-internal-/interfaces/ModelsOptionsResultModel.md)\>
+`Promise`\<[`ModelsOptionsResultModel`](../interfaces/ModelsOptionsResultModel.md)\>
 
 Успешно
 
@@ -85,7 +85,7 @@ console.log(result);
 warehouses(): Promise<ModelsWarehousesResultItems[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:86](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L86)
+Defined in: [modules/orders-fbw/index.ts:87](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L87)
 
 Список складов
 
@@ -93,7 +93,7 @@ Defined in: [modules/orders-fbw/index.ts:86](https://github.com/salacoste/dayton
 
 #### Returns
 
-`Promise`\<[`ModelsWarehousesResultItems`](../-internal-/interfaces/ModelsWarehousesResultItems.md)[]\>
+`Promise`\<[`ModelsWarehousesResultItems`](../interfaces/ModelsWarehousesResultItems.md)[]\>
 
 Успешно
 
@@ -128,7 +128,7 @@ console.log(result);
 transitTariffs(): Promise<ModelsTransitTariff[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:107](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L107)
+Defined in: [modules/orders-fbw/index.ts:108](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L108)
 
 Транзитные направления
 
@@ -136,7 +136,7 @@ Defined in: [modules/orders-fbw/index.ts:107](https://github.com/salacoste/dayto
 
 #### Returns
 
-`Promise`\<[`ModelsTransitTariff`](../-internal-/interfaces/ModelsTransitTariff.md)[]\>
+`Promise`\<[`ModelsTransitTariff`](../interfaces/ModelsTransitTariff.md)[]\>
 
 Успешно
 
@@ -174,7 +174,7 @@ listSupplies(data: ModelsSuppliesFiltersRequest, options?: {
 }): Promise<ModelsSupply[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:130](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L130)
+Defined in: [modules/orders-fbw/index.ts:131](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L131)
 
 Список поставок
 
@@ -184,14 +184,14 @@ Defined in: [modules/orders-fbw/index.ts:130](https://github.com/salacoste/dayto
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | [`ModelsSuppliesFiltersRequest`](../-internal-/interfaces/ModelsSuppliesFiltersRequest.md) | Request body data |
+| `data` | [`ModelsSuppliesFiltersRequest`](../interfaces/ModelsSuppliesFiltersRequest.md) | Request body data |
 | `options?` | \{ `limit?`: `number`; `offset?`: `number`; \} | Query parameters |
 | `options.limit?` | `number` | - |
 | `options.offset?` | `number` | - |
 
 #### Returns
 
-`Promise`\<[`ModelsSupply`](../-internal-/interfaces/ModelsSupply.md)[]\>
+`Promise`\<[`ModelsSupply`](../interfaces/ModelsSupply.md)[]\>
 
 Успешно
 
@@ -228,11 +228,15 @@ getSupply(ID: number, options?: {
 }): Promise<ModelsSupplyDetails>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:157](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L157)
+Defined in: [modules/orders-fbw/index.ts:162](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L162)
 
 Детали поставки
 
 Метод возвращает детали поставки по ID. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 30 запросов | 2 секунды | 10 запросов | </div>
+
+**Changed by WB news 2026-12-21 (`#fbw`)** — the response gains the optional `correctedQuantity`
+(количество товаров по Акту корректировки). It is returned only when acceptance discrepancies
+were recorded for the supply. Response shape and the rate limit are otherwise unchanged.
 
 #### Parameters
 
@@ -244,7 +248,7 @@ Defined in: [modules/orders-fbw/index.ts:157](https://github.com/salacoste/dayto
 
 #### Returns
 
-`Promise`\<[`ModelsSupplyDetails`](../-internal-/interfaces/ModelsSupplyDetails.md)\>
+`Promise`\<[`ModelsSupplyDetails`](../interfaces/ModelsSupplyDetails.md)\>
 
 Успешно
 
@@ -283,11 +287,16 @@ getSuppliesGood(ID: number, options?: {
 }): Promise<ModelsGoodInSupply[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:180](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L180)
+Defined in: [modules/orders-fbw/index.ts:190](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L190)
 
 Товары поставки
 
 Метод возвращает информацию о товарах в поставке. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 30 запросов | 2 секунды | 10 запросов | </div>
+
+**Changed by WB news 2026-12-21 (`#fbw`)** — each returned item gains the optional
+`correctedQuantity` (количество товаров по Акту корректировки). It is returned only when
+acceptance discrepancies were recorded for the item. Response shape and the rate limit are
+otherwise unchanged.
 
 #### Parameters
 
@@ -301,7 +310,7 @@ Defined in: [modules/orders-fbw/index.ts:180](https://github.com/salacoste/dayto
 
 #### Returns
 
-`Promise`\<[`ModelsGoodInSupply`](../-internal-/interfaces/ModelsGoodInSupply.md)[]\>
+`Promise`\<[`ModelsGoodInSupply`](../interfaces/ModelsGoodInSupply.md)[]\>
 
 Успешно
 
@@ -336,11 +345,19 @@ console.log(result);
 getSuppliesPackage(ID: number): Promise<ModelsBox[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:205](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L205)
+Defined in: [modules/orders-fbw/index.ts:223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L223)
 
 Упаковка поставки
 
 Метод возвращает информацию об упаковке поставки. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 30 запросов | 2 секунды | 10 запросов | </div>
+
+**Changed by WB news 2026-12-21 (`#fbw`)** — each returned box now carries:
+- `packageId` — new field, ID of the packaging QR sticker (QR-стикер упаковки);
+- `packageCode` — now returns ONLY the encoded value of the packaging QR sticker,
+  no longer the plain box barcode (old example `"WB_689"`). If you parsed it as a
+  barcode, treat it as an opaque string from now on.
+
+Response shape and the rate limit are unchanged.
 
 #### Parameters
 
@@ -350,7 +367,7 @@ Defined in: [modules/orders-fbw/index.ts:205](https://github.com/salacoste/dayto
 
 #### Returns
 
-`Promise`\<[`ModelsBox`](../-internal-/interfaces/ModelsBox.md)[]\>
+`Promise`\<[`ModelsBox`](../interfaces/ModelsBox.md)[]\>
 
 Успешно
 
@@ -385,7 +402,7 @@ console.log(result);
 getSupplyDiscrepancies(supplyId: number): Promise<ModelsItemDiscrepancyResponse[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:261](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L261)
+Defined in: [modules/orders-fbw/index.ts:279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L279)
 
 Расхождения при приёмке поставки
 
@@ -449,7 +466,7 @@ When network request fails or times out
 
 #### Since
 
-task-188
+4.4.0
 
 #### See
 
@@ -475,7 +492,7 @@ for (const pkg of discrepancies) {
 createDraft(): Promise<ModelsDraftCreateResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:290](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L290)
+Defined in: [modules/orders-fbw/index.ts:308](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L308)
 
 Создать черновик поставки
 
@@ -506,7 +523,7 @@ When network request fails or times out
 
 #### Since
 
-task-193
+4.4.0
 
 #### See
 
@@ -532,7 +549,7 @@ listDrafts(options?: {
 }): Promise<ModelsListDraftsResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:330](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L330)
+Defined in: [modules/orders-fbw/index.ts:348](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L348)
 
 Список черновиков поставок
 
@@ -578,7 +595,7 @@ When network request fails or times out
 
 #### Since
 
-task-193
+4.4.0
 
 #### See
 
@@ -602,7 +619,7 @@ for (const draft of drafts) {
 deleteDraft(draftId: string): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:366](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L366)
+Defined in: [modules/orders-fbw/index.ts:384](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L384)
 
 Удалить черновик поставки
 
@@ -645,7 +662,7 @@ When network request fails or times out
 
 #### Since
 
-task-193
+4.4.0
 
 #### See
 
@@ -666,7 +683,7 @@ console.log('Черновик удалён');
 getDraftItems(draftId: string): Promise<ModelsListDraftItemsResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:402](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L402)
+Defined in: [modules/orders-fbw/index.ts:420](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L420)
 
 Товары в черновике поставки
 
@@ -711,7 +728,7 @@ When network request fails or times out
 
 #### Since
 
-task-193
+4.4.0
 
 #### See
 
@@ -735,7 +752,7 @@ for (const item of items) {
 addDraftItems(draftId: string, data: ModelsDraftAdditemsRequest): Promise<ModelsDraftAddItemsErrorResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:452](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L452)
+Defined in: [modules/orders-fbw/index.ts:470](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L470)
 
 Добавить товары в черновик поставки
 
@@ -791,7 +808,7 @@ When network request fails or times out
 
 #### Since
 
-task-193
+4.4.0
 
 #### See
 
@@ -822,7 +839,7 @@ if (results.length > 0) {
 deleteDraftItems(draftId: string, data: ModelsDraftDeleteitemsRequest): Promise<ModelsDraftDeleteItemsErrorResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:498](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L498)
+Defined in: [modules/orders-fbw/index.ts:516](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L516)
 
 Удалить товары из черновика поставки
 
@@ -875,7 +892,7 @@ When network request fails or times out
 
 #### Since
 
-task-193
+4.4.0
 
 #### See
 
@@ -895,7 +912,7 @@ await sdk.ordersFBW.deleteDraftItems(draftId, { skus: ['2000000512907'] });
 getClientInfo(orderIds: number[]): Promise<GetDBWClientInfoResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:539](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L539)
+Defined in: [modules/orders-fbw/index.ts:557](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L557)
 
 Получение информации о покупателе для заказов DBW
 
@@ -960,7 +977,7 @@ for (const order of result.orders ?? []) {
 deleteMetaBulk(request: DBWDeleteMetaBulkRequest): Promise<DBWDeleteMetaBulkResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:577](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L577)
+Defined in: [modules/orders-fbw/index.ts:595](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L595)
 
 Удалить идентификаторы маркировки у нескольких заказов DBW (массовая операция).
 
@@ -1028,7 +1045,7 @@ for (const order of result.orders) {
 setSgtinBulk(request: DBWSetSgtinBulkRequest): Promise<DBWSetMetaBulkResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:618](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L618)
+Defined in: [modules/orders-fbw/index.ts:636](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L636)
 
 Задать SGTIN-коды для нескольких заказов DBW (массовая операция).
 
@@ -1098,7 +1115,7 @@ if (result.errors?.length) {
 deliverBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:674](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L674)
+Defined in: [modules/orders-fbw/index.ts:694](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L694)
 
 Передать несколько заказов DBW в доставку (массовая операция).
 
@@ -1158,7 +1175,9 @@ When network request fails or times out
 
 #### See
 
-[https://dev.wildberries.ru/openapi/orders-dbw](https://dev.wildberries.ru/openapi/orders-dbw)
+ - [https://dev.wildberries.ru/openapi/orders-dbw](https://dev.wildberries.ru/openapi/orders-dbw)
+ - [OrdersFbwModule.confirmBulk](#confirmbulk) — the preceding step (`new` → `confirm`); unlike
+  this method it sends `{ ordersIds }` and answers with a strict `{ requestId, results }` body
 
 #### Example
 
@@ -1177,13 +1196,179 @@ for (const order of result.results ?? []) {
 
 ***
 
+### confirmBulk()
+
+```ts
+confirmBulk(orderIds: number[]): Promise<DBWStatusSetResponses>;
+```
+
+Defined in: [modules/orders-fbw/index.ts:753](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L753)
+
+Подтвердить несколько DBW-заказов (массовая операция).
+
+Move up to 1000 DBW orders from `new` to `confirm` (on assembly) in a single request.
+Mirrors the DBS `confirmBulk` signature (`orderIds: number[]`).
+
+WB news 2026-12-21: this bulk method replaces the legacy single-order
+`PATCH /api/v3/dbw/orders/{orderId}/confirm`, which WB disables on 2027-02-08.
+(That single-order endpoint was never part of this SDK.)
+
+**Important:** always inspect the response. The promise resolves with HTTP 200 even when
+some orders fail — a successfully transferred order comes back with `isError: false`,
+failures are listed per order in `results[].errors[]`:
+`404 NotFound` (order not found) or `409 StatusMismatch` (operation not possible for the
+order's current status, e.g. the order is not in `new`).
+
+Rate limit: 300 requests/min, 200ms interval, burst 20. One request answered with a 4XX
+counts as 10 requests (`penaltyMultiplier: 10`, booked by the limiter on any 4XX response).
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `orderIds` | `number`[] | Array of DBW order IDs to confirm (1–1000 items) |
+
+#### Returns
+
+`Promise`\<[`DBWStatusSetResponses`](../interfaces/DBWStatusSetResponses.md)\>
+
+Per-order results — check `results[].isError` and `results[].errors[]` for each order
+
+#### Throws
+
+When orderIds is empty or exceeds 1000 items
+
+#### Throws
+
+400 — incorrect request (`BatchError` body: `title`, `detail`,
+  `origin: 'dbw-public-api'`, `requestId`)
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+ - [https://dev.wildberries.ru/openapi/orders-dbw](https://dev.wildberries.ru/openapi/orders-dbw)
+ - [OrdersFbwModule.cancelBulk](#cancelbulk) — the reverse operation (`new`/`confirm` → `cancel`)
+ - [OrdersFbwModule.deliverBulk](#deliverbulk) — the next step (`confirm` → `deliver`)
+
+#### Example
+
+```typescript
+const result = await sdk.ordersFBW.confirmBulk([123456, 234567, 345678]);
+
+for (const order of result.results) {
+  if (order.isError) {
+    console.log(`Order ${order.orderId} not confirmed:`, order.errors);
+  } else {
+    console.log(`Order ${order.orderId} confirmed`);
+  }
+}
+```
+
+***
+
+### cancelBulk()
+
+```ts
+cancelBulk(orderIds: number[]): Promise<DBWStatusSetResponses>;
+```
+
+Defined in: [modules/orders-fbw/index.ts:802](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L802)
+
+Отменить несколько DBW-заказов (массовая операция).
+
+Move up to 1000 DBW orders from `new` **or** `confirm` to `cancel` (cancelled by seller)
+in a single request. Mirrors the DBS `cancelBulk` signature (`orderIds: number[]`).
+
+WB news 2026-12-21: this bulk method replaces the legacy single-order
+`PATCH /api/v3/dbw/orders/{orderId}/cancel`, which WB disables on 2027-02-08.
+(That single-order endpoint was never part of this SDK.)
+
+**Important:** orders in status `complete` cannot be cancelled — they come back with
+`isError: true` and a `409 StatusMismatch` error. As with `confirmBulk`, the promise
+resolves with HTTP 200 even when some orders fail: check `results[].isError` and
+`results[].errors[]` (`404 NotFound` | `409 StatusMismatch`) for each order.
+
+Rate limit: 300 requests/min, 200ms interval, burst 20. One request answered with a 4XX
+counts as 10 requests (`penaltyMultiplier: 10`, booked by the limiter on any 4XX response).
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `orderIds` | `number`[] | Array of DBW order IDs to cancel (1–1000 items) |
+
+#### Returns
+
+`Promise`\<[`DBWStatusSetResponses`](../interfaces/DBWStatusSetResponses.md)\>
+
+Per-order results — check `results[].isError` and `results[].errors[]` for each order
+
+#### Throws
+
+When orderIds is empty or exceeds 1000 items
+
+#### Throws
+
+400 — incorrect request (`BatchError` body: `title`, `detail`,
+  `origin: 'dbw-public-api'`, `requestId`)
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+ - [https://dev.wildberries.ru/openapi/orders-dbw](https://dev.wildberries.ru/openapi/orders-dbw)
+ - [OrdersFbwModule.confirmBulk](#confirmbulk) — the forward operation (`new` → `confirm`)
+
+#### Example
+
+```typescript
+const result = await sdk.ordersFBW.cancelBulk([123456, 234567, 345678]);
+
+const failed = result.results.filter((order) => order.isError);
+for (const order of failed) {
+  // e.g. [{ code: 409, detail: 'StatusMismatch' }] for an already completed order
+  console.log(`Order ${order.orderId} not cancelled:`, order.errors);
+}
+```
+
+***
+
 ### checkMetaValidation()
 
 ```ts
 checkMetaValidation(request: DBWCheckMetaValidationRequest): Promise<DBWCheckMetaValidationResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:738](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/orders-fbw/index.ts#L738)
+Defined in: [modules/orders-fbw/index.ts:876](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L876)
 
 Проверить идентификаторы маркировки DBW-заказов перед передачей в доставку (предварительная валидация).
 

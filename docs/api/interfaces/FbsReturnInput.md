@@ -2,7 +2,7 @@
 
 # Interface: FbsReturnInput
 
-Defined in: [utils/enrichReturnsWithType.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L38)
+Defined in: [utils/enrichReturnsWithType.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L38)
 
 Minimal FBS return shape — what consumers should pass for FBS returns.
 The actual FBS return data comes from order status history; consumers shape it
@@ -16,9 +16,9 @@ v3.9.3
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="nmid"></a> `nmId?` | `number` | - | [utils/enrichReturnsWithType.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L39) |
-| <a id="orderid"></a> `orderId?` | `number` | - | [utils/enrichReturnsWithType.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L40) |
-| <a id="lastchangedate"></a> `lastChangeDate?` | `string` | Дата изменения статуса на возврат | [utils/enrichReturnsWithType.ts:42](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L42) |
-| <a id="reason"></a> `reason?` | `string` | Причина возврата | [utils/enrichReturnsWithType.ts:44](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L44) |
-| <a id="warehousename"></a> `warehouseName?` | `string` | Имя склада | [utils/enrichReturnsWithType.ts:46](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L46) |
-| <a id="quantity"></a> `quantity?` | `number` | Количество (по умолчанию 1) | [utils/enrichReturnsWithType.ts:48](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L48) |
+| <a id="nmid"></a> `nmId?` | `number` | - | [utils/enrichReturnsWithType.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L39) |
+| <a id="orderid"></a> `orderId?` | `number` | - | [utils/enrichReturnsWithType.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L40) |
+| <a id="lastchangedate"></a> `lastChangeDate?` | `string` | Дата изменения статуса на возврат | [utils/enrichReturnsWithType.ts:42](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L42) |
+| <a id="reason"></a> `reason?` | `string` | Причина возврата | [utils/enrichReturnsWithType.ts:44](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L44) |
+| <a id="warehousename"></a> `warehouseName?` | `string` | Имя склада | [utils/enrichReturnsWithType.ts:46](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L46) |
+| <a id="quantity"></a> `quantity?` | `number` | Количество (по умолчанию 1) | [utils/enrichReturnsWithType.ts:48](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L48) |

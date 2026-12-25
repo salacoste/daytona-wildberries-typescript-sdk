@@ -2,12 +2,13 @@
 
 # Interface: V1GetNormQueryStatsResponse
 
-Defined in: [types/promotion.types.ts:1039](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1039)
+Defined in: [types/promotion.types.ts:1152](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1152)
 
-Ответ с ежедневной статистикой по поисковым кластерам (v1)
+Ответ с ежедневной статистикой по поисковым кластерам (v1) в SDK 7.x.
+Фактическая схема WB допускает пропуски и null, см. [V1GetNormQueryStatsWireResponse](../../interfaces/V1GetNormQueryStatsWireResponse.md).
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="items"></a> `items` | [`V1GetNormQueryStatsResponseItem`](V1GetNormQueryStatsResponseItem.md)[] | Статистика по кампаниям и артикулам | [types/promotion.types.ts:1041](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1041) |
+| <a id="items"></a> `items` | [`V1GetNormQueryStatsResponseItem`](V1GetNormQueryStatsResponseItem.md)[] | Статистика по кампаниям и артикулам | [types/promotion.types.ts:1154](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1154) |

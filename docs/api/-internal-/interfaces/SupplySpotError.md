@@ -2,7 +2,7 @@
 
 # Interface: SupplySpotError
 
-Defined in: [types/orders-fbs.types.ts:1096](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1096)
+Defined in: [types/orders-fbs.types.ts:1114](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1114)
 
 Per-supply error entry returned when SPOT data cannot be provided.
 Maps to swagger schema: ApiErrorV3
@@ -11,5 +11,5 @@ Maps to swagger schema: ApiErrorV3
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="title"></a> `title` | `string` | Error title (e.g. 'NotFound', 'SpotActionNotAllowed') | [types/orders-fbs.types.ts:1098](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1098) |
-| <a id="detail"></a> `detail` | `string` | Error details | [types/orders-fbs.types.ts:1100](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1100) |
+| <a id="title"></a> `title` | `string` | Error title (e.g. 'NotFound', 'SpotActionNotAllowed') | [types/orders-fbs.types.ts:1116](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1116) |
+| <a id="detail"></a> `detail` | `string` | Error details | [types/orders-fbs.types.ts:1118](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1118) |

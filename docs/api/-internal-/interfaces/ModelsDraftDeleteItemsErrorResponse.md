@@ -2,7 +2,7 @@
 
 # Interface: ModelsDraftDeleteItemsErrorResponse
 
-Defined in: [types/orders-fbw.types.ts:758](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L758)
+Defined in: [types/orders-fbw.types.ts:840](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L840)
 
 Ответ на удаление товаров из черновика поставки.
 
@@ -11,10 +11,10 @@ SKU **не валидируются**: неверные SKU молча игно�
 
 ## Since
 
-task-193
+4.4.0
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="results"></a> `results` | `unknown`[] | Результат операции | [types/orders-fbw.types.ts:760](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L760) |
+| <a id="results"></a> `results` | `unknown`[] | Результат операции | [types/orders-fbw.types.ts:842](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L842) |

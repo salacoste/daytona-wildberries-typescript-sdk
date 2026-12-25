@@ -2,7 +2,7 @@
 
 # Interface: DeliveryDatesInfoResponse
 
-Defined in: [types/orders-dbs.types.ts:492](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L492)
+Defined in: [types/orders-dbs.types.ts:512](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L512)
 
 Response from getDeliveryDates
 
@@ -10,4 +10,4 @@ Response from getDeliveryDates
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orders"></a> `orders` | [`DeliveryDateInfo`](DeliveryDateInfo.md)[] | List of delivery date information per order | [types/orders-dbs.types.ts:494](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L494) |
+| <a id="orders"></a> `orders` | [`DeliveryDateInfo`](DeliveryDateInfo.md)[] | List of delivery date information per order | [types/orders-dbs.types.ts:514](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L514) |

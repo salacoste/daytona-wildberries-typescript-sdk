@@ -7,9 +7,22 @@
 
 **Полнофункциональный TypeScript SDK, обеспечивающий типобезопасный доступ ко всем методам API маркетплейса Wildberries.**
 
-Преобразуйте 11 OpenAPI спецификаций в готовый к production SDK с полной типобезопасностью, автоматическим ограничением скорости запросов, механизмами повторных попыток и комплексной обработкой ошибок. Сократите время интеграции с недель до часов.
+Преобразуйте OpenAPI спецификации Wildberries в готовый к production SDK с полной типобезопасностью, автоматическим ограничением скорости запросов, механизмами повторных попыток и комплексной обработкой ошибок. Сократите время интеграции с недель до часов.
 
 > **[English Version](../../README.md)** | **Русская версия**
+
+---
+
+## 🆕 Что нового в 7.1.0 и 7.0.0
+
+Текущая версия — **7.1.0** (2026-12-25).
+
+- **7.1.0:** `promotion.getAdvertsV3()`, `promotion.getAdvV4Fullstats()`, статистика WB Медиа (`getMediaCampaignsStats()` и др.), автобиддер CPC (`getAutobidSettings()`, `manageAutobidder()`), `promotion.getV0Positions()`, `promotion.uploadPromotionProducts()`, массовые `ordersFBW.confirmBulk()` / `cancelBulk()` для DBW, `ordersFBS.getSuppliesWaybillStatus()`, `products.getMediaUploadStatus()`, `ordersDBS.getMarkingDetails()` и именованные типы в корне пакета.
+- **Устаревшие в 7.1.0:** `getAdvertsV2()` (WB отключает 2027-01-10), `getAdvFullstats()` (2027-02-08), `createAdvStat()` (2027-02-15), `createPromotionsUpload()`.
+- **7.0.0:** удалены `promotion.getAdvBudget()` (замена — `postV2Budget()`) и `ordersFBS.getShippingPoints()` (замена — `getSupplyShippingPoints()`); клиент учитывает `X-Ratelimit-Retry` при ответе 429.
+- **Переход с 5.x:** 6.0.0 по умолчанию не повторяет записи после 5xx и таймаутов (`retryConfig.retryWrites`).
+
+Подробности — в разделе «Что нового» на [главной странице документации](index.md) и в [истории изменений](../../CHANGELOG.md).
 
 ---
 
@@ -20,7 +33,7 @@
 - **🔄 Умная логика повторных попыток** - Механизм повторных попыток с экспоненциальной задержкой для временных сбоев
 - **🛡️ Расширенная обработка ошибок** - Типизированная иерархия ошибок с подробными рекомендациями по восстановлению
 - **📦 Tree-Shakeable** - Двойная сборка ESM/CommonJS, импортируйте только то, что нужно (<100KB в gzip)
-- **✅ Проверено в боевых условиях** - 98% покрытие тестами с 1,200+ тестами для всех модулей
+- **✅ Проверено в боевых условиях** - 2,800+ тестов для всех модулей
 - **📚 Комплексная документация** - Полный справочник API, учебные руководства и рабочие примеры
 - **🔧 Нулевая конфигурация** - Работает из коробки с разумными значениями по умолчанию, настраивается для продвинутого использования
 
@@ -70,10 +83,10 @@ console.log('Категории:', categories.data?.length);
 
 // Получение новых заказов
 const orders = await sdk.ordersFBS.getOrdersNew();
-console.log('Новые заказы:', orders.length);
+console.log('Новые заказы:', orders.orders?.length ?? 0);
 
 // Проверка баланса аккаунта
-const balance = await sdk.finances.getBalance();
+const balance = await sdk.finances.getAccountBalance();
 console.log('Баланс:', balance.for_withdraw, balance.currency);
 
 // Получение аналитики продаж (v3 API, SDK v2.7.0+)
@@ -216,7 +229,8 @@ const sdk = new WildberriesSDK({
   retryConfig: {
     maxRetries: 3,        // Макс. количество повторных попыток (по умолчанию: 3)
     retryDelay: 1000,     // Начальная задержка в мс (по умолчанию: 1000)
-    exponentialBackoff: true // Использовать экспоненциальную задержку (по умолчанию: true)
+    exponentialBackoff: true, // Использовать экспоненциальную задержку (по умолчанию: true)
+    retryWrites: false    // Повторять записи после 5xx/таймаута (по умолчанию: false)
   },
 
   // Лимит запросов (опциональные переопределения)
@@ -257,7 +271,7 @@ npm run type-check
 npm run lint
 ```
 
-**Покрытие тестами:** 98% (~2,376 тестов)
+**Тесты:** 2,800+ (2,843 в релизе 7.0.0)
 
 **→ [Руководство по тестированию](../guides/testing.md)**
 

@@ -1,7 +1,7 @@
 # Wildberries TypeScript SDK — Project Status Summary
 
-**As of:** 2026-08-09
-**SDK Version:** 4.1.0
+**As of:** 2026-12-25
+**SDK Version:** 7.1.0
 **Status:** 🟢 Production Ready
 **Source of truth:** `package.json`, `src/index.ts`, `CHANGELOG.md`, `backlog/tasks/`
 
@@ -15,10 +15,11 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 
 | Metric | Value |
 |--------|-------|
-| **Current release** | 4.1.0 (2026-07-20) |
+| **Current release** | 7.1.0 (2026-12-25) |
 | **Public modules** | 14 (`sdk.*` properties) |
-| **Test suite** | ~2,376 tests across 80 test files (default Vitest config) |
-| **Work tracked in Backlog.md** | 223 tasks — **all Done** (board cleared) |
+| **Public module methods** | 324 |
+| **Test suite** | 4,337 tests across 131 test files (default Vitest config) |
+| **Work tracking** | Backlog.md (`backlog/tasks/`) |
 | **OpenAPI source specs** | 14 files in `wildberries_api_doc/` (read-only) |
 | **Build** | Vite (dual ESM/CJS) + `vite-plugin-dts` |
 | **Docs site** | VitePress + TypeDoc, bilingual EN/RU (GitHub Pages) |
@@ -33,9 +34,8 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 ## How Work Is Tracked (read this first)
 
 Current and future work is tracked in **Backlog.md** under `backlog/tasks/`.
-As of 2026-08-09 the board holds **223 tasks, all with `status: Done`** — the
-board is cleared and the SDK is production-ready. New work is added as new
-Backlog.md tasks.
+New work, including follow-ups for dated Wildberries endpoint removals, is
+added as new Backlog.md tasks.
 
 The older **Epic 1–13 / Story** tracker that lives in `docs/stories/` and
 `docs/epics/` is **historical**. It documents how the SDK was originally built
@@ -82,27 +82,28 @@ navigation links. The other **31** are examples in the templates below.
 ## Module Implementation Status
 
 All 14 public SDK modules are implemented and exposed on the `WildberriesSDK`
-class (verified in `src/index.ts`). Approximate public-method counts are taken
-from `src/modules/<name>/index.ts`.
+class (verified in `src/index.ts`). Public-method counts are the public
+methods of each module class as seen by the TypeScript checker on
+`WildberriesSDK` (the same surface `npm run validate:doc-calls` uses).
 
-| # | `sdk.*` property | Module class | Domain | Methods (~) |
-|---|------------------|--------------|--------|-------------|
-| 1 | `sdk.general` | GeneralModule | common-api | 10 |
-| 2 | `sdk.products` | ProductsModule | content-api | 51 |
-| 3 | `sdk.ordersFBS` | OrdersFbsModule | marketplace-api | 35 |
-| 4 | `sdk.ordersFBW` | OrdersFbwModule | marketplace-api | 12 |
-| 5 | `sdk.ordersDBS` | OrdersDbsModule | marketplace-api | 20 |
+| # | `sdk.*` property | Module class | Domain | Methods |
+|---|------------------|--------------|--------|---------|
+| 1 | `sdk.general` | GeneralModule | common-api | 11 |
+| 2 | `sdk.products` | ProductsModule | content-api | 55 |
+| 3 | `sdk.ordersFBS` | OrdersFbsModule | marketplace-api | 45 |
+| 4 | `sdk.ordersFBW` | OrdersFbwModule | supplies-api / marketplace-api | 21 |
+| 5 | `sdk.ordersDBS` | OrdersDbsModule | marketplace-api | 23 |
 | 6 | `sdk.finances` | FinancesModule | finance-api / statistics-api | 11 |
-| 7 | `sdk.analytics` | AnalyticsModule | seller-analytics-api | 19 |
+| 7 | `sdk.analytics` | AnalyticsModule | seller-analytics-api | 21 |
 | 8 | `sdk.communications` | CommunicationsModule | common-api | 25 |
 | 9 | `sdk.reports` | ReportsModule | statistics-api | 25 |
-| 10 | `sdk.promotion` | PromotionModule | advert-api | 45 |
+| 10 | `sdk.promotion` | PromotionModule | advert-api / advert-media-api | 56 |
 | 11 | `sdk.tariffs` | TariffsModule | — | 5 |
-| 12 | `sdk.inStorePickup` | InStorePickupModule | click & collect | 18 |
+| 12 | `sdk.inStorePickup` | InStorePickupModule | click & collect | 19 |
 | 13 | `sdk.userManagement` | UserManagementModule | common-api | 4 |
 | 14 | `sdk.returns` | ReturnsModule | aggregator (since v3.10.0) | 3 |
 
-**Total: 283 public methods across the 14 modules.**
+**Total: 324 public methods across the 14 modules.**
 
 **Supplemental (not a public `sdk.*` property):** `src/modules/1_0_0/` exposes a
 handful of legacy methods (`getContentTags`, `getAdvAdvert`, `createAdvFullstat`,
@@ -144,6 +145,31 @@ The CHANGELOG is the authoritative history; this is a short summary.
 - **v4.1.0 (2026-07-20)** — Added `analytics.getItemRatingV2()`; deprecated
   `analytics.getItemRating()` (v1) and `reports.getBannedProductsShadowed()`
   ahead of the WB 2026-07-30 deadline.
+- **v4.2.0–v4.8.0 (2026-08-09 – 2026-10-28)** — supply helpers and WB API syncs
+  for September–October 2026 (order feed, final prices, CPC daily limits, FBW supply discrepancies,
+  shipping methods, seller-portal notifications and more); see
+  `docs/guides/wb-api-changes-2026-09.md` and `wb-api-changes-2026-10.md`.
+- **v5.0.0 (2026-10-29)** — **BREAKING.** Removed
+  `reports.getAnalyticsGoodsReturn()` (WB disabled it on 2026-10-26); use
+  `getAnalyticsV1GoodsReturn()`.
+- **v6.0.0 (2026-12-01)** — **BREAKING runtime changes.** Dispatched writes are
+  single-attempt after 5xx/network failures unless `retryConfig.retryWrites`
+  is set; `parseMoneyAmount()` returns `NaN` for malformed strings; unsafe
+  int64 values arrive as decimal strings; `NetworkError.cause` is a plain
+  `Error`; `baseUrls` is honored; promotion void mutations can throw
+  `PromotionMutationError`; browsers use the `fetch` transport.
+- **v7.0.0 (2026-12-21)** — **BREAKING removals.** `promotion.getAdvBudget()`
+  (use `postV2Budget()`) and `ordersFBS.getShippingPoints()` (use
+  `getSupplyShippingPoints()`). Per-request `retryWrites`, `X-Ratelimit-Retry`
+  support, and a lower `getCardsList()` limit (80 req/min).
+- **v7.1.0 (2026-12-25)** — WB December 2026 endpoints: `getAdvertsV3()`,
+  `getAdvV4Fullstats()`, WB Media statistics, the CPC autobidder,
+  `getV0Positions()`, `uploadPromotionProducts()`, DBW `confirmBulk()` /
+  `cancelBulk()`, `getSuppliesWaybillStatus()`, `getMediaUploadStatus()` and
+  DBS `getMarkingDetails()`. Deprecated `getAdvertsV2()` (WB disables it on
+  2027-01-10), `getAdvFullstats()` (2027-02-08) and `createAdvStat()`
+  (2027-02-15). Adds named wire types for the next-major migration
+  (`docs/guides/sdk-type-migration-next-major.md`).
 
 Earlier 3.x minors added DBS support, the returns aggregator, normquery/v1-stats
 endpoints, batch click-collect migration, conformance audit fixes, supply
@@ -155,7 +181,7 @@ v3 sales-funnel migration.
 ## Test Suite
 
 - **Runner:** Vitest 4 + `@vitest/coverage-v8`; MSW 2 for integration (jsdom).
-- **Default config:** ~2,376 tests across 80 test files.
+- **Default config:** 4,337 tests across 131 test files (2026-12-25 run).
 - **TDD specs:** run separately via `npm run test:tdd` (~39 files, excluded
   from the default config).
 - **Coverage thresholds:** ≥ 90% core infrastructure (`src/client/`),
@@ -195,19 +221,19 @@ The SDK is production-ready and the backlog board is cleared. Ongoing and
 optional work:
 
 1. **Wildberries deprecation tracking.** WB continually deprecates and removes
-   endpoints (the v4.0.0 major and the v4.1.0 deprecations are direct results).
+   endpoints (the v4.0.0, v5.0.0 and v7.0.0 removals and the 7.1.0
+   deprecations are direct results).
    Ongoing work is reactive: validate WB change notices against the SDK and
    ship migrations ahead of WB deadlines.
 2. **Documentation maintenance.** Keep the VitePress site, module pages, and
-   examples in sync with the code; close the known gap of a missing
-   `docs/modules/user-management.md` page if/when prioritized.
+   examples in sync with the code. All 14 modules have a `docs/modules/` page.
 3. **Optional Web API / JWT module (experimental).** A `docs/epics/` proposal
    exists for integrating undocumented Web APIs that authenticate with JWT
    instead of an API key. This would ship as an `@experimental` module with no
    backward-compatibility guarantee and is **not started**; it is a candidate
    for future work, not a committed next release.
 
-> Note: v1.0 is not "the next release" — the SDK is already at v4.1.0. Earlier
+> Note: v1.0 is not "the next release" — the SDK is already at v7.1.0. Earlier
 > "approved for v1.0 release" wording reflected a past milestone and is no
 > longer accurate.
 
@@ -215,11 +241,11 @@ optional work:
 
 ## Conclusion
 
-The Wildberries TypeScript SDK is a stable, production-ready v4.1.0 library:
+The Wildberries TypeScript SDK is a stable, production-ready v7.1.0 library:
 
-- 14 public modules covering the Wildberries marketplace API surface.
-- ~2,376 tests across 80 files in the default suite, plus a separate TDD suite.
-- 223 tracked Backlog.md tasks, all Done.
+- 14 public modules with 324 public methods covering the Wildberries marketplace API surface.
+- 4,337 tests across 131 files in the default suite, plus a separate TDD suite.
+- Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs
   (bilingual EN/RU).
 
@@ -228,6 +254,6 @@ Backlog.md tasks.
 
 ---
 
-**Last updated:** 2026-08-09
+**Last updated:** 2026-12-25
 **Verify any fact against:** `package.json`, `src/index.ts`, `CHANGELOG.md`,
 `backlog/tasks/`.
