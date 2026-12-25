@@ -26,7 +26,7 @@ import type {
   SalesFunnelProductsHistoryRequest,
   SalesFunnelProductsHistoryResponse,
   SalesFunnelGroupedHistoryRequest,
-  SalesFunnelGroupedHistoryResponse,
+  SalesFunnelGroupedHistoryWireResponse,
   SearchReportGroupReq,
   SearchReportProductReq,
   SearchReportTextReq,
@@ -587,7 +587,7 @@ export class AnalyticsModule {
    * Rate limit: 3 requests/minute, 20-second interval, 3-request burst
    *
    * @param data - Request parameters
-   * @returns Unchanged WB body with rows in `data` (SalesFunnelGroupedHistoryWireResponse). The 7.x declaration retains the array type.
+   * @returns Unchanged WB body: an object with the grouped rows in the required `data` array
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -598,12 +598,14 @@ export class AnalyticsModule {
    *   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
    *   aggregationLevel: 'day',
    * });
-   * console.log(result);
+   * for (const row of result.data) {
+   *   console.log(row.product.subjectName, row.history.length);
+   * }
    */
   async getSalesFunnelGroupedHistory(
     data: SalesFunnelGroupedHistoryRequest
-  ): Promise<SalesFunnelGroupedHistoryResponse> {
-    return this.client.post<SalesFunnelGroupedHistoryResponse>(
+  ): Promise<SalesFunnelGroupedHistoryWireResponse> {
+    return this.client.post<SalesFunnelGroupedHistoryWireResponse>(
       'https://seller-analytics-api.wildberries.ru/api/analytics/v3/sales-funnel/grouped/history',
       data,
       { rateLimitKey: 'analytics.postSalesFunnelGroupedHistory' }

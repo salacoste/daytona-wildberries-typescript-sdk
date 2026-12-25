@@ -422,17 +422,30 @@ for (const row of readGroups(body)) {
 Once you upgrade to 7.1.0, you can replace `{ data: Rows }`
 in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
 
-### Proposed next major for grouped history
+### Migrating grouped history from 7.x to 8.x
 
-1. Recheck the WB schema before changing the signature to
-   `getSalesFunnelGroupedHistory(data: SalesFunnelGroupedHistoryRequest): Promise<SalesFunnelGroupedHistoryWireResponse>`.
-   Keep the same request and transport. Keep `SalesFunnelGroupedHistoryResponse`
-   as the array type and leave `getSalesFunnelProductsHistory` unchanged.
-2. Wrappers expecting an array will fail strict compilation. Return `body.data`
-   from array-based wrappers and move indexing, iteration and length checks to
-   that array. Change grouped mocks from `rows` to `{ data: rows }`.
-3. Compile consumers in strict mode and test populated, empty and malformed
-   bodies before dropping support for direct arrays in the grouped helper.
+In 8.x, `getSalesFunnelGroupedHistory(data: SalesFunnelGroupedHistoryRequest)`
+returns `Promise<SalesFunnelGroupedHistoryWireResponse>`. The request and
+transport are unchanged. `SalesFunnelGroupedHistoryResponse` remains the array
+type of `data`, and `getSalesFunnelProductsHistory` still returns a direct array.
+
+Wrappers expecting an array fail strict compilation. Read `body.data` and move
+indexing, iteration and length checks to that array. Change grouped mocks from
+`rows` to `{ data: rows }`. The `readGroups` helper above accepts both shapes
+and still validates rows, so it keeps working during the upgrade.
+
+```typescript
+const result = await sdk.analytics.getSalesFunnelGroupedHistory({
+  selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
+  aggregationLevel: 'day',
+});
+for (const row of result.data) {
+  console.log(row.product.subjectName, row.history.length);
+}
+```
+
+The SDK adds no runtime validation. Compile consumers in strict mode and test
+populated, empty and malformed bodies.
 
 ## DBS marking reads
 

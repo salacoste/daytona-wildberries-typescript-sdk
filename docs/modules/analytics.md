@@ -431,11 +431,12 @@ if (first.data.orders.length === 1000) {
 
 ### Sales Funnel v3
 
-Product history is a direct array. WB wraps grouped history in `data`. SDK 7.x
-declares an array but passes the body through unchanged. The helper below
-works on 7.0.0. 7.1.0 adds the optional type import
-[`SalesFunnelGroupedHistoryWireResponse`](../guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history)
-for the object with required `data`.
+Product history is a direct array. WB wraps grouped history in `data`. In 8.x,
+`getSalesFunnelGroupedHistory` returns
+[`SalesFunnelGroupedHistoryWireResponse`](../guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history),
+an object with required `data`. SDK 7.x declares an array but passes the same
+body through unchanged. The helper below accepts both shapes, so it works on
+7.x and 8.x.
 
 ```typescript
 // Get product card statistics (v3)

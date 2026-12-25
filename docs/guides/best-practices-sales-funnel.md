@@ -228,7 +228,7 @@ Returns daily or weekly statistics grouped by brand, subject, and tag combinatio
 
 **Rate limit**: 3 requests/minute, 20-second interval, burst of 3
 
-WB returns product history as an array and grouped history in `data`. SDK 7.x passes the body through unchanged even though the method declares an array. The `readGroups` helper accepts both shapes, skips empty results and rejects invalid data before printing any groups.
+WB returns product history as an array and grouped history in `data`. In 8.x the method declares this object (`SalesFunnelGroupedHistoryWireResponse`); SDK 7.x passes the same body through unchanged even though it declares an array. The `readGroups` helper accepts both shapes, skips empty results and rejects invalid data before printing any groups.
 
 ```typescript
 type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;

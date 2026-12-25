@@ -83,13 +83,13 @@ it.each([
   }
 });
 
-it('exports the required envelope separately from both 7.x array results', () => {
+it('returns the required envelope in 8.x and keeps product history an array', () => {
   expectTypeOf<PublicBody>().toEqualTypeOf<GroupedBody>();
   expectTypeOf<GroupedBody>().toEqualTypeOf<{ data: Rows }>();
   expectTypeOf<Rows>().toBeArray();
   expectTypeOf<Products>().toBeArray();
   expectTypeOf<AnalyticsModule['getSalesFunnelGroupedHistory']>().returns.toEqualTypeOf<
-    Promise<Rows>
+    Promise<GroupedBody>
   >();
   expectTypeOf<AnalyticsModule['getSalesFunnelProductsHistory']>().returns.toEqualTypeOf<
     Promise<Products>
@@ -207,7 +207,7 @@ it('reads both shapes in the migration guide and accepts empty results', async (
   expect(await runExample({ data: [] })).toEqual([]);
 });
 
-it('leaves rejection of malformed bodies to the consumer in 7.x', async () => {
+it('passes malformed bodies through and leaves rejection to the consumer', async () => {
   for (const body of [
     null,
     {},

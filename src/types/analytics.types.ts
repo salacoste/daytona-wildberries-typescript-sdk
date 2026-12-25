@@ -1769,7 +1769,7 @@ export type SalesFunnelGroupedHistoryResponse = {
 
 /**
  * Тело ответа HTTP 200 для /api/analytics/v3/sales-funnel/grouped/history.
- * В SDK 7.x метод объявлен как возвращающий массив, но передаёт тело без изменений.
+ * В 8.x его возвращает getSalesFunnelGroupedHistory; строки лежат в поле data.
  * @since 7.1.0
  */
 export interface SalesFunnelGroupedHistoryWireResponse {

@@ -238,7 +238,7 @@ describe('AnalyticsModule — v3 Sales Funnel Methods', () => {
   // ==========================================================================
 
   describe('getSalesFunnelGroupedHistory()', () => {
-    const mockResponse = [
+    const rows = [
       {
         product: {
           nmId: 268913787,
@@ -265,6 +265,7 @@ describe('AnalyticsModule — v3 Sales Funnel Methods', () => {
         ],
       },
     ];
+    const mockResponse = { data: rows };
 
     it('should call POST on correct v3 endpoint URL', async () => {
       mockClient.post.mockResolvedValue(mockResponse);
@@ -301,15 +302,26 @@ describe('AnalyticsModule — v3 Sales Funnel Methods', () => {
       );
     });
 
-    it('should return array of product+history items', async () => {
+    it('should return the WB envelope with product+history rows in data', async () => {
       mockClient.post.mockResolvedValue(mockResponse);
 
       const result = await analyticsModule.getSalesFunnelGroupedHistory({
         selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
       });
 
-      expect(result).toHaveLength(1);
-      expect(result[0].history[0].date).toBe('2026-01-01');
+      expect(result).toBe(mockResponse);
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].history[0].date).toBe('2026-01-01');
+    });
+
+    it('should pass an empty data array through', async () => {
+      mockClient.post.mockResolvedValue({ data: [] });
+
+      const result = await analyticsModule.getSalesFunnelGroupedHistory({
+        selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
+      });
+
+      expect(result.data).toEqual([]);
     });
   });
 

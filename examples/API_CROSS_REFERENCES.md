@@ -331,10 +331,10 @@ Each section lists calls in the example and links to their public declarations i
 - [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L534)
 - [AnalyticsModule#createTableGroup](../src/modules/analytics/index.ts#L249)
 - [AnalyticsModule#getSalesFunnelProductsHistory](../src/modules/analytics/index.ts#L569)
-- [AnalyticsModule#getSalesFunnelGroupedHistory](../src/modules/analytics/index.ts#L603)
+- [AnalyticsModule#getSalesFunnelGroupedHistory](../src/modules/analytics/index.ts#L605)
 - [AnalyticsModule#createNmReportDownload](../src/modules/analytics/index.ts#L116)
 - [AnalyticsModule#getDownloadsFile](../src/modules/analytics/index.ts#L185)
-- [AnalyticsModule#getWbWarehousesStock](../src/modules/analytics/index.ts#L669)
+- [AnalyticsModule#getWbWarehousesStock](../src/modules/analytics/index.ts#L671)
 
 **Related examples**
 

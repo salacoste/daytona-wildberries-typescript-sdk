@@ -410,7 +410,7 @@ describe('AnalyticsModule', () => {
       });
 
       it('getSalesFunnelGroupedHistory passes rateLimitKey', async () => {
-        mockClient.post.mockResolvedValue({});
+        mockClient.post.mockResolvedValue({ data: [] });
         await module.getSalesFunnelGroupedHistory({
           selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
           aggregationLevel: 'day',

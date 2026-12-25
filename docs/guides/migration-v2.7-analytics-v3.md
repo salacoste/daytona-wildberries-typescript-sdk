@@ -223,9 +223,10 @@ readGroups(result).forEach(group => {
 - `period.begin/end` becomes `selectedPeriod.start/end`
 - `timezone` is removed
 - WB returns grouped history in `data`. Product history in Method 2 is a direct array.
-- SDK 7.x declares a direct array for grouped history and passes the response body
-  through unchanged. The example accepts both shapes and checks the subject name
-  and history array for each group.
+- SDK 8.x declares the `data` envelope (`SalesFunnelGroupedHistoryWireResponse`).
+  SDK 7.x declares a direct array but passes the same body through unchanged.
+  The example accepts both shapes and checks the subject name and history array
+  for each group.
 
 ---
 
