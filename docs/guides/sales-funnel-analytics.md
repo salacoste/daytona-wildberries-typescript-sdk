@@ -197,7 +197,6 @@ Reuse the `sdk` instance above and replace the sample dates with dates from the 
 ```typescript
 type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;
 
-/** @since task-350 */
 function readGroups(body: Rows | { data: Rows }): Rows {
   const rows = Array.isArray(body) ? body : body?.data;
   if (!Array.isArray(rows) || !rows.every(row =>
