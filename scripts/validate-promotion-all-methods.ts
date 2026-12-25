@@ -2,6 +2,7 @@
  * Manual live promotion checks. Only read-only GET requests may run.
  * All other methods (including state-changing GETs) are checked for presence only.
  */
+/* eslint-disable no-console -- CLI script: console output is its only interface. */
 import 'dotenv/config';
 import { WildberriesSDK } from '../src/index.js';
 
@@ -72,7 +73,8 @@ async function main() {
   await check(
     'getAdvFullstats',
     advertIds.length
-      ? () => promotion.getAdvFullstats({ ids: advertIds.join(','), ...dates })
+      ? // eslint-disable-next-line @typescript-eslint/no-deprecated -- checks V3 on purpose until WB disables it on 2027-02-08.
+        () => promotion.getAdvFullstats({ ids: advertIds.join(','), ...dates })
       : undefined,
     20000
   );
