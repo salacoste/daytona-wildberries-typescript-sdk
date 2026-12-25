@@ -161,11 +161,19 @@ describe.each(['general', 'userManagement'] as const)('user quotas starting with
 
 describe('DBS marking reads and deletions', () => {
   const calls = {
+    getMarkingDetails: (dbs: OrdersDbsModule) => dbs.getMarkingDetails({ orders: [1] }),
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- Verify the 7.x wrapper shares the same budget.
     checkMetaValidation: (dbs: OrdersDbsModule) => dbs.checkMetaValidation({ orders: [1] }),
     deleteMetaBulk: (dbs: OrdersDbsModule) => dbs.deleteMetaBulk({ orders: [1], key: 'imei' }),
   };
 
+  const key = (method: keyof typeof calls) =>
+    method === 'deleteMetaBulk' ? 'orders-dbs.deleteMetaBulk' : 'orders-dbs.checkMetaValidation';
+
   describe.each([
+    { first: 'getMarkingDetails', next: 'deleteMetaBulk' },
+    { first: 'deleteMetaBulk', next: 'getMarkingDetails' },
+    { first: 'checkMetaValidation', next: 'getMarkingDetails' },
     { first: 'checkMetaValidation', next: 'deleteMetaBulk' },
     { first: 'deleteMetaBulk', next: 'checkMetaValidation' },
   ] as const)('$first then $next', ({ first, next }) => {
@@ -179,11 +187,11 @@ describe('DBS marking reads and deletions', () => {
       expect(mock.history.post).toHaveLength(20);
       expect(limiter.canProceed('orders-dbs.setImeiBulk')).toBe(true);
       expect(limiter.canProceed('in-store-pickup.checkMetaValidation')).toBe(true);
-      expect(setup().limiter.canProceed('orders-dbs.' + first)).toBe(true);
+      expect(setup().limiter.canProceed(key(first))).toBe(true);
       await vi.advanceTimersByTimeAsync(1);
       await pending;
       expect(mock.history.post).toHaveLength(21);
-      expect(limiter.getRemainingTokens('orders-dbs.' + first)).toBe(0);
+      expect(limiter.getRemainingTokens(key(first))).toBe(0);
     });
 
     it('shares the reduced Basic/Test budget', async () => {
@@ -191,7 +199,7 @@ describe('DBS marking reads and deletions', () => {
         const { mock, client, limiter } = setup({ tokenType });
         mock.onPost().reply(200, {});
         await calls[first](new OrdersDbsModule(client));
-        expect(limiter.canProceed('orders-dbs.' + next)).toBe(false);
+        expect(limiter.canProceed(key(next))).toBe(false);
       }
     });
 
@@ -200,9 +208,9 @@ describe('DBS marking reads and deletions', () => {
       const dbs = new OrdersDbsModule(client);
       mock.onPost().replyOnce(400, {}).onPost().replyOnce(409, {});
       await expect(calls[first](dbs)).rejects.toMatchObject({ statusCode: 400 });
-      expect(limiter.getRemainingTokens('orders-dbs.' + next)).toBe(10);
+      expect(limiter.getRemainingTokens(key(next))).toBe(10);
       await expect(calls[next](dbs)).rejects.toMatchObject({ statusCode: 409 });
-      expect(limiter.getRemainingTokens('orders-dbs.' + first)).toBe(0);
+      expect(limiter.getRemainingTokens(key(first))).toBe(0);
     });
 
     it('shares a 429 cooldown even with spare capacity', async () => {
@@ -210,7 +218,7 @@ describe('DBS marking reads and deletions', () => {
       const dbs = new OrdersDbsModule(client);
       mock.onPost().replyOnce(429, {}, { 'Retry-After': '2' }).onPost().reply(200, {});
       await expect(calls[first](dbs)).rejects.toMatchObject({ statusCode: 429 });
-      expect(limiter.getRemainingTokens('orders-dbs.' + next)).toBe(10);
+      expect(limiter.getRemainingTokens(key(next))).toBe(10);
       const pending = calls[next](dbs);
       await vi.advanceTimersByTimeAsync(1999);
       expect(mock.history.post).toHaveLength(1);
@@ -220,16 +228,19 @@ describe('DBS marking reads and deletions', () => {
     });
   });
 
-  it('retries the read but never repeats the deletion on 503 by default', async () => {
-    const { mock, client } = setup({ retryConfig: { maxRetries: 1, retryDelay: 10 } });
-    const dbs = new OrdersDbsModule(client);
-    mock.onPost().replyOnce(503, {}).onPost().replyOnce(200, {}).onPost().reply(503, {});
-    const read = calls.checkMetaValidation(dbs);
-    await vi.advanceTimersByTimeAsync(20);
-    await read;
-    await expect(calls.deleteMetaBulk(dbs)).rejects.toMatchObject({ statusCode: 503 });
-    expect(mock.history.post).toHaveLength(3);
-  });
+  it.each(['checkMetaValidation', 'getMarkingDetails'] as const)(
+    'retries %s but never repeats the deletion on 503 by default',
+    async (method) => {
+      const { mock, client } = setup({ retryConfig: { maxRetries: 1, retryDelay: 10 } });
+      const dbs = new OrdersDbsModule(client);
+      mock.onPost().replyOnce(503, {}).onPost().replyOnce(200, {}).onPost().reply(503, {});
+      const read = calls[method](dbs);
+      await vi.advanceTimersByTimeAsync(20);
+      await read;
+      await expect(calls.deleteMetaBulk(dbs)).rejects.toMatchObject({ statusCode: 503 });
+      expect(mock.history.post).toHaveLength(3);
+    }
+  );
 });
 
 describe('Pickup marking reads and deletions', () => {

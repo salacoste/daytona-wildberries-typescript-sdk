@@ -156,6 +156,7 @@ const contracts: Record<string, ModuleContract> = {
       'getDeliveryDates',
       'getStatusesBulk',
       'checkMetaValidation',
+      'getMarkingDetails',
       'getOrdersFinalPrice',
     ],
     writes: [
@@ -486,6 +487,7 @@ const args: Partial<Record<string, unknown[]>> = {
   'ordersDBS.receiveBulk': [[{ orderId: 1, code: 'example' }]],
   'ordersDBS.rejectBulk': [[{ orderId: 1, code: 'example' }]],
   'ordersDBS.checkMetaValidation': [{ orders: [1] }],
+  'ordersDBS.getMarkingDetails': [{ orders: [1] }],
   'ordersFBW.addDraftItems': ['1', { items: [{}] }],
   'ordersFBW.deleteDraftItems': ['1', { skus: [1] }],
   'ordersFBW.deleteMetaBulk': [{ orders: [1] }],
@@ -599,6 +601,16 @@ describe('operation metadata across SDK modules', () => {
       }
     );
   }
+
+  it('keeps both DBS marking reads on the original marketplace quota', () => {
+    const legacy = operationMetadata['ordersDBS.checkMetaValidation'];
+    expect(legacy).toEqual({
+      readonly: true,
+      category: 'marketplace',
+      rateLimitKey: 'orders-dbs.checkMetaValidation',
+    });
+    expect(operationMetadata['ordersDBS.getMarkingDetails']).toEqual(legacy);
+  });
 
   it('preserves historical keys and detects new orphans', () => {
     const expected = new Set([...activeKeys, ...historical]);

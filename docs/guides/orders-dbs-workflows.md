@@ -10,7 +10,7 @@ This guide covers common workflows for processing DBS (Delivery by Seller) order
 
 > Single-order status and metadata methods were removed in v3.0.0. In [v4.0.0](/guides/migration-v4), `checkMetaValidation()` replaced `getMetaBulk()`. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk) for marking values and decisions by order.
 
-> **SDK version.** Use the release after 7.0.0 for the DBS marking checks and bulk status calls below. It corrects the request field to `ordersIds` for `checkMetaValidation`, `getStatusesBulk`, `confirmBulk`, `deliverBulk` and `cancelBulk`. Public inputs stay the same. In 7.0.0 the marking response type still declares top-level `metaDetails` instead of `orders`.
+> In the 7.x release after 7.0.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged. The `ordersIds` correction also applies to `getStatusesBulk`, `confirmBulk`, `deliverBulk` and `cancelBulk`.
 
 ## Table of Contents
 
@@ -330,7 +330,7 @@ The bulk metadata methods replace the deprecated single-order methods and allow 
 
 ### Set-Verify-Confirm Pattern
 
-`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
+`getMarkingDetails({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 
 Review missing orders, errors, empty results, pending checks and unfamiliar decisions before changing order status. A successful request alone does not authorize delivery.
 
@@ -338,7 +338,7 @@ Review missing orders, errors, empty results, pending checks and unfamiliar deci
 // Requires the release after 7.0.0.
 async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   await processMetadataBulk(orders);
-  const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({
+  const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({
     orders: orders.map(order => order.id)
   });
   return orders.map(({ id }) => {
@@ -377,7 +377,7 @@ async function correctMetadata(
       });
   requireMarkingSuccess(updated, orderIds);
 
-  const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+  const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
   return orderIds.map(orderId => {
     const row = orders.find(item => item.orderId === orderId);
     if (!row || row.isError) return { orderId, unavailable: true };
@@ -395,7 +395,7 @@ async function correctMetadata(
 // Requires the release after 7.0.0.
 async function reviewRequiredMarkings(orderIds: number[]) {
   const { orders } = await sdk.ordersDBS.getNewOrders();
-  const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+  const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
   const byId = new Map(checked.map(order => [order.orderId, order]));
 
   return orderIds.map(orderId => {
@@ -709,7 +709,7 @@ async function fetchAllCompletedOrders(
 
 A `409 Conflict` on a status change costs 10 requests.
 
-In the release after 7.0.0, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
+In the release after 7.0.0, `getMarkingDetails()`, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 This is especially important for T2 (Status Write) operations, which only allow 60 requests/minute. A few 409 errors could consume your entire rate budget:
 
@@ -825,7 +825,7 @@ If your workflows still use the removed single-order methods (`getMeta`, `delete
 
 | Old Pattern | New Pattern |
 |-------------|-------------|
-| `getMeta(orderId)` one at a time | `checkMetaValidation({ orders: [id1, id2, ...] })` |
+| `getMeta(orderId)` one at a time | `getMarkingDetails({ orders: [id1, id2, ...] })` |
 | `deleteMeta(orderId, key)` one at a time | `deleteMetaBulk({ orders: [id1, id2], key })` |
 | `setImei(orderId, imei)` per order | `setImeiBulk({ orders: [{orderId, imei}, ...] })` |
 | `setSgtin(orderId, sgtins)` per order | `setSgtinBulk({ orders: [{orderId, sgtins}, ...] })` |
@@ -851,7 +851,7 @@ for (const orderId of orderIds) {
 ```typescript
 // Requires the release after 7.0.0.
 // Review orders with an explicit IMEI requirement.
-const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked
   .filter(order => !order.isError && order.metaDetails.some(
     detail => detail.key === 'imei' && detail.decision === 'required'

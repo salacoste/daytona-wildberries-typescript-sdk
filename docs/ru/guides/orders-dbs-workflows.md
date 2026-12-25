@@ -10,7 +10,7 @@ layout: doc
 
 > В v3.0.0 удалены методы статусов и метаданных для отдельных заказов. В v4.0.0 вместо `getMetaBulk()` остался `checkMetaValidation()`. Чтение значений маркировки и решений WB описано в [руководстве по миграции](/ru/guides/migration-dbs-legacy-to-bulk).
 
-> **Версия SDK.** Для проверки маркировки и массовой работы со статусами ниже используйте релиз, следующий за 7.0.0. В нём исправлено поле запроса `ordersIds` для `checkMetaValidation`, `getStatusesBulk`, `confirmBulk`, `deliverBulk` и `cancelBulk`. Аргументы методов прежние. В 7.0.0 тип ответа проверки маркировки ещё описывает `metaDetails` на верхнем уровне вместо `orders`.
+> В релизе 7.x после 7.0.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований. Поле `ordersIds` также исправлено для `getStatusesBulk`, `confirmBulk`, `deliverBulk` и `cancelBulk`.
 
 ## Содержание
 
@@ -330,7 +330,7 @@ function groupByTimeSlot(orders: any[]): TimeSlot[] {
 
 ### Паттерн «Установка — Проверка — Подтверждение»
 
-`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
+`getMarkingDetails({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 
 До изменения статуса разберите пропущенные заказы, ошибки, пустые результаты, незавершённые проверки и незнакомые решения. Успешный запрос сам по себе не разрешает доставку.
 
@@ -338,7 +338,7 @@ function groupByTimeSlot(orders: any[]): TimeSlot[] {
 // Требуется релиз, следующий за 7.0.0.
 async function setAndReview(orders: { id: number; requiredMeta?: string[] }[]) {
   await processMetadataBulk(orders);
-  const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({
+  const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({
     orders: orders.map(order => order.id)
   });
   return orders.map(({ id }) => {
@@ -377,7 +377,7 @@ async function correctMetadata(
       });
   requireMarkingSuccess(updated, orderIds);
 
-  const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+  const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
   return orderIds.map(orderId => {
     const row = orders.find(item => item.orderId === orderId);
     if (!row || row.isError) return { orderId, unavailable: true };
@@ -395,7 +395,7 @@ async function correctMetadata(
 // Требуется релиз, следующий за 7.0.0.
 async function reviewRequiredMarkings(orderIds: number[]) {
   const { orders } = await sdk.ordersDBS.getNewOrders();
-  const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+  const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
   const byId = new Map(checked.map(order => [order.orderId, order]));
 
   return orderIds.map(orderId => {
@@ -709,7 +709,7 @@ async function fetchAllCompletedOrders(
 
 При смене статуса ответ `409 Conflict` расходует 10 запросов.
 
-В релизе после 7.0.0 у `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
+В релизе после 7.0.0 у `getMarkingDetails()`, `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
 
 Это особенно важно для операций T2 (запись статуса), которые допускают только 60 запросов/минуту. Несколько ошибок 409 могут исчерпать весь ваш лимит запросов:
 
@@ -825,7 +825,7 @@ function isTransientError(code?: number): boolean {
 
 | Старый паттерн | Новый паттерн |
 |----------------|---------------|
-| `getMeta(orderId)` по одному | `checkMetaValidation({ orders: [id1, id2, ...] })` |
+| `getMeta(orderId)` по одному | `getMarkingDetails({ orders: [id1, id2, ...] })` |
 | `deleteMeta(orderId, key)` по одному | `deleteMetaBulk({ orders: [id1, id2], key })` |
 | `setImei(orderId, imei)` по заказу | `setImeiBulk({ orders: [{orderId, imei}, ...] })` |
 | `setSgtin(orderId, sgtins)` по заказу | `setSgtinBulk({ orders: [{orderId, sgtins}, ...] })` |
@@ -851,7 +851,7 @@ for (const orderId of orderIds) {
 ```typescript
 // Требуется релиз, следующий за 7.0.0.
 // Проверьте заказы, для которых WB явно требует IMEI.
-const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked
   .filter(order => !order.isError && order.metaDetails.some(
     detail => detail.key === 'imei' && detail.decision === 'required'

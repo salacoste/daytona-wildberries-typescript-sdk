@@ -142,14 +142,16 @@ Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBu
 
 DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk operations.
 
-::: warning Updated for v4.0.0
+::: warning Marking reads in 7.x after 7.0.0
 `getMetaBulk()` — the v3.0.0 alternative to `getMeta()` — was itself removed in v4.0.0. The v3.0.0 name is kept below for history; in the current SDK use:
 
 | v3.0.0 alternative | Current SDK method |
 |--------------------|--------------------|
-| `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
+| `getMetaBulk({ orders: [orderId] })` | `getMarkingDetails({ orders: [orderId] })` |
 
-`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. SDK 7.0.0 sends `orders` and declares a top-level `metaDetails` array. The DBS marking read examples below require the release after 7.0.0, which sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
+In the 7.x release after 7.0.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
+
+SDK 7.0.0 sent `orders`. Both reads now send `ordersIds` for 1–1000 IDs. In 8.x use the strictly typed `checkMetaValidation({ orders: ids })` with the same nested response path. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
 :::
 
 ### Metadata Operations (WB cutoff April 13, 2026)
@@ -205,7 +207,7 @@ const bulkMeta = result.orders?.[0];
 
 ```typescript
 // Unreleased after 7.0.0
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: [123456] });
+const validation = await sdk.ordersDBS.getMarkingDetails({ orders: [123456] });
 const order = validation.orders.find(item => item.orderId === 123456);
 const decisions = order && !order.isError
   ? order.metaDetails.map(({ key, decision }) => ({ key, decision }))

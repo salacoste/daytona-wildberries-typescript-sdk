@@ -39,6 +39,7 @@ import type {
   SetCustomsDeclarationBulkRequest,
   SetMetaBulkResponse,
   DBSCheckMetaValidationResponse,
+  DBSMarkingDetailsResponse,
   StickerParams,
   StickerRequest,
   StickerResponse,
@@ -374,7 +375,7 @@ export class OrdersDbsModule {
    * Delete metadata for multiple orders (bulk)
    *
    * Replaces the deprecated single-order deleteMeta() method.
-   * Shares the 150/min budget with {@link checkMetaValidation} on this client. Each HTTP 4XX costs 10.
+   * Shares the 150/min budget with both marking reads on this client. Each HTTP 4XX costs 10.
    *
    * @param request - Request with order IDs and metadata key to delete
    * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
@@ -855,6 +856,22 @@ export class OrdersDbsModule {
   }
 
   /**
+   * @deprecated Use {@link getMarkingDetails} in 7.x. The historical return type
+   * preserves source compatibility only. WB does not guarantee top-level metaDetails.
+   * Reading it is unsafe. The SDK forwards orders[].metaDetails unchanged and
+   * never converts WB decisions into statuses.
+   *
+   * @param request - 1–1000 DBS order IDs, sent as ordersIds
+   * @returns Raw WB response, sharing the marking quota with getMarkingDetails and deleteMetaBulk
+   * @throws {ValidationError} When orders is empty or exceeds 1000 items
+   * @since 3.16.0
+   */
+  async checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSCheckMetaValidationResponse> {
+    // Preserve the 7.0.0 declaration only. Do not reshape or inspect the WB body.
+    return this.getMarkingDetails(request) as unknown as Promise<DBSCheckMetaValidationResponse>;
+  }
+
+  /**
    * Read DBS marking identifiers and WB decisions for each order.
    *
    * Check isError and optional errors before reviewing each key and decision.
@@ -867,24 +884,24 @@ export class OrdersDbsModule {
    * @param request - 1–1000 DBS order IDs, sent as ordersIds
    * @returns Request ID and per-order marking details
    * @throws {ValidationError} When orders is empty or exceeds 1000 items
-   * @since 3.16.0
+   * @since task-393
    * @example
    * ```typescript
-   * const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [123456, 234567] });
-   * const failed = orders.filter(order => order.isError);
+   * const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [123456, 234567] });
+   * const failed = orders.filter(order => order.isError || order.errors?.length);
    * const pending = orders.filter(order =>
-   *   order.metaDetails.some(detail => detail.decision === 'pending')
+   *   !order.isError && !order.errors?.length && order.metaDetails.some(detail => detail.decision === 'pending')
    * );
    * ```
    */
-  async checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSCheckMetaValidationResponse> {
+  async getMarkingDetails(request: GetMetaBulkRequest): Promise<DBSMarkingDetailsResponse> {
     if (request.orders.length === 0) {
       throw new ValidationError('orders array cannot be empty');
     }
     if (request.orders.length > 1000) {
       throw new ValidationError('orders array cannot exceed 1000 items');
     }
-    return this.client.post<DBSCheckMetaValidationResponse>(
+    return this.client.post<DBSMarkingDetailsResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/details`,
       { ordersIds: request.orders },
       { rateLimitKey: 'orders-dbs.checkMetaValidation' }

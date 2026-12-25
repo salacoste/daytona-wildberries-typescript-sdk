@@ -31,7 +31,7 @@ it.each(pages)('isolates only the removed calls in %s', (file) => {
     dbs || templates ? 1 : 0
   );
   if (dbs) {
-    const checks = blocks.filter((code) => code.includes('sdk.ordersDBS.checkMetaValidation('));
+    const checks = blocks.filter((code) => code.includes('sdk.ordersDBS.getMarkingDetails('));
     expect(checks).toHaveLength(4);
     for (const check of checks) expect(check.split('\n')[0]).toContain('7.0.0');
   }
@@ -40,7 +40,7 @@ it.each(pages)('isolates only the removed calls in %s', (file) => {
     dbs ? ['sdk.ordersDBS.getMeta', 'sdk.ordersDBS.setImei'] : ['sdk.communications.templates']
   );
   expect(blocks[index + 1]).toContain(
-    dbs ? 'sdk.ordersDBS.checkMetaValidation(' : 'sdk.communications.createFeedbacksAnswer('
+    dbs ? 'sdk.ordersDBS.getMarkingDetails(' : 'sdk.communications.createFeedbacksAnswer('
   );
 });
 
@@ -155,8 +155,8 @@ it.each(pages.filter((page) => page.endsWith('orders-dbs-workflows.md')))(
     if (!code) throw new Error('Missing correction example');
     const deleteMetaBulk = vi.fn();
     const setImeiBulk = vi.fn();
-    const checkMetaValidation = vi.fn().mockResolvedValue({ orders: [] });
-    const context = { sdk: { ordersDBS: { deleteMetaBulk, setImeiBulk, checkMetaValidation } } };
+    const getMarkingDetails = vi.fn().mockResolvedValue({ orders: [] });
+    const context = { sdk: { ordersDBS: { deleteMetaBulk, setImeiBulk, getMarkingDetails } } };
     const run = () =>
       runMock(
         `${blocks[0]}\n${code}\nreturn correctMetadata([7, 8], 'imei', new Map([[7,'a'],[8,'b']]));`,
@@ -198,14 +198,14 @@ it.each(pages.filter((page) => page.endsWith('orders-dbs-workflows.md')))(
       setImeiBulk.mockResolvedValueOnce(response);
       await expect(run()).rejects.toThrow(/marking|маркировки/);
     }
-    expect(checkMetaValidation).not.toHaveBeenCalled();
+    expect(getMarkingDetails).not.toHaveBeenCalled();
 
     setImeiBulk.mockResolvedValueOnce(confirmed);
     await expect(run()).resolves.toEqual([
       { orderId: 7, unavailable: true },
       { orderId: 8, unavailable: true },
     ]);
-    expect(checkMetaValidation).toHaveBeenCalledWith({ orders: [7, 8] });
+    expect(getMarkingDetails).toHaveBeenCalledWith({ orders: [7, 8] });
   }
 );
 

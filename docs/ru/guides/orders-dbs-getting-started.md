@@ -10,6 +10,8 @@ layout: doc
 
 > В v3.0.0 удалены методы статусов и метаданных для отдельных заказов. В v4.0.0 вместо `getMetaBulk()` остался `checkMetaValidation()`. Чтение значений маркировки и решений WB описано в [руководстве по миграции](/ru/guides/migration-dbs-legacy-to-bulk).
 
+> В релизе 7.x после 7.0.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований.
+
 ## Содержание
 
 - [Что такое DBS?](#что-такое-dbs)
@@ -150,6 +152,8 @@ live-вызов песочницы не выполнялся. Типы отра�
 | `getB2BInfo(orderIds)` | Получить данные B2B-покупателя | T1 (300 запр/мин) |
 | `getGroupsInfo(request)` | Получить информацию о группах платной доставки | T1 (300 запр/мин) |
 | `getDeliveryDates(request)` | Получить даты доставки для заказов | T1 (300 запр/мин) |
+| `createOrdersStickers(options, data)` | Получить стикеры сборочных заданий | 300 запр/мин |
+| `getOrdersFinalPrice(request)` | Получить цены продавца и суммы к оплате | 150 запр/мин |
 
 ### Массовые операции со статусами
 
@@ -166,7 +170,8 @@ live-вызов песочницы не выполнялся. Типы отра�
 
 | Метод | Описание | Уровень лимита |
 |-------|----------|----------------|
-| `checkMetaValidation(request)` | Получить значения маркировки и решения WB | T3 (150 запр/мин, общий) |
+| `getMarkingDetails(request)` | Получить значения маркировки и решения WB | T3 (150 запр/мин, общий) |
+| `checkMetaValidation(request)` | Устарел в 7.x. Сохранён исторический тип ответа | T3 (150 запр/мин, общий) |
 | `deleteMetaBulk(request)` | Удалить метаданные нескольких заказов | T3 (150 запр/мин, общий) |
 | `setSgtinBulk(request)` | Установить коды SGTIN для нескольких заказов | T4 (500 запр/мин) |
 | `setUinBulk(request)` | Установить коды UIN для нескольких заказов | T4 (500 запр/мин) |
@@ -180,7 +185,7 @@ live-вызов песочницы не выполнялся. Типы отра�
 
 | Удалённый метод | Замена |
 |-----------------|--------|
-| `getMeta(orderId)` | `checkMetaValidation(request)` |
+| `getMeta(orderId)` | `getMarkingDetails(request)` |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk(request)` |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk(request)` |
 | `setUin(orderId, uin)` | `setUinBulk(request)` |
@@ -300,7 +305,8 @@ if (sgtinOrders.length > 0) {
 ### Шаг 5: Проверка метаданных (массово)
 
 ```typescript
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+// Unreleased после 7.0.0
+const validation = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const checks = orderIds.map(id => {
   const order = validation.orders.find(item => item.orderId === id);
   if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
@@ -449,10 +455,11 @@ const cdResult = await sdk.ordersDBS.setCustomsDeclarationBulk({
 
 ### Проверка метаданных (массово)
 
-`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
+`getMarkingDetails({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 
 ```typescript
-const validation = await sdk.ordersDBS.checkMetaValidation({
+// Unreleased после 7.0.0
+const validation = await sdk.ordersDBS.getMarkingDetails({
   orders: [111, 222, 333, 444, 555]
 });
 
@@ -534,7 +541,7 @@ DBS API использует **4-уровневую систему лимито�
 |---------|----------|-------------|----------|---------|---------------|
 | **T1** | Чтение сборки | 300 | 200мс | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates` |
 | **T2** | Запись статуса | 60 | 1с | 10 | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
-| **T3** | Чтение и удаление маркировки | 150 | 400 мс | 20 | `checkMetaValidation`, `deleteMetaBulk` |
+| **T3** | Чтение и удаление маркировки | 150 | 400 мс | 20 | `getMarkingDetails`, `checkMetaValidation`, `deleteMetaBulk` |
 | **T4** | Установка метаданных | 500 | 120мс | 20 | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` |
 | **Песочница** | Создание тестовых заказов | 60 | 1с | 1 | `createTestOrders` |
 
@@ -544,7 +551,7 @@ DBS API использует **4-уровневую систему лимито�
 
 В `05-dbs.yaml` WB указывает общий лимит на профиль продавца для чтения и удаления идентификаторов маркировки DBS. Для чтения указано 300 запросов в минуту (200 мс), для удаления — 150 (400 мс). Чтобы соблюдать оба ограничения, SDK применяет меньший лимит ко всей группе, даже если вы только читаете данные.
 
-В одном клиенте SDK методы `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию могут вместе выполнить до 20 запросов сразу. Каждые 400 мс восстанавливается один запрос. Каждый ответ HTTP 4XX расходует 10 запросов. Используйте один клиент на профиль продавца. У разных клиентов и процессов независимые счётчики, поэтому для одного профиля координируйте их суммарную нагрузку.
+В одном клиенте SDK методы `getMarkingDetails()`, `checkMetaValidation()` и `deleteMetaBulk()` по умолчанию могут вместе выполнить до 20 запросов сразу. Каждые 400 мс восстанавливается один запрос. Каждый ответ HTTP 4XX расходует 10 запросов. Используйте один клиент на профиль продавца. У разных клиентов и процессов независимые счётчики, поэтому для одного профиля координируйте их суммарную нагрузку.
 
 ### Штрафной множитель (ответы 409)
 

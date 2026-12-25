@@ -539,7 +539,7 @@ export class WildberriesSDK {
    * // Only in confirm status. IMEI is restricted to orders delivered by WB.
    * export async function addMarking(orderId: number, key: 'sgtin' | 'imei', code: string) {
    *   async function readMarkings() {
-   *     const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+   *     const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [orderId] });
    *     const [row] = orders;
    *     if (orders.length !== 1 || row?.orderId !== orderId || row.isError !== false || row.errors?.length) {
    *       throw new Error('Marking details unavailable');
@@ -896,6 +896,7 @@ export type {
 export type {
   DBSClientInfo,
   DBSBulkMetaWireResponse,
+  DBSMarkingDetailsResponse,
   GetClientInfoResponse,
   MetaValidationDetail,
   DbsTestDeliveryType,

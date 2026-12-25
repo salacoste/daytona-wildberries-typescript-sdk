@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ordersDBS** adds `getMarkingDetails({ orders: ids })` and the root type
+  `DBSMarkingDetailsResponse` in 7.x (task-393). Read `requestId` and `orders`.
+  Check each order’s `isError` and optional `errors`, then review every entry
+  in `orders[].metaDetails[]` for `key`, nullable `value` and the WB `decision`.
+  See [DBS marking reads and the 8.x migration](docs/guides/sdk-type-migration-next-major.md#dbs-marking-reads).
+
 - **promotion** adds `uploadPromotionProducts(data: PromotionSupplierTaskRequest)` returning
   `Promise<PromotionUploadResponse>` in 7.x (tasks 293, 392). This **changes prices** and
   does not apply to auto-promotions. Pass `{ data: { promotionID, uploadNow?, nomenclatures } }`
@@ -313,13 +319,12 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   Remove those casts and use the inferred types. Existing string calls to `getPromotionsDetails()`
   still send a single query value. See the array option under Added.
 
-- **Breaking type correction for orders-dbs** — Keep calling
-  `checkMetaValidation({ orders: ids })` with 1–1000 IDs. The SDK now sends
-  `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`.
-  Migrate from the old top-level `metaDetails[].status` type to
-  `response.orders[].metaDetails[]`. Check each order’s `isError` and optional
-  `errors`, then inspect each `key`, nullable `value` and WB `decision` string.
-  The response also includes `requestId`.
+- **ordersDBS** keeps the 7.0.0 signature of deprecated `checkMetaValidation`
+  in 7.x (tasks 300, 393). Its historical type permits unsafe access to top-level
+  `metaDetails`, which WB does not guarantee. Both this method and `getMarkingDetails`
+  accept `{ orders: ids }` for 1–1000 IDs and send `{ ordersIds: ids }` to
+  `POST /api/marketplace/v3/dbs/orders/meta/details`. Both pass through the raw
+  WB response without creating statuses or flattening decisions.
 
 - **utils**: `computeROAS()` accepts the v4 fullstats shape. In addition to the v3 `FullStatsItem` /
   `DaysV3Item[]` (output of the deprecated `getAdvFullstats()`, disabled by WB on 2027-02-08) it
@@ -547,9 +552,9 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   with explicit YAML paths and `--force`. The read-only `--check` validates the
   output inventory and checks generated files for drift. Use `--audit` to
   include maintained files in the comparison.
-- **DBS** now shares one marking quota between `checkMetaValidation()` and
+- **DBS** now shares one marking quota across `getMarkingDetails()`, `checkMetaValidation()` and
   `deleteMetaBulk()` per client. WB lists 300/min for reads and 150/min for deletion
-  under one seller quota. The SDK uses the stricter 150/min for both by default
+  under one seller quota. The SDK uses the stricter 150/min for all three methods by default
   (400 ms refill, burst 20). Each HTTP 4XX costs ten requests. Coordinate separate
   clients for the same seller profile.
 - **In-store pickup** now shares one marking quota across `getMetaBulk()`,
@@ -653,10 +658,10 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   removed after the guide's target version. `migration-v4.md` named two methods that never
   existed (`createOrdersStatusBulk`, `setMeta…Bulk`) — it now lists the real in-store-pickup
   batch methods (`getStatusesBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` /
-  `setGtinBulk`) and documents DBS `checkMetaValidation()` with per-identifier decisions and
+  `setGtinBulk`) and documents DBS `getMarkingDetails()` with per-identifier decisions and
   nullable values. The older guides retain historical context and gain a marked
   "Updated for …" box with the current method: `migration-v3` (EN + RU) for DBS `getMetaBulk()` →
-  `checkMetaValidation()`, in-store-pickup `createOrdersStatus()` → `getStatusesBulk()` and
+  `getMarkingDetails()`, in-store-pickup `createOrdersStatus()` → `getStatusesBulk()` and
   finances `getSupplierReportDetailByPeriod()` → `getSalesReportsDetailed()`, with "Current SDK
   (v4.0.0+)" lines in the snippets; `migration-dbs-legacy-to-bulk` (EN + RU);
   `in-store-pickup-batch-migration` (the 12 single-order shims were removed in v4.0.0);

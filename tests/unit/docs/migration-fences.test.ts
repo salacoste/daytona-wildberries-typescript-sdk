@@ -114,7 +114,7 @@ it('isolates removed methods and checks every adjacent public call with strict n
       if (!calls.length) continue;
       checked += calls.length;
       if (
-        /ordersDBS\.checkMetaValidation\(|getAdvV4Fullstats\(|getAdvertsV3\(|promos\.data/.test(
+        /ordersDBS\.getMarkingDetails\(|getAdvV4Fullstats\(|getAdvertsV3\(|promos\.data/.test(
           code
         )
       )

@@ -553,3 +553,13 @@ Each section lists calls in the example and links to their public declarations i
 - [business-dashboard.ts](./business-dashboard.ts) - Real-time dashboard
 - [analytics-dashboard.ts](./analytics-dashboard.ts) - Analytics integration
 - [financial-reconciliation.ts](./financial-reconciliation.ts) - Financial data integration
+
+---
+
+## Orders DBS Module
+
+### 25. orders-dbs-marking-details.ts
+
+**SDK methods**
+
+- [OrdersDbsModule#getMarkingDetails](../src/modules/orders-dbs/index.ts#L897) — typed DBS marking read in 7.x after 7.0.0.

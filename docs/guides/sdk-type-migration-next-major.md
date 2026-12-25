@@ -440,6 +440,43 @@ in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
 3. Compile consumers in strict mode and test populated, empty and malformed
    bodies before dropping support for direct arrays in the grouped helper.
 
+## DBS marking reads
+
+In 7.x, the deprecated `ordersDBS.checkMetaValidation({ orders: ids })` retains
+the 7.0.0 return type `DBSCheckMetaValidationResponse`. TypeScript accepts
+`response.metaDetails` for compatibility. Reading it is unsafe because WB
+does not guarantee this top-level field. The SDK passes through the raw response
+and never converts a marking decision into a validation status.
+
+**7.x after 7.0.0 (Unreleased).** Replace that call with `getMarkingDetails`.
+The package root exports `DBSMarkingDetailsResponse`. Both methods accept
+1–1000 IDs, send `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`
+and share the [marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers)
+and HTTP 4XX penalties with `deleteMetaBulk`. Call just one read per batch.
+
+```typescript
+import type { DBSMarkingDetailsResponse } from 'daytona-wildberries-typescript-sdk';
+
+const ids = [123456, 234567];
+const batch: DBSMarkingDetailsResponse = await sdk.ordersDBS.getMarkingDetails({ orders: ids });
+const review = ids.map(id => {
+  const order = batch.orders.find(item => item.orderId === id);
+  if (!order || order.isError || order.errors?.length) {
+    return { id, unavailable: true, codes: order?.errors?.map(error => error.code) };
+  }
+  return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
+});
+```
+
+Keep repeated keys and unknown decisions. A `value` may be a string or `null`.
+Keep values out of logs. Review missing orders, errors, empty lists and pending
+or unfamiliar decisions before taking any action.
+
+**8.x migration.** Use the strict `sdk.ordersDBS.checkMetaValidation({ orders: ids })`
+on the 8.x branch. Keep reading `orders[].metaDetails` and let TypeScript infer
+the response. Remove any remaining top-level `metaDetails` reads from clients
+and test fixtures.
+
 ## DBS bulk marking results
 
 The release after 7.0.0 adds the type-only export `DBSBulkMetaWireResponse`
@@ -463,7 +500,7 @@ In 7.x, accept the response as `unknown` and [check every requested ID](/guides/
 Each row requires `orderId` and `isError`. Read optional `errors[]` on that row
 for `code` and `detail`, including `InvalidOriginCountryCode`. A successful
 HTTP request can include failed orders. Reconcile missing or failed rows before
-retrying any write. Keep `checkMetaValidation()` separate. It reads decisions
+retrying any write. Keep `getMarkingDetails()` separate. It reads decisions
 from `orders[].metaDetails`.
 
 ### Proposed next major for DBS

@@ -23,7 +23,11 @@ pointing at the replacement. Fix each call site (usually a one-line rename or fi
 > Note: `in-store-pickup.getMetaBulk` is **kept** — it is the live batch-API method (the
 > replacement), not the deprecated orders-dbs one of the same name.
 
-**DBS response type correction (Unreleased).** Keep `checkMetaValidation({ orders: ids })`
+**DBS marking reads (Unreleased).** The v4 replacement above is deprecated in 7.x.
+Its historical TypeScript declaration cannot guarantee top-level `metaDetails`.
+Both reads pass through the raw WB response. In the release after 7.0.0,
+use `getMarkingDetails({ orders: ids })` in 7.x. In 8.x use the strictly typed
+`checkMetaValidation({ orders: ids })`. Both accept the same request object
 for 1–1000 IDs. The SDK sends `ordersIds`. Replace reads of the old top-level
 `metaDetails[].status` with a loop over `response.orders`. Check each `orderId`,
 `isError` and optional `errors`, then inspect `order.metaDetails[]` for `key`,

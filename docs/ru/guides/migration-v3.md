@@ -106,14 +106,16 @@ await sdk.promotion.startCampaign(12345);
 
 Модуль DBS (Доставка Продавцом) перешёл с эндпоинтов для одного заказа на массовые операции.
 
-::: warning Обновлено для v4.0.0
+::: warning Чтение маркировки в 7.x после 7.0.0
 `getMetaBulk()` — альтернатива `getMeta()` из v3.0.0 — в v4.0.0 сам был удалён. Имя времён v3.0.0 сохранено ниже для истории; в текущем SDK используйте:
 
 | Альтернатива из v3.0.0 | Метод текущего SDK |
 |------------------------|--------------------|
-| `getMetaBulk({ orders: [orderId] })` | `checkMetaValidation({ orders: [orderId] })` |
+| `getMetaBulk({ orders: [orderId] })` | `getMarkingDetails({ orders: [orderId] })` |
 
-`checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. В 7.0.0 SDK отправляет `orders` и объявляет массив `metaDetails` на верхнем уровне. В релизе после 7.0.0 SDK отправляет `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
+В релизе 7.x после 7.0.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований.
+
+В 7.0.0 SDK отправлял `orders`. Теперь оба метода отправляют `ordersIds` для 1–1000 ID. В 8.x используйте `checkMetaValidation({ orders: ids })` со строгим типом ответа. Путь к данным тот же. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи. Подробнее: [DBS: миграция с устаревших на массовые методы](/ru/guides/migration-dbs-legacy-to-bulk).
 :::
 
 #### Операции с метаданными (срок отключения WB — 13 апреля 2026)

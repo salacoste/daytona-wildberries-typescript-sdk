@@ -258,11 +258,21 @@ export interface MetaValidationDetail {
 }
 
 /**
- * Response from {@link OrdersDbsModule.checkMetaValidation} (POST .../meta/details).
- * WB reports a decision for each marking identifier, including pending checks.
+ * Historical 7.x declaration for {@link OrdersDbsModule.checkMetaValidation}.
+ * WB returns the raw body with orders[].metaDetails. Accessing top-level
+ * metaDetails is unsafe even when TypeScript accepts it.
  * @since 3.16.0
  */
 export interface DBSCheckMetaValidationResponse {
+  metaDetails: MetaValidationDetail[];
+}
+
+/**
+ * Response from {@link OrdersDbsModule.getMarkingDetails} (POST .../meta/details).
+ * WB reports a decision for each marking identifier, including pending checks.
+ * @since task-393
+ */
+export interface DBSMarkingDetailsResponse {
   requestId: string;
   orders: {
     orderId: number;
@@ -509,7 +519,7 @@ export interface DeliveryDatesInfoResponse {
 // ============================================================================
 
 /**
- * Public input for {@link OrdersDbsModule.checkMetaValidation}.
+ * Public input for {@link OrdersDbsModule.getMarkingDetails} and the legacy checkMetaValidation.
  */
 export interface GetMetaBulkRequest {
   /** Array of order IDs to get metadata for */
