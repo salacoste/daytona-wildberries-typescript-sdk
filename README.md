@@ -34,118 +34,37 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 - **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with a configurable timeout per SDK instance
 - **🛡️ Rich Error Handling** - Typed error hierarchy with detailed recovery guidance
 - **📦 Tree-Shakeable** - Dual ESM/CommonJS builds, import only what you need (<100KB gzipped)
-- **✅ Battle-Tested** - 2,376 tests passing across all modules
+- **✅ Battle-Tested** - 4,337 tests passing across all modules
 - **🎯 100% API Coverage** - All YAML endpoints implemented including v1 Finance Reports and Acquiring Reports
 - **📚 Comprehensive Documentation** - Complete API reference, 44 guides, tutorials, and working examples in English and Russian
 - **🔧 Zero Configuration** - Works out of the box with sensible defaults, configurable for advanced use
 - **💰 Finance v1 Reports** - Sales Reports and Acquiring Reports with `parseMoneyAmount()` helper and field union types for autocomplete
 - **🔔 Deprecation Utilities** - `warnOnce()` and `resetDeprecationWarnings()` for clean migration workflows
 
-## What's New (v4.2.0–v4.4.0) — August–September 2026
+## What's New (7.1.0) — 2026-12-25
 
-🚀 **September 2026 WB API sync — 15 news items implemented** (v4.3.0 + v4.4.0):
+- **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on **2027-01-10**), `getAdvV4Fullstats()` replaces `getAdvFullstats()` (**2027-02-08**), and `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` replace `createAdvStat()` (**2027-02-15**). The deprecated methods keep working and log a once-per-process warning. [Migration notes](./docs/modules/promotion.md#migrating-from-getadvertsv2-to-getadvertsv3)
+- **Autobidder and search positions** — `getAutobidSettings()` / `manageAutobidder()` for CPC campaigns (a bidding write that moves real money) and `getV0Positions()` for median search positions with and without boost. [Autobidder](./docs/modules/promotion.md#cpc-campaign-autobidder)
+- **Calendar promotions** — `uploadPromotionProducts(data)` adds products to a promotion and **changes prices**; it replaces the zero-argument `createPromotionsUpload()`.
+- **Orders** — DBW `sdk.ordersFBW.confirmBulk()` / `cancelBulk()`, FBS `getSuppliesWaybillStatus()` (electronic waybills) and DBS `getMarkingDetails()`. Bulk methods resolve with HTTP 200 even when some orders fail — check `isError` per order.
+- **Products** — `getMediaUploadStatus()` reports when WB has placed every media file of an upload task.
+- **Named wire types** — type-only root exports for WB responses whose shape differs from the 7.x declarations; 7.x signatures are unchanged. [SDK type migration plan](./docs/guides/sdk-type-migration-next-major.md)
 
-- ⚠️ **`getAdvBudget()` deprecated** (removed in v7.0.0) — WB disabled `GET /adv/v1/budget` on **2026-11-16**. Migrate to `postV2Budget()` (up to 50 campaigns per request).
-- 🆕 **Real-time Order Feed** — `sdk.analytics.getOrderFeed()` replaces supplier orders/sales reports (unified orders+buyouts, statuses + cancel reasons, B2B flag, `snapshotTime`-cursor pagination).
-- 🆕 **Final prices** — `sdk.ordersDBS.getOrdersFinalPrice()` / `sdk.inStorePickup.getOrdersFinalPrice()`: buyer sums with all discounts and cashback (`originalFinalPrice` — use for calculations).
-- 🆕 **CPC daily limits**, **supply discrepancies + drafts CRUD** (FBW), **SPOT** (EAEU imports), **shipping methods** (mandatory from **2026-10-01** — deliver 409 without them), **card `documents` object** (8 register types + validation verdicts), **seller-warehouses stocks report**, **CPC bid recommendations**, typed **409 `CustomsDeclarationIsRequiredError`**.
-- ℹ️ **3-month window** on `orders()` (effective 2026-08-06) — older FBS orders only via `getOrdersArchive()`.
+## 7.0.0 — 2026-12-21 (breaking removals)
 
-📖 Full guides: **[WB API Changes — October 2026](./docs/guides/wb-api-changes-2026-10.md)** · [September 2026](./docs/guides/wb-api-changes-2026-09.md) · 312 public methods · 2,619 tests.
+- `promotion.getAdvBudget()` removed (WB disabled it on 2026-11-16) — use `postV2Budget()`.
+- `ordersFBS.getShippingPoints()` removed (WB disabled it on 2026-11-20) — use `getSupplyShippingPoints(supplyId, { city, officeType })`.
+- `getCardsList()` SDK limit lowered to 80 req/min; 429 handling also reads WB's `X-Ratelimit-Retry` header.
 
-v4.2.0: `getSupplies()` alias + `reconcileAcceptanceDelta()` helper.
+**Upgrading from 5.x?** 6.0.0 changed runtime behaviour: dispatched writes are not retried after 5xx or network failures unless `retryConfig.retryWrites` is set, `parseMoneyAmount()` returns `NaN` for malformed strings, unsafe int64 IDs arrive as decimal strings, and promotion writes can throw `PromotionMutationError`. See the [6.0.0 migration notes](CHANGELOG.md) and [Write Retry Protection](./docs/guides/configuration.md#write-retry-protection).
 
-## What's New (v4.1.0) — July 2026
+### Earlier releases
 
-🆕 **Item Rating v2** — `sdk.analytics.getItemRatingV2()` implements `POST /api/analytics/v2/item-rating`, including `onlyShadowedNms` and `items[].isShadowed` for hidden-from-catalog reporting.
-
-⚠️ **Migration deadline: July 30, 2026** — Wildberries will disable Item Rating v1 and the dedicated hidden-products report. Replace `sdk.analytics.getItemRating()` and `sdk.reports.getBannedProductsShadowed()` with the v2 method.
-
-📖 **[Item Rating v1 → v2 migration guide](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/migration-item-rating-v2)**
-
-## What's New (v3.15.0) — May 2026
-
-⚠️ **FBS marking-code deadline: 2026-06-03** — WB starts validating Честный Знак marking codes server-side for B2C FBS orders. Invalid codes → HTTP 409 with new `metaDetails[]` diagnostic field on `PATCH /api/v3/supplies/{supplyId}/deliver` (method `sdk.ordersFBS.updateSuppliesDeliver()`). Codes must be passed in full with GS separators + crypto-tail.
-
-🆕 **New `MetaValidationFailError` class** — `import { MetaValidationFailError } from 'daytona-wildberries-typescript-sdk'`. Extends `WBAPIError`; exposes typed `metaDetails: MetaDetail[]` and `code: string`. Backward-compatible — existing `instanceof WBAPIError` catches still work.
-
-🛠 **New `parseMetaValidationFail()` helper** — narrows any caught error to `{ code, message, metaDetails } | null` without importing the class. Convenient for shared error boundaries.
-
-⚡ **10× rate-limit penalty warning**: every 409 response on `updateSuppliesDeliver` counts as 10 requests. The migration guide recommends pre-flight validation via `sdk.ordersFBS.getOrdersMetaBulk()` to avoid burning quota.
-
-See [CHANGELOG v3.15.0](./CHANGELOG.md#3150---2026-05-21) and the [migration guide](./docs/guides/fbs-marking-code-validation.md) for the full pattern catalog, decision matrix, and FAQ.
-
-## What's New (v3.14.0) — May 2026
-
-🚨 **Silent semantic break deadline: 2026-06-16** — WB changes the `withPhoto` filter: `withPhoto: 0` (or missing) will mean "ALL cards" instead of "no-photo only". The new value `withPhoto: 2` replaces the old `0` semantic. **No HTTP error, no signal — wrong data.** Migrate before the deadline.
-
-🆕 **New `WITH_PHOTO_FILTER` const** — `import { WITH_PHOTO_FILTER } from 'daytona-wildberries-typescript-sdk'`. Use `WITH_PHOTO_FILTER.NO_PHOTO` (= 2), `WITH_PHOTO_FILTER.WITH_PHOTO` (= 1), or `WITH_PHOTO_FILTER.ALL` (= -1) instead of magic numbers.
-
-🔔 **Runtime warn-once**: first call with `withPhoto: 0` emits a `console.warn` pointing to the migration guide and deadline. Use `resetDeprecationWarnings()` in tests.
-
-See [CHANGELOG v3.14.0](./CHANGELOG.md#3140---2026-05-15) and the [migration guide](./docs/guides/withphoto-semantic-migration.md) for the full migration matrix and code examples.
-
-## What's New (v3.13.0) — May 2026
-
-🔧 **Critical fix: `sdk.communications.createSellerMessage()` now works** — the method previously sent an empty body on every call (broken since introduction). v3.13.0 requires a `data: SellerMessageRequest` parameter. Existing TypeScript call sites `createSellerMessage()` will fail to compile — this is intentional; the old signature never worked.
-
-⚠️ **replySign format deadline: 2026-06-04** — WB updated the `replySign` field format. Old-format values cached before this date will be rejected with HTTP 400 after the cutoff. Always refresh via `getSellerChats()` before calling `createSellerMessage()`.
-
-🆕 **New type exported**: `SellerMessageRequest` — `import type { SellerMessageRequest } from 'daytona-wildberries-typescript-sdk'`.
-
-🔔 **Heuristic warn-once**: SDK emits a one-time `console.warn` when a probable old-format `replySign` is detected at runtime. Use `resetDeprecationWarnings()` in tests.
-
-See [CHANGELOG v3.13.0](./CHANGELOG.md#3130---2026-05-14) and the [migration guide](./docs/guides/chat-replysign-format-migration.md) for full details.
-
-## What's New (v3.12.0) — May 2026
-
-⚠️ **Critical migration deadline: 2026-05-20 13:00 MSK** — Wildberries begins disabling the legacy `sku` parameter on seller-warehouse stock endpoints. Migrate now.
-
-🆕 **3 stock methods on `sdk.products`** now accept `chrtId` / `chrtIds` (size IDs from `POST /content/v2/get/cards/list`):
-
-- `sdk.products.getStocks(warehouseId, { chrtIds })` — preferred path
-- `sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount }] })` — per-item migration
-- `sdk.products.deleteStock(warehouseId, { chrtIds })` — preferred path
-
-🔧 **Deprecation handling**: legacy `sku`/`skus` parameters work until 2026-05-20 but emit a one-time `console.warn`. After the deadline: WB returns HTTP 400.
-
-🆕 **4 new types exported**: `StockItem`, `StocksRequest`, `UpdateStockRequest`, `GetStocksResponse`.
-
-See [CHANGELOG v3.12.0](./CHANGELOG.md#3120---2026-05-14) and the [migration guide](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/stocks-sku-to-chrtid-migration) for full details.
-
-## What's New (v3.11.0) — May 2026
-
-🆕 **4 new DBW methods on `sdk.ordersFBW`** — WB disables legacy single-order DBW endpoints on **2026-06-05**; migrate now:
-
-- `sdk.ordersFBW.deleteMetaBulk({ orders, key })` — bulk metadata deletion
-- `sdk.ordersFBW.setSgtinBulk({ orders })` — bulk SGTIN assignment
-- `sdk.ordersFBW.deliverBulk(orderIds)` — bulk status → delivered (1–1000 orders, with 409 MetaValidationFail support)
-- `sdk.ordersFBW.checkMetaValidation({ orders })` — pre-flight metadata validator: find invalid SGTIN/IMEI/UIN before calling `deliverBulk()`, avoiding the 409 guess-and-retry loop
-
-See [CHANGELOG v3.11.0](./CHANGELOG.md#3110---2026-05-08) for full details and migration notes.
-
-## What's New (v3.10.2 hotfix)
-
-🔧 **Bug fix**: `validateRequiredCharacteristics` and `validateMergedCardVariants` now correctly handle `existNamedField:true` characteristics (brand, height, length, etc.). See CHANGELOG v3.10.2 for migration details.
-
-## What's New (v3.10.0) — May 2026
-
-🆕 **`sdk.returns` aggregator module** — single source of truth for return analytics. Combines FBO + FBS + Finance sources via `Promise.allSettled` with srid-based deduplication and per-source telemetry. Three methods:
-
-- `sdk.returns.getReturns({ dateFrom, dateTo, ... })` — primary aggregator with partial-failure tolerance
-- `sdk.returns.getReturnByOrderId(orderId, ...)` — single-record lookup
-- `sdk.returns.getReturnStats({ groupBy: 'nmId' | 'category' | 'orderType' })` — aggregation buckets
-
-🆕 **`classifyFbsReturnCategory()`** — heuristic FBS status history → return category enum
-
-📚 **New EN+RU guide**: [Returns Module](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/returns-module) with Mermaid diagram, limitations table, and 4 copy-paste recipes
-
-✅ **2207 tests passing**, 25 code review findings fixed (all severities)
-
-- **v3.9.3** -- `classifyReturnReason()`, `enrichReturnsWithType()`, `reconcileBuyoutsAndReturns()` helpers + new guide
-- **v3.9.2** -- `isVariable` field + `validateMergedCardVariants()` helper
-- **v3.9.1** -- `validateRequiredCharacteristics()` helper for required-field pre-flight checks
-- **v3.9.0** -- Mandatory product characteristics support (`isRequiredForCreate`), characteristic input/output types, DRY refactor
+- **5.0.0** — removed `reports.getAnalyticsGoodsReturn()`; use `getAnalyticsV1GoodsReturn()`.
+- **4.2.0–4.8.0** — WB API syncs (`getOrderFeed()`, `getOrdersFinalPrice()`, CPC daily limits, FBW supply discrepancies, shipping methods, `getNotifications()`). [October 2026](./docs/guides/wb-api-changes-2026-10.md) · [September 2026](./docs/guides/wb-api-changes-2026-09.md)
+- **4.1.0** — `analytics.getItemRatingV2()`. [Item Rating v2 guide](./docs/guides/migration-item-rating-v2.md)
+- **4.0.0** — removed the WB-disabled Promotion v0/v1 advert methods and other sunset surface. [v4.0.0 migration guide](./docs/guides/migration-v4.md)
+- **3.10.0–3.17.0** — `sdk.returns` aggregator, stocks `chrtId`, chat `replySign` fix, `WITH_PHOTO_FILTER`, `MetaValidationFailError`, in-store pickup batch API. [Guides](./docs/guides/index.md)
 
 See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 
@@ -256,7 +175,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Project Status & Development
 
-**Current Status:** 🟢 Production Ready | **SDK Version:** 4.4.0
+**Current Status:** 🟢 Production Ready | **SDK Version:** 7.1.0
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Comprehensive overview of all epics, stories, and implementation status.
 
@@ -265,8 +184,8 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | Metric            | Value                     |
 | ----------------- | ------------------------- |
 | **API Modules**   | 14 (100%)                 |
-| **API Methods**   | 312 implemented           |
-| **Test Suite**    | 2,456 tests passing       |
+| **API Methods**   | 324 implemented           |
+| **Test Suite**    | 4,337 tests passing       |
 | **Documentation** | 45+ guides, 22 examples   |
 | **Bundle Size**   | ~110KB gzipped (ESM full) |
 
@@ -300,13 +219,13 @@ All 14 Wildberries API modules are fully supported with 100% API coverage:
 | **General**         | Ping, news, seller info, Jam subscription, seller rating                                                              |
 | **Products**        | Categories, CRUD, media, pricing, warehouse, stock, kizMarked support                                                 |
 | **Orders FBS**      | Seller fulfillment, order status, shipping, supplies, metadata validation                                             |
-| **Orders FBW**      | WB warehouse fulfillment, supply planning, buyer info                                                                 |
+| **Orders FBW**      | WB warehouse fulfillment, supply planning, DBW buyer info and bulk confirm/cancel                                     |
 | **Orders DBS**      | Delivery by Seller - bulk operations, B2B support, product marking (SGTIN, IMEI)                                      |
 | **Finances**        | Balance, transactions, v1 Sales Reports, Acquiring Reports, `parseMoneyAmount()`, field union types                   |
 | **Analytics**       | Sales funnel, search queries, stock history, WB warehouse stock, CSV reports                                          |
 | **Reports**         | Income reports, sales reports, data exports                                                                           |
 | **Communications**  | Customer chat, product Q&A, reviews, pinned reviews for product cards                                                 |
-| **Promotion**       | Campaigns, bids, minus phrases, advertising                                                                           |
+| **Promotion**       | Campaigns, bids, autobidder, minus phrases, v4 and WB Media statistics, search positions, calendar promotions         |
 | **Tariffs**         | Commission rates, fee schedules                                                                                       |
 | **In-Store Pickup** | Pickup point orders and management                                                                                    |
 | **User Management** | Seller profile user management                                                                                        |
@@ -364,118 +283,37 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - **🔄 Умная Логика Повторов** - Экспоненциальная задержка для временных сбоев с поддержкой таймаута для каждого запроса
 - **🛡️ Богатая Обработка Ошибок** - Типизированная иерархия ошибок с подробными рекомендациями
 - **📦 Tree-Shakeable** - Двойная сборка ESM/CommonJS, импортируйте только то, что нужно (<100KB gzip)
-- **✅ Проверено в Бою** - 2,376 тестов для всех модулей
+- **✅ Проверено в Бою** - 4 337 тестов для всех модулей
 - **🎯 100% Покрытие API** - Все эндпоинты YAML реализованы, включая Финансовые Отчеты v1 и Эквайринг
 - **📚 Полная Документация** - Справочник API, 44 руководства, примеры на английском и русском
 - **🔧 Без Настройки** - Работает из коробки с разумными значениями по умолчанию
 - **💰 Финансовые Отчеты v1** - Отчеты о продажах и эквайринге с хелпером `parseMoneyAmount()` и union-типами полей для автодополнения
 - **🔔 Утилиты Для Устаревших Методов** - `warnOnce()` и `resetDeprecationWarnings()` для удобной миграции
 
-## Что нового (v4.2.0–v4.4.0) — август–сентябрь 2026
+## Что нового (7.1.0) — 25.12.2026
 
-🚀 **Синхронизация WB API сентября 2026 — внедрено 15 новостей** (v4.3.0 + v4.4.0):
+- **Promotion: эндпоинты v3/v4** — `getAdvertsV3()` заменяет `getAdvertsV2()` (WB отключает v2 **10.01.2027**), `getAdvV4Fullstats()` заменяет `getAdvFullstats()` (**08.02.2027**), а `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` заменяют `createAdvStat()` (**15.02.2027**). Устаревшие методы продолжают работать и один раз за процесс выводят предупреждение. [Заметки по миграции](./docs/modules/promotion.md#migrating-from-getadvertsv2-to-getadvertsv3)
+- **Автобиддер и позиции в поиске** — `getAutobidSettings()` / `manageAutobidder()` для CPC-кампаний (запись ставок, двигает реальные деньги) и `getV0Positions()` — медианные позиции в поиске с бустом и без. [Автобиддер](./docs/modules/promotion.md#cpc-campaign-autobidder)
+- **Календарь акций** — `uploadPromotionProducts(data)` добавляет товары в акцию и **меняет цены**; заменяет `createPromotionsUpload()` без аргументов.
+- **Заказы** — DBW `sdk.ordersFBW.confirmBulk()` / `cancelBulk()`, FBS `getSuppliesWaybillStatus()` (электронные транспортные накладные) и DBS `getMarkingDetails()`. Массовые методы возвращают HTTP 200, даже если часть заказов не обработана, — проверяйте `isError` по каждому заказу.
+- **Товары** — `getMediaUploadStatus()` сообщает, когда WB разместил все медиафайлы задачи загрузки.
+- **Именованные wire-типы** — type-only экспорты из корня пакета для ответов WB, форма которых отличается от деклараций 7.x; сигнатуры 7.x не меняются. [План миграции типов SDK](./docs/guides/sdk-type-migration-next-major.md) (English)
 
-- ⚠️ **`getAdvBudget()` устарел** (удалён в v7.0.0) — WB отключил `GET /adv/v1/budget` **16.11.2026**. Мигрируйте на `postV2Budget()` (до 50 кампаний за запрос).
-- 🆕 **Лента заказов в реальном времени** — `sdk.analytics.getOrderFeed()` заменяет отчёты supplier orders/sales (заказы+выкупы одним потоком, статусы и причины отмен, признак B2B, пагинация курсором `snapshotTime`).
-- 🆕 **Финальные цены** — `sdk.ordersDBS.getOrdersFinalPrice()` / `sdk.inStorePickup.getOrdersFinalPrice()`: суммы к оплате покупателем со всеми скидками и кэшбеком (`originalFinalPrice` — использовать для расчётов).
-- 🆕 **Дневные лимиты CPC**, **расхождения и черновики поставок** (FBW), **СПОТ** (импорт из ЕАЭС), **параметры отгрузки** (обязательны с **01.10.2026** — deliver вернёт 409), **объект `documents` в карточках** (8 типов + вердикты валидации), **отчёт остатков по складам продавца**, **CPC-рекомендации ставок**, типизированная **409 `CustomsDeclarationIsRequiredError`**.
-- ℹ️ **Окно 3 месяца** у `orders()` (вступило 06.08.2026) — более старые заказы FBS только через `getOrdersArchive()`.
+## 7.0.0 — 21.12.2026 (удаления, ломающие совместимость)
 
-📖 Полный гид: **[Изменения WB API — сентябрь 2026](./docs/guides/wb-api-changes-2026-09.md)** · 306 публичных методов · 2 462 теста.
+- Удалён `promotion.getAdvBudget()` (WB отключил его 16.11.2026) — используйте `postV2Budget()`.
+- Удалён `ordersFBS.getShippingPoints()` (WB отключил его 20.11.2026) — используйте `getSupplyShippingPoints(supplyId, { city, officeType })`.
+- Лимит SDK для `getCardsList()` снижен до 80 запросов/мин; обработка 429 также читает заголовок WB `X-Ratelimit-Retry`.
 
-v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
+**Обновляетесь с 5.x?** В 6.0.0 изменилось поведение во время выполнения: отправленные записи не повторяются после 5xx или сетевых сбоев без `retryConfig.retryWrites`, `parseMoneyAmount()` возвращает `NaN` для некорректных строк, небезопасные int64 ID приходят десятичными строками, а записи Promotion могут выбрасывать `PromotionMutationError`. См. [заметки по миграции 6.0.0](CHANGELOG.md) и [защиту от повторов записей](./docs/ru/guides/configuration.md).
 
-## Что нового (v4.1.0) — Июль 2026
+### Предыдущие релизы
 
-🆕 **Оценка товара v2** — `sdk.analytics.getItemRatingV2()` реализует `POST /api/analytics/v2/item-rating`, включая `onlyShadowedNms` и `items[].isShadowed` для отчёта по скрытым из каталога товарам.
-
-⚠️ **Дедлайн миграции: 30 июля 2026** — Wildberries отключит Оценку товара v1 и отдельный отчёт по скрытым товарам. Замените `sdk.analytics.getItemRating()` и `sdk.reports.getBannedProductsShadowed()` на метод v2.
-
-📖 **[Руководство по миграции Оценки товара v1 → v2](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/migration-item-rating-v2)**
-
-## Что нового (v3.15.0) — Май 2026
-
-⚠️ **Дедлайн проверки маркировки FBS: 2026-06-03** — WB начинает серверную проверку кодов Честного знака для B2C-заказов FBS. Некорректные коды → HTTP 409 с новым диагностическим полем `metaDetails[]` на `PATCH /api/v3/supplies/{supplyId}/deliver` (метод `sdk.ordersFBS.updateSuppliesDeliver()`). Коды передаются полностью — с GS-разделителями и криптохвостом.
-
-🆕 **Новый класс `MetaValidationFailError`** — `import { MetaValidationFailError } from 'daytona-wildberries-typescript-sdk'`. Наследуется от `WBAPIError`; типизированно открывает `metaDetails: MetaDetail[]` и `code: string`. Обратносовместимо — существующие `instanceof WBAPIError` продолжают работать.
-
-🛠 **Новый хелпер `parseMetaValidationFail()`** — приводит любую пойманную ошибку к `{ code, message, metaDetails } | null` без импорта класса. Удобно для общих error boundary.
-
-⚡ **Штраф rate-limit ×10**: каждый ответ 409 на `updateSuppliesDeliver` учитывается как 10 запросов. Гайд миграции рекомендует предварительную проверку через `sdk.ordersFBS.getOrdersMetaBulk()`, чтобы не выжигать квоту.
-
-Подробности — в [CHANGELOG v3.15.0](./CHANGELOG.md#3150---2026-05-21) и [руководстве по миграции](./docs/ru/guides/fbs-marking-code-validation.md) с полным каталогом паттернов, матрицей решений и FAQ.
-
-## Что нового (v3.14.0) — Май 2026
-
-🚨 **Скрытое изменение семантики, дедлайн 2026-06-16** — WB меняет фильтр `withPhoto`: значение `0` (или отсутствие параметра) будет означать «ВСЕ карточки» вместо «только без фото». Новое значение `withPhoto: 2` заменяет прежнюю семантику `0`. **HTTP 200, нет ошибки, нет сигнала — неправильные данные.** Мигрируйте до дедлайна.
-
-🆕 **Новая константа `WITH_PHOTO_FILTER`** — `import { WITH_PHOTO_FILTER } from 'daytona-wildberries-typescript-sdk'`. Используйте `WITH_PHOTO_FILTER.NO_PHOTO` (= 2), `WITH_PHOTO_FILTER.WITH_PHOTO` (= 1) или `WITH_PHOTO_FILTER.ALL` (= -1) вместо магических чисел.
-
-🔔 **Предупреждение при первом вызове**: первый вызов с `withPhoto: 0` выводит `console.warn` со ссылкой на руководство по миграции и дедлайном. Используйте `resetDeprecationWarnings()` в тестах.
-
-Подробности — в [CHANGELOG v3.14.0](./CHANGELOG.md#3140---2026-05-15) и [руководстве по миграции](./docs/ru/guides/withphoto-semantic-migration.md) с полной матрицей миграции и примерами кода.
-
-## Что нового (v3.13.0) — Май 2026
-
-🔧 **Критическое исправление: `sdk.communications.createSellerMessage()` теперь работает** — метод ранее отправлял пустое тело при каждом вызове (сломан с момента появления). v3.13.0 требует параметр `data: SellerMessageRequest`. Существующие вызовы `createSellerMessage()` без аргументов перестанут компилироваться — это намеренно; старая сигнатура никогда не работала.
-
-⚠️ **Дедлайн формата replySign: 2026-06-04** — WB обновил формат поля `replySign`. Старые значения, кэшированные до этой даты, будут отклоняться с HTTP 400 после дедлайна. Всегда обновляйте через `getSellerChats()` перед вызовом `createSellerMessage()`.
-
-🆕 **Новый экспортируемый тип**: `SellerMessageRequest` — `import type { SellerMessageRequest } from 'daytona-wildberries-typescript-sdk'`.
-
-🔔 **Эвристика warn-once**: SDK выводит одноразовое `console.warn`, если обнаруживает вероятный `replySign` старого формата. В тестах используйте `resetDeprecationWarnings()`.
-
-Подробности — в [CHANGELOG v3.13.0](./CHANGELOG.md#3130---2026-05-14) и [руководстве по миграции](./docs/ru/guides/chat-replysign-format-migration.md).
-
-## Что нового (v3.12.0) — Май 2026
-
-⚠️ **Критический дедлайн миграции: 2026-05-20 13:00 MSK** — Wildberries начинает отключение legacy-параметра `sku` на эндпоинтах остатков склада продавца. Мигрируйте сейчас.
-
-🆕 **3 метода остатков в `sdk.products`** теперь принимают `chrtId` / `chrtIds` (ID размеров из `POST /content/v2/get/cards/list`):
-
-- `sdk.products.getStocks(warehouseId, { chrtIds })` — рекомендуемый путь
-- `sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount }] })` — миграция per-item
-- `sdk.products.deleteStock(warehouseId, { chrtIds })` — рекомендуемый путь
-
-🔧 **Обработка устаревания**: legacy `sku`/`skus` работают до 2026-05-20, но эмитят одноразовый `console.warn`. После дедлайна: WB возвращает HTTP 400.
-
-🆕 **4 новых экспортируемых типа**: `StockItem`, `StocksRequest`, `UpdateStockRequest`, `GetStocksResponse`.
-
-Подробности — в [CHANGELOG v3.12.0](./CHANGELOG.md#3120---2026-05-14) и в [руководстве по миграции](https://salacoste.github.io/daytona-wildberries-typescript-sdk/guides/stocks-sku-to-chrtid-migration).
-
-## Что нового (v3.11.0) — Май 2026
-
-🆕 **4 новых DBW-метода в `sdk.ordersFBW`** — WB отключает legacy single-order DBW эндпоинты **2026-06-05**; мигрируйте заранее:
-
-- `sdk.ordersFBW.deleteMetaBulk({ orders, key })` — массовое удаление маркировочных метаданных
-- `sdk.ordersFBW.setSgtinBulk({ orders })` — массовая установка SGTIN-кодов
-- `sdk.ordersFBW.deliverBulk(orderIds)` — массовая передача в доставку (1–1000 заказов, поддержка 409 MetaValidationFail)
-- `sdk.ordersFBW.checkMetaValidation({ orders })` — проверка метаданных маркировки перед передачей в доставку (предварительная валидация): находит невалидные SGTIN/IMEI/UIN до вызова `deliverBulk()`, исключая петлю guess-and-retry при 409
-
-Подробности и инструкции по миграции — в [CHANGELOG v3.11.0](./CHANGELOG.md#3110---2026-05-08).
-
-## Что нового (v3.10.2 hotfix)
-
-🔧 **Исправление**: `validateRequiredCharacteristics` и `validateMergedCardVariants` теперь корректно обрабатывают характеристики с `existNamedField:true` (бренд, высота, длина и т.д.). Подробности миграции — в CHANGELOG v3.10.2.
-
-## Что Нового (v3.10.0) — Май 2026
-
-🆕 **Агрегаторный модуль `sdk.returns`** — единый источник истины для аналитики возвратов. Объединяет источники FBO + FBS + Finance через `Promise.allSettled` с дедупликацией по srid и телеметрией по каждому источнику. Три метода:
-
-- `sdk.returns.getReturns({ dateFrom, dateTo, ... })` — основной агрегатор с устойчивостью к частичным сбоям
-- `sdk.returns.getReturnByOrderId(orderId, ...)` — поиск одной записи
-- `sdk.returns.getReturnStats({ groupBy: 'nmId' | 'category' | 'orderType' })` — агрегация по группам
-
-🆕 **`classifyFbsReturnCategory()`** — эвристический хелпер: история статусов FBS → enum категории возврата
-
-📚 **Новое руководство EN+RU**: [Модуль Returns](https://salacoste.github.io/daytona-wildberries-typescript-sdk/ru/guides/returns-module) с диаграммой Mermaid, таблицей ограничений и 4 готовыми рецептами
-
-✅ **2207 тестов проходят**, исправлено 25 замечаний по code review (все уровни серьёзности)
-
-- **v3.9.3** -- хелперы `classifyReturnReason()`, `enrichReturnsWithType()`, `reconcileBuyoutsAndReturns()` + новое руководство
-- **v3.9.2** -- поле `isVariable` + хелпер `validateMergedCardVariants()`
-- **v3.9.1** -- хелпер `validateRequiredCharacteristics()` для предварительной проверки обязательных полей
-- **v3.9.0** -- поддержка обязательных характеристик товаров (`isRequiredForCreate`), типы ввода/вывода характеристик, DRY-рефакторинг
+- **5.0.0** — удалён `reports.getAnalyticsGoodsReturn()`; используйте `getAnalyticsV1GoodsReturn()`.
+- **4.2.0–4.8.0** — синхронизации WB API (`getOrderFeed()`, `getOrdersFinalPrice()`, дневные лимиты CPC, расхождения поставок FBW, параметры отгрузки, `getNotifications()`). [Октябрь 2026](./docs/ru/guides/wb-api-changes-2026-10.md) · [Сентябрь 2026](./docs/ru/guides/wb-api-changes-2026-09.md)
+- **4.1.0** — `analytics.getItemRatingV2()`. [Руководство по Item Rating v2](./docs/guides/migration-item-rating-v2.md) (English)
+- **4.0.0** — удалены отключённые WB методы Promotion v0/v1 и другой устаревший API. [Руководство по миграции v4.0.0](./docs/guides/migration-v4.md) (English)
+- **3.10.0–3.17.0** — агрегатор `sdk.returns`, `chrtId` для остатков, исправление `replySign` в чатах, `WITH_PHOTO_FILTER`, `MetaValidationFailError`, пакетный API самовывоза. [Руководства](./docs/ru/guides/index.md)
 
 Полная история изменений: [CHANGELOG.md](CHANGELOG.md)
 
@@ -586,7 +424,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Статус Проекта и Разработка
 
-**Текущий Статус:** 🟢 Production Ready | **Версия SDK:** 4.4.0
+**Текущий Статус:** 🟢 Production Ready | **Версия SDK:** 7.1.0
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Комплексный обзор всех эпиков, историй и статуса реализации.
 
@@ -595,8 +433,8 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | Метрика           | Значение                       |
 | ----------------- | ------------------------------ |
 | **API модули**    | 14 (100%)                      |
-| **API методы**    | 312 реализовано                |
-| **Тесты**         | 2 456 тестов проходят          |
+| **API методы**    | 324 реализовано                |
+| **Тесты**         | 4 337 тестов проходят          |
 | **Документация**  | 45+ руководств, 22 примера     |
 | **Размер бандла** | ~110KB gzipped (ESM полностью) |
 
@@ -630,13 +468,13 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | **General**         | Ping, новости, информация о продавце, Jam-подписка, рейтинг продавца                                  |
 | **Products**        | Категории, CRUD, медиа, ценообразование, склад, запасы, поддержка kizMarked                           |
 | **Orders FBS**      | Выполнение продавцом, статус заказа, доставка, поставки, валидация метаданных                         |
-| **Orders FBW**      | Выполнение складом WB, планирование поставок, информация о покупателе                                 |
+| **Orders FBW**      | Выполнение складом WB, планирование поставок, покупатели DBW и массовое подтверждение/отмена          |
 | **Orders DBS**      | Доставка Продавцом - массовые операции, поддержка B2B, маркировка (SGTIN, IMEI)                       |
 | **Finances**        | Баланс, транзакции, Отчеты о Продажах v1, Эквайринг, `parseMoneyAmount()`, union-типы полей           |
 | **Analytics**       | Воронка продаж, поисковые запросы, история запасов, запасы на складах WB, CSV отчеты                  |
 | **Reports**         | Отчеты о доходах, отчеты о продажах, экспорт данных                                                   |
 | **Communications**  | Чат с клиентами, вопросы-ответы по товарам, управление отзывами, закреплённые отзывы                  |
-| **Promotion**       | Кампании, ставки, минус-фразы, реклама                                                                |
+| **Promotion**       | Кампании, ставки, автобиддер, минус-фразы, статистика v4 и WB Media, позиции поиска, календарь акций  |
 | **Tariffs**         | Ставки комиссий, тарифные планы                                                                       |
 | **In-Store Pickup** | Заказы с самовывозом и управление                                                                     |
 | **User Management** | Управление пользователями профиля продавца                                                            |

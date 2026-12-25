@@ -19,6 +19,8 @@
 - npm ≥ 10.0.0
 - API ключ Wildberries ([получить можно здесь](https://seller.wildberries.ru/))
 
+Руководство написано для SDK 7.1.0. Изменения последних версий описаны в разделе [«Что нового»](/ru/#whats-new).
+
 ---
 
 ## Шаг 1: Установка (1 минута)
@@ -62,7 +64,7 @@ console.log('SDK инициализирован успешно!');
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY // Используйте переменную окружения
+  apiKey: process.env.WB_API_KEY! // Используйте переменную окружения
 });
 
 async function main() {
@@ -73,7 +75,7 @@ async function main() {
     console.log('Категории:', categories.data);
     console.log('Успех! 🎉');
   } catch (error) {
-    console.error('Ошибка:', error.message);
+    console.error('Ошибка:', error instanceof Error ? error.message : error);
   }
 }
 

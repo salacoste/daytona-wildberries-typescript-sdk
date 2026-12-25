@@ -257,13 +257,25 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
             text: 'Guides',
             items: [
               { text: 'Overview', link: '/guides/' },
-              { text: '🚨 Migration v4.0.0 — Breaking Removals', link: '/guides/migration-v4' },
-              { text: '📣 WB API Changes — October 2026', link: '/guides/wb-api-changes-2026-10' },
-              { text: '📣 WB API Changes — September 2026', link: '/guides/wb-api-changes-2026-09' },
-              { text: '🔄 Migration v3.0 - Complete Guide', link: '/guides/migration-v3' },
-              { text: '⚠️ Migration v2.7 - Analytics v3 Sales Funnel', link: '/guides/migration-v2.7-analytics-v3' },
-              { text: '⚠️ Type 8 → Type 9 Campaign Migration', link: '/guides/migration-type8-to-type9' },
+              { text: 'SDK Type Migration Plan (7.x → Next Major)', link: '/guides/sdk-type-migration-next-major' },
+              { text: 'Migration v4.0.0 — Breaking Removals', link: '/guides/migration-v4' },
+              { text: 'WB API Changes — October 2026', link: '/guides/wb-api-changes-2026-10' },
+              { text: 'WB API Changes — September 2026', link: '/guides/wb-api-changes-2026-09' },
+              { text: 'Migration v3.0 - Complete Guide', link: '/guides/migration-v3' },
+              { text: 'Migration v2.7 - Analytics v3 Sales Funnel', link: '/guides/migration-v2.7-analytics-v3' },
+              { text: 'Type 8 → Type 9 Campaign Migration', link: '/guides/migration-type8-to-type9' },
               { text: 'Migration v2.2 → v2.3', link: '/guides/migration-v2.3' },
+              {
+                text: 'Earlier WB Deadline Migrations',
+                collapsed: true,
+                items: [
+                  { text: 'Stocks sku → chrtId (v3.12.0)', link: '/guides/stocks-sku-to-chrtid-migration' },
+                  { text: 'Chat replySign Format (v3.13.0)', link: '/guides/chat-replysign-format-migration' },
+                  { text: 'withPhoto Filter (v3.14.0)', link: '/guides/withphoto-semantic-migration' },
+                  { text: 'FBS Marking Code Validation (v3.15.0)', link: '/guides/fbs-marking-code-validation' },
+                  { text: 'In-Store Pickup Batch API (v3.17.0)', link: '/guides/in-store-pickup-batch-migration' }
+                ]
+              },
               { text: 'Best Practices', link: '/guides/best-practices' },
               { text: 'Performance Tuning', link: '/guides/performance' },
               { text: 'NodeNext ESM & CommonJS', link: '/guides/nodenext' },
@@ -302,7 +314,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 items: [
                   { text: 'Working with Product Cards', link: '/guides/working-with-product-cards' },
                   { text: 'Product Card Merging', link: '/guides/product-card-merging' },
-                  { text: '⚠️ Mandatory Characteristics (Apr 29)', link: '/guides/mandatory-product-characteristics' }
+                  { text: 'Mandatory Characteristics', link: '/guides/mandatory-product-characteristics' }
                 ]
               },
               {
@@ -319,7 +331,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 collapsed: true,
                 items: [
                   { text: 'Promotion Getting Started', link: '/guides/promotion-getting-started' },
-                  { text: '⚠️ Migration v2.4 - Promotion Deprecation', link: '/guides/migration-v2.4-promotion-deprecation' }
+                  { text: 'Migration v2.4 - Promotion Deprecation', link: '/guides/migration-v2.4-promotion-deprecation' }
                 ]
               },
               {
@@ -336,7 +348,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 text: 'Analytics Guides',
                 collapsed: true,
                 items: [
-                  { text: '🆕 Item Rating v1 → v2 Migration', link: '/guides/migration-item-rating-v2' },
+                  { text: 'Item Rating v1 → v2 Migration', link: '/guides/migration-item-rating-v2' },
                   { text: 'Sales Funnel Analytics', link: '/guides/sales-funnel-analytics' },
                   { text: 'Search Queries Analytics', link: '/guides/search-queries-analytics' },
                   { text: 'Seller Analytics CSV', link: '/guides/seller-analytics-csv' }
@@ -346,10 +358,10 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 text: 'Finance Reconciliation',
                 collapsed: true,
                 items: [
-                  { text: '🆕 Returns Module (v3.10.0)', link: '/guides/returns-module' },
+                  { text: 'Returns Module', link: '/guides/returns-module' },
                   { text: 'Buyout & Return Reconciliation', link: '/guides/buyout-return-reconciliation' },
                   { text: 'Tracking Promotion Channels with Substitute Articles', link: '/guides/tracking-promotion-channels-with-substitute-articles' },
-                  { text: '⚠️ Finance Reports v5 → v1 Migration', link: '/guides/migration-finance-reports-v5-to-v1' }
+                  { text: 'Finance Reports v5 → v1 Migration', link: '/guides/migration-finance-reports-v5-to-v1' }
                 ]
               },
               {
@@ -376,7 +388,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
               { text: 'Analytics', link: '/modules/analytics' },
               { text: 'Reports', link: '/modules/reports' },
               { text: 'Finances', link: '/modules/finances' },
-              { text: '🆕 Returns (v3.10.0)', link: '/modules/returns' },
+              { text: 'Returns', link: '/modules/returns' },
               { text: 'User Management', link: '/modules/user-management' }
             ]
           },
@@ -522,13 +534,24 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
             text: 'Руководства',
             items: [
               { text: 'Обзор', link: '/ru/guides/' },
-              { text: '🚨 Миграция v4.0.0 — Критические удаления', link: '/guides/migration-v4' },
-              { text: '📣 Изменения WB API — октябрь 2026', link: '/ru/guides/wb-api-changes-2026-10' },
-              { text: '📣 Изменения WB API — сентябрь 2026', link: '/ru/guides/wb-api-changes-2026-09' },
-              { text: '🔄 Миграция v3.0 - Полное руководство', link: '/ru/guides/migration-v3' },
-              { text: '⚠️ Миграция v2.7 - Аналитика v3 (Воронка продаж)', link: '/ru/guides/migration-v2.7-analytics-v3' },
-              { text: '⚠️ Миграция Type 8 → Type 9 кампаний', link: '/ru/guides/migration-type8-to-type9' },
+              { text: 'План миграции типов SDK (7.x → следующая мажорная, English)', link: '/guides/sdk-type-migration-next-major' },
+              { text: 'Миграция v4.0.0 — Критические удаления (English)', link: '/guides/migration-v4' },
+              { text: 'Изменения WB API — октябрь 2026', link: '/ru/guides/wb-api-changes-2026-10' },
+              { text: 'Изменения WB API — сентябрь 2026', link: '/ru/guides/wb-api-changes-2026-09' },
+              { text: 'Миграция v3.0 - Полное руководство', link: '/ru/guides/migration-v3' },
+              { text: 'Миграция v2.7 - Аналитика v3 (Воронка продаж)', link: '/ru/guides/migration-v2.7-analytics-v3' },
+              { text: 'Миграция Type 8 → Type 9 кампаний', link: '/ru/guides/migration-type8-to-type9' },
               { text: 'Миграция v2.2 → v2.3', link: '/ru/guides/migration-v2.3' },
+              {
+                text: 'Прошлые миграции по срокам WB',
+                collapsed: true,
+                items: [
+                  { text: 'Остатки: sku → chrtId (v3.12.0)', link: '/ru/guides/stocks-sku-to-chrtid-migration' },
+                  { text: 'Формат replySign в чатах (v3.13.0)', link: '/ru/guides/chat-replysign-format-migration' },
+                  { text: 'Фильтр withPhoto (v3.14.0)', link: '/ru/guides/withphoto-semantic-migration' },
+                  { text: 'Проверка кодов маркировки FBS (v3.15.0)', link: '/ru/guides/fbs-marking-code-validation' }
+                ]
+              },
               { text: 'Лучшие практики', link: '/ru/guides/best-practices' },
               { text: 'Настройка производительности', link: '/ru/guides/performance' },
               { text: 'NodeNext: ESM и CommonJS', link: '/ru/guides/nodenext' },
@@ -573,7 +596,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 items: [
                   { text: 'Работа с карточками товаров', link: '/ru/guides/working-with-product-cards' },
                   { text: 'Объединение карточек товаров', link: '/ru/guides/product-card-merging' },
-                  { text: '⚠️ Обязательные характеристики (29 апр)', link: '/ru/guides/mandatory-product-characteristics' }
+                  { text: 'Обязательные характеристики', link: '/ru/guides/mandatory-product-characteristics' }
                 ]
               },
               {
@@ -590,7 +613,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 collapsed: true,
                 items: [
                   { text: 'Начало работы с продвижением', link: '/ru/guides/promotion-getting-started' },
-                  { text: '⚠️ Миграция v2.4 - Устаревшие методы Promotion', link: '/ru/guides/migration-v2.4-promotion-deprecation' }
+                  { text: 'Миграция v2.4 - Устаревшие методы Promotion', link: '/ru/guides/migration-v2.4-promotion-deprecation' }
                 ]
               },
               {
@@ -616,10 +639,10 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                 text: 'Финансовая сверка',
                 collapsed: true,
                 items: [
-                  { text: '🆕 Модуль возвратов (v3.10.0)', link: '/ru/guides/returns-module' },
+                  { text: 'Модуль возвратов', link: '/ru/guides/returns-module' },
                   { text: 'Сверка выкупов и возвратов', link: '/ru/guides/buyout-return-reconciliation' },
                   { text: 'Отслеживание каналов продвижения', link: '/ru/guides/tracking-promotion-channels-with-substitute-articles' },
-                  { text: '⚠️ Миграция финансовых отчётов v5 → v1', link: '/ru/guides/migration-finance-reports-v5-to-v1' }
+                  { text: 'Миграция финансовых отчётов v5 → v1', link: '/ru/guides/migration-finance-reports-v5-to-v1' }
                 ]
               },
               {
@@ -646,7 +669,7 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
               { text: 'Analytics', link: '/modules/analytics' },
               { text: 'Reports', link: '/modules/reports' },
               { text: 'Finances', link: '/modules/finances' },
-              { text: '🆕 Returns (v3.10.0)', link: '/modules/returns' },
+              { text: 'Returns', link: '/modules/returns' },
               { text: 'User Management', link: '/modules/user-management' }
             ]
           },

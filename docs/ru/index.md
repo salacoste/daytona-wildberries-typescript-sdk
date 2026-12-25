@@ -12,14 +12,14 @@ hero:
     - theme: alt
       text: Справочник API
       link: /api/
-    - theme: warning
-      text: ⚠️ Уведомление об устаревании API
-      link: /guides/migration-v2.4-promotion-deprecation
+    - theme: alt
+      text: Что нового в 7.1.0
+      link: /ru/#whats-new
 
 features:
   - icon: 🔒
     title: Типобезопасность
-    details: Автоматически генерируемые TypeScript типы из OpenAPI спецификаций со 100% строгим режимом, исключающие ошибки выполнения и обеспечивающие полную поддержку автодополнения IDE во всех 11 API модулях.
+    details: Автоматически генерируемые TypeScript типы из OpenAPI спецификаций со 100% строгим режимом, исключающие ошибки выполнения и обеспечивающие полную поддержку автодополнения IDE во всех 14 API модулях.
 
   - icon: ⚡
     title: Интеллектуальное ограничение скорости
@@ -31,7 +31,7 @@ features:
 
   - icon: 📦
     title: Полное покрытие API
-    details: 11 полностью типизированных модулей, охватывающих 100% эндпоинтов Wildberries API - Товары, Заказы (FBS/FBW), Финансы, Аналитика, Отчеты, Коммуникации, Промо-акции, Тарифы и другие.
+    details: 14 полностью типизированных модулей, охватывающих 100% эндпоинтов Wildberries API - Товары, Заказы (FBS/FBW/DBS), Финансы, Аналитика, Отчеты, Коммуникации, Продвижение, Тарифы и другие.
 
   - icon: 🔄
     title: Автоматические повторные попытки
@@ -54,51 +54,94 @@ npm install daytona-wildberries-typescript-sdk
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: 'your-api-key' });
-const categories = await sdk.products.getParentCategories();
-console.log(categories);
+const categories = await sdk.products.getParentAll();
+console.log(categories.data);
 ```
 
 **👉 [Полное руководство за 5 минут](/ru/getting-started/quickstart)**
 
 ---
 
-## ⚠️ Критическое Обновление API - 2 февраля 2026
+<a id="whats-new"></a>
 
-:::danger УВЕДОМЛЕНИЕ ОБ УСТАРЕВАНИИ WILDBERRIES API
-**Четыре метода Promotion API были отключены 2 февраля 2026**
+## Что нового в 7.1.0 и 7.0.0
 
-Wildberries переходит от кампаний с единой ставкой (type 8) к кампаниям с ручной и единой ставкой (type 9). Методы v0/v1 advert API перестали работать:
+Текущая версия пакета — **7.1.0** (2026-12-25). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
 
-- Получение и обновление списка карточек для кампаний type 8
-- Статистика по кластерам фраз
-- Управление минус-фразами
+### 7.1.0 (2026-12-25)
 
-Имена удалённых методов и их замены приведены в [руководстве по миграции на v4.0.0](/guides/migration-v4).
+**Новые методы**
 
-**⏱️ Время миграции: 30-60 минут** | **⏰ Дедлайн: 2 февраля 2026**
+- **Продвижение:**
+  - `getAdvertsV3()` — список кампаний с полями в camelCase и курсорной пагинацией (`limit` / `next`) — [справочник](/ru/api/promotion-api-reference#getadvertsv3)
+  - `getAdvV4Fullstats()` — статистика кампаний в плоском формате `rows[]` — [справочник](/ru/api/promotion-api-reference#getadvv4fullstats)
+  - `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — статистика WB Медиа с курсорной пагинацией — [руководство](/ru/guides/advertising-campaigns#статистика-медиакампаний)
+  - `getAutobidSettings()` и `manageAutobidder()` — автобиддер для CPC-кампаний. `manageAutobidder()` меняет ставки и расходует бюджет — [модуль Promotion (EN)](/modules/promotion#cpc-campaign-autobidder)
+  - `getV0Positions()` — позиции товаров в поиске с бустом и без буста — [модуль Promotion (EN)](/modules/promotion#search-positions-getv0positions)
+  - `uploadPromotionProducts(data)` — добавление товаров в акцию из календаря акций. Метод **меняет цены** — [справочник](/ru/api/promotion-api-reference#uploadpromotionproducts)
+- **Заказы:**
+  - `ordersFBW.confirmBulk()` и `ordersFBW.cancelBulk()` — массовая смена статуса DBW-заказов (до 1000 ID за запрос). Проверяйте `results[].isError` для каждого заказа — [модуль Orders FBW (EN)](/modules/orders-fbw#dbw-orders-7-methods)
+  - `ordersFBS.getSuppliesWaybillStatus()` — статус обработки электронной транспортной накладной (ЭТрН) по поставкам — [модуль Orders FBS (EN)](/modules/orders-fbs#waybill-processing-status)
+  - `ordersDBS.getMarkingDetails({ orders: ids })` — значения маркировки и решения WB по заказам — [руководство DBS](/ru/guides/orders-dbs-getting-started)
+- **Товары:** `products.getMediaUploadStatus()` — статус размещения медиафайлов задачи загрузки — [модуль Products (EN)](/modules/products#media-upload-status-getmediauploadstatus)
 
-### Быстрая Миграция:
+**Типы**
 
-**1. Проверьте Ваши Кампании** (2 мин):
+- Именованные типы ответов и тел запросов заменяют анонимные inline-литералы и экспортируются из корня пакета: например, `CardsUploadRequest`, `CardListResponse`, `FeedbackItem`, `QuestionItem`, `PromotionsDetailsResponse`.
+- Типы `DBSBulkMetaWireResponse`, `SalesFunnelGroupedHistoryWireResponse` и другие `*WireResponse` описывают фактические ответы WB. Сигнатуры методов 7.x не меняются — [план перехода на следующую мажорную версию (EN)](/guides/sdk-type-migration-next-major).
+- `getPromotionsDetails()` принимает массив из 1–100 ID акций (`GetPromotionsDetailsQuery`); строковый вариант сохраняется.
+
+**Устаревшие методы**
+
+WB отключает эндпоинты ниже. До даты отключения методы работают и один раз за процесс выводят предупреждение об устаревании.
+
+| Метод | WB отключает | Замена |
+|-------|--------------|--------|
+| `promotion.getAdvertsV2()` | 2027-01-10 | `promotion.getAdvertsV3()` |
+| `promotion.getAdvFullstats()` | 2027-02-08 | `promotion.getAdvV4Fullstats()` |
+| `promotion.createAdvStat()` | 2027-02-15 | `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` |
+
+`promotion.createPromotionsUpload()` также помечен как устаревший: используйте `uploadPromotionProducts(data)`.
+
+Переход с `getAdvertsV2()` на `getAdvertsV3()` с курсорной пагинацией:
+
 ```typescript
-const campaigns = await sdk.promotion.getCampaignCount();
-const type8 = campaigns.adverts?.filter(c => c.type === 8) || [];
-console.log(`⚠️  Кампаний type 8 для миграции: ${type8.length}`);
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ limit: 50, next });
+  for (const advert of page.adverts) {
+    console.log(advert.advertId, advert.status, advert.settings.paymentType);
+  }
+  next = page.next; // '' — все кампании получены
+} while (next);
 ```
 
-**2. Обновите Код** (10-30 мин):
-```typescript
-// ❌ СТАРЫЙ КОД (Type 8) — методы v0/v1 advert API удалены в v4.0.0
+### 7.0.0 (2026-12-21)
 
-// ✅ НОВЫЙ КОД (Type 9) — данные кампании через v2 advert API
-const campaigns = await sdk.promotion.getAdvertsV2({ ids: String(campaignId) });
-const products = campaigns.adverts?.[0]?.nm_settings || [];
-```
+**Удалённые методы** (WB отключил эндпоинты):
 
-**3. Тестирование и Развертывание** (15 мин)
+| Метод | WB отключил | Замена |
+|-------|-------------|--------|
+| `promotion.getAdvBudget()` | 2026-11-16 | `promotion.postV2Budget()` — бюджеты 1–50 кампаний за запрос |
+| `ordersFBS.getShippingPoints()` | 2026-11-20 | `ordersFBS.getSupplyShippingPoints(supplyId, { city, officeType })` |
 
-📖 **[Полное Руководство с 6 Практическими Примерами →](/guides/migration-v2.4-promotion-deprecation)**
-:::
+**Клиент**
+
+- При ответе 429 без заголовка `Retry-After` SDK учитывает заголовок WB `X-Ratelimit-Retry`.
+- Если ближайший слот лимита запросов наступает после `requestDeadlineMs`, запрос сразу отклоняется с `RequestDeadlineError` (подкласс `NetworkError`).
+- Запрос, ожидающий слот лимита дольше 60 секунд, один раз выводит предупреждение уровня `warn`.
+- Тела ошибок не в формате JSON (ArrayBuffer, Blob) декодируются, поэтому поля `WBAPIError.response` заполнены.
+- Лимит SDK для `products.getCardsList()` снижен до 80 запросов/мин, для `products.createErrorList()` — до 8 запросов/мин.
+
+### Обновление с 6.x и 5.x
+
+npm-версия 6.0.0 (2026-12-01) содержит breaking changes относительно 5.x:
+
+- Записи (POST/PUT/PATCH/DELETE) после 5xx или таймаута по умолчанию не повторяются. Включите `retryConfig.retryWrites: true`, только если повтор безопасен — [защита повторов записи](/ru/guides/configuration#защита-повторов-записи).
+- `parseMoneyAmount()` возвращает `NaN` для некорректных строк.
+- Целые int64 за пределами `Number.MAX_SAFE_INTEGER` приходят строками.
+- `NetworkError.cause` — простой `Error` с безопасной диагностикой вместо `AxiosError`.
+- Void-мутации продвижения выбрасывают `PromotionMutationError`, если тело ответа 2xx сообщает об отклонённых элементах.
 
 ---
 
@@ -114,7 +157,7 @@ const products = campaigns.adverts?.[0]?.nm_settings || [];
     <div class="stat-label">Покрытие тестами</div>
   </div>
   <div class="stat-card">
-    <div class="stat-number">1,200+</div>
+    <div class="stat-number">2,800+</div>
     <div class="stat-label">Тестов</div>
   </div>
   <div class="stat-card">
@@ -175,7 +218,7 @@ const products = campaigns.adverts?.[0]?.nm_settings || [];
 
 ### 🎯 Готовность к продакшену
 
-Проверено в боевых условиях с 98% покрытием тестами и 1,200+ тестами. Все 11 API модулей полностью реализованы и валидированы против официальных OpenAPI спецификаций Wildberries.
+Проверено в боевых условиях: 2,800+ тестов. Все 14 API модулей полностью реализованы и валидированы против официальных OpenAPI спецификаций Wildberries.
 
 ### ⚡ Экономия времени
 
@@ -208,7 +251,7 @@ const products = campaigns.adverts?.[0]?.nm_settings || [];
 | **Analytics** | 100% | Воронка продаж, поисковые запросы, CSV экспорт |
 | **Reports** | 100% | Отчеты о доходах, отчеты о продажах, экспорт данных |
 | **Communications** | 100% | Чат с клиентами, вопросы и ответы, управление отзывами |
-| **Promotion** | 100% | Кампании, промо-коды, реклама ⚠️ **[Требуется Миграция](/guides/migration-v2.4-promotion-deprecation)** |
+| **Promotion** | 100% | Кампании, ставки и автобиддер, статистика v4, WB Медиа, календарь акций ⚠️ **[Устаревшие методы](#whats-new)** |
 | **Tariffs** | 100% | Комиссионные ставки, расписание сборов |
 | **In-Store Pickup** | 100% | Заказы и управление пунктами выдачи |
 | **Orders DBS** | 100% | Заказы с доставкой продавцом, массовые операции, B2B, маркировка |

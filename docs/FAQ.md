@@ -32,7 +32,7 @@ npm install --save-dev typescript@^5.0.0
 
 ### 2. What are the minimum requirements to use the SDK?
 
-- **Node.js:** 18.x, 20.x, or 22.x LTS
+- **Node.js:** 20.0.0 or later (`engines` in `package.json`)
 - **TypeScript:** 5.0+ (for TypeScript projects)
 - **Wildberries API Key:** Required for authentication
 
@@ -124,19 +124,26 @@ Each retry attempt uses the configured timeout individually (not cumulative).
 
 ### 7. Can I override base URLs for different environments?
 
-Yes, you can override base URLs per module:
+Yes. `baseUrls` replaces the default origin of selected API categories; request paths,
+parameters and bodies stay unchanged:
 
 ```typescript
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY,
   baseUrls: {
     products: 'https://staging-content-api.wildberries.ru',
-    ordersFBS: 'https://staging-marketplace-api.wildberries.ru'
+    orders: 'https://staging-marketplace-api.wildberries.ru'
   }
 });
 ```
 
+Each entry must be an absolute HTTP(S) origin without a path, query or credentials;
+otherwise the SDK throws `TypeError` when it is created. The SDK sends your API key to the
+replacement origin.
+
 **Use Case:** Testing with sandbox/staging environments.
+
+**See also:** [Configuration Guide — API Origin Overrides](guides/configuration.md#api-origin-overrides) (category keys and aliases)
 
 ---
 
@@ -153,7 +160,12 @@ const sdk = new WildberriesSDK({
 });
 ```
 
-**See also:** [Error Handling Guide](guides/best-practices.md#retry-logic)
+Since 6.0.0, a write (POST/PUT/PATCH/DELETE) that already reached the server is **not**
+retried after a 5xx response, timeout or network failure, because repeating it could apply
+the change twice. HTTP 429 stays retryable. Set `retryConfig.retryWrites: true` only when your
+writes are safe to repeat.
+
+**See also:** [Error Handling Guide](guides/best-practices.md#retry-logic) · [Write Retry Protection](guides/configuration.md#write-retry-protection)
 
 ---
 
@@ -417,6 +429,10 @@ try {
 }
 ```
 
+Promotion writes such as `setMinusPhrases()` or `setNormqueryBids()` throw
+`PromotionMutationError` when WB answers 2xx but reports rejected items in `failed` or
+`errors`.
+
 **See also:** [Error Handling Guide](guides/best-practices.md#error-handling)
 
 ---
@@ -462,7 +478,7 @@ try {
 The SDK automatically handles rate limits:
 
 1. **Detection:** SDK detects 429 response
-2. **Wait:** Automatically waits for retry period
+2. **Wait:** Waits at least the `Retry-After` delay (WB's `X-Ratelimit-Retry` header is used when `Retry-After` is absent; 5 seconds when neither is sent; capped at 5 minutes)
 3. **Retry:** Retries request after delay
 4. **Throw:** If max retries exceeded, throws `RateLimitError`
 
@@ -489,8 +505,9 @@ Rate limits vary by endpoint:
 
 | API Module | Typical Limit | Notes |
 |------------|---------------|-------|
-| Products (create) | 1 req/10s | Strictest limit |
-| Products (read) | 3 req/min | Category queries |
+| Products (card upload) | 10 req/min | `createCardsUpload()` |
+| Products (card list) | 80 req/min | `getCardsList()` (reduced from 100 in 7.0.0) |
+| Products (categories) | 100 req/min | `getParentAll()` and other directory queries |
 | Orders | 5 req/min | FBS/FBW order fetching |
 | Finances | 10 req/min | Balance, transactions |
 | Analytics | 5 req/min | Performance queries |

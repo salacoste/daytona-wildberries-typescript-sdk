@@ -13,7 +13,7 @@ Complete TypeScript API reference for the Wildberries SDK. Browse all modules, c
 - **[WildberriesSDK](/api/classes/WildberriesSDK)** - Main SDK class aggregating all 14 modules
 - **[BaseClient](/api/classes/BaseClient)** - HTTP client with retry and timeout handling
 - **[RateLimiter](/api/-internal-/classes/RateLimiter)** - Per-endpoint rate limit enforcement
-- **[RetryHandler](/api/-internal-/classes/RetryHandler)** - Exponential backoff retry logic
+- **[RetryHandler](/api/-internal-/classes/RetryHandler)** - Exponential backoff retry logic (dispatched writes are single-attempt unless `retryWrites` is enabled)
 
 ## SDK Modules
 
@@ -30,7 +30,7 @@ Complete reference for all 14 API modules covering product management, orders, f
 | **[AnalyticsModule](/api/classes/AnalyticsModule)** | Sales analytics, performance metrics, CSV reports | seller-analytics-api |
 | **[ReportsModule](/api/classes/ReportsModule)** | Async report generation and retrieval | statistics-api |
 | **[CommunicationsModule](/api/classes/CommunicationsModule)** | Customer chat, Q&A, reviews | common-api |
-| **[PromotionModule](/api/classes/PromotionModule)** | Campaigns, promo codes, advertising | advert-api |
+| **[PromotionModule](/api/classes/PromotionModule)** | Campaigns, bids, autobidder, statistics, calendar promotions | advert-api |
 | **[TariffsModule](/api/classes/TariffsModule)** | Commission rates, tariff info, fees | - |
 | **[InStorePickupModule](/api/classes/InStorePickupModule)** | Click & collect pickup orders | - |
 | **[UserManagementModule](/api/classes/UserManagementModule)** | Seller profile user & access management | common-api |
@@ -53,6 +53,8 @@ Comprehensive error hierarchy for precise error handling:
 - **[RateLimitError](/api/classes/RateLimitError)** - 429 rate limit errors
 - **[ValidationError](/api/classes/ValidationError)** - 400/422 validation errors
 - **[NetworkError](/api/classes/NetworkError)** - Network failure errors
+- **[PromotionMutationError](/api/classes/PromotionMutationError)** - Promotion write answered 2xx but reported rejected items
+- **[MetaValidationFailError](/api/classes/MetaValidationFailError)** - FBS marking-code validation failures with `metaDetails`
 
 ## Common Interfaces
 
@@ -84,8 +86,8 @@ const sdk = new WildberriesSDK({
 
 // Access any of the 14 modules
 const categories = await sdk.products.getParentAll();
-const orders = await sdk.ordersFBS.getOrders({ limit: 10 });
-const balance = await sdk.finances.getBalance();
+const orders = await sdk.ordersFBS.orders({ limit: 10, next: 0 });
+const balance = await sdk.finances.getAccountBalance();
 ```
 
 ## Error Handling Example
