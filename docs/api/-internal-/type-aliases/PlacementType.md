@@ -6,7 +6,7 @@
 type PlacementType = "combined" | "search" | "recommendation";
 ```
 
-Defined in: [types/promotion.types.ts:24](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L24)
+Defined in: [types/promotion.types.ts:32](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L32)
 
 Места размещения (перечисление WB `PlacementType`):
  - `search` — поиск

@@ -2,7 +2,7 @@
 
 # Class: RetryHandler
 
-Defined in: [client/retry-handler.ts:206](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/retry-handler.ts#L206)
+Defined in: [client/retry-handler.ts:265](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/retry-handler.ts#L265)
 
 RetryHandler - Automatic retry with exponential backoff
 
@@ -16,7 +16,8 @@ failed operations with configurable delays and backoff strategies.
 **Exponential Backoff:**
 - Formula: `delay = retryDelay * 2^attempt * jitter`
 - Jitter: Random ±10% to prevent thundering herd
-- Max delay: Capped at 30 seconds
+- Local backoff is capped at 30 seconds. A server delay (`Retry-After` or WB's
+  `X-Ratelimit-Retry`) can require a longer wait, up to 5 minutes.
 
 ## Example
 
@@ -41,7 +42,7 @@ const result = await handler.executeWithRetry(
 new RetryHandler(config?: RetryConfig, logLevel?: "debug" | "info" | "warn" | "error"): RetryHandler;
 ```
 
-Defined in: [client/retry-handler.ts:229](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/retry-handler.ts#L229)
+Defined in: [client/retry-handler.ts:288](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/retry-handler.ts#L288)
 
 Creates a new RetryHandler instance
 
@@ -77,11 +78,11 @@ const handler = new RetryHandler({
 ```ts
 executeWithRetry<T>(
    operation: () => Promise<T>, 
-   operationName: string, 
+   operationLabel: string, 
 options?: RetryOptions): Promise<T>;
 ```
 
-Defined in: [client/retry-handler.ts:285](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/retry-handler.ts#L285)
+Defined in: [client/retry-handler.ts:345](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/retry-handler.ts#L345)
 
 Executes an async operation with automatic retry on transient failures
 
@@ -105,7 +106,7 @@ are likely to be transient (network errors, server errors, rate limits).
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
 | `operation` | () => `Promise`\<`T`\> | `undefined` | Async function to execute (and retry on failure) |
-| `operationName` | `string` | `'operation'` | Description of operation for logging (optional) |
+| `operationLabel` | `string` | `'operation'` | Optional label. Only its HTTP verb or a registered operation key is logged. |
 | `options?` | [`RetryOptions`](../interfaces/RetryOptions.md) | `undefined` | - |
 
 #### Returns

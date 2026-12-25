@@ -2,7 +2,7 @@
 
 # Interface: WbWarehousesStockResponse
 
-Defined in: [types/analytics.types.ts:1790](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1790)
+Defined in: [types/analytics.types.ts:1823](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1823)
 
 Response from POST /api/analytics/v1/stocks-report/wb-warehouses
 
@@ -14,5 +14,5 @@ Response from POST /api/analytics/v1/stocks-report/wb-warehouses
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="data"></a> `data` | \{ `items`: [`WbWarehouseStockItem`](WbWarehouseStockItem.md)[]; \} | [types/analytics.types.ts:1791](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1791) |
-| `data.items` | [`WbWarehouseStockItem`](WbWarehouseStockItem.md)[] | [types/analytics.types.ts:1792](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1792) |
+| <a id="data"></a> `data` | \{ `items`: [`WbWarehouseStockItem`](WbWarehouseStockItem.md)[]; \} | [types/analytics.types.ts:1824](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1824) |
+| `data.items` | [`WbWarehouseStockItem`](WbWarehouseStockItem.md)[] | [types/analytics.types.ts:1825](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1825) |

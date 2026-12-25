@@ -6,7 +6,7 @@
 type B2bWholesaleGoods = B2bWholesaleGood[];
 ```
 
-Defined in: [types/products.types.ts:227](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/products.types.ts#L227)
+Defined in: [types/products.types.ts:227](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L227)
 
 Товары и пороги оптовых скидок для B2B-продаж. Максимум 1 000 товаров.
 

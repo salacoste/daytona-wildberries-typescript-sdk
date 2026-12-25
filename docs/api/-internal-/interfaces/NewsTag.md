@@ -2,7 +2,7 @@
 
 # Interface: NewsTag
 
-Defined in: [types/general.types.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L36)
+Defined in: [types/general.types.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L36)
 
 News tag structure
 
@@ -10,5 +10,5 @@ News tag structure
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="id"></a> `id` | `number` | ID тега | [types/general.types.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L38) |
-| <a id="name"></a> `name` | `string` | Название тега | [types/general.types.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L40) |
+| <a id="id"></a> `id` | `number` | ID тега | [types/general.types.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L38) |
+| <a id="name"></a> `name` | `string` | Название тега | [types/general.types.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L40) |

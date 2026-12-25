@@ -2,11 +2,11 @@
 
 # Interface: RequestWithDate
 
-Defined in: [types/promotion.types.ts:525](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L525)
+Defined in: [types/promotion.types.ts:520](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L520)
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="id"></a> `id` | `number` | ID кампании | [types/promotion.types.ts:527](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L527) |
-| <a id="dates"></a> `dates` | `string`[] | Даты, за которые нужно получить информацию | [types/promotion.types.ts:529](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L529) |
+| <a id="id"></a> `id` | `number` | ID кампании | [types/promotion.types.ts:522](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L522) |
+| <a id="dates"></a> `dates` | `string`[] | Даты, за которые нужно получить информацию | [types/promotion.types.ts:524](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L524) |

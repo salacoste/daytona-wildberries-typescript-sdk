@@ -2,7 +2,7 @@
 
 # Interface: ProblemJsonFields
 
-Defined in: [client/base-client.ts:33](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L33)
+Defined in: [client/base-client.ts:85](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L85)
 
 Parsed fields from an RFC 7807 problem+json error response.
 
@@ -14,11 +14,11 @@ Parsed fields from an RFC 7807 problem+json error response.
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="title"></a> `title?` | `string` | [client/base-client.ts:34](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L34) |
-| <a id="detail"></a> `detail?` | `string` | [client/base-client.ts:35](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L35) |
-| <a id="code"></a> `code?` | `string` | [client/base-client.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L36) |
-| <a id="requestid"></a> `requestId?` | `string` | [client/base-client.ts:37](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L37) |
-| <a id="origin"></a> `origin?` | `string` | [client/base-client.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L38) |
-| <a id="status"></a> `status?` | `number` | [client/base-client.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L39) |
-| <a id="statustext"></a> `statusText?` | `string` | [client/base-client.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L40) |
-| <a id="timestamp"></a> `timestamp?` | `string` | [client/base-client.ts:41](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/client/base-client.ts#L41) |
+| <a id="title"></a> `title?` | `string` | [client/base-client.ts:86](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L86) |
+| <a id="detail"></a> `detail?` | `string` | [client/base-client.ts:87](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L87) |
+| <a id="code"></a> `code?` | `string` | [client/base-client.ts:88](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L88) |
+| <a id="requestid"></a> `requestId?` | `string` | [client/base-client.ts:89](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L89) |
+| <a id="origin"></a> `origin?` | `string` | [client/base-client.ts:90](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L90) |
+| <a id="status"></a> `status?` | `number` | [client/base-client.ts:91](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L91) |
+| <a id="statustext"></a> `statusText?` | `string` | [client/base-client.ts:92](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L92) |
+| <a id="timestamp"></a> `timestamp?` | `string` | [client/base-client.ts:93](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/base-client.ts#L93) |

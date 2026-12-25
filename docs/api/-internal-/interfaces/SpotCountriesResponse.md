@@ -2,7 +2,7 @@
 
 # Interface: SpotCountriesResponse
 
-Defined in: [types/orders-fbs.types.ts:1061](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1061)
+Defined in: [types/orders-fbs.types.ts:1079](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1079)
 
 Response for GET /api/marketplace/v3/fbs/dictionaries/countries/oksm
 Maps to swagger schema: CountriesOKSMList
@@ -11,4 +11,4 @@ Maps to swagger schema: CountriesOKSMList
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="countries"></a> `countries` | [`SpotCountry`](SpotCountry.md)[] | OKSM countries list | [types/orders-fbs.types.ts:1063](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1063) |
+| <a id="countries"></a> `countries` | [`SpotCountry`](SpotCountry.md)[] | OKSM countries list | [types/orders-fbs.types.ts:1081](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1081) |

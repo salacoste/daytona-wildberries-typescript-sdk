@@ -6,11 +6,14 @@
 const operationMetadata: Record<string, OperationMetadata>;
 ```
 
-Defined in: [config/operation-metadata.ts:89](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/config/operation-metadata.ts#L89)
+Defined in: [config/operation-metadata.ts:92](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/config/operation-metadata.ts#L92)
 
 Registry of operation metadata for all SDK operations
 
-Keys follow the pattern: '{module}.{methodName}'
+Keys follow the pattern: '{module}.{methodName}'. The supplemental module uses
+'1_0_0'. The getSupplies alias delegates to ordersFBS.supplies. Promotion autobid
+methods retain their getV0Autobid and putV0Autobid keys for compatibility.
+Historical entries remain available to callers of the public helpers.
 
 ## Example
 

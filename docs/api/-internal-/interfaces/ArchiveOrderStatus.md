@@ -2,7 +2,7 @@
 
 # Interface: ArchiveOrderStatus
 
-Defined in: [types/orders-fbs.types.ts:961](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L961)
+Defined in: [types/orders-fbs.types.ts:979](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L979)
 
 Status information for an archived FBS order
 Maps to swagger schema: v3.ArchiveOrderStatus
@@ -11,5 +11,5 @@ Maps to swagger schema: v3.ArchiveOrderStatus
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="supplierstatus"></a> `supplierStatus` | `string` | Supplier-side order status | [types/orders-fbs.types.ts:963](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L963) |
-| <a id="wbstatus"></a> `wbStatus` | `string` | Wildberries-side order status | [types/orders-fbs.types.ts:965](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L965) |
+| <a id="supplierstatus"></a> `supplierStatus` | `string` | Supplier-side order status | [types/orders-fbs.types.ts:981](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L981) |
+| <a id="wbstatus"></a> `wbStatus` | `string` | Wildberries-side order status | [types/orders-fbs.types.ts:983](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L983) |

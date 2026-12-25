@@ -19,21 +19,21 @@ type ModelsExciseReportResponseData = {
 }[];
 ```
 
-Defined in: [types/reports.types.ts:226](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L226)
+Defined in: [types/reports.types.ts:197](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L197)
 
 ## Type Declaration
 
 | Name | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| `name?` | `string` | Страна покупателя | [types/reports.types.ts:228](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L228) |
-| `price?` | `number` | Цена товара, с НДС | [types/reports.types.ts:230](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L230) |
-| `currency_name_short?` | `string` | Валюта | [types/reports.types.ts:232](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L232) |
-| `excise_short?` | `string` | Код маркировки | [types/reports.types.ts:234](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L234) |
-| `barcode?` | `string` | Баркод | [types/reports.types.ts:236](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L236) |
-| `nm_id?` | `number` | Артикул WB | [types/reports.types.ts:238](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L238) |
-| `operation_type_id?` | `number` | Тип операции, если есть: * `1` — вывод из оборота * `2` — возврат в оборот | [types/reports.types.ts:240](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L240) |
-| `fiscal_doc_number?` | `number` | Номер фискального документа (чека полного расчёта), если есть | [types/reports.types.ts:242](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L242) |
-| `fiscal_dt?` | `string` | Дата фискализации (дата в чеке), если есть, `ГГГГ-ММ-ДД` | [types/reports.types.ts:244](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L244) |
-| `fiscal_drive_number?` | `string` | Номер фискального накопителя, если есть | [types/reports.types.ts:246](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L246) |
-| `rid?` | `number` | `Rid` | [types/reports.types.ts:248](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L248) |
-| `srid?` | `string` | `Srid` | [types/reports.types.ts:250](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L250) |
+| `name?` | `string` | Страна покупателя | [types/reports.types.ts:199](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L199) |
+| `price?` | `number` | Цена товара, с НДС | [types/reports.types.ts:201](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L201) |
+| `currency_name_short?` | `string` | Валюта | [types/reports.types.ts:203](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L203) |
+| `excise_short?` | `string` | Код маркировки | [types/reports.types.ts:205](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L205) |
+| `barcode?` | `string` | Баркод | [types/reports.types.ts:207](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L207) |
+| `nm_id?` | `number` | Артикул WB | [types/reports.types.ts:209](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L209) |
+| `operation_type_id?` | `number` | Тип операции, если есть: * `1` — вывод из оборота * `2` — возврат в оборот | [types/reports.types.ts:211](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L211) |
+| `fiscal_doc_number?` | `number` | Номер фискального документа (чека полного расчёта), если есть | [types/reports.types.ts:213](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L213) |
+| `fiscal_dt?` | `string` | Дата фискализации (дата в чеке), если есть, `ГГГГ-ММ-ДД` | [types/reports.types.ts:215](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L215) |
+| `fiscal_drive_number?` | `string` | Номер фискального накопителя, если есть | [types/reports.types.ts:217](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L217) |
+| `rid?` | `number` | `Rid` | [types/reports.types.ts:219](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L219) |
+| `srid?` | `string` | `Srid` | [types/reports.types.ts:221](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L221) |

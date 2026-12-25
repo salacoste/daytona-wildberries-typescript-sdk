@@ -6,7 +6,7 @@
 type PlanBuilderActivationStatus = "active" | "pendingActivation" | "pendingDeactivation";
 ```
 
-Defined in: [types/general.types.ts:357](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/general.types.ts#L357)
+Defined in: [types/general.types.ts:382](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L382)
 
 Activation status of a Plan Builder (Tariff Constructor) option or package.
 

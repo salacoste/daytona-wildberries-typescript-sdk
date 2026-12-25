@@ -6,7 +6,7 @@
 function clampBid(recommendations: BidsRecommendationsResponse, bidKopecks: number): number;
 ```
 
-Defined in: [utils/bid-validation.ts:126](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/bid-validation.ts#L126)
+Defined in: [utils/bid-validation.ts:134](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L134)
 
 Clamp a desired bid into an article's recommendation range.
 

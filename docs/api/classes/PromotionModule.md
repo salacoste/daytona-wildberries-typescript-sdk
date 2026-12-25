@@ -2,7 +2,7 @@
 
 # Class: PromotionModule
 
-Defined in: [modules/promotion/index.ts:63](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L63)
+Defined in: [modules/promotion/index.ts:132](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L132)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/promotion/index.ts:63](https://github.com/salacoste/daytona
 new PromotionModule(client: BaseClient): PromotionModule;
 ```
 
-Defined in: [modules/promotion/index.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L64)
+Defined in: [modules/promotion/index.ts:133](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L133)
 
 #### Parameters
 
@@ -29,12 +29,10 @@ Defined in: [modules/promotion/index.ts:64](https://github.com/salacoste/daytona
 ### getAdvDelete()
 
 ```ts
-getAdvDelete(options?: {
-  id: number;
-}): Promise<void>;
+getAdvDelete(options?: AdvIdParams): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:81](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L81)
+Defined in: [modules/promotion/index.ts:151](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L151)
 
 Удаление кампании
 
@@ -44,8 +42,7 @@ Defined in: [modules/promotion/index.ts:81](https://github.com/salacoste/daytona
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `id`: `number`; \} | Query parameters |
-| `options.id?` | `number` | - |
+| `options?` | [`AdvIdParams`](../type-aliases/AdvIdParams.md) | Query parameters |
 
 #### Returns
 
@@ -69,11 +66,18 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1delete/get](https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1delete/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getAdvDelete({});
-console.log(result);
+await sdk.promotion.getAdvDelete({ id: 12345 });
 ```
 
 ***
@@ -81,13 +85,10 @@ console.log(result);
 ### createAdvRename()
 
 ```ts
-createAdvRename(data?: {
-  advertId: number;
-  name: string;
-}): Promise<void>;
+createAdvRename(data?: AdvRenameRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:103](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L103)
+Defined in: [modules/promotion/index.ts:175](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L175)
 
 Переименование кампании
 
@@ -97,9 +98,7 @@ Defined in: [modules/promotion/index.ts:103](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data?` | \{ `advertId`: `number`; `name`: `string`; \} | Request body data |
-| `data.advertId?` | `number` | - |
-| `data.name?` | `string` | - |
+| `data?` | [`AdvRenameRequest`](../type-aliases/AdvRenameRequest.md) | Request body data |
 
 #### Returns
 
@@ -123,11 +122,18 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1rename/post](https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1rename/post)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.createAdvRename({});
-console.log(result);
+await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое название' });
 ```
 
 ***
@@ -135,12 +141,10 @@ console.log(result);
 ### getAdvStop()
 
 ```ts
-getAdvStop(options?: {
-  id: number;
-}): Promise<void>;
+getAdvStop(options?: AdvIdParams): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:124](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L124)
+Defined in: [modules/promotion/index.ts:198](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L198)
 
 Завершение кампании
 
@@ -150,8 +154,7 @@ Defined in: [modules/promotion/index.ts:124](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `id`: `number`; \} | Query parameters |
-| `options.id?` | `number` | - |
+| `options?` | [`AdvIdParams`](../type-aliases/AdvIdParams.md) | Query parameters |
 
 #### Returns
 
@@ -175,11 +178,18 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1stop/get](https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1stop/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getAdvStop({});
-console.log(result);
+await sdk.promotion.getAdvStop({ id: 12345 });
 ```
 
 ***
@@ -187,18 +197,10 @@ console.log(result);
 ### updateAuctionPlacement()
 
 ```ts
-updateAuctionPlacement(data: {
-  placements: {
-     advert_id: number;
-     placements: {
-        search: boolean;
-        recommendations: boolean;
-     };
-  }[];
-}): Promise<void>;
+updateAuctionPlacement(data: UpdateAuctionPlacementRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:145](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L145)
+Defined in: [modules/promotion/index.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L224)
 
 Изменение мест размещения в кампаниях с ручной ставкой
 
@@ -208,8 +210,7 @@ Defined in: [modules/promotion/index.ts:145](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | \{ `placements`: \{ `advert_id`: `number`; `placements`: \{ `search`: `boolean`; `recommendations`: `boolean`; \}; \}[]; \} | Request body data |
-| `data.placements` | \{ `advert_id`: `number`; `placements`: \{ `search`: `boolean`; `recommendations`: `boolean`; \}; \}[] | - |
+| `data` | [`UpdateAuctionPlacementRequest`](../type-aliases/UpdateAuctionPlacementRequest.md) | Request body data |
 
 #### Returns
 
@@ -233,10 +234,20 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1auction~1placements/put](https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1auction~1placements/put)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.updateAuctionPlacement({});
+await sdk.promotion.updateAuctionPlacement({
+ placements: [{ advert_id: 12345, placements: { search: true, recommendations: false } }],
+});
 ```
 
 ***
@@ -244,20 +255,10 @@ const result = await sdk.promotion.updateAuctionPlacement({});
 ### getAdvBalance()
 
 ```ts
-getAdvBalance(): Promise<{
-  balance?: number;
-  net?: number;
-  bonus?: number;
-  currency?: string;
-  cashbacks?: {
-     sum?: number;
-     percent?: number;
-     expiration_date?: string;
-  }[];
-}>;
+getAdvBalance(): Promise<AdvBalanceResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:167](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L167)
+Defined in: [modules/promotion/index.ts:248](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L248)
 
 Баланс
 
@@ -265,17 +266,7 @@ Defined in: [modules/promotion/index.ts:167](https://github.com/salacoste/dayton
 
 #### Returns
 
-`Promise`\<\{
-  `balance?`: `number`;
-  `net?`: `number`;
-  `bonus?`: `number`;
-  `currency?`: `string`;
-  `cashbacks?`: \{
-     `sum?`: `number`;
-     `percent?`: `number`;
-     `expiration_date?`: `string`;
-  \}[];
-\}\>
+`Promise`\<[`AdvBalanceResponse`](../type-aliases/AdvBalanceResponse.md)\>
 
 Успешно
 
@@ -294,84 +285,15 @@ When request data is invalid (400/422)
 #### Throws
 
 When network request fails or times out
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1balance/get](https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1balance/get)
 
 #### Example
 
 ```ts
 const result = await sdk.promotion.getAdvBalance();
-console.log(result);
-```
-
-***
-
-### ~~getAdvBudget()~~
-
-```ts
-getAdvBudget(options?: {
-  id: number;
-}): Promise<{
-  cash?: number;
-  netting?: number;
-  total?: number;
-  currency?: string;
-}>;
-```
-
-Defined in: [modules/promotion/index.ts:208](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L208)
-
-Бюджет кампании (устарело)
-
-Метод возвращает информацию о бюджете [кампании](/openapi/promotion#tag/Kampanii/paths/~1adv~1v1~1promotion~1adverts/post) — максимальной сумме затрат на кампанию. Бюджет кампании можно [пополнить](/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget~1deposit/post).
-
-**WB отключает этот метод 16 ноября 2026 года** ([релиз-нот](https://dev.wildberries.ru/en/release-notes?id=582)).
-Используйте [PromotionModule.postV2Budget](#postv2budget) — он возвращает бюджеты
-сразу нескольких кампаний за один запрос.
-
-<div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 4 запроса | 250 миллисекунд | 4 запроса | </div>
-
-#### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `options?` | \{ `id`: `number`; \} | Query parameters |
-| `options.id?` | `number` | - |
-
-#### Returns
-
-`Promise`\<\{
-  `cash?`: `number`;
-  `netting?`: `number`;
-  `total?`: `number`;
-  `currency?`: `string`;
-\}\>
-
-Успешно
-
-#### Throws
-
-When API key is invalid (401/403)
-
-#### Throws
-
-When rate limit exceeded (429)
-
-#### Throws
-
-When request data is invalid (400/422)
-
-#### Throws
-
-When network request fails or times out
-
-#### Deprecated
-
-WB отключает GET /adv/v1/budget 16 ноября 2026 года. Используйте
-[PromotionModule.postV2Budget](#postv2budget). Метод будет удалён в v5.
-
-#### Example
-
-```ts
-const result = await sdk.promotion.getAdvBudget({});
 console.log(result);
 ```
 
@@ -383,7 +305,7 @@ console.log(result);
 postV2Budget(data: V2BudgetRequest): Promise<V2BudgetResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L263)
+Defined in: [modules/promotion/index.ts:291](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L291)
 
 Бюджеты кампаний (V2)
 
@@ -400,9 +322,6 @@ Defined in: [modules/promotion/index.ts:263](https://github.com/salacoste/dayton
 [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) —
 НЕ в минорных (не в копейках). Если по кампании нет данных,
 соответствующий элемент `adverts` — `null`.
-
-Заменяет метод [PromotionModule.getAdvBudget](#getadvbudget) (GET /adv/v1/budget),
-который WB отключит 16 ноября 2026 года.
 
 Rate limit: 20 requests per minute, 3s interval, burst 4 (Personal/Service tokens)
 
@@ -436,7 +355,7 @@ When network request fails or times out
 
 #### Since
 
-task-191
+4.4.0
 
 #### See
 
@@ -458,18 +377,10 @@ for (const advert of result.adverts) {
 ### createBudgetDeposit()
 
 ```ts
-createBudgetDeposit(data: {
-  sum?: number;
-  cashback_sum?: number;
-  cashback_percent?: number;
-  type?: number;
-  return?: boolean;
-}, options?: {
-  id: number;
-}): Promise<ResponseWithReturn>;
+createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams): Promise<ResponseWithReturn>;
 ```
 
-Defined in: [modules/promotion/index.ts:287](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L287)
+Defined in: [modules/promotion/index.ts:318](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L318)
 
 Пополнение бюджета кампании
 
@@ -479,14 +390,8 @@ Defined in: [modules/promotion/index.ts:287](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | \{ `sum?`: `number`; `cashback_sum?`: `number`; `cashback_percent?`: `number`; `type?`: `number`; `return?`: `boolean`; \} | Request body data |
-| `data.sum?` | `number` | - |
-| `data.cashback_sum?` | `number` | - |
-| `data.cashback_percent?` | `number` | - |
-| `data.type?` | `number` | - |
-| `data.return?` | `boolean` | - |
-| `options?` | \{ `id`: `number`; \} | Query parameters |
-| `options.id?` | `number` | - |
+| `data` | [`BudgetDepositRequest`](../type-aliases/BudgetDepositRequest.md) | Request body data |
+| `options?` | [`BudgetDepositParams`](../type-aliases/BudgetDepositParams.md) | Query parameters |
 
 #### Returns
 
@@ -510,11 +415,17 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget~1deposit/post](https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget~1deposit/post)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.createBudgetDeposit({}, {});
-console.log(result);
+const result = await sdk.promotion.createBudgetDeposit(
+  { sum: 1000 },
+  { id: 12345 }
+);
 ```
 
 ***
@@ -522,22 +433,10 @@ console.log(result);
 ### getAdvUpd()
 
 ```ts
-getAdvUpd(options?: {
-  from: string;
-  to: string;
-}): Promise<{
-  updNum?: number;
-  updTime?: string;
-  updSum?: number;
-  advertId?: number;
-  campName?: string;
-  advertType?: number;
-  paymentType?: string;
-  advertStatus?: number;
-}[]>;
+getAdvUpd(options?: GetAdvUpdParams): Promise<AdvUpdItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:319](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L319)
+Defined in: [modules/promotion/index.ts:345](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L345)
 
 Получение истории затрат
 
@@ -547,22 +446,11 @@ Defined in: [modules/promotion/index.ts:319](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `from`: `string`; `to`: `string`; \} | Query parameters |
-| `options.from?` | `string` | - |
-| `options.to?` | `string` | - |
+| `options?` | [`GetAdvUpdParams`](../type-aliases/GetAdvUpdParams.md) | Query parameters |
 
 #### Returns
 
-`Promise`\<\{
-  `updNum?`: `number`;
-  `updTime?`: `string`;
-  `updSum?`: `number`;
-  `advertId?`: `number`;
-  `campName?`: `string`;
-  `advertType?`: `number`;
-  `paymentType?`: `string`;
-  `advertStatus?`: `number`;
-\}[]\>
+`Promise`\<[`AdvUpdItem`](../type-aliases/AdvUpdItem.md)[]\>
 
 Успешно
 
@@ -582,10 +470,14 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1upd/get](https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1upd/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getAdvUpd({});
+const result = await sdk.promotion.getAdvUpd({ from: '2026-12-01', to: '2026-12-07' });
 console.log(result);
 ```
 
@@ -594,21 +486,10 @@ console.log(result);
 ### getAdvPayments()
 
 ```ts
-getAdvPayments(options?: {
-  from?: string;
-  to?: string;
-}): Promise<{
-  id?: number;
-  date?: string;
-  sum?: number;
-  type?: number;
-  statusId?: number;
-  cardStatus?: string;
-  currency?: string;
-}[]>;
+getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:363](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L363)
+Defined in: [modules/promotion/index.ts:368](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L368)
 
 Получение истории пополнений счёта
 
@@ -618,23 +499,13 @@ Defined in: [modules/promotion/index.ts:363](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `from?`: `string`; `to?`: `string`; \} | Query parameters |
-| `options.from?` | `string` | - |
-| `options.to?` | `string` | - |
+| `options?` | [`GetAdvPaymentsParams`](../type-aliases/GetAdvPaymentsParams.md) | Query parameters |
 
 #### Returns
 
-`Promise`\<\{
-  `id?`: `number`;
-  `date?`: `string`;
-  `sum?`: `number`;
-  `type?`: `number`;
-  `statusId?`: `number`;
-  `cardStatus?`: `string`;
-  `currency?`: `string`;
-\}[]\>
+`Promise`\<[`AdvPaymentItem`](../type-aliases/AdvPaymentItem.md)[]\>
 
-Успешно
+В Node.js при HTTP 200 приходит массив, при HTTP 204 — пустая строка `''`. В 7.x для совместимости сохранён тип `Promise<AdvPaymentItem[]>`.
 
 #### Throws
 
@@ -652,11 +523,15 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1payments/get](https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1payments/get)
+
 #### Example
 
 ```ts
 const result = await sdk.promotion.getAdvPayments({});
-console.log(result);
+const payments = Array.isArray(result) ? result : [];
 ```
 
 ***
@@ -664,26 +539,10 @@ console.log(result);
 ### updateAuctionNm()
 
 ```ts
-updateAuctionNm(data: {
-  nms: {
-     advert_id: number;
-     nms: {
-        add?: unknown;
-        delete?: number[];
-     };
-  }[];
-}): Promise<{
-  nms: {
-     advert_id: number;
-     nms: {
-        added: number[];
-        deleted: number[];
-     };
-  }[];
-}>;
+updateAuctionNm(data: UpdateAuctionNmRequest): Promise<UpdateAuctionNmResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:405](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L405)
+Defined in: [modules/promotion/index.ts:393](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L393)
 
 Изменение списка карточек товаров в кампаниях
 
@@ -693,20 +552,11 @@ Defined in: [modules/promotion/index.ts:405](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | \{ `nms`: \{ `advert_id`: `number`; `nms`: \{ `add?`: `unknown`; `delete?`: `number`[]; \}; \}[]; \} | Request body data |
-| `data.nms` | \{ `advert_id`: `number`; `nms`: \{ `add?`: `unknown`; `delete?`: `number`[]; \}; \}[] | - |
+| `data` | [`UpdateAuctionNmRequest`](../type-aliases/UpdateAuctionNmRequest.md) | Request body data |
 
 #### Returns
 
-`Promise`\<\{
-  `nms`: \{
-     `advert_id`: `number`;
-     `nms`: \{
-        `added`: `number`[];
-        `deleted`: `number`[];
-     \};
-  \}[];
-\}\>
+`Promise`\<[`UpdateAuctionNmResponse`](../type-aliases/UpdateAuctionNmResponse.md)\>
 
 Успешно
 
@@ -726,10 +576,16 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Parametry-kampanij/paths/~1adv~1v0~1auction~1nms/patch](https://dev.wildberries.ru/openapi/promotion#tag/Parametry-kampanij/paths/~1adv~1v0~1auction~1nms/patch)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.updateAuctionNm({});
+const result = await sdk.promotion.updateAuctionNm({
+ nms: [{ advert_id: 12345, nms: { add: [11111111, 44444444], delete: [55555555] } }],
+});
 console.log(result);
 ```
 
@@ -738,17 +594,10 @@ console.log(result);
 ### getAdvCount()
 
 ```ts
-getAdvCount(): Promise<{
-  all?: number;
-  adverts?: {
-     type?: number;
-     status?: number;
-     count?: number;
-  };
-}>;
+getAdvCount(): Promise<AdvCountResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:429](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L429)
+Defined in: [modules/promotion/index.ts:418](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L418)
 
 Количество медиакампаний
 
@@ -756,14 +605,7 @@ Defined in: [modules/promotion/index.ts:429](https://github.com/salacoste/dayton
 
 #### Returns
 
-`Promise`\<\{
-  `all?`: `number`;
-  `adverts?`: \{
-     `type?`: `number`;
-     `status?`: `number`;
-     `count?`: `number`;
-  \};
-\}\>
+`Promise`\<[`AdvCountResponse`](../type-aliases/AdvCountResponse.md)\>
 
 Успешно
 
@@ -782,6 +624,10 @@ When request data is invalid (400/422)
 #### Throws
 
 When network request fails or times out
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1count/get](https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1count/get)
 
 #### Example
 
@@ -795,25 +641,10 @@ console.log(result);
 ### getAdvAdverts()
 
 ```ts
-getAdvAdverts(options?: {
-  status?: number;
-  type?: number;
-  limit?: number;
-  offset?: number;
-  order?: string;
-  direction?: string;
-}): Promise<{
-  advertId?: number;
-  name?: string;
-  brand?: string;
-  type?: number;
-  status?: number;
-  createTime?: string;
-  endTime?: string;
-}[]>;
+getAdvAdverts(options?: GetAdvAdvertsParams): Promise<AdvAdvertItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:456](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L456)
+Defined in: [modules/promotion/index.ts:443](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L443)
 
 Список медиакампаний
 
@@ -823,25 +654,11 @@ Defined in: [modules/promotion/index.ts:456](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `status?`: `number`; `type?`: `number`; `limit?`: `number`; `offset?`: `number`; `order?`: `string`; `direction?`: `string`; \} | Query parameters |
-| `options.status?` | `number` | - |
-| `options.type?` | `number` | - |
-| `options.limit?` | `number` | - |
-| `options.offset?` | `number` | - |
-| `options.order?` | `string` | - |
-| `options.direction?` | `string` | - |
+| `options?` | [`GetAdvAdvertsParams`](../type-aliases/GetAdvAdvertsParams.md) | Query parameters |
 
 #### Returns
 
-`Promise`\<\{
-  `advertId?`: `number`;
-  `name?`: `string`;
-  `brand?`: `string`;
-  `type?`: `number`;
-  `status?`: `number`;
-  `createTime?`: `string`;
-  `endTime?`: `string`;
-\}[]\>
+`Promise`\<[`AdvAdvertItem`](../type-aliases/AdvAdvertItem.md)[]\>
 
 Успешно
 
@@ -860,6 +677,10 @@ When request data is invalid (400/422)
 #### Throws
 
 When network request fails or times out
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1adverts/get](https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1adverts/get)
 
 #### Example
 
@@ -873,60 +694,10 @@ console.log(result);
 ### getAdvAdvert()
 
 ```ts
-getAdvAdvert(options?: {
-  id: number;
-}): Promise<{
-  advertId?: number;
-  name?: string;
-  brand?: string;
-  type?: number;
-  status?: number;
-  createTime?: string;
-  extended?: {
-     reason?: string;
-     expenses?: number;
-     from?: string;
-     to?: string;
-     updated_at?: string;
-     price?: number;
-     budget?: number;
-     operation?: number;
-     contract_id?: number;
-  };
-  items?: {
-     id?: number;
-     name?: string;
-     status?: number;
-     place?: number;
-     budget?: number;
-     daily_limit?: number;
-     category_name?: string;
-     cpm?: number;
-     url?: string;
-     advert_type?: number;
-     created_at?: string;
-     updated_at?: string;
-     date_from?: string;
-     date_to?: string;
-     nms?: number[];
-     bottomText1?: string;
-     bottomText2?: string;
-     message?: string;
-     additionalSettings?: number;
-     receiversCount?: number;
-     subject_id?: number;
-     subject_name?: string;
-     action_name?: string;
-     show_hours?: {
-        From?: number;
-        To?: number;
-     }[];
-     Erid?: string;
-  }[];
-}>;
+getAdvAdvert(options?: AdvIdParams): Promise<AdvAdvertResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:505](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L505)
+Defined in: [modules/promotion/index.ts:469](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L469)
 
 Информация о медиакампании
 
@@ -936,60 +707,11 @@ Defined in: [modules/promotion/index.ts:505](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `id`: `number`; \} | Query parameters |
-| `options.id?` | `number` | - |
+| `options?` | [`AdvIdParams`](../type-aliases/AdvIdParams.md) | Query parameters |
 
 #### Returns
 
-`Promise`\<\{
-  `advertId?`: `number`;
-  `name?`: `string`;
-  `brand?`: `string`;
-  `type?`: `number`;
-  `status?`: `number`;
-  `createTime?`: `string`;
-  `extended?`: \{
-     `reason?`: `string`;
-     `expenses?`: `number`;
-     `from?`: `string`;
-     `to?`: `string`;
-     `updated_at?`: `string`;
-     `price?`: `number`;
-     `budget?`: `number`;
-     `operation?`: `number`;
-     `contract_id?`: `number`;
-  \};
-  `items?`: \{
-     `id?`: `number`;
-     `name?`: `string`;
-     `status?`: `number`;
-     `place?`: `number`;
-     `budget?`: `number`;
-     `daily_limit?`: `number`;
-     `category_name?`: `string`;
-     `cpm?`: `number`;
-     `url?`: `string`;
-     `advert_type?`: `number`;
-     `created_at?`: `string`;
-     `updated_at?`: `string`;
-     `date_from?`: `string`;
-     `date_to?`: `string`;
-     `nms?`: `number`[];
-     `bottomText1?`: `string`;
-     `bottomText2?`: `string`;
-     `message?`: `string`;
-     `additionalSettings?`: `number`;
-     `receiversCount?`: `number`;
-     `subject_id?`: `number`;
-     `subject_name?`: `string`;
-     `action_name?`: `string`;
-     `show_hours?`: \{
-        `From?`: `number`;
-        `To?`: `number`;
-     \}[];
-     `Erid?`: `string`;
-  \}[];
-\}\>
+`Promise`\<[`AdvAdvertResponse`](../type-aliases/AdvAdvertResponse.md)\>
 
 Успешно
 
@@ -1009,26 +731,26 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1advert/get](https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1advert/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getAdvAdvert({});
+const result = await sdk.promotion.getAdvAdvert({ id: 12345 });
 console.log(result);
 ```
 
 ***
 
-### getAdvFullstats()
+### ~~getAdvFullstats()~~
 
 ```ts
-getAdvFullstats(options?: {
-  ids: string;
-  beginDate: string;
-  endDate: string;
-}): Promise<ResponseFullStats>;
+getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats>;
 ```
 
-Defined in: [modules/promotion/index.ts:617](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L617)
+Defined in: [modules/promotion/index.ts:510](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L510)
 
 Статистика кампаний
 
@@ -1038,14 +760,11 @@ Defined in: [modules/promotion/index.ts:617](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `ids`: `string`; `beginDate`: `string`; `endDate`: `string`; \} | Query parameters |
-| `options.ids?` | `string` | - |
-| `options.beginDate?` | `string` | - |
-| `options.endDate?` | `string` | - |
+| `options?` | [`GetAdvFullstatsParams`](../type-aliases/GetAdvFullstatsParams.md) | Query parameters |
 
 #### Returns
 
-`Promise`\<[`ResponseFullStats`](../-internal-/type-aliases/ResponseFullStats.md)\>
+`Promise`\<[`ResponseFullStats`](../type-aliases/ResponseFullStats.md)\>
 
 Успешно
 
@@ -1065,28 +784,136 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Deprecated
+
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**.
+Метод остаётся на месте до этой даты и выводит одно предупреждение о
+депрекации на процесс; удаление запланировано в следующем мажорном релизе.
+Переходите на [PromotionModule.getAdvV4Fullstats](#getadvv4fullstats)
+(`GET /api/advert/v4/fullstats`): `ids` (строка) → `advertIds` (массив),
+вместо вложенной статистики `days[]` — плоские строки с полями `date`,
+`placement`, `conversionType`.
+
 #### Example
 
+```typescript
+// Deprecated: use getAdvV4Fullstats() before 2027-02-08
+const stats = await sdk.promotion.getAdvFullstats({
+  ids: '123,456',
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21',
+});
+console.log(stats);
+```
+
+#### See
+
+ - [PromotionModule.getAdvV4Fullstats](#getadvv4fullstats)
+ - [https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v3~1fullstats/get](https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v3~1fullstats/get)
+
+***
+
+### getAdvV4Fullstats()
+
 ```ts
-const result = await sdk.promotion.getAdvFullstats({});
-console.log(result);
+getAdvV4Fullstats(options: GetV4FullStatsParams): Promise<V4FullStatsResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:572](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L572)
+
+Статистика кампаний (V4, плоский формат)
+
+Метод формирует статистику для кампаний независимо от типа — по одной строке
+на комбинацию кампания × артикул × дата × размещение (`placement`) × тип конверсии
+(`conversionType`). Это цель миграции для [PromotionModule.getAdvFullstats](#getadvfullstats)
+(`GET /adv/v3/fullstats`), который Wildberries отключает 2027-02-08.
+
+Отличия от v3 `getAdvFullstats()`:
+- `ids` (строка) → `advertIds` (массив, 1–50 значений)
+- вместо вложенной статистики `days[]` — плоские строки с полем `date`
+- появились `placement`, `conversionType`, `nmId`; `currency` стал обязательным
+- `sum_price` → `sumPrice`
+
+Максимальный период в запросе — 31 день; SDK не проверяет это на клиенте.
+Ошибки валидации приходят как 400 `StandardizedBatchError`
+(`title`, `detail`, `request_id`, `origin`, `status`).
+Для кампаний в статусах `7`, `9` и `11`.
+
+Денежные поля `sum`, `cpc`, `sumPrice` приходят числами (double) в валюте `currency`.
+`clicks` и `sum` заполняются только для `conversionType = 'direct'`;
+`views = 0` для `multicard` / `associated`, если показ был засчитан на другом товаре;
+`avgPos` присутствует только для `placement = 'search'` и `conversionType = 'direct'`.
+
+Rate limit: 3 requests per minute, 20 second interval, burst 1
+Для токенов класса Base (без секретного ключа) — 1 request per hour.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options` | [`GetV4FullStatsParams`](../-internal-/interfaces/GetV4FullStatsParams.md) | Query parameters |
+
+#### Returns
+
+`Promise`\<[`V4FullStatsResponse`](../-internal-/interfaces/V4FullStatsResponse.md)\>
+
+Flat statistics rows
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400/422)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v4~1fullstats/get](https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v4~1fullstats/get)
+
+#### Example
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [1234567, 2345678],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21',
+});
+for (const row of rows) {
+  console.log(row.advertId, row.nmId, row.date, row.placement, row.conversionType, `${row.sum} ${row.currency}`);
+}
 ```
 
 ***
 
-### createAdvStat()
+### ~~createAdvStat()~~
 
 ```ts
 createAdvStat(data: 
   | RequestWithDate
   | RequestWithInterval
-  | RequestWithCampaignID[]): Promise<
+  | (
+  | RequestWithDate
+  | RequestWithInterval
+  | RequestWithCampaignID)[]): Promise<
   | StatInterval
   | StatDate
 | Stat[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:643](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L643)
+Defined in: [modules/promotion/index.ts:612](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L612)
 
 Статистика медиакампаний
 
@@ -1096,7 +923,7 @@ Defined in: [modules/promotion/index.ts:643](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | \| [`RequestWithDate`](../-internal-/interfaces/RequestWithDate.md) \| [`RequestWithInterval`](../-internal-/interfaces/RequestWithInterval.md) \| [`RequestWithCampaignID`](../-internal-/interfaces/RequestWithCampaignID.md)[] | Request body data |
+| `data` | \| [`RequestWithDate`](../-internal-/interfaces/RequestWithDate.md) \| [`RequestWithInterval`](../-internal-/interfaces/RequestWithInterval.md) \| ( \| [`RequestWithDate`](../-internal-/interfaces/RequestWithDate.md) \| [`RequestWithInterval`](../-internal-/interfaces/RequestWithInterval.md) \| [`RequestWithCampaignID`](../-internal-/interfaces/RequestWithCampaignID.md))[] | Массив от 1 до 100 запросов; каждый элемент — `{ id, dates }`, `{ id, interval }` или `{ id }`. Одиночный объект `{ id, dates }` / `{ id, interval }` принимается типом только для совместимости с прежней сигнатурой: WB ожидает массив. |
 
 #### Returns
 
@@ -1107,6 +934,18 @@ Defined in: [modules/promotion/index.ts:643](https://github.com/salacoste/dayton
 
 Успешно
 
+#### Deprecated
+
+Wildberries отключает `POST /adv/v1/stats` **2027-02-15**.
+Метод остаётся на месте до этой даты и выводит одно предупреждение о
+депрекации на процесс; удаление запланировано в следующем мажорном релизе.
+Переходите на новую статистику WB Медиа:
+[PromotionModule.getMediaCampaignsStats](#getmediacampaignsstats) (кампании),
+[PromotionModule.getMediaGroupsStats](#getmediagroupsstats) (группы),
+[PromotionModule.getMediaCreativesStats](#getmediacreativesstats) (креативы).
+Это POST-запросы с телом `{ dateFrom, dateTo, campaignIds? }` и постраничной
+выдачей `{ data, next }`; денежные поля приходят строками.
+
 #### Throws
 
 When API key is invalid (401/403)
@@ -1123,11 +962,236 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v1~1stats/post](https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v1~1stats/post)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.createAdvStat({});
+const result = await sdk.promotion.createAdvStat([{ id: 12345 }]);
 console.log(result);
+```
+
+***
+
+### getMediaCampaignsStats()
+
+```ts
+getMediaCampaignsStats(data: MediaStatsBaseRequest, options?: MediaStatsParams): Promise<MediaCampaignsStatsResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:670](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L670)
+
+Статистика WB Медиа по кампаниям
+
+Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
+по кампаниям за период. Заменяет устаревший [PromotionModule.createAdvStat](#createadvstat)
+(`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+
+Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
+пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
+`dateTo`, `campaignIds`) и тот же `limit`.
+
+Денежные поля `sum`, `cpc`, `cpm` — строки в валюте `currency` (`'5000.00'`).
+
+Rate limit: 10 requests per minute, 6 second interval, burst 10
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`MediaStatsBaseRequest`](../-internal-/interfaces/MediaStatsBaseRequest.md) | Период (`dateFrom`, `dateTo` включительно) и необязательные `campaignIds` (1–100) |
+| `options?` | [`MediaStatsParams`](../-internal-/interfaces/MediaStatsParams.md) | Query-параметры постраничной выдачи |
+
+#### Returns
+
+`Promise`\<[`MediaCampaignsStatsResponse`](../-internal-/interfaces/MediaCampaignsStatsResponse.md)\>
+
+Статистика по кампаниям и курсор `next` (пустая строка — все данные получены)
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400/422)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1campaigns~1stats/post](https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1campaigns~1stats/post)
+
+#### Example
+
+```typescript
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+let next = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next, limit: 50 });
+  for (const row of page.data) {
+    console.log(row.campaignId, row.paymentType, row.campaignType, `${row.sum} ${row.currency}`);
+  }
+  next = page.next;
+} while (next !== '');
+```
+
+***
+
+### getMediaGroupsStats()
+
+```ts
+getMediaGroupsStats(data: MediaGroupsStatsRequest, options?: MediaStatsParams): Promise<MediaGroupsStatsResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:721](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L721)
+
+Статистика WB Медиа по группам
+
+Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
+по группам за период. Заменяет устаревший [PromotionModule.createAdvStat](#createadvstat)
+(`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+
+Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
+пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
+`dateTo`, `campaignIds`, `groupIds`) и тот же `limit`.
+
+`views` заполняется только для кампаний с оплатой `cpm`.
+
+Rate limit: 10 requests per minute, 6 second interval, burst 10
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`MediaGroupsStatsRequest`](../-internal-/interfaces/MediaGroupsStatsRequest.md) | Период (`dateFrom`, `dateTo` включительно), необязательные `campaignIds` и `groupIds` (1–100) |
+| `options?` | [`MediaStatsParams`](../-internal-/interfaces/MediaStatsParams.md) | Query-параметры постраничной выдачи |
+
+#### Returns
+
+`Promise`\<[`MediaGroupsStatsResponse`](../-internal-/interfaces/MediaGroupsStatsResponse.md)\>
+
+Статистика по группам и курсор `next` (пустая строка — все данные получены)
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400/422)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1groups~1stats/post](https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1groups~1stats/post)
+
+#### Example
+
+```typescript
+const page = await sdk.promotion.getMediaGroupsStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', groupIds: [987654] },
+  { limit: 50 }
+);
+for (const row of page.data) {
+  console.log(row.groupId, row.campaignId, row.clicks, row.attribution.postClick.orders);
+}
+```
+
+***
+
+### getMediaCreativesStats()
+
+```ts
+getMediaCreativesStats(data: MediaCreativesStatsRequest, options?: MediaStatsParams): Promise<MediaCreativesStatsResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:772](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L772)
+
+Статистика WB Медиа по креативам
+
+Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
+по креативам за период. Заменяет устаревший [PromotionModule.createAdvStat](#createadvstat)
+(`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+
+Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
+пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
+`dateTo`, `campaignIds`, `creativeIds`) и тот же `limit`.
+
+`views` заполняется только для кампаний с оплатой `cpm`.
+
+Rate limit: 10 requests per minute, 6 second interval, burst 10
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`MediaCreativesStatsRequest`](../-internal-/interfaces/MediaCreativesStatsRequest.md) | Период (`dateFrom`, `dateTo` включительно), необязательные `campaignIds` и `creativeIds` (1–100) |
+| `options?` | [`MediaStatsParams`](../-internal-/interfaces/MediaStatsParams.md) | Query-параметры постраничной выдачи |
+
+#### Returns
+
+`Promise`\<[`MediaCreativesStatsResponse`](../-internal-/interfaces/MediaCreativesStatsResponse.md)\>
+
+Статистика по креативам и курсор `next` (пустая строка — все данные получены)
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400/422)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1creatives~1stats/post](https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1creatives~1stats/post)
+
+#### Example
+
+```typescript
+const page = await sdk.promotion.getMediaCreativesStats(
+  { dateFrom: '2026-12-01', dateTo: '2026-12-21', creativeIds: [555] },
+  { next: '', limit: 50 }
+);
+for (const row of page.data) {
+  console.log(row.creativeId, row.groupId, row.campaignId, row.video?.completionRate);
+}
 ```
 
 ***
@@ -1135,16 +1199,10 @@ console.log(result);
 ### getCalendarPromotions()
 
 ```ts
-getCalendarPromotions(options?: {
-  startDateTime: string;
-  endDateTime: string;
-  allPromo: boolean;
-  limit?: number;
-  offset?: number;
-}): Promise<unknown>;
+getCalendarPromotions(options?: GetCalendarPromotionsParams): Promise<PromotionsListResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:668](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L668)
+Defined in: [modules/promotion/index.ts:809](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L809)
 
 Список акций
 
@@ -1154,18 +1212,13 @@ Defined in: [modules/promotion/index.ts:668](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `startDateTime`: `string`; `endDateTime`: `string`; `allPromo`: `boolean`; `limit?`: `number`; `offset?`: `number`; \} | Query parameters |
-| `options.startDateTime?` | `string` | - |
-| `options.endDateTime?` | `string` | - |
-| `options.allPromo?` | `boolean` | - |
-| `options.limit?` | `number` | - |
-| `options.offset?` | `number` | - |
+| `options?` | [`GetCalendarPromotionsParams`](../type-aliases/GetCalendarPromotionsParams.md) | Query parameters. `startDateTime`, `endDateTime` и `allPromo` обязательны для WB; `limit` (1–1000) и `offset` — необязательны |
 
 #### Returns
 
-`Promise`\<`unknown`\>
+`Promise`\<[`PromotionsListResponse`](../interfaces/PromotionsListResponse.md)\>
 
-Response data
+Список акций в `data.promotions` (до task-295 метод возвращал `unknown`)
 
 #### Throws
 
@@ -1183,11 +1236,21 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions/get](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getCalendarPromotions({});
-console.log(result);
+const result = await sdk.promotion.getCalendarPromotions({
+ startDateTime: '2026-12-01T00:00:00Z',
+ endDateTime: '2026-12-31T23:59:59Z',
+ allPromo: false,
+});
+for (const promotion of result.data?.promotions ?? []) {
+ console.log(promotion.id, promotion.name, promotion.type);
+}
 ```
 
 ***
@@ -1195,12 +1258,10 @@ console.log(result);
 ### getPromotionsDetails()
 
 ```ts
-getPromotionsDetails(options?: {
-  promotionIDs: string;
-}): Promise<unknown>;
+getPromotionsDetails(options?: GetPromotionsDetailsQuery): Promise<PromotionsDetailsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:696](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L696)
+Defined in: [modules/promotion/index.ts:835](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L835)
 
 Детальная информация об акциях
 
@@ -1210,12 +1271,11 @@ Defined in: [modules/promotion/index.ts:696](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `promotionIDs`: `string`; \} | Query parameters |
-| `options.promotionIDs?` | `string` | - |
+| `options?` | [`GetPromotionsDetailsQuery`](../type-aliases/GetPromotionsDetailsQuery.md) | WB requires 1–100 unique promotion IDs. Arrays use repeated query keys. Legacy strings are sent as a single value without splitting on commas. |
 
 #### Returns
 
-`Promise`\<`unknown`\>
+`Promise`\<[`PromotionsDetailsResponse`](../interfaces/PromotionsDetailsResponse.md)\>
 
 Response data
 
@@ -1229,16 +1289,20 @@ When rate limit exceeded (429)
 
 #### Throws
 
-When request data is invalid (400/422)
+For invalid ID arrays before dispatch or WB errors (400/422)
 
 #### Throws
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getPromotionsDetails({});
+const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: [123, 456] });
 console.log(result);
 ```
 
@@ -1247,15 +1311,10 @@ console.log(result);
 ### getPromotionsNomenclatures()
 
 ```ts
-getPromotionsNomenclatures(options?: {
-  promotionID: number;
-  inAction: boolean;
-  limit?: number;
-  offset?: number;
-}): Promise<unknown>;
+getPromotionsNomenclatures(options?: GetPromotionsNomenclaturesParams): Promise<PromotionsNomenclaturesResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:718](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L718)
+Defined in: [modules/promotion/index.ts:878](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L878)
 
 Список товаров для участия в акции
 
@@ -1265,15 +1324,11 @@ Defined in: [modules/promotion/index.ts:718](https://github.com/salacoste/dayton
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `promotionID`: `number`; `inAction`: `boolean`; `limit?`: `number`; `offset?`: `number`; \} | Query parameters |
-| `options.promotionID?` | `number` | - |
-| `options.inAction?` | `boolean` | - |
-| `options.limit?` | `number` | - |
-| `options.offset?` | `number` | - |
+| `options?` | [`GetPromotionsNomenclaturesParams`](../type-aliases/GetPromotionsNomenclaturesParams.md) | Query parameters |
 
 #### Returns
 
-`Promise`\<`unknown`\>
+`Promise`\<[`PromotionsNomenclaturesResponse`](../interfaces/PromotionsNomenclaturesResponse.md)\>
 
 Response data
 
@@ -1293,32 +1348,106 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1nomenclatures/get](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1nomenclatures/get)
+
 #### Example
 
 ```ts
-const result = await sdk.promotion.getPromotionsNomenclatures({});
+const result = await sdk.promotion.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
 console.log(result);
 ```
 
 ***
 
-### createPromotionsUpload()
+### ~~createPromotionsUpload()~~
 
 ```ts
 createPromotionsUpload(): Promise<unknown>;
 ```
 
-Defined in: [modules/promotion/index.ts:744](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L744)
+Defined in: [modules/promotion/index.ts:896](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L896)
 
-Добавить товар в акцию
-
-Метод создаёт задание на загрузку товара в [акцию](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get).<br> Состояние загрузки можно проверить с помощью [отдельных методов](/openapi/work-with-products#tag/Ceny-i-skidki/paths/~1api~1v2~1history~1tasks/get). <div class="description_important"> Данный метод неприменим для автоакций. </div> <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
+Совместимость с версией 7.0.0. Вызов без аргументов отправляет пустой POST.
+WB требует тело запроса, поэтому такой вызов не добавляет товары в акцию.
+Если JavaScript-код передаёт тело, SDK отправляет его без изменений. Это может изменить цены.
 
 #### Returns
 
 `Promise`\<`unknown`\>
 
-Response data
+#### Deprecated
+
+В 7.x используйте [PromotionModule.uploadPromotionProducts](#uploadpromotionproducts).
+В отдельной ветке 8.x метод `createPromotionsUpload(data)` требует тело запроса.
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post)
+
+***
+
+### uploadPromotionProducts()
+
+```ts
+uploadPromotionProducts(data: PromotionSupplierTaskRequest): Promise<PromotionUploadResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:963](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L963)
+
+Добавить товары в акцию
+
+Метод создаёт задание на загрузку товаров в
+[акцию](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get)
+из календаря акций WB. Тело запроса `data` отправляется в WB без изменений:
+
+- `data.promotionID` — ID акции (см. [PromotionModule.getCalendarPromotions](#getcalendarpromotions));
+- `data.nomenclatures` — артикулы WB, от 1 до 1000 уникальных значений; подходящие
+  товары возвращает [PromotionModule.getPromotionsNomenclatures](#getpromotionsnomenclatures) с `inAction: false`;
+- `data.uploadNow` — когда установить скидку: `true` — сейчас, `false` — в момент
+  старта акции. В схеме WB поле необязательное, значение по умолчанию не
+  документировано — передавайте его явно.
+
+Метод меняет цены: акционная скидка применяется к реальным товарам продавца.
+SDK требует конверт с полем `data`. Значения полей проверяет WB (400/422).
+
+Неприменим для автоакций (`type: 'auto'` в ответе `getCalendarPromotions`).
+
+В ответе приходит `data.uploadID`. Состояние загрузки проверяется методами раздела
+«Цены и скидки»: `sdk.products.getHistoryTasks({ uploadID })` — обработанная загрузка,
+`sdk.products.getBufferTasks({ uploadID })` — загрузка в обработке (скидки календаря
+акций, которые применятся только в момент старта акции). Ошибки по отдельным товарам:
+`sdk.products.getGoodsTask()` и `sdk.products.getBufferGoodsTask()`.
+
+В 7.x заменяет устаревший вызов без аргументов. В отдельной ветке 8.x
+используйте `createPromotionsUpload(data)` с тем же телом.
+По умолчанию после отправки SDK не повторяет запись при 5xx или сетевом сбое.
+Повторы в этих случаях можно включить через `retryConfig.retryWrites`.
+При HTTP 429 повтор возможен независимо от этой настройки.
+
+Rate limit: 10 запросов за 6 секунд, интервал 600 мс, всплеск 5 (общий для всех
+методов календаря акций)
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`PromotionSupplierTaskRequest`](../interfaces/PromotionSupplierTaskRequest.md) | Тело запроса: `{ data: { promotionID, uploadNow, nomenclatures } }` |
+
+#### Returns
+
+`Promise`\<[`PromotionUploadResponse`](../interfaces/PromotionUploadResponse.md)\>
+
+`data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
+
+#### Since
+
+7.1.0
+
+#### Throws
+
+Если отсутствует тело запроса или его поле `data`
 
 #### Throws
 
@@ -1336,11 +1465,27 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post)
+
 #### Example
 
-```ts
-const result = await sdk.promotion.createPromotionsUpload();
-console.log(result);
+```typescript
+const result = await sdk.promotion.uploadPromotionProducts({
+  data: {
+    promotionID: 1854,
+    uploadNow: true,
+    nomenclatures: [75632091, 31322455, 642080796],
+  },
+});
+
+const uploadID = result.data?.uploadID;
+if (uploadID !== undefined) {
+  console.log('alreadyExists:', result.data?.alreadyExists);
+  const status = await sdk.products.getHistoryTasks({ uploadID });
+  console.log(status.data);
+}
 ```
 
 ***
@@ -1351,7 +1496,7 @@ console.log(result);
 getNormqueryStats(data: V0GetNormQueryStatsRequest): Promise<V0GetNormQueryStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:785](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L785)
+Defined in: [modules/promotion/index.ts:1006](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1006)
 
 Статистика поисковых кластеров
 
@@ -1417,11 +1562,11 @@ both `cpm` and `cpc` campaigns.
 getNormqueryList(data: V0GetNormQueryListRequest): Promise<V0GetNormQueryListResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:816](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L816)
+Defined in: [modules/promotion/index.ts:1037](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1037)
 
-Active and Inactive Search Cluster Lists
+Active, Excluded and Archived Search Cluster Lists
 
-Метод возвращает списки активных и неактивных поисковых кластеров
+Метод возвращает списки активных, исключённых и архивных поисковых кластеров
 с количеством просмотров от 100 по ID кампаний и артикулам WB.
 
 Rate limit: 5 requests per second, 200ms interval, burst 10
@@ -1436,7 +1581,7 @@ Rate limit: 5 requests per second, 200ms interval, burst 10
 
 `Promise`\<[`V0GetNormQueryListResponse`](../-internal-/interfaces/V0GetNormQueryListResponse.md)\>
 
-Lists of active and inactive search clusters per campaign/product
+Active, excluded and archived clusters per campaign/product. Both items and active can be null.
 
 #### Throws
 
@@ -1464,7 +1609,7 @@ When network request fails or times out
 const result = await sdk.promotion.getNormqueryList({
   items: [{ advertId: 123456789, nmId: 987654321 }]
 });
-console.log(result.items?.[0]?.normQueries?.active);
+console.log(result.items?.[0]?.normQueries?.archived ?? []);
 ```
 
 ***
@@ -1475,7 +1620,7 @@ console.log(result.items?.[0]?.normQueries?.active);
 getNormqueryStatsV1(data: V1GetNormQueryStatsRequest): Promise<V1GetNormQueryStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:853](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L853)
+Defined in: [modules/promotion/index.ts:1080](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1080)
 
 Daily Search Clusters Statistics (v1)
 
@@ -1499,6 +1644,11 @@ Rate limit: 10 requests per minute, 6 second interval, burst 20
 `Promise`\<[`V1GetNormQueryStatsResponse`](../-internal-/interfaces/V1GetNormQueryStatsResponse.md)\>
 
 Daily-detailed statistics for search clusters
+
+#### Remarks
+
+WB can omit dailyStats or stat and return null for CPC views, ctr and cpm.
+The 7.x declaration is unchanged. See V1GetNormQueryStatsWireResponse for the WB schema.
 
 #### Throws
 
@@ -1528,7 +1678,11 @@ const stats = await sdk.promotion.getNormqueryStatsV1({
   to: '2026-01-30',
   items: [{ advertId: 123456789, nmId: 987654321 }]
 });
-console.log(stats.items[0]?.dailyStats);
+for (const item of stats.items) {
+  for (const { date, stat } of item.dailyStats ?? []) {
+    if (stat) console.log(date, stat.views ?? 'N/A', stat.ctr ?? 'N/A', stat.cpm ?? 'N/A');
+  }
+}
 ```
 
 ***
@@ -1539,7 +1693,7 @@ console.log(stats.items[0]?.dailyStats);
 getNormqueryBids(data: V0GetNormQueryBidsRequest): Promise<V0GetNormQueryBidsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:885](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L885)
+Defined in: [modules/promotion/index.ts:1112](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1112)
 
 Список ставок поисковых кластеров
 
@@ -1555,7 +1709,7 @@ Rate limit: 5 requests per second, 200ms interval, burst 10
 
 #### Returns
 
-`Promise`\<[`V0GetNormQueryBidsResponse`](../-internal-/interfaces/V0GetNormQueryBidsResponse.md)\>
+`Promise`\<[`V0GetNormQueryBidsResponse`](../interfaces/V0GetNormQueryBidsResponse.md)\>
 
 List of search cluster bids
 
@@ -1596,7 +1750,7 @@ console.log(bids.bids);
 setNormqueryBids(data: V0SetNormQueryBidsRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:931](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L931)
+Defined in: [modules/promotion/index.ts:1161](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1161)
 
 Установить ставки для поисковых кластеров
 
@@ -1644,6 +1798,14 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+Before sending, when more than 100 items are given, a key is missing, or a bid is not a positive whole number of rubles
+
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
 #### See
 
 [https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/post](https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/post)
@@ -1666,10 +1828,12 @@ await sdk.promotion.setNormqueryBids({
 ### deleteNormqueryBids()
 
 ```ts
-deleteNormqueryBids(data: V0SetNormQueryBidsRequest): Promise<void>;
+deleteNormqueryBids(data: 
+  | V0SetNormQueryBidsRequest
+| V0DeleteNormQueryBidsRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:964](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L964)
+Defined in: [modules/promotion/index.ts:1205](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1205)
 
 Удалить ставки поисковых кластеров
 
@@ -1682,7 +1846,7 @@ Rate limit: 5 requests per second, 200ms interval, burst 10
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | [`V0SetNormQueryBidsRequest`](../-internal-/interfaces/V0SetNormQueryBidsRequest.md) | Request body with bids to delete |
+| `data` | \| [`V0SetNormQueryBidsRequest`](../-internal-/interfaces/V0SetNormQueryBidsRequest.md) \| [`V0DeleteNormQueryBidsRequest`](../interfaces/V0DeleteNormQueryBidsRequest.md) | Clusters whose bids are removed (up to 100); a `bid` field, if present, is not sent |
 
 #### Returns
 
@@ -1706,6 +1870,14 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+Before sending, when more than 100 items are given or a cluster key is missing
+
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
 #### See
 
 [https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/delete](https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/delete)
@@ -1717,8 +1889,7 @@ await sdk.promotion.deleteNormqueryBids({
   bids: [{
     advert_id: 1825035,
     nm_id: 983512347,
-    norm_query: 'Фраза 1',
-    bid: 1000
+    norm_query: 'Фраза 1'
   }]
 });
 ```
@@ -1731,7 +1902,7 @@ await sdk.promotion.deleteNormqueryBids({
 getV1Config(): Promise<V2GetConfigResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:992](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L992)
+Defined in: [modules/promotion/index.ts:1245](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1245)
 
 Конфигурация кабинета продвижения (V1)
 
@@ -1765,7 +1936,7 @@ When network request fails or times out
 
 #### Since
 
-task-170
+4.0.0
 
 #### See
 
@@ -1786,7 +1957,7 @@ console.log(config.currency, config.currencyCode, config.cpmStep, config.cpcStep
 postV1NormqueryBids(data: V1SetNormQueryBidsRequest): Promise<V1SetNormQueryBidsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1034](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1034)
+Defined in: [modules/promotion/index.ts:1287](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1287)
 
 Установить ставки для поисковых кластеров в валюте кабинета (V1)
 
@@ -1829,7 +2000,7 @@ When network request fails or times out
 
 #### Since
 
-task-170
+4.0.0
 
 #### See
 
@@ -1857,7 +2028,7 @@ console.log(result.success, result.failed);
 getNormqueryMinus(data: V0GetNormQueryMinusRequest): Promise<V0GetNormQueryMinusResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1064](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1064)
+Defined in: [modules/promotion/index.ts:1317](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1317)
 
 Список минус-фраз кампаний
 
@@ -1914,7 +2085,7 @@ console.log(minusPhrases.items);
 setNormqueryMinus(data: V0SetMinusNormQueryRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1096](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1096)
+Defined in: [modules/promotion/index.ts:1350](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1350)
 
 Установка и удаление минус-фраз
 
@@ -1951,6 +2122,10 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
 #### See
 
 [https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post](https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post)
@@ -1967,19 +2142,122 @@ await sdk.promotion.setNormqueryMinus({
 
 ***
 
-### getAdvertsV2()
+### getAdvertsV3()
 
 ```ts
-getAdvertsV2(options?: {
-  ids?: string;
-  statuses?: string;
-  payment_type?: "cpm" | "cpc";
-}): Promise<GetAdvertsV2Response>;
+getAdvertsV3(options?: GetV3AdvertsParams): Promise<V3GetAdvertsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1143](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1143)
+Defined in: [modules/promotion/index.ts:1417](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1417)
+
+Информация о кампаниях (V3)
+
+Метод возвращает информацию о рекламных кампаниях по их ID, статусам и типу оплаты.
+Заменяет `getAdvertsV2()`, который Wildberries отключает 2027-01-10.
+
+Данные синхронизируются с базой раз в 3 минуты. Статусы кампаний меняются раз в минуту.
+Ставки кампаний меняются раз в 30 секунд.
+
+Пагинация: ответ содержит не более `limit` кампаний и курсор `next`. Передайте его
+в следующем вызове, пока `next` не станет пустой строкой — значит получены все кампании.
+
+Rate limit: 5 requests per second, 200ms interval, burst 5.
+Для токенов класса Base (без секретного ключа) — 1 request per hour.
+
+Миграция с `getAdvertsV2()`:
+- `ids` → `advertIds`
+- `payment_type` → `paymentType` (camelCase)
+- `adverts[].id` → `advertId`, поля ответа в camelCase
+- статусы `-1` (удалена) и `8` (отменена) больше не возвращаются и не принимаются
+- `nm_settings[].bids_kopecks { search, recommendations }` → `nms[].bids[]` — по элементу
+  `{ type: 'search' | 'recommendations' | 'combined', value }` на место размещения
+- появилась пагинация `limit` / `next`
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options?` | [`GetV3AdvertsParams`](../-internal-/interfaces/GetV3AdvertsParams.md) | Query parameters for filtering and pagination |
+
+#### Returns
+
+`Promise`\<[`V3GetAdvertsResponse`](../-internal-/interfaces/V3GetAdvertsResponse.md)\>
+
+Page of campaigns and the `next` cursor (empty string = all campaigns received)
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400/422)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v3~1adverts/get](https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v3~1adverts/get)
+
+#### Example
+
+```typescript
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', paymentType: 'cpm', next, limit: 50 });
+  for (const advert of page.adverts) {
+    console.log(advert.advertId, advert.status, advert.settings.name);
+    for (const nm of advert.nms) {
+      for (const bid of nm.bids) {
+        console.log(`  nmId=${nm.nmId} ${bid.type}=${bid.value} kop`);
+      }
+    }
+  }
+  next = page.next;
+} while (next !== '');
+```
+
+***
+
+### ~~getAdvertsV2()~~
+
+```ts
+getAdvertsV2(options?: GetAdvertsV2Params): Promise<GetAdvertsV2Response>;
+```
+
+Defined in: [modules/promotion/index.ts:1471](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1471)
 
 Информация о кампаниях (V2)
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options?` | [`GetAdvertsV2Params`](../type-aliases/GetAdvertsV2Params.md) | Query parameters for filtering campaigns |
+
+#### Returns
+
+`Promise`\<[`GetAdvertsV2Response`](../interfaces/GetAdvertsV2Response.md)\>
+
+List of campaigns with bid_type (unified/manual) and bids in kopecks
+
+#### Deprecated
+
+Wildberries отключает `GET /api/advert/v2/adverts` 2027-01-10
+([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
+Используйте `getAdvertsV3()`: `ids` → `advertIds`, `payment_type` → `paymentType`,
+`adverts[].id` → `advertId`, статусы `-1`/`8` больше не возвращаются,
+`nm_settings[].bids_kopecks` → `nms[].bids`, добавлена пагинация `limit`/`next`.
 
 Метод возвращает информацию о рекламных кампаниях с единой или ручной ставкой
 по их статусам, типам оплаты и ID. Replaces deprecated v1 endpoints.
@@ -1988,21 +2266,6 @@ Defined in: [modules/promotion/index.ts:1143](https://github.com/salacoste/dayto
 Ставки кампаний меняются раз в 30 секунд.
 
 Rate limit: 5 requests per second, 200ms interval, burst 5
-
-#### Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `options?` | \{ `ids?`: `string`; `statuses?`: `string`; `payment_type?`: `"cpm"` \| `"cpc"`; \} | Query parameters for filtering campaigns |
-| `options.ids?` | `string` | Campaign IDs, comma-separated (max 50) |
-| `options.statuses?` | `string` | Campaign statuses: -1 (deleted), 4 (ready), 7 (finished), 8 (cancelled), 9 (active), 11 (paused) |
-| `options.payment_type?` | `"cpm"` \| `"cpc"` | Payment type: cpm (per impressions) or cpc (per click) |
-
-#### Returns
-
-`Promise`\<[`GetAdvertsV2Response`](../-internal-/interfaces/GetAdvertsV2Response.md)\>
-
-List of campaigns with bid_type (unified/manual) and bids in kopecks
 
 #### Throws
 
@@ -2031,6 +2294,7 @@ When network request fails or times out
 #### Example
 
 ```typescript
+// Deprecated: use getAdvertsV3() before 2027-01-10
 const campaigns = await sdk.promotion.getAdvertsV2({
   ids: '12345,23456',
   statuses: '9,11',
@@ -2049,24 +2313,10 @@ for (const advert of campaigns.adverts) {
 ### getBidsMinV2()
 
 ```ts
-getBidsMinV2(data: {
-  advert_id: number;
-  nm_ids: number[];
-  payment_type: "cpm" | "cpc";
-  placement_types: ("combined" | "search" | "recommendation")[];
-}): Promise<{
-  bids: {
-     nm_id: number;
-     bids: {
-        type: PlacementType;
-        value: number;
-        currency?: string;
-     }[];
-  }[];
-}>;
+getBidsMinV2(data: BidsMinRequest): Promise<BidsMinResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1183](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1183)
+Defined in: [modules/promotion/index.ts:1512](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1512)
 
 Минимальные ставки для карточек товаров (V1 API)
 
@@ -2079,24 +2329,11 @@ Rate limit: 20 requests per minute, 3 second interval, burst 5
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data` | \{ `advert_id`: `number`; `nm_ids`: `number`[]; `payment_type`: `"cpm"` \| `"cpc"`; `placement_types`: (`"combined"` \| `"search"` \| `"recommendation"`)[]; \} | Request body with campaign ID, product IDs, payment type, and placement types |
-| `data.advert_id` | `number` | - |
-| `data.nm_ids` | `number`[] | - |
-| `data.payment_type` | `"cpm"` \| `"cpc"` | - |
-| `data.placement_types` | (`"combined"` \| `"search"` \| `"recommendation"`)[] | - |
+| `data` | [`BidsMinRequest`](../type-aliases/BidsMinRequest.md) | Request body with campaign ID, product IDs, payment type, and placement types |
 
 #### Returns
 
-`Promise`\<\{
-  `bids`: \{
-     `nm_id`: `number`;
-     `bids`: \{
-        `type`: [`PlacementType`](../-internal-/type-aliases/PlacementType.md);
-        `value`: `number`;
-        `currency?`: `string`;
-     \}[];
-  \}[];
-\}\>
+`Promise`\<[`BidsMinResponse`](../type-aliases/BidsMinResponse.md)\>
 
 Minimum bids for products by placement type (in kopecks)
 
@@ -2140,7 +2377,7 @@ console.log(minBids.bids);
 getBidsRecommendations(params: GetBidsRecommendationsParams): Promise<BidsRecommendationsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1251](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1251)
+Defined in: [modules/promotion/index.ts:1572](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1572)
 
 Рекомендуемые ставки для карточек товаров и поисковых кластеров
 
@@ -2168,10 +2405,12 @@ Rate limit: 5 requests per minute, 12-second interval, burst 5
 
 `Promise`\<[`BidsRecommendationsResponse`](../-internal-/interfaces/BidsRecommendationsResponse.md)\>
 
-Recommended bids. For CPM campaigns (pay per impression): `base` (card-level)
+Recommended bids. For CPM campaigns (pay per impression): optional `base` (card-level)
 and `normQueries` (per search cluster). For CPC campaigns (pay per click, supported
 since WB news 2026-09): `levels` — recommended bids per listing position range
 (1-2 / 3-10 / 11-34). The variant is discriminated by `paymentType`.
+WB can omit CPM reach objects and individual amounts in either model,
+even though the 7.x declaration requires them.
 
 #### Throws
 
@@ -2206,11 +2445,14 @@ const reco = await sdk.promotion.getBidsRecommendations({
 });
 if (reco.paymentType === 'cpc') {
   for (const level of reco.levels ?? []) {
-    console.log(`1-2: ${level.range1To2.bidKopecks}, 3-10: ${level.range3To10.bidKopecks}, 11-34: ${level.range11To34.bidKopecks}`);
+    console.log('1-2', level.range1To2.bidKopecks ?? 'N/A');
+    console.log('3-10', level.range3To10.bidKopecks ?? 'N/A');
+    console.log('11-34', level.range11To34.bidKopecks ?? 'N/A');
   }
-} else {
+} else if (reco.paymentType === 'cpm') {
   for (const nq of reco.normQueries ?? []) {
-    console.log(`${nq.normQuery}: min=${nq.reachMin.bidKopecks} med=${nq.reachMedium.bidKopecks} max=${nq.reachMax.bidKopecks}`);
+    console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
+      nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
   }
 }
 ```
@@ -2223,7 +2465,7 @@ if (reco.paymentType === 'cpc') {
 getCampaignCount(): Promise<GetCampaignCountResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1292](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1292)
+Defined in: [modules/promotion/index.ts:1613](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1613)
 
 Получение списков кампаний
 
@@ -2271,7 +2513,7 @@ for (const group of campaigns.adverts || []) {
 createCampaign(data: CreateCampaignRequest): Promise<number>;
 ```
 
-Defined in: [modules/promotion/index.ts:1328](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1328)
+Defined in: [modules/promotion/index.ts:1649](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1649)
 
 Создание кампании
 
@@ -2334,7 +2576,7 @@ getSupplierSubjects(params?: GetSupplierSubjectsParams): Promise<
 | null>;
 ```
 
-Defined in: [modules/promotion/index.ts:1362](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1362)
+Defined in: [modules/promotion/index.ts:1683](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1683)
 
 Список предметов продавца
 
@@ -2391,7 +2633,7 @@ if (subjects) {
 getSupplierNms(subjectIds: number[]): Promise<SupplierNmItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:1394](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1394)
+Defined in: [modules/promotion/index.ts:1715](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1715)
 
 Список карточек товаров продавца
 
@@ -2448,7 +2690,7 @@ for (const product of products) {
 startCampaign(id: number): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1426](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1426)
+Defined in: [modules/promotion/index.ts:1748](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1748)
 
 Запуск кампании
 
@@ -2485,6 +2727,10 @@ When rate limit exceeded (429)
 
 When campaign is in wrong status (400)
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
 #### See
 
 [https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami](https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami)
@@ -2504,7 +2750,7 @@ console.log('Campaign started successfully');
 pauseCampaign(id: number): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1456](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1456)
+Defined in: [modules/promotion/index.ts:1780](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1780)
 
 Пауза кампании
 
@@ -2540,6 +2786,10 @@ When rate limit exceeded (429)
 
 When campaign is in wrong status (400)
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
 #### See
 
 [https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami](https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami)
@@ -2559,7 +2809,7 @@ console.log('Campaign paused successfully');
 getMinusPhrases(request: GetMinusPhrasesRequest): Promise<GetMinusPhrasesResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1493](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1493)
+Defined in: [modules/promotion/index.ts:1818](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1818)
 
 Получить минус-фразы для кампаний
 
@@ -2620,7 +2870,7 @@ console.log(result.items[0].norm_queries); // ['фраза1', 'фраза2']
 setMinusPhrases(request: SetMinusPhrasesRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1538](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1538)
+Defined in: [modules/promotion/index.ts:1864](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1864)
 
 Установить минус-фразы для кампании
 
@@ -2662,6 +2912,10 @@ When request data is invalid (400/422)
 
 When network request fails or times out
 
+#### Throws
+
+When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+
 #### See
 
 [https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post](https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post)
@@ -2692,7 +2946,7 @@ await sdk.promotion.setMinusPhrases({
 getSearchClusterStats(request: GetSearchClusterStatsRequest): Promise<GetSearchClusterStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1581](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1581)
+Defined in: [modules/promotion/index.ts:1908](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1908)
 
 Получить статистику поисковых кластеров
 
@@ -2758,7 +3012,7 @@ const stats = await sdk.promotion.getSearchClusterStats({
 updateBids(data: UpdateBidsRequest): Promise<UpdateBidsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1642](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1642)
+Defined in: [modules/promotion/index.ts:1969](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1969)
 
 Изменение ставок в кампаниях (V1 API с копейками)
 
@@ -2840,7 +3094,7 @@ const result = await sdk.promotion.updateBids({
 updateCampaignProducts(data: UpdateCampaignProductsRequest): Promise<UpdateCampaignProductsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1677](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1677)
+Defined in: [modules/promotion/index.ts:2004](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2004)
 
 Управление товарами в кампаниях
 
@@ -2902,7 +3156,7 @@ const result = await sdk.promotion.updateCampaignProducts({
 getRecommendationsList(data: ListRecommendationsRequest): Promise<ListRecommendationsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1721](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1721)
+Defined in: [modules/promotion/index.ts:2048](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2048)
 
 Get Seller Recommendations list (item recommendations in product cards)
 
@@ -2965,7 +3219,7 @@ for (const entry of result.data ?? []) {
 setRecommendations(data: SetRecommendationsRequest): Promise<SetRecommendationsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1765](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1765)
+Defined in: [modules/promotion/index.ts:2092](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2092)
 
 Set Seller Recommendations (item recommendations in product cards)
 
@@ -3034,7 +3288,7 @@ if (result.errors.length) {
 getV0DailyLimits(advertIds: string | number[]): Promise<V0GetDailyLimitsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1808](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1808)
+Defined in: [modules/promotion/index.ts:2135](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2135)
 
 Настройки дневных лимитов CPC-кампаний (V0)
 
@@ -3079,7 +3333,7 @@ When network request fails or times out
 
 #### Since
 
-task-186
+4.4.0
 
 #### See
 
@@ -3102,7 +3356,7 @@ for (const advert of result.adverts) {
 putV0DailyLimits(data: V0PutDailyLimitsRequest): Promise<V0PutDailyLimitsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1865](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/promotion/index.ts#L1865)
+Defined in: [modules/promotion/index.ts:2192](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2192)
 
 Установка дневных лимитов CPC-кампаний (V0)
 
@@ -3156,7 +3410,7 @@ When network request fails or times out
 
 #### Since
 
-task-186
+4.4.0
 
 #### See
 
@@ -3175,5 +3429,259 @@ for (const advert of result.adverts) {
   if (advert.belowMinLimit) {
     console.warn(`Лимит кампании ${advert.advertId} ниже минимума:`, advert.requiredLimit);
   }
+}
+```
+
+***
+
+### getAutobidSettings()
+
+```ts
+getAutobidSettings(advertIds: string): Promise<V0GetAutobidResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:2238](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2238)
+
+Настройки автобиддера CPC-кампаний (V0)
+
+Метод возвращает текущие настройки автобиддера — максимальные ставки за клик
+(`maxBid`) и диапазоны поисковых позиций (`positionRange`), которые он
+поддерживает для связок кампания + артикул.
+
+**Единицы**: `maxBid` указывается в минорных единицах валюты — 0.01 базовой
+единицы валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
+
+**Токены**: Personal, Service и Base-with-secret — токен Base без секрета
+не подходит.
+
+**Предусловие**: автобиддер должен быть активирован для продавца на портале
+(WB включает его для каждого продавца отдельно) — иначе метод вернёт `403`.
+
+Для проверки операции чтения через `isOperationReadonly()` используйте ключ
+`promotion.getV0Autobid`. Имя метода `promotion.getAutobidSettings` в реестре отсутствует.
+
+Rate limit: 5 requests per second, 200ms interval, burst 1 (Personal/Service/Base-with-secret tokens)
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `advertIds` | `string` | ID кампаний через запятую, одной строкой (макс. 100), напр. `'123456789,9876543231'` |
+
+#### Returns
+
+`Promise`\<[`V0GetAutobidResponse`](../-internal-/interfaces/V0GetAutobidResponse.md)\>
+
+Настройки автобиддера по каждой запрошенной связке кампания + артикул
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0Autobid](https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0Autobid)
+
+#### Example
+
+```typescript
+const result = await sdk.promotion.getAutobidSettings('123456789,9876543231');
+for (const setting of result.settings) {
+  console.log(setting.advertId, setting.nmId, setting.enabled, setting.maxBid);
+}
+```
+
+***
+
+### manageAutobidder()
+
+```ts
+manageAutobidder(data: V0PutAutobidRequest): Promise<void>;
+```
+
+Defined in: [modules/promotion/index.ts:2307](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2307)
+
+Настройка автобиддера CPC-кампаний (V0)
+
+Метод включает, обновляет или выключает автобиддер для артикулов кампании.
+Автобиддер автоматически поддерживает заданный диапазон поисковых позиций
+(`positionRange`), не превышая максимальную ставку за клик (`maxBid`).
+
+**Write-метод, влияет на ставки**: автобиддер тратит реальный бюджет кампании —
+не вызывать в live-кабинете без явного одобрения пользователя.
+
+**Статусы кампании**: метод доступен только для кампаний в статусах
+`4` (готова к запуску), `9` (активна) и `11` (на паузе).
+
+**Правила**:
+- при `enabled: true` поля `positionRange` и `maxBid` обязательны;
+- при `enabled: false` текущие настройки сохраняются — автобиддер можно
+  включить повторно;
+- допустимые диапазоны `positionRange`: `{ from: 1, to: 2 }`,
+  `{ from: 3, to: 10 }`, `{ from: 11, to: 34 }`;
+- `maxBid` указывается в минорных единицах валюты — 0.01 базовой единицы
+  валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances),
+  должен быть кратным шагу ставки и не превышать максимум — оба значения
+  возвращаются полями `cpcStep` / `cpcMaxBid` метода
+  [PromotionModule.getV1Config](#getv1config). Минимальная ставка — ответ метода
+  [PromotionModule.getBidsMinV2](#getbidsminv2) (`type: 'search'`).
+
+**Токены**: Personal, Service и Base-with-secret — токен Base без секрета
+не подходит.
+
+**Предусловие**: автобиддер должен быть активирован для продавца на портале
+(WB включает его для каждого продавца отдельно) — иначе метод вернёт `403`.
+
+Для проверки операции записи через `isOperationReadonly()` используйте ключ
+`promotion.putV0Autobid`. Имя метода `promotion.manageAutobidder` в реестре отсутствует.
+
+Rate limit: 1 request per second, 1s interval, burst 1 (Personal/Service/Base-with-secret tokens)
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`V0PutAutobidRequest`](../-internal-/interfaces/V0PutAutobidRequest.md) | ID кампании и настройки автобиддера по артикулам (минимум 1 элемент) |
+
+#### Returns
+
+`Promise`\<`void`\>
+
+Пустой ответ — WB не возвращает тело при успехе
+
+#### Throws
+
+When API key is invalid (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400): неверный диапазон
+  позиций, тело запроса, `nmId`, `maxBid` или ID кампании
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/putV0Autobid](https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/putV0Autobid)
+
+#### Example
+
+```typescript
+await sdk.promotion.manageAutobidder({
+  advertId: 123456789,
+  settings: [{
+    nmId: 9876543231,
+    enabled: true,
+    positionRange: { from: 3, to: 10 },
+    maxBid: 350
+  }]
+});
+```
+
+***
+
+### getV0Positions()
+
+```ts
+getV0Positions(options: GetV0PositionsParams): Promise<V0PositionsResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:2361](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2361)
+
+Позиции в поисковой выдаче (V0)
+
+Метод возвращает позиции товаров в поисковой выдаче за период: медианные
+позиции с бустом (`posMedian`) и без него (`posNoboostMedian`) и распределение
+показов по фиксированным диапазонам позиций (`ranges`: `1-2`, `3-10`, `11-34`,
+`35-50`, `51-100`, `101-300`, `301+`). По одной строке на комбинацию
+кампания × артикул × дата.
+
+`posMedianDiff = posNoboostMedian - posMedian` — насколько позиция без буста
+ниже позиции с бустом.
+
+Поля показов в `ranges` (`views`, `viewsShare`, `viewsNoBoost`) заполняются
+только для CPM-кампаний (оплата за показы); для CPC-кампаний они отсутствуют.
+Процентные поля (`clicksShare`, `ctr`, `viewsShare`) приходят числами.
+
+**Токены**: только Personal и Service. Токены класса Base (в том числе
+Base с секретом) не подходят — метод вернёт `403`.
+
+Ошибки валидации приходят как 400 `StandardizedBatchError`
+(`title`, `detail`, `request_id`, `origin`, `status`).
+
+Rate limit: 10 requests per minute, 6 second interval, burst 1
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options` | [`GetV0PositionsParams`](../-internal-/interfaces/GetV0PositionsParams.md) | Query parameters |
+
+#### Returns
+
+`Promise`\<[`V0PositionsResponse`](../-internal-/interfaces/V0PositionsResponse.md)\>
+
+Position rows per campaign × item × date
+
+#### Throws
+
+When API key is invalid or the token category is not allowed (401/403)
+
+#### Throws
+
+When rate limit exceeded (429)
+
+#### Throws
+
+When request data is invalid (400)
+
+#### Throws
+
+When network request fails or times out
+
+#### Since
+
+7.1.0
+
+#### See
+
+[https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v0~1positions/get](https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v0~1positions/get)
+
+#### Example
+
+```typescript
+const { rows } = await sdk.promotion.getV0Positions({
+  advertIds: [1234567],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-07',
+});
+for (const row of rows) {
+  console.log(row.date, row.nmId, `с бустом: ${row.posMedian}`, `без буста: ${row.posNoboostMedian}`);
 }
 ```

@@ -2,7 +2,7 @@
 
 # Interface: V1GetNormQueryStatsRequest
 
-Defined in: [types/promotion.types.ts:1017](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1017)
+Defined in: [types/promotion.types.ts:1129](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1129)
 
 Запрос ежедневной статистики по поисковым кластерам (v1)
 
@@ -17,6 +17,6 @@ V1-преемник метода [V0GetNormQueryStatsRequest](V0GetNormQueryStat
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="from"></a> `from` | `string` | Дата начала периода (YYYY-MM-DD) | [types/promotion.types.ts:1019](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1019) |
-| <a id="to"></a> `to` | `string` | Дата окончания периода (YYYY-MM-DD) | [types/promotion.types.ts:1021](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1021) |
-| <a id="items"></a> `items` | [`V1GetNormQueryStatsRequestItem`](V1GetNormQueryStatsRequestItem.md)[] | Массив элементов запроса (макс. 100) | [types/promotion.types.ts:1023](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1023) |
+| <a id="from"></a> `from` | `string` | Дата начала периода (YYYY-MM-DD) | [types/promotion.types.ts:1131](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1131) |
+| <a id="to"></a> `to` | `string` | Дата окончания периода (YYYY-MM-DD) | [types/promotion.types.ts:1133](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1133) |
+| <a id="items"></a> `items` | [`V1GetNormQueryStatsRequestItem`](V1GetNormQueryStatsRequestItem.md)[] | Массив элементов запроса (макс. 100) | [types/promotion.types.ts:1135](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1135) |

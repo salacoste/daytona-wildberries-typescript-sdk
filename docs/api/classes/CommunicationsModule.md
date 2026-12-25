@@ -2,7 +2,7 @@
 
 # Class: CommunicationsModule
 
-Defined in: [modules/communications/index.ts:58](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L58)
+Defined in: [modules/communications/index.ts:63](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L63)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/communications/index.ts:58](https://github.com/salacoste/da
 new CommunicationsModule(client: BaseClient): CommunicationsModule;
 ```
 
-Defined in: [modules/communications/index.ts:59](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L59)
+Defined in: [modules/communications/index.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L64)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ newFeedbacksQuestions(): Promise<{
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:75](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L75)
+Defined in: [modules/communications/index.ts:83](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L83)
 
 Непросмотренные отзывы и вопросы
 
@@ -78,9 +78,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.newFeedbacksQuestions();
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.newFeedbacksQuestions();
+if (error || !data) throw new Error('Inbox status unavailable');
+const { hasNewQuestions, hasNewFeedbacks } = data;
 ```
 
 ***
@@ -99,7 +100,7 @@ getQuestionsCountUnanswered(): Promise<{
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:105](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L105)
+Defined in: [modules/communications/index.ts:116](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L116)
 
 Неотвеченные вопросы
 
@@ -137,9 +138,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getQuestionsCountUnanswered();
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.getQuestionsCountUnanswered();
+if (error) throw new Error('Question counts unavailable');
+const unansweredToday = data?.countUnansweredToday;
 ```
 
 ***
@@ -159,7 +161,7 @@ getQuestionsCount(options?: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:136](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L136)
+Defined in: [modules/communications/index.ts:149](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L149)
 
 Количество вопросов
 
@@ -203,9 +205,9 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getQuestionsCount({});
-console.log(result);
+```typescript
+const { data: count, error } = await sdk.communications.getQuestionsCount({ isAnswered: true });
+if (error || count == null) throw new Error('Answered question count unavailable');
 ```
 
 ***
@@ -221,40 +223,10 @@ questions(options?: {
   order?: string;
   dateFrom?: number;
   dateTo?: number;
-}): Promise<{
-  data?: {
-     countUnanswered?: number;
-     countArchive?: number;
-     questions?: {
-        id?: string;
-        text?: string;
-        createdDate?: string;
-        state?: string;
-        answer?: {
-           text?: string;
-           editable?: boolean;
-           createDate?: string;
-        };
-        productDetails?: {
-           nmId?: number;
-           imtId?: number;
-           productName?: string;
-           supplierArticle?: string;
-           supplierName?: string;
-           brandName?: string;
-           size?: string;
-        };
-        wasViewed?: boolean;
-        isWarned?: boolean;
-     }[];
-  };
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: string[];
-}>;
+}): Promise<QuestionsListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:167](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L167)
+Defined in: [modules/communications/index.ts:185](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L185)
 
 Список вопросов
 
@@ -275,37 +247,7 @@ Defined in: [modules/communications/index.ts:167](https://github.com/salacoste/d
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: \{
-     `countUnanswered?`: `number`;
-     `countArchive?`: `number`;
-     `questions?`: \{
-        `id?`: `string`;
-        `text?`: `string`;
-        `createdDate?`: `string`;
-        `state?`: `string`;
-        `answer?`: \{
-           `text?`: `string`;
-           `editable?`: `boolean`;
-           `createDate?`: `string`;
-        \};
-        `productDetails?`: \{
-           `nmId?`: `number`;
-           `imtId?`: `number`;
-           `productName?`: `string`;
-           `supplierArticle?`: `string`;
-           `supplierName?`: `string`;
-           `brandName?`: `string`;
-           `size?`: `string`;
-        \};
-        `wasViewed?`: `boolean`;
-        `isWarned?`: `boolean`;
-     \}[];
-  \};
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `string`[];
-\}\>
+`Promise`\<[`QuestionsListResponse`](../interfaces/QuestionsListResponse.md)\>
 
 Успешно
 
@@ -327,9 +269,12 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.questions({});
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.questions({
+  isAnswered: false, take: 10, skip: 0
+});
+if (error) throw new Error('Questions unavailable');
+const pageSize = data?.questions?.length;
 ```
 
 ***
@@ -337,26 +282,10 @@ console.log(result);
 ### updateQuestion()
 
 ```ts
-updateQuestion(data?: 
-  | {
-  id: string;
-  wasViewed: boolean;
-}
-  | {
-  id: string;
-  answer: {
-     text: string;
-  };
-  state: string;
-}): Promise<{
-  data?: Record<string, never>;
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: string[];
-}>;
+updateQuestion(data?: QuestionUpdateRequest): Promise<QuestionUpdateResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:249](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L249)
+Defined in: [modules/communications/index.ts:223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L223)
 
 Работа с вопросами
 
@@ -366,16 +295,11 @@ Defined in: [modules/communications/index.ts:249](https://github.com/salacoste/d
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `data?` | \| \{ `id`: `string`; `wasViewed`: `boolean`; \} \| \{ `id`: `string`; `answer`: \{ `text`: `string`; \}; `state`: `string`; \} | Request body data |
+| `data?` | [`QuestionUpdateRequest`](../type-aliases/QuestionUpdateRequest.md) | Request body data |
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: `Record`\<`string`, `never`\>;
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `string`[];
-\}\>
+`Promise`\<[`QuestionUpdateResponse`](../interfaces/QuestionUpdateResponse.md)\>
 
 Успешно
 
@@ -397,9 +321,12 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.updateQuestion({});
-console.log(result);
+```typescript
+// Use the ID of the question the seller opened.
+export async function markViewed(id: string) {
+  const { error } = await sdk.communications.updateQuestion({ id, wasViewed: true });
+  if (error) throw new Error('Question update failed');
+}
 ```
 
 ***
@@ -409,36 +336,10 @@ console.log(result);
 ```ts
 question(options?: {
   id: string;
-}): Promise<{
-  data?: {
-     id?: string;
-     text?: string;
-     createdDate?: string;
-     state?: string;
-     answer?: {
-        text?: string;
-        editable?: boolean;
-        createDate?: string;
-     };
-     productDetails?: {
-        nmId?: number;
-        imtId?: number;
-        productName?: string;
-        supplierArticle?: string;
-        supplierName?: string;
-        brandName?: string;
-        size?: string;
-     };
-     wasViewed?: boolean;
-     isWarned?: boolean;
-  };
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: string[];
-}>;
+}): Promise<QuestionResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:284](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L284)
+Defined in: [modules/communications/index.ts:251](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L251)
 
 Получить вопрос по ID
 
@@ -453,33 +354,7 @@ Defined in: [modules/communications/index.ts:284](https://github.com/salacoste/d
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: \{
-     `id?`: `string`;
-     `text?`: `string`;
-     `createdDate?`: `string`;
-     `state?`: `string`;
-     `answer?`: \{
-        `text?`: `string`;
-        `editable?`: `boolean`;
-        `createDate?`: `string`;
-     \};
-     `productDetails?`: \{
-        `nmId?`: `number`;
-        `imtId?`: `number`;
-        `productName?`: `string`;
-        `supplierArticle?`: `string`;
-        `supplierName?`: `string`;
-        `brandName?`: `string`;
-        `size?`: `string`;
-     \};
-     `wasViewed?`: `boolean`;
-     `isWarned?`: `boolean`;
-  \};
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `string`[];
-\}\>
+`Promise`\<[`QuestionResponse`](../interfaces/QuestionResponse.md)\>
 
 Успешно
 
@@ -501,9 +376,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.question({});
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.question({ id: 'question-id' });
+if (error || !data) throw new Error('Question unavailable');
+const hasAnswer = data.answer != null;
 ```
 
 ***
@@ -523,7 +399,7 @@ getFeedbacksCountUnanswered(): Promise<{
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:349](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L349)
+Defined in: [modules/communications/index.ts:278](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L278)
 
 Необработанные отзывы
 
@@ -562,9 +438,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getFeedbacksCountUnanswered();
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.getFeedbacksCountUnanswered();
+if (error) throw new Error('Review counts unavailable');
+const unansweredToday = data?.countUnansweredToday;
 ```
 
 ***
@@ -584,7 +461,7 @@ getFeedbacksCount(options?: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:380](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L380)
+Defined in: [modules/communications/index.ts:311](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L311)
 
 Количество отзывов
 
@@ -628,9 +505,9 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getFeedbacksCount({});
-console.log(result);
+```typescript
+const { data: count, error } = await sdk.communications.getFeedbacksCount({ isAnswered: true });
+if (error || count == null) throw new Error('Answered review count unavailable');
 ```
 
 ***
@@ -646,19 +523,10 @@ feedbacks(options?: {
   order?: "dateAsc" | "dateDesc";
   dateFrom?: number;
   dateTo?: number;
-}): Promise<{
-  data?: {
-     countUnanswered?: number;
-     countArchive?: number;
-     feedbacks?: ResponseFeedback;
-  };
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: string[];
-}>;
+}): Promise<FeedbackListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:411](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L411)
+Defined in: [modules/communications/index.ts:347](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L347)
 
 Список отзывов
 
@@ -679,16 +547,7 @@ Defined in: [modules/communications/index.ts:411](https://github.com/salacoste/d
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: \{
-     `countUnanswered?`: `number`;
-     `countArchive?`: `number`;
-     `feedbacks?`: [`ResponseFeedback`](../-internal-/type-aliases/ResponseFeedback.md);
-  \};
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `string`[];
-\}\>
+`Promise`\<[`FeedbackListResponse`](../interfaces/FeedbackListResponse.md)\>
 
 Успешно
 
@@ -710,9 +569,12 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.feedbacks({});
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.feedbacks({
+  isAnswered: false, take: 10, skip: 0
+});
+if (error) throw new Error('Reviews unavailable');
+const pageSize = data?.feedbacks?.length;
 ```
 
 ***
@@ -726,7 +588,7 @@ createFeedbacksAnswer(data?: {
 }): Promise<void>;
 ```
 
-Defined in: [modules/communications/index.ts:450](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L450)
+Defined in: [modules/communications/index.ts:384](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L384)
 
 Ответить на отзыв
 
@@ -764,8 +626,11 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.createFeedbacksAnswer({});
+```typescript
+// Select an unanswered review first. WB can silently accept an invalid ID.
+export async function answerReview(id: string, text: string) {
+  await sdk.communications.createFeedbacksAnswer({ id, text });
+}
 ```
 
 ***
@@ -779,7 +644,7 @@ updateFeedbacksAnswer(data?: {
 }): Promise<void>;
 ```
 
-Defined in: [modules/communications/index.ts:470](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L470)
+Defined in: [modules/communications/index.ts:410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L410)
 
 Отредактировать ответ на отзыв
 
@@ -817,8 +682,12 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.updateFeedbacksAnswer({});
+```typescript
+export async function editReviewAnswer(id: string, text: string) {
+  const { data, error } = await sdk.communications.feedback({ id });
+  if (error || data?.id !== id || !data.answer?.editable) throw new Error('Answer unavailable');
+  await sdk.communications.updateFeedbacksAnswer({ id, text });
+}
 ```
 
 ***
@@ -836,7 +705,7 @@ createOrderReturn(data: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:491](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L491)
+Defined in: [modules/communications/index.ts:439](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L439)
 
 Возврат товара по ID отзыва
 
@@ -878,9 +747,15 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.createOrderReturn({});
-console.log(result);
+```typescript
+export async function requestReturn(feedbackId: string) {
+  const review = await sdk.communications.feedback({ id: feedbackId });
+  if (review.error || review.data?.id !== feedbackId || !review.data.isAbleReturnProductOrders) {
+    throw new Error('Return unavailable');
+  }
+  const { error } = await sdk.communications.createOrderReturn({ feedbackId });
+  if (error) throw new Error('Return request failed');
+}
 ```
 
 ***
@@ -946,7 +821,7 @@ feedback(options?: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:522](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L522)
+Defined in: [modules/communications/index.ts:473](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L473)
 
 Получить отзыв по ID
 
@@ -1036,9 +911,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.feedback({});
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.feedback({ id: 'review-id' });
+if (error || !data) throw new Error('Review unavailable');
+const canEdit = data.answer?.editable === true;
 ```
 
 ***
@@ -1051,17 +927,10 @@ getFeedbacksArchive(options?: {
   take: number;
   skip: number;
   order?: "dateAsc" | "dateDesc";
-}): Promise<{
-  data?: {
-     feedbacks?: ResponseFeedback;
-  };
-  error?: boolean;
-  errorText?: string;
-  additionalErrors?: string[];
-}>;
+}): Promise<FeedbackArchiveListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:628](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L628)
+Defined in: [modules/communications/index.ts:582](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L582)
 
 Список архивных отзывов
 
@@ -1079,14 +948,7 @@ Defined in: [modules/communications/index.ts:628](https://github.com/salacoste/d
 
 #### Returns
 
-`Promise`\<\{
-  `data?`: \{
-     `feedbacks?`: [`ResponseFeedback`](../-internal-/type-aliases/ResponseFeedback.md);
-  \};
-  `error?`: `boolean`;
-  `errorText?`: `string`;
-  `additionalErrors?`: `string`[];
-\}\>
+`Promise`\<[`FeedbackArchiveListResponse`](../interfaces/FeedbackArchiveListResponse.md)\>
 
 Успешно
 
@@ -1108,9 +970,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getFeedbacksArchive({});
-console.log(result);
+```typescript
+const { data, error } = await sdk.communications.getFeedbacksArchive({ take: 10, skip: 0 });
+if (error) throw new Error('Archived reviews unavailable');
+const pageSize = data?.feedbacks?.length;
 ```
 
 ***
@@ -1121,7 +984,7 @@ console.log(result);
 getSellerChats(): Promise<ChatsResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:670](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L670)
+Defined in: [modules/communications/index.ts:620](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L620)
 
 Список чатов
 
@@ -1135,7 +998,7 @@ See docs/guides/chat-replysign-format-migration.md.
 
 #### Returns
 
-`Promise`\<[`ChatsResponse`](../-internal-/interfaces/ChatsResponse.md)\>
+`Promise`\<[`ChatsResponse`](../interfaces/ChatsResponse.md)\>
 
 Успешно
 
@@ -1157,9 +1020,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const chats = await sdk.communications.getSellerChats();
-console.log(chats.result);
+```typescript
+const { result, errors } = await sdk.communications.getSellerChats();
+if (errors?.length || !result) throw new Error('Chats unavailable');
+const chatCount = result.length;
 ```
 
 ***
@@ -1172,7 +1036,7 @@ getSellerEvents(options?: {
 }): Promise<EventsResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:698](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L698)
+Defined in: [modules/communications/index.ts:651](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L651)
 
 События чатов
 
@@ -1193,7 +1057,7 @@ See docs/guides/chat-replysign-format-migration.md.
 
 #### Returns
 
-`Promise`\<[`EventsResponse`](../-internal-/interfaces/EventsResponse.md)\>
+`Promise`\<[`EventsResponse`](../interfaces/EventsResponse.md)\>
 
 Успешно
 
@@ -1215,9 +1079,10 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getSellerEvents({});
-console.log(result);
+```typescript
+const { result, errors } = await sdk.communications.getSellerEvents();
+if (errors?.length || !result) throw new Error('Chat events unavailable');
+const next = result.totalEvents === 0 ? undefined : result.next;
 ```
 
 ***
@@ -1228,7 +1093,7 @@ console.log(result);
 createSellerMessage(data: SellerMessageRequest): Promise<MessageResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:742](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L742)
+Defined in: [modules/communications/index.ts:696](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L696)
 
 Отправить сообщение покупателю (multipart/form-data)
 
@@ -1252,7 +1117,7 @@ See docs/guides/chat-replysign-format-migration.md.
 
 #### Returns
 
-`Promise`\<[`MessageResponse`](../-internal-/interfaces/MessageResponse.md)\>
+`Promise`\<[`MessageResponse`](../interfaces/MessageResponse.md)\>
 
 Успешно
 
@@ -1274,18 +1139,17 @@ When network request fails or times out
 
 #### Example
 
-```ts
-// 1. Fetch chats to get a fresh replySign
-const chats = await sdk.communications.getSellerChats();
-const chat = chats.result?.[0];
-if (!chat?.replySign) throw new Error('No chat found');
-
-// 2. Send message (optionally with attachments)
-const result = await sdk.communications.createSellerMessage({
- replySign: chat.replySign,
- message: 'Thank you for your order!',
-});
-console.log(result);
+```typescript
+export async function replyInChat(chatID: string, message: string) {
+  // Refresh the signature for the selected chat just before sending.
+  const chats = await sdk.communications.getSellerChats();
+  const replySign = chats.result?.find(chat => chat.chatID === chatID)?.replySign;
+  if (chats.errors?.length || !replySign) throw new Error('Chat unavailable');
+  const sent = await sdk.communications.createSellerMessage({ replySign, message });
+  if (sent.errors?.length || sent.result?.chatID !== chatID) {
+    throw new Error('Message delivery unconfirmed');
+  }
+}
 ```
 
 ***
@@ -1296,7 +1160,7 @@ console.log(result);
 getSellerDownload(id: string): Promise<unknown>;
 ```
 
-Defined in: [modules/communications/index.ts:840](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L840)
+Defined in: [modules/communications/index.ts:796](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L796)
 
 Получить файл из сообщения
 
@@ -1332,9 +1196,9 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.getSellerDownload('id-value');
-console.log(result);
+```typescript
+// Use the downloadID from the selected event and keep the attachment private.
+const attachment = await sdk.communications.getSellerDownload('download-id');
 ```
 
 ***
@@ -1351,7 +1215,7 @@ claims(options?: {
 }): Promise<unknown>;
 ```
 
-Defined in: [modules/communications/index.ts:864](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L864)
+Defined in: [modules/communications/index.ts:822](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L822)
 
 Заявки покупателей на возврат
 
@@ -1392,9 +1256,9 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.claims({});
-console.log(result);
+```typescript
+// Validate this unknown response before selecting a claim. Keep buyer details private.
+const response = await sdk.communications.claims({ is_archive: false });
 ```
 
 ***
@@ -1409,7 +1273,7 @@ updateClaim(data: {
 }): Promise<unknown>;
 ```
 
-Defined in: [modules/communications/index.ts:896](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L896)
+Defined in: [modules/communications/index.ts:858](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L858)
 
 Ответ на заявку покупателя
 
@@ -1448,13 +1312,15 @@ When network request fails or times out
 
 #### Example
 
-```ts
-const result = await sdk.communications.updateClaim({
- id: 'fe3e9337-e9f9-423c-8930-946a8ebef80',
- action: 'rejectcustom',
- comment: 'The photo is not related to the item in the application',
-});
-console.log(result);
+```typescript
+// Pass the seller's selected claim from the validated claims() response.
+export async function rejectClaim(claim: { id: string; actions: string[] }) {
+  const action = 'rejectcustom';
+  const comment = 'The photo does not show the item in the claim.';
+  if (claim.actions.includes(action)) {
+    await sdk.communications.updateClaim({ id: claim.id, action, comment });
+  }
+}
 ```
 
 ***
@@ -1465,7 +1331,7 @@ console.log(result);
 getPinnedFeedbacksCount(params?: PinnedReviewsCountParams): Promise<PinnedReviewsCountResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:942](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L942)
+Defined in: [modules/communications/index.ts:904](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L904)
 
 Get count of pinned/unpinned reviews
 
@@ -1529,7 +1395,7 @@ const cardCount = await sdk.communications.getPinnedFeedbacksCount({
 getPinnedFeedbacksLimits(): Promise<PinnedReviewsLimitsResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:975](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L975)
+Defined in: [modules/communications/index.ts:937](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L937)
 
 Get limits for pinning reviews
 
@@ -1580,7 +1446,7 @@ if (limits.data.tariff) {
 getPinnedFeedbacks(params?: PinnedReviewsListParams): Promise<PinnedReviewsListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:1016](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L1016)
+Defined in: [modules/communications/index.ts:978](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L978)
 
 Get list of pinned/unpinned reviews
 
@@ -1649,7 +1515,7 @@ if (response.next) {
 pinFeedback(data: PinnedReviewsCreateRequest): Promise<PinnedReviewsCreateResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:1064](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L1064)
+Defined in: [modules/communications/index.ts:1026](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L1026)
 
 Pin reviews to product cards or merged groups
 
@@ -1728,7 +1594,7 @@ result.data.forEach(item => {
 unpinFeedback(data: PinnedReviewsDeleteRequest): Promise<PinnedReviewsDeleteResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:1099](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/communications/index.ts#L1099)
+Defined in: [modules/communications/index.ts:1061](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L1061)
 
 Unpin reviews from product cards or merged groups
 

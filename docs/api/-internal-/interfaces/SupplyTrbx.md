@@ -2,7 +2,7 @@
 
 # Interface: SupplyTrbx
 
-Defined in: [types/orders-fbs.types.ts:762](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L762)
+Defined in: [types/orders-fbs.types.ts:780](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L780)
 
 Supply box (transport box) entity
 
@@ -10,4 +10,4 @@ Supply box (transport box) entity
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="id"></a> `id?` | `string` | Box ID | [types/orders-fbs.types.ts:764](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L764) |
+| <a id="id"></a> `id?` | `string` | Box ID | [types/orders-fbs.types.ts:782](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L782) |

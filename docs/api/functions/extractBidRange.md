@@ -6,16 +6,18 @@
 function extractBidRange(recommendations: BidsRecommendationsResponse): BidRange | null;
 ```
 
-Defined in: [utils/bid-validation.ts:43](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/bid-validation.ts#L43)
+Defined in: [utils/bid-validation.ts:45](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L45)
 
 Compute the effective bid range for an article from a recommendations response.
 
-Aggregates across all returned search clusters (`normQueries`):
-`min = min(reachMin.bidKopecks)`, `max = max(reachMax.bidKopecks)`.
+Each CPM cluster must supply finite `reachMin.bidKopecks` and
+`reachMax.bidKopecks` with the lower amount at most the upper. Zero is valid.
+Skip other clusters entirely. The range spans the lowest lower amount and
+highest upper amount across usable clusters. Separate minimum metadata
+(`bidKopecksMin`) never substitutes for a recommended amount.
 
-Pure and network-free. Returns `null` when the response carries no cluster data
-(e.g. a paused campaign) — treat `null` as "unknown range" and skip pre-validation
-rather than fabricating bounds.
+Pure and network-free. Without a usable pair (including CPC and empty lists),
+[validateBid](validateBid.md) skips validation and [clampBid](clampBid.md) returns the input bid.
 
 ## Parameters
 
@@ -27,7 +29,7 @@ rather than fabricating bounds.
 
 [`BidRange`](../interfaces/BidRange.md) \| `null`
 
-The `{ min, max }` envelope in kopecks, or `null` if no cluster data
+The `{ min, max }` envelope in kopecks, or `null` if no pair is usable
 
 ## Example
 

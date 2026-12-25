@@ -2,18 +2,18 @@
 
 # Interface: ModelsListDraftItemsResponse
 
-Defined in: [types/orders-fbw.types.ts:688](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L688)
+Defined in: [types/orders-fbw.types.ts:770](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L770)
 
 Ответ на получение списка товаров в черновике поставки.
 
 ## Since
 
-task-193
+4.4.0
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="skuquantity"></a> `skuQuantity` | `number` | Количество SKU в черновике | [types/orders-fbw.types.ts:690](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L690) |
-| <a id="itemquantity"></a> `itemQuantity` | `number` | Количество товаров в черновике | [types/orders-fbw.types.ts:692](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L692) |
-| <a id="items"></a> `items` | [`ModelsDraftItemItem`](ModelsDraftItemItem.md)[] | Список товаров | [types/orders-fbw.types.ts:694](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L694) |
+| <a id="skuquantity"></a> `skuQuantity` | `number` | Количество SKU в черновике | [types/orders-fbw.types.ts:772](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L772) |
+| <a id="itemquantity"></a> `itemQuantity` | `number` | Количество товаров в черновике | [types/orders-fbw.types.ts:774](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L774) |
+| <a id="items"></a> `items` | [`ModelsDraftItemItem`](ModelsDraftItemItem.md)[] | Список товаров | [types/orders-fbw.types.ts:776](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L776) |

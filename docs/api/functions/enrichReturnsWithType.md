@@ -6,7 +6,7 @@
 function enrichReturnsWithType(fboReturns: FboReturnInput[], fbsReturns: FbsReturnInput[]): WbReturn[];
 ```
 
-Defined in: [utils/enrichReturnsWithType.ts:100](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/enrichReturnsWithType.ts#L100)
+Defined in: [utils/enrichReturnsWithType.ts:100](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L100)
 
 Builds a unified WbReturn[] from FBO returns and optional FBS returns
 (derived from sdk.ordersFBS status history).

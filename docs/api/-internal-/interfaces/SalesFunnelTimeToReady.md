@@ -2,7 +2,7 @@
 
 # Interface: SalesFunnelTimeToReady
 
-Defined in: [types/analytics.types.ts:1439](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1439)
+Defined in: [types/analytics.types.ts:1459](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1459)
 
 Среднее время доставки
 
@@ -10,6 +10,6 @@ Defined in: [types/analytics.types.ts:1439](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="days"></a> `days` | `number` | Дни | [types/analytics.types.ts:1441](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1441) |
-| <a id="hours"></a> `hours` | `number` | Часы | [types/analytics.types.ts:1443](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1443) |
-| <a id="mins"></a> `mins` | `number` | Минуты | [types/analytics.types.ts:1445](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/analytics.types.ts#L1445) |
+| <a id="days"></a> `days` | `number` | Дни | [types/analytics.types.ts:1461](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1461) |
+| <a id="hours"></a> `hours` | `number` | Часы | [types/analytics.types.ts:1463](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1463) |
+| <a id="mins"></a> `mins` | `number` | Минуты | [types/analytics.types.ts:1465](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/analytics.types.ts#L1465) |

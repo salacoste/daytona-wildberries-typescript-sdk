@@ -2,7 +2,7 @@
 
 # Interface: BulkMetaResultItem
 
-Defined in: [types/orders-dbs.types.ts:575](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L575)
+Defined in: [types/orders-dbs.types.ts:611](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L611)
 
 Result item for a single order in bulk metadata set response
 
@@ -10,6 +10,6 @@ Result item for a single order in bulk metadata set response
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orderid"></a> `orderId` | `number` | Order ID | [types/orders-dbs.types.ts:577](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L577) |
-| <a id="success"></a> `success` | `boolean` | Whether the operation succeeded | [types/orders-dbs.types.ts:579](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L579) |
-| <a id="error"></a> `error?` | `string` | Error message if failed | [types/orders-dbs.types.ts:581](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-dbs.types.ts#L581) |
+| <a id="orderid"></a> `orderId` | `number` | Order ID | [types/orders-dbs.types.ts:613](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L613) |
+| <a id="success"></a> `success` | `boolean` | Whether the operation succeeded | [types/orders-dbs.types.ts:615](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L615) |
+| <a id="error"></a> `error?` | `string` | Error message if failed | [types/orders-dbs.types.ts:617](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L617) |

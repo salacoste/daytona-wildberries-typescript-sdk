@@ -2,7 +2,7 @@
 
 # Interface: NmSettingV2
 
-Defined in: [types/promotion.types.ts:1258](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1258)
+Defined in: [types/promotion.types.ts:1418](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1418)
 
 Настройки артикула для V2 API.
 Использует ставки в копейках (bids_kopecks) вместо устаревшего bid.
@@ -11,6 +11,6 @@ Defined in: [types/promotion.types.ts:1258](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="bids_kopecks"></a> `bids_kopecks` | [`BidsKopecks`](BidsKopecks.md) | Ставки в копейках. Ставка в копейках (например, 250 = 2.50 RUB) | [types/promotion.types.ts:1263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1263) |
-| <a id="nm_id"></a> `nm_id` | `number` | Артикул WB | [types/promotion.types.ts:1265](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1265) |
-| <a id="subject"></a> `subject` | [`Subject`](Subject.md) | Предмет/категория | [types/promotion.types.ts:1267](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1267) |
+| <a id="bids_kopecks"></a> `bids_kopecks` | [`BidsKopecks`](BidsKopecks.md) | Ставки в копейках. Ставка в копейках (например, 250 = 2.50 RUB) | [types/promotion.types.ts:1423](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1423) |
+| <a id="nm_id"></a> `nm_id` | `number` | Артикул WB | [types/promotion.types.ts:1425](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1425) |
+| <a id="subject"></a> `subject` | [`Subject`](Subject.md) | Предмет/категория | [types/promotion.types.ts:1427](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1427) |

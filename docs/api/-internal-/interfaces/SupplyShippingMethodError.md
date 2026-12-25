@@ -2,7 +2,7 @@
 
 # Interface: SupplyShippingMethodError
 
-Defined in: [types/orders-fbs.types.ts:1350](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1350)
+Defined in: [types/orders-fbs.types.ts:1353](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1353)
 
 Per-supply error entry in the shipping-method response.
 Maps to swagger schema: ReplyBatchError
@@ -11,5 +11,5 @@ Maps to swagger schema: ReplyBatchError
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="code"></a> `code` | `number` | Error code (e.g. 400, 404, 409) | [types/orders-fbs.types.ts:1352](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1352) |
-| <a id="detail"></a> `detail` | `string` | Additional error data (e.g. 'NotFound', 'SupplyAlreadyScanned', 'InvalidShippingDt') | [types/orders-fbs.types.ts:1354](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L1354) |
+| <a id="code"></a> `code` | `number` | Error code (e.g. 400, 404, 409) | [types/orders-fbs.types.ts:1355](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1355) |
+| <a id="detail"></a> `detail` | `string` | Additional error data (e.g. 'NotFound', 'SupplyAlreadyScanned', 'InvalidShippingDt'). For a supply without orders the API returns `409` here (since 2026-12-15) — the exact `detail` string is not published by WB, so branch on `error.code === 409` rather than on a specific detail value | [types/orders-fbs.types.ts:1363](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1363) |

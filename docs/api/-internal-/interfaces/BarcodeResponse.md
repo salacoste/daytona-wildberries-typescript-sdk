@@ -2,7 +2,7 @@
 
 # Interface: BarcodeResponse
 
-Defined in: [types/orders-fbs.types.ts:488](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L488)
+Defined in: [types/orders-fbs.types.ts:506](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L506)
 
 Response containing a supply barcode / QR code
 
@@ -10,5 +10,5 @@ Response containing a supply barcode / QR code
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="barcode"></a> `barcode?` | `string` | Encoded barcode value | [types/orders-fbs.types.ts:490](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L490) |
-| <a id="file"></a> `file?` | `string` | Base64-encoded barcode file | [types/orders-fbs.types.ts:492](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbs.types.ts#L492) |
+| <a id="barcode"></a> `barcode?` | `string` | Encoded barcode value | [types/orders-fbs.types.ts:508](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L508) |
+| <a id="file"></a> `file?` | `string` | Base64-encoded barcode file | [types/orders-fbs.types.ts:510](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L510) |

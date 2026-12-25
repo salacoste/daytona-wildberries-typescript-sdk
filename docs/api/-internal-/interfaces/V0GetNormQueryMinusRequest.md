@@ -2,7 +2,7 @@
 
 # Interface: V0GetNormQueryMinusRequest
 
-Defined in: [types/promotion.types.ts:1188](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1188)
+Defined in: [types/promotion.types.ts:1348](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1348)
 
 Запрос на получение минус-фраз
 
@@ -10,4 +10,4 @@ Defined in: [types/promotion.types.ts:1188](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="items"></a> `items` | [`V0GetNormQueryMinusRequestItem`](V0GetNormQueryMinusRequestItem.md)[] | Массив элементов запроса (макс. 100) | [types/promotion.types.ts:1190](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1190) |
+| <a id="items"></a> `items` | [`V0GetNormQueryMinusRequestItem`](V0GetNormQueryMinusRequestItem.md)[] | Массив элементов запроса (макс. 100) | [types/promotion.types.ts:1350](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1350) |

@@ -6,7 +6,7 @@
 function parseMoneyAmount(value?: string | null): number;
 ```
 
-Defined in: [utils/parseMoneyAmount.ts:31](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/parseMoneyAmount.ts#L31)
+Defined in: [utils/parseMoneyAmount.ts:33](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/parseMoneyAmount.ts#L33)
 
 Parse a money amount string from v1 finance reports to a JavaScript number.
 
@@ -14,15 +14,15 @@ WB v1 finance report endpoints return money amounts as **strings** (e.g., `"367.
 JS float precision loss on very large amounts. Use this helper when you need JS number math
 (e.g., for sums, averages, comparisons) and don't need exact precision beyond ~15 significant digits.
 
-**Precision warning**: For amounts with more than 15 significant digits (extremely rare in WB
-reports, but possible in aggregated sums), use a dedicated decimal library (decimal.js, big.js)
-instead. For all typical seller amounts (< 10^12 kopecks), parseFloat is safe.
+For exact decimal arithmetic, keep the original string and use a decimal library.
+
+The whole string must be a decimal number: an optional sign, digits with an optional `.`
+decimal part, and an optional decimal exponent. Spaces and grouping separators are invalid.
 
 **Behavior**:
 - Valid numeric string → parsed number (e.g., `"367.99"` → `367.99`)
-- `null` / `undefined` / empty string → `0`
-- Non-numeric string → `0` (NaN from parseFloat is converted to 0)
-- Scientific notation → parsed (e.g., `"1e10"` → `10000000000`)
+- `null` / `undefined` / empty string → `0` (missing amount)
+- Any other string → `NaN` (`parseFloat` used to accept prefixes, e.g. `"12.invalid"` → `12`)
 
 ## Parameters
 
@@ -34,7 +34,7 @@ instead. For all typical seller amounts (< 10^12 kopecks), parseFloat is safe.
 
 `number`
 
-Parsed number, or 0 if input is null/undefined/empty/invalid
+Finite parsed number, `0` for a missing amount, or `NaN` for an invalid string
 
 ## Example
 

@@ -2,7 +2,7 @@
 
 # Interface: V0GetNormQueryListRequestItem
 
-Defined in: [types/promotion.types.ts:970](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L970)
+Defined in: [types/promotion.types.ts:1062](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1062)
 
 Элемент запроса списка поисковых кластеров
 
@@ -10,5 +10,5 @@ Defined in: [types/promotion.types.ts:970](https://github.com/salacoste/daytona-
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="advertid"></a> `advertId` | `number` | ID кампании | [types/promotion.types.ts:972](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L972) |
-| <a id="nmid"></a> `nmId` | `number` | Артикул WB | [types/promotion.types.ts:974](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L974) |
+| <a id="advertid"></a> `advertId` | `number` | ID кампании | [types/promotion.types.ts:1064](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1064) |
+| <a id="nmid"></a> `nmId` | `number` | Артикул WB | [types/promotion.types.ts:1066](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1066) |

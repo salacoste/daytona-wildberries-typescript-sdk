@@ -8,11 +8,11 @@ const ALL_RATE_LIMITS: {
 };
 ```
 
-Defined in: [config/rate-limits.ts:74](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/config/rate-limits.ts#L74)
+Defined in: [config/rate-limits.ts:76](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/config/rate-limits.ts#L76)
 
 Aggregated rate limit configuration for all SDK modules.
 
-Combines rate limits from all generated modules into a single object.
+Combines rate limits from all included modules into a single object.
 Endpoint keys follow the format: `{moduleName}.{methodName}`
 
 **Current Modules:**
@@ -21,7 +21,7 @@ Endpoint keys follow the format: `{moduleName}.{methodName}`
 - ordersFBS: FBS order retrieval and status management endpoints
 - ordersFBW: FBW warehouse supply and acceptance endpoints
 
-**Future Modules (will be added as generated):**
+**Other Modules:**
 - finances: Financial reporting endpoints
 - analytics: Sales analytics endpoints
 - reports: Async report generation endpoints

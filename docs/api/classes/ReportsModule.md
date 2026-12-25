@@ -2,7 +2,7 @@
 
 # Class: ReportsModule
 
-Defined in: [modules/reports/index.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L38)
+Defined in: [modules/reports/index.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L38)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/reports/index.ts:38](https://github.com/salacoste/daytona-w
 new ReportsModule(client: BaseClient): ReportsModule;
 ```
 
-Defined in: [modules/reports/index.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L39)
+Defined in: [modules/reports/index.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L39)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ getSupplierStocks(options?: {
 }): Promise<StocksItem[]>;
 ```
 
-Defined in: [modules/reports/index.ts:56](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L56)
+Defined in: [modules/reports/index.ts:56](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L56)
 
 Склады
 
@@ -87,7 +87,7 @@ getSupplierOrders(options?: {
 }): Promise<OrdersItem[]>;
 ```
 
-Defined in: [modules/reports/index.ts:85](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L85)
+Defined in: [modules/reports/index.ts:90](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L90)
 
 Заказы
 
@@ -99,6 +99,11 @@ report instead — `sdk.analytics.getOrderFeed()`
 with statuses, cancel reasons and a B2B flag, updated in real time.
 GET /api/v1/supplier/orders will be disabled in the future
 (no date announced yet).
+
+NOTE (WB news 2026-11-03): since 2026-11-09 warehouses are displayed differently
+in this report — ODC shipments across RF get a dedicated warehouse with
+`warehouseName = "Склад WB СГТ РФ"` (for orders dated 2026-11-09 and later).
+`warehouseName` is a free-form string: do not match it against a hard-coded list.
 
 #### Parameters
 
@@ -148,7 +153,7 @@ getSupplierSales(options?: {
 }): Promise<SalesItem[]>;
 ```
 
-Defined in: [modules/reports/index.ts:114](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L114)
+Defined in: [modules/reports/index.ts:124](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L124)
 
 Продажи
 
@@ -160,6 +165,11 @@ report instead — `sdk.analytics.getOrderFeed()`
 with statuses, cancel reasons and a B2B flag, updated in real time.
 GET /api/v1/supplier/sales will be disabled in the future
 (no date announced yet).
+
+NOTE (WB news 2026-11-03): since 2026-11-09 warehouses are displayed differently
+in this report — ODC shipments across RF get a dedicated warehouse with
+`warehouseName = "Склад WB СГТ РФ"` (for sales dated 2026-11-09 and later).
+`warehouseName` is a free-form string: do not match it against a hard-coded list.
 
 #### Parameters
 
@@ -209,7 +219,7 @@ createAnalyticsExciseReport(options?: {
 }, data?: ExciseReportRequest): Promise<ExciseReportResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:137](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L137)
+Defined in: [modules/reports/index.ts:150](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L150)
 
 Получить отчёт
 
@@ -249,7 +259,10 @@ When network request fails or times out
 #### Example
 
 ```ts
-const result = await sdk.reports.createAnalyticsExciseReport({}, {});
+const result = await sdk.reports.createAnalyticsExciseReport(
+  { dateFrom: '2026-01-01', dateTo: '2026-01-31' },
+  { countries: ['RU'] }
+);
 console.log(result);
 ```
 
@@ -271,7 +284,7 @@ warehouseRemains(options?: {
 }): Promise<CreateTaskResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:163](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L163)
+Defined in: [modules/reports/index.ts:176](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L176)
 
 Создать отчёт
 
@@ -329,7 +342,7 @@ console.log(result);
 getWarehouseRemainsTaskStatus(task_id: string): Promise<GetTasksResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:193](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L193)
+Defined in: [modules/reports/index.ts:206](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L206)
 
 Проверить статус задания на генерацию отчёта об остатках на складах WB
 
@@ -341,7 +354,7 @@ Defined in: [modules/reports/index.ts:193](https://github.com/salacoste/daytona-
 
 #### Returns
 
-`Promise`\<[`GetTasksResponse`](../-internal-/interfaces/GetTasksResponse.md)\>
+`Promise`\<[`GetTasksResponse`](../interfaces/GetTasksResponse.md)\>
 
 Статус задания
 
@@ -376,7 +389,7 @@ console.log(result.data?.status);
 downloadWarehouseRemainsReport(task_id: string): Promise<WarehouseRemainsDownloadItem[]>;
 ```
 
-Defined in: [modules/reports/index.ts:213](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L213)
+Defined in: [modules/reports/index.ts:226](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L226)
 
 Получить отчёт об остатках на складах WB
 
@@ -425,7 +438,7 @@ getAnalyticsAntifraudDetails(options?: {
 }): Promise<AntifraudDetailsResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:235](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L235)
+Defined in: [modules/reports/index.ts:248](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L248)
 
 Самовыкупы
 
@@ -478,7 +491,7 @@ getAnalyticsGoodsLabeling(options?: {
 }): Promise<GoodsLabelingResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:259](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L259)
+Defined in: [modules/reports/index.ts:272](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L272)
 
 Маркировка товара
 
@@ -532,7 +545,7 @@ acceptanceReport(options?: {
 }): Promise<CreateTaskResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:284](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L284)
+Defined in: [modules/reports/index.ts:300](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L300)
 
 Создать отчёт
 
@@ -571,7 +584,10 @@ When network request fails or times out
 #### Example
 
 ```ts
-const result = await sdk.reports.acceptanceReport({});
+const result = await sdk.reports.acceptanceReport({
+  dateFrom: '2026-01-01',
+  dateTo: '2026-01-31'
+});
 console.log(result);
 ```
 
@@ -583,7 +599,7 @@ console.log(result);
 getAcceptanceReportTaskStatus(task_id: string): Promise<GetTasksResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:307](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L307)
+Defined in: [modules/reports/index.ts:323](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L323)
 
 Проверить статус задания на генерацию отчёта о платной приёмке
 
@@ -595,7 +611,7 @@ Defined in: [modules/reports/index.ts:307](https://github.com/salacoste/daytona-
 
 #### Returns
 
-`Promise`\<[`GetTasksResponse`](../-internal-/interfaces/GetTasksResponse.md)\>
+`Promise`\<[`GetTasksResponse`](../interfaces/GetTasksResponse.md)\>
 
 Статус задания
 
@@ -630,7 +646,7 @@ console.log(result.data?.status);
 downloadAcceptanceReport(task_id: string): Promise<AcceptanceReportDownloadItem[]>;
 ```
 
-Defined in: [modules/reports/index.ts:327](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L327)
+Defined in: [modules/reports/index.ts:343](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L343)
 
 Получить отчёт о платной приёмке
 
@@ -680,7 +696,7 @@ paidStorage(options?: {
 }): Promise<CreateTaskResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:349](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L349)
+Defined in: [modules/reports/index.ts:365](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L365)
 
 Создать отчёт
 
@@ -731,7 +747,7 @@ console.log(result);
 getPaidStorageTaskStatus(task_id: string): Promise<GetTasksResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:369](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L369)
+Defined in: [modules/reports/index.ts:385](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L385)
 
 Проверить статус задания на генерацию отчёта о платном хранении
 
@@ -743,7 +759,7 @@ Defined in: [modules/reports/index.ts:369](https://github.com/salacoste/daytona-
 
 #### Returns
 
-`Promise`\<[`GetTasksResponse`](../-internal-/interfaces/GetTasksResponse.md)\>
+`Promise`\<[`GetTasksResponse`](../interfaces/GetTasksResponse.md)\>
 
 Статус задания
 
@@ -778,7 +794,7 @@ console.log(result.data?.status);
 downloadPaidStorageReport(task_id: string): Promise<ResponsePaidStorage>;
 ```
 
-Defined in: [modules/reports/index.ts:389](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L389)
+Defined in: [modules/reports/index.ts:405](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L405)
 
 Получить отчёт о платном хранении
 
@@ -828,7 +844,7 @@ getAnalyticsRegionSale(options?: {
 }): Promise<RegionSaleResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:416](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L416)
+Defined in: [modules/reports/index.ts:435](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L435)
 
 Получить отчёт
 
@@ -874,7 +890,10 @@ When network request fails or times out
 #### Example
 
 ```ts
-const result = await sdk.reports.getAnalyticsRegionSale({});
+const result = await sdk.reports.getAnalyticsRegionSale({
+  dateFrom: '2026-01-01',
+  dateTo: '2026-01-31'
+});
 console.log(result);
 ```
 
@@ -886,7 +905,7 @@ console.log(result);
 getBrandShareBrands(): Promise<BrandShareBrandsResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:446](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L446)
+Defined in: [modules/reports/index.ts:465](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L465)
 
 Бренды продавца
 
@@ -934,7 +953,7 @@ getBrandShareParentSubjects(options?: {
 }): Promise<BrandShareParentSubjectsResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:468](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L468)
+Defined in: [modules/reports/index.ts:487](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L487)
 
 Родительские категории бренда
 
@@ -992,7 +1011,7 @@ getAnalyticsBrandShare(options?: {
 }): Promise<BrandShareResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:495](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L495)
+Defined in: [modules/reports/index.ts:514](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L514)
 
 Получить отчёт
 
@@ -1048,7 +1067,7 @@ getBannedProductsBlocked(options?: {
 }): Promise<BannedProductsBlockedResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:522](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L522)
+Defined in: [modules/reports/index.ts:541](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L541)
 
 Заблокированные карточки
 
@@ -1102,7 +1121,7 @@ getBannedProductsShadowed(options?: {
 }): Promise<BannedProductsShadowedResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:550](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L550)
+Defined in: [modules/reports/index.ts:569](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L569)
 
 Скрытые из каталога
 
@@ -1159,7 +1178,7 @@ console.log(result);
 getAnalyticsV1GoodsReturn(params: GetAnalyticsV1GoodsReturnParams): Promise<GoodsReturnV1Response>;
 ```
 
-Defined in: [modules/reports/index.ts:618](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L618)
+Defined in: [modules/reports/index.ts:664](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L664)
 
 Получить отчёт (v1, аналитика) — Возврат и перемещение товаров
 
@@ -1179,16 +1198,25 @@ Defined in: [modules/reports/index.ts:618](https://github.com/salacoste/daytona-
 Окно отчёта: максимум 31 день (`dateTo` > `dateFrom`), иначе 400
 `DateRangeExceeded`. Пустой результат — HTTP 204.
 
+Локализация (WB news 2026-12-21): необязательный параметр `locale`
+переводит поля `returnType`, `returnStatus`, `subjectName` и
+`repaymentMethod`. Исключение — `dstOfficeAddress`: адреса ПВЗ вне РФ
+возвращаются на английском при любом `locale`, кроме `ru`; адреса ПВЗ в РФ —
+всегда на русском.
+
+Для трансграничных возвратов (продавцы из Китая, Турции, ОАЭ) элементы
+отчёта дополнительно содержат `repaymentMethod` и `trackingNumber`.
+
 Доступен по токену любого типа, категория «Аналитика».
 
 Rate limit: WB не публикует отдельный лимит; в SDK зеркалирует старую
-версию отчёта — 1 req/min, 1 min interval, burst 10
+версию отчёта — 1 req/min, 1 min interval, burst 1
 
 #### Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `params` | [`GetAnalyticsV1GoodsReturnParams`](../-internal-/interfaces/GetAnalyticsV1GoodsReturnParams.md) | Query parameters (all required) |
+| `params` | [`GetAnalyticsV1GoodsReturnParams`](../-internal-/interfaces/GetAnalyticsV1GoodsReturnParams.md) | Query parameters (all required except `locale`) |
 
 #### Returns
 
@@ -1214,7 +1242,11 @@ When network request fails or times out
 
 #### Since
 
-task-212
+4.6.0
+
+#### Since
+
+7.1.0 - optional `locale` param; cross-border `repaymentMethod` / `trackingNumber` item fields
 
 #### See
 
@@ -1240,6 +1272,19 @@ const page2 = await sdk.reports.getAnalyticsV1GoodsReturn({
   limit: 1000,
   offset: 1000
 });
+// English response; cross-border items also carry
+// repaymentMethod + trackingNumber
+const pageEn = await sdk.reports.getAnalyticsV1GoodsReturn({
+  dateFrom: '2026-09-01',
+  dateTo: '2026-09-24',
+  status: 'active',
+  limit: 1000,
+  offset: 0,
+  locale: 'en'
+});
+for (const item of pageEn.report) {
+  console.log(item.srid, item.repaymentMethod, item.trackingNumber);
+}
 ```
 
 ***
@@ -1250,7 +1295,7 @@ const page2 = await sdk.reports.getAnalyticsV1GoodsReturn({
 getMeasurementPenalties(options: MeasurementPenaltiesParams): Promise<MeasurementPenaltiesResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:656](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L656)
+Defined in: [modules/reports/index.ts:702](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L702)
 
 Занижение габаритов упаковки (штрафы)
 
@@ -1308,7 +1353,7 @@ console.log(result.data?.reports);
 getWarehouseMeasurementsV2(options: WarehouseMeasurementsV2Params): Promise<WarehouseMeasurementsV2Response>;
 ```
 
-Defined in: [modules/reports/index.ts:690](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L690)
+Defined in: [modules/reports/index.ts:736](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L736)
 
 Замеры склада
 
@@ -1366,7 +1411,7 @@ console.log(result.data?.reports);
 getDeductions(options: DeductionsParams): Promise<DeductionsResponse>;
 ```
 
-Defined in: [modules/reports/index.ts:729](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/reports/index.ts#L729)
+Defined in: [modules/reports/index.ts:775](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/reports/index.ts#L775)
 
 Удержания за подмену и некорректные вложения
 

@@ -2,7 +2,7 @@
 
 # Class: GeneralModule
 
-Defined in: [modules/general/index.ts:26](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L26)
+Defined in: [modules/general/index.ts:26](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L26)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/general/index.ts:26](https://github.com/salacoste/daytona-w
 new GeneralModule(client: BaseClient): GeneralModule;
 ```
 
-Defined in: [modules/general/index.ts:27](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L27)
+Defined in: [modules/general/index.ts:27](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L27)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [modules/general/index.ts:27](https://github.com/salacoste/daytona-w
 ping(): Promise<PingResponse>;
 ```
 
-Defined in: [modules/general/index.ts:72](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L72)
+Defined in: [modules/general/index.ts:72](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L72)
 
 Проверка подключения к WB API
 
@@ -104,7 +104,7 @@ console.log(result.Status); // 'OK'
 news(options?: NewsRequestParams): Promise<NewsResponse>;
 ```
 
-Defined in: [modules/general/index.ts:108](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L108)
+Defined in: [modules/general/index.ts:108](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L108)
 
 Получение новостей портала продавцов
 
@@ -166,7 +166,7 @@ for (const item of result.data) {
 getNotifications(params?: GetNotificationsParams): Promise<GetNotificationsResponse>;
 ```
 
-Defined in: [modules/general/index.ts:158](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L158)
+Defined in: [modules/general/index.ts:158](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L158)
 
 Получение уведомлений кабинета продавца
 
@@ -221,7 +221,7 @@ When network request fails or times out
 
 #### Since
 
-task-239
+4.8.0
 
 #### Example
 
@@ -240,7 +240,7 @@ for (const n of result.data) {
 sellerInfo(): Promise<SellerInfoResponse>;
 ```
 
-Defined in: [modules/general/index.ts:192](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L192)
+Defined in: [modules/general/index.ts:192](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L192)
 
 Получение информации о продавце
 
@@ -293,7 +293,7 @@ console.log(seller.name, seller.sid);
 createInvite(data: CreateInviteRequest): Promise<CreateInviteResponse>;
 ```
 
-Defined in: [modules/general/index.ts:234](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L234)
+Defined in: [modules/general/index.ts:234](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L234)
 
 Создание приглашения для нового пользователя
 
@@ -361,7 +361,7 @@ console.log(result.inviteUrl);
 getUsers(params?: GetUsersParams): Promise<GetUsersResponse>;
 ```
 
-Defined in: [modules/general/index.ts:276](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L276)
+Defined in: [modules/general/index.ts:276](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L276)
 
 Получение списка пользователей продавца
 
@@ -414,7 +414,7 @@ When network request fails or times out
 const result = await sdk.general.getUsers({ limit: 50 });
 console.log(`Total users: ${result.total}`);
 for (const user of result.users) {
-  console.log(user.firstName, user.email);
+  console.log(user.phone, user.email);
 }
 ```
 
@@ -426,7 +426,7 @@ for (const user of result.users) {
 updateUserAccess(data: UpdateUserAccessRequest): Promise<void>;
 ```
 
-Defined in: [modules/general/index.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L322)
+Defined in: [modules/general/index.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L322)
 
 Изменение доступов пользователей
 
@@ -497,7 +497,7 @@ await sdk.general.updateUserAccess({
 deleteUser(deletedUserID: number): Promise<void>;
 ```
 
-Defined in: [modules/general/index.ts:356](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L356)
+Defined in: [modules/general/index.ts:356](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L356)
 
 Удаление пользователя
 
@@ -558,7 +558,7 @@ await sdk.general.deleteUser(12345);
 getJamSubscription(): Promise<JamSubscriptionDetails>;
 ```
 
-Defined in: [modules/general/index.ts:398](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L398)
+Defined in: [modules/general/index.ts:398](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L398)
 
 Получение информации о подписке Джем (Jam)
 
@@ -619,7 +619,7 @@ if (jam.state === 'active') {
 getSellerRating(): Promise<SellerRatingResponse>;
 ```
 
-Defined in: [modules/general/index.ts:426](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L426)
+Defined in: [modules/general/index.ts:426](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L426)
 
 Получить рейтинг продавца и количество отзывов
 
@@ -670,7 +670,7 @@ console.log(`Rating: ${rating.valuation} (${rating.feedbackCount} reviews)`);
 getTariffConstructorOptions(params?: GetTariffConstructorOptionsParams): Promise<PlanBuilderOptionsInfo>;
 ```
 
-Defined in: [modules/general/index.ts:469](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/modules/general/index.ts#L469)
+Defined in: [modules/general/index.ts:469](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/general/index.ts#L469)
 
 Получение информации об опциях и пакетах опций Конструктора тарифов (Plan Builder)
 

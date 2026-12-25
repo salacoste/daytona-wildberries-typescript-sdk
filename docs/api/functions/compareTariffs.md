@@ -9,7 +9,7 @@ function compareTariffs(
 getAcceptanceCoefficients: () => Promise<ModelsAcceptanceCoefficient[]>): Promise<TariffComparison>;
 ```
 
-Defined in: [utils/compareTariffs.ts:283](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/compareTariffs.ts#L283)
+Defined in: [utils/compareTariffs.ts:284](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/compareTariffs.ts#L284)
 
 Compare tariffs between inventory storage (tariffs/box) and supply (acceptance/coefficients) APIs
 
@@ -25,7 +25,7 @@ The comparison helps sellers decide which fulfillment option is more cost-effect
 | ------ | ------ | ------ |
 | `input` | [`CompareTariffsInput`](../interfaces/CompareTariffsInput.md) | Comparison parameters (warehouseName, date) |
 | `getBoxTariffs` | () => `Promise`\<[`ModelsWarehouseBoxRates`](../-internal-/interfaces/ModelsWarehouseBoxRates.md)[]\> | Function to fetch box tariffs from API |
-| `getAcceptanceCoefficients` | () => `Promise`\<[`ModelsAcceptanceCoefficient`](../-internal-/interfaces/ModelsAcceptanceCoefficient.md)[]\> | Function to fetch acceptance coefficients from API |
+| `getAcceptanceCoefficients` | () => `Promise`\<[`ModelsAcceptanceCoefficient`](../interfaces/ModelsAcceptanceCoefficient.md)[]\> | Function to fetch acceptance coefficients from API — pass `() => sdk.tariffs.getAcceptanceCoefficients()` as is (nullable money fields are handled) |
 
 ## Returns
 
@@ -43,7 +43,7 @@ Error if warehouse not found in both APIs
 const result = await compareTariffs(
   { warehouseName: 'Коледино', date: '2025-01-25' },
   () => sdk.tariffs.getBoxTariffs(),
-  () => sdk.ordersFBW.getAcceptanceCoefficients()
+  () => sdk.tariffs.getAcceptanceCoefficients()
 );
 
 if (result.recommendation === 'SUPPLY_CHEAPER') {

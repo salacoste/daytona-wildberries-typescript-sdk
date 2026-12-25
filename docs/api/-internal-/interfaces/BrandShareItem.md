@@ -2,7 +2,7 @@
 
 # Interface: BrandShareItem
 
-Defined in: [types/reports.types.ts:615](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L615)
+Defined in: [types/reports.types.ts:600](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L600)
 
 Brand share report item
 
@@ -15,7 +15,7 @@ OpenAPI schema: `SuccessBrandShareResponse` in `12-reports.yaml`.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="applydate"></a> `applyDate?` | `string` | Дата (ГГГГ-ММ-ДД) | [types/reports.types.ts:617](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L617) |
-| <a id="brandrating"></a> `brandRating?` | `number` | Рейтинг бренда в родительской категории | [types/reports.types.ts:619](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L619) |
-| <a id="pricepercent"></a> `pricePercent?` | `number` | Доля продаж в родительской категории — цена, % | [types/reports.types.ts:621](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L621) |
-| <a id="qtypercent"></a> `qtyPercent?` | `number` | Доля продаж в родительской категории — количество, % | [types/reports.types.ts:623](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/reports.types.ts#L623) |
+| <a id="applydate"></a> `applyDate?` | `string` | Дата (ГГГГ-ММ-ДД) | [types/reports.types.ts:602](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L602) |
+| <a id="brandrating"></a> `brandRating?` | `number` | Рейтинг бренда в родительской категории | [types/reports.types.ts:604](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L604) |
+| <a id="pricepercent"></a> `pricePercent?` | `number` | Доля продаж в родительской категории — цена, % | [types/reports.types.ts:606](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L606) |
+| <a id="qtypercent"></a> `qtyPercent?` | `number` | Доля продаж в родительской категории — количество, % | [types/reports.types.ts:608](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L608) |

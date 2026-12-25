@@ -2,7 +2,7 @@
 
 # Interface: AccessItem
 
-Defined in: [types/user-management.types.ts:60](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/user-management.types.ts#L60)
+Defined in: [types/user-management.types.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/user-management.types.ts#L62)
 
 Элемент настройки доступа к разделу профиля продавца
 
@@ -10,5 +10,5 @@ Defined in: [types/user-management.types.ts:60](https://github.com/salacoste/day
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="code"></a> `code` | [`AccessCode`](../type-aliases/AccessCode.md) | Код раздела профиля продавца | [types/user-management.types.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/user-management.types.ts#L62) |
-| <a id="disabled"></a> `disabled` | `boolean` | Статус доступа к разделу: - `true` — доступ к разделу запрещён - `false` — доступ к разделу разрешён | [types/user-management.types.ts:68](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/user-management.types.ts#L68) |
+| <a id="code"></a> `code` | [`AccessCode`](../type-aliases/AccessCode.md) | Код раздела профиля продавца | [types/user-management.types.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/user-management.types.ts#L64) |
+| <a id="disabled"></a> `disabled` | `boolean` | Статус доступа к разделу: - `true` — доступ к разделу запрещён - `false` — доступ к разделу разрешён | [types/user-management.types.ts:70](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/user-management.types.ts#L70) |

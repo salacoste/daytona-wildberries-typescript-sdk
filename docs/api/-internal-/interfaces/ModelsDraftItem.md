@@ -2,21 +2,21 @@
 
 # Interface: ModelsDraftItem
 
-Defined in: [types/orders-fbw.types.ts:631](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L631)
+Defined in: [types/orders-fbw.types.ts:713](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L713)
 
 Черновик поставки — элемент списка `listDrafts()`.
 
 ## Since
 
-task-193
+4.4.0
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="draftid"></a> `draftId` | `string` | Идентификатор черновика (UUID) | [types/orders-fbw.types.ts:633](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L633) |
-| <a id="phone"></a> `phone` | `string` | Телефон пользователя, создавшего черновик | [types/orders-fbw.types.ts:635](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L635) |
-| <a id="createdat"></a> `createdAt` | `string` | Дата и время создания черновика (ISO 8601) | [types/orders-fbw.types.ts:637](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L637) |
-| <a id="updatedat"></a> `updatedAt` | `string` | Дата и время обновления черновика (ISO 8601) | [types/orders-fbw.types.ts:639](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L639) |
-| <a id="skuquantity"></a> `skuQuantity` | `number` | Количество SKU в черновике | [types/orders-fbw.types.ts:641](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L641) |
-| <a id="itemquantity"></a> `itemQuantity` | `number` | Количество товаров в черновике | [types/orders-fbw.types.ts:643](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/orders-fbw.types.ts#L643) |
+| <a id="draftid"></a> `draftId` | `string` | Идентификатор черновика (UUID) | [types/orders-fbw.types.ts:715](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L715) |
+| <a id="phone"></a> `phone` | `string` | Телефон пользователя, создавшего черновик | [types/orders-fbw.types.ts:717](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L717) |
+| <a id="createdat"></a> `createdAt` | `string` | Дата и время создания черновика (ISO 8601) | [types/orders-fbw.types.ts:719](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L719) |
+| <a id="updatedat"></a> `updatedAt` | `string` | Дата и время обновления черновика (ISO 8601) | [types/orders-fbw.types.ts:721](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L721) |
+| <a id="skuquantity"></a> `skuQuantity` | `number` | Количество SKU в черновике | [types/orders-fbw.types.ts:723](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L723) |
+| <a id="itemquantity"></a> `itemQuantity` | `number` | Количество товаров в черновике | [types/orders-fbw.types.ts:725](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L725) |

@@ -14,7 +14,7 @@ type ReturnReasonCode =
   | "other";
 ```
 
-Defined in: [utils/classifyReturnReason.ts:6](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/utils/classifyReturnReason.ts#L6)
+Defined in: [utils/classifyReturnReason.ts:6](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/classifyReturnReason.ts#L6)
 
 Standardized return reason codes derived from Wildberries free-text reason strings.
 

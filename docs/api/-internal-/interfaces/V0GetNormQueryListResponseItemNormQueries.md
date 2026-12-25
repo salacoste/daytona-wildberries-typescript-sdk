@@ -2,13 +2,14 @@
 
 # Interface: V0GetNormQueryListResponseItemNormQueries
 
-Defined in: [types/promotion.types.ts:1000](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1000)
+Defined in: [types/promotion.types.ts:1092](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1092)
 
-Активные и исключённые поисковые кластеры
+Поисковые кластеры по статусу
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="active"></a> `active?` | `string`[] \| `null` | Активные поисковые кластеры (может быть null) | [types/promotion.types.ts:1002](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1002) |
-| <a id="excluded"></a> `excluded?` | `string`[] \| `null` | Неактивные поисковые кластеры (может быть null) | [types/promotion.types.ts:1004](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/3ce675e492cd5960aae55fda3b868d835d9b9218/src/types/promotion.types.ts#L1004) |
+| <a id="active"></a> `active?` | `string`[] \| `null` | Активные поисковые кластеры (может быть null) | [types/promotion.types.ts:1094](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1094) |
+| <a id="excluded"></a> `excluded?` | `string`[] \| `null` | Исключённые кластеры. SDK 7.x допускает null для обратной совместимости. | [types/promotion.types.ts:1096](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1096) |
+| <a id="archived"></a> `archived?` | `string`[] | Архивные кластеры. WB возвращает массив, в старых данных поле может отсутствовать. | [types/promotion.types.ts:1098](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1098) |
