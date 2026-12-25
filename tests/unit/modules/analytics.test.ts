@@ -22,6 +22,7 @@ import { analyticsRateLimits } from '../../../src/config/analytics-rate-limits';
 import type {
   AvailabilityFilters,
   TableProductItem,
+  TableSearchTextItem,
   OrderByMainAndDetails,
   ErrorObject,
   WbWarehouseStockItem,
@@ -629,6 +630,77 @@ describe('AnalyticsModule', () => {
       const result = await module.getSellerWarehousesStock({ nmIds: [999999] });
 
       expect(result.data.items).toEqual([]);
+    });
+  });
+
+  // ============================================================================
+  // TableSearchTextItem rows from the WB analytics schema — task-410
+  // ============================================================================
+
+  describe('createProductSearchText() row shape (task-410)', () => {
+    const counter = (current: number) => ({ current, dynamics: 10, percentile: 50 });
+    const ROW: TableSearchTextItem = {
+      text: 'костюм',
+      nmId: 211131895,
+      subjectName: 'Костюмы',
+      brandName: 'Brand',
+      vendorCode: 'wb3ha2668w',
+      name: 'Костюм спортивный',
+      isCardRated: true,
+      rating: 6,
+      feedbackRating: 4.8,
+      price: { minPrice: 150, maxPrice: 300 },
+      frequency: { current: 5, dynamics: 50 },
+      weekFrequency: 140,
+      medianPosition: { current: 7 },
+      avgPosition: { current: 9, dynamics: -5 },
+      openCard: counter(120),
+      addToCart: counter(30),
+      openToCart: counter(25),
+      orders: counter(12),
+      cartToOrder: counter(40),
+      visibility: { current: 62 },
+    };
+
+    it('returns populated rows with every schema field readable', async () => {
+      mockClient.post.mockResolvedValue({ data: { items: [ROW], currency: 'RUB' } });
+
+      const result = await module.createProductSearchText({
+        currentPeriod: { start: '2026-01-01', end: '2026-01-07' },
+        nmIds: [211131895],
+        topOrderBy: 'openCard',
+        orderBy: { field: 'openCard', mode: 'desc' },
+        limit: 20,
+      });
+
+      const [item] = result.data.items;
+      expect(item).toEqual(ROW);
+      expect(Object.keys(item)).toHaveLength(20);
+      expect(item.text).toBe('костюм');
+      expect(item.openCard?.percentile).toBe(50);
+      expect(item.frequency?.current).toBe(5);
+    });
+
+    it('pins field types (top level optional, nested current/percentile required)', () => {
+      expectTypeOf<TableSearchTextItem['text']>().toEqualTypeOf<string | undefined>();
+      expectTypeOf<TableSearchTextItem['nmId']>().toEqualTypeOf<number | undefined>();
+      expectTypeOf<TableSearchTextItem['isCardRated']>().toEqualTypeOf<boolean | undefined>();
+      expectTypeOf<TableSearchTextItem['weekFrequency']>().toEqualTypeOf<number | undefined>();
+      expectTypeOf<NonNullable<TableSearchTextItem['price']>>().toEqualTypeOf<{
+        minPrice: number;
+        maxPrice: number;
+      }>();
+      expectTypeOf<NonNullable<TableSearchTextItem['frequency']>>().toEqualTypeOf<{
+        current: number;
+        dynamics?: number;
+      }>();
+      expectTypeOf<NonNullable<TableSearchTextItem['orders']>>().toEqualTypeOf<{
+        current: number;
+        dynamics?: number;
+        percentile: number;
+      }>();
+      // An empty row still type-checks, so 7.x/8.0 code that built `{}` mocks keeps compiling.
+      expectTypeOf<Record<string, never>>().toMatchTypeOf<TableSearchTextItem>();
     });
   });
 

@@ -377,9 +377,15 @@ async function getTopSearchQueries(nmId: number) {
     limit: 20,
   });
 
-  // Каждая строка описывает один поисковый запрос и его метрики; выводим в том виде, в каком их вернул WB
   console.log(`Топ поисковых запросов для nmId ${nmId}:`);
-  console.log(JSON.stringify(searchTexts.data.items, null, 2));
+  for (const row of searchTexts.data.items) {
+    // WB не присылает пустые поля, поэтому все поля верхнего уровня опциональны
+    console.log(
+      `«${row.text}»: ${row.frequency?.current ?? 0} запросов, ` +
+        `медианная позиция ${row.medianPosition?.current ?? '-'}, ` +
+        `${row.openCard?.current ?? 0} переходов в карточку, ${row.orders?.current ?? 0} заказов`
+    );
+  }
 }
 
 // Пример использования

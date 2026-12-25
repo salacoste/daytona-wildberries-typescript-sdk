@@ -440,9 +440,117 @@ export interface ProductSearchTextsResponse {
   currency?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+/**
+ * Строка отчёта по поисковым запросам товара
+ * (`POST /api/v2/search-report/product/search-texts`).
+ *
+ * Fields follow `components.schemas.TableSearchTextItem` in the WB analytics schema.
+ * The schema marks every top-level field as required; they are optional here, as in
+ * {@link TableProductItem}, because WB omits empty fields.
+ *
+ * @since task-410
+ */
 export interface TableSearchTextItem {
-  // API returns empty object, interface reserved for future expansion
+  /** Текст поискового запроса */
+  text?: string;
+  /** Артикул WB */
+  nmId?: number;
+  /** Название предмета */
+  subjectName?: string;
+  /** Бренд */
+  brandName?: string;
+  /** Артикул продавца */
+  vendorCode?: string;
+  /** Название товара */
+  name?: string;
+  /** Есть ли рейтинг у карточки товара */
+  isCardRated?: boolean;
+  /** Рейтинг карточки товара */
+  rating?: number;
+  /** Рейтинг по отзывам */
+  feedbackRating?: number;
+  /** Цена товара */
+  price?: {
+    /** Минимальная цена продавца со скидкой продавца (без учёта скидки WB Клуба) */
+    minPrice: number;
+    /** Максимальная цена продавца со скидкой продавца (без учёта скидки WB Клуба) */
+    maxPrice: number;
+  };
+  /** Количество обращений с поисковым запросом */
+  frequency?: {
+    /** Текущее количество */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+  };
+  /** Количество обращений с поисковым запросом за неделю */
+  weekFrequency?: number;
+  /** Медианная позиция товара в поиске. Учитываются только позиции, из которых покупатели добавляли товар в корзину или переходили в карточку */
+  medianPosition?: {
+    /** Текущая медианная позиция */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+  };
+  /** Средняя позиция товара в результатах поиска */
+  avgPosition?: {
+    /** Текущая средняя позиция */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+  };
+  /** Количество переходов в карточку товара из поиска */
+  openCard?: {
+    /** Текущее количество */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+    /** На сколько процентов показатель выше, чем у карточек других продавцов по этому запросу */
+    percentile: number;
+  };
+  /** Сколько раз товар из поиска добавили в корзину */
+  addToCart?: {
+    /** Текущее количество */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+    /** На сколько процентов показатель выше, чем у карточек других продавцов по этому запросу */
+    percentile: number;
+  };
+  /** Конверсия в корзину из поиска, % */
+  openToCart?: {
+    /** Текущая конверсия */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+    /** На сколько процентов показатель выше, чем у карточек других продавцов по этому запросу */
+    percentile: number;
+  };
+  /** Сколько раз товар из поиска заказали */
+  orders?: {
+    /** Текущее количество */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+    /** На сколько процентов показатель выше, чем у карточек других продавцов по этому запросу */
+    percentile: number;
+  };
+  /** Конверсия в заказ из поиска, % */
+  cartToOrder?: {
+    /** Текущая конверсия */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+    /** На сколько процентов показатель выше, чем у карточек других продавцов по этому запросу */
+    percentile: number;
+  };
+  /** Процент видимости товара в результатах поиска */
+  visibility?: {
+    /** Текущий процент видимости */
+    current: number;
+    /** Динамика по сравнению с предыдущим периодом, % */
+    dynamics?: number;
+  };
 }
 
 export interface ProductOrdersRequest {

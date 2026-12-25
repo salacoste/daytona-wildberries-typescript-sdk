@@ -377,9 +377,15 @@ async function getTopSearchQueries(nmId: number) {
     limit: 20,
   });
 
-  // Each row describes one search query and its metrics; printed as returned by WB
   console.log(`Top search queries for nmId ${nmId}:`);
-  console.log(JSON.stringify(searchTexts.data.items, null, 2));
+  for (const row of searchTexts.data.items) {
+    // WB omits empty fields, so every top-level field is optional
+    console.log(
+      `"${row.text}": ${row.frequency?.current ?? 0} searches, ` +
+        `median position ${row.medianPosition?.current ?? '-'}, ` +
+        `${row.openCard?.current ?? 0} card opens, ${row.orders?.current ?? 0} orders`
+    );
+  }
 }
 
 // Example usage

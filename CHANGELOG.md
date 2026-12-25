@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **task-410** — `TableSearchTextItem`, the row type of
+  `analytics.createProductSearchText()`, now declares the 20 fields from the WB
+  analytics schema: `text`, `nmId`, product fields, `rating`, `price`, and the
+  `frequency`, `weekFrequency`, `medianPosition`, `avgPosition`, `openCard`,
+  `addToCart`, `openToCart`, `orders`, `cartToOrder` and `visibility` metrics.
+  Before, it was an empty interface. Top-level fields are optional because WB
+  omits empty fields; existing code keeps compiling.
+
 ## [8.0.0] - 2026-12-25
 
 ### Removed
