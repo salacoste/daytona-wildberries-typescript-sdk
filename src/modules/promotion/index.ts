@@ -144,6 +144,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1delete/get}
    * @example
   await sdk.promotion.getAdvDelete({ id: 12345 });
    */
@@ -167,6 +168,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1rename/post}
    * @example
   await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое название' });
    */
@@ -189,6 +191,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1stop/get}
    * @example
   await sdk.promotion.getAdvStop({ id: 12345 });
    */
@@ -212,6 +215,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1auction~1placements/put}
    * @example
   await sdk.promotion.updateAuctionPlacement({
     placements: [{ advert_id: 12345, placements: { search: true, recommendations: false } }],
@@ -236,6 +240,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1balance/get}
    * @example
   const result = await sdk.promotion.getAdvBalance();
   console.log(result);
@@ -303,6 +308,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget~1deposit/post}
    * @example
    * const result = await sdk.promotion.createBudgetDeposit(
    *   { sum: 1000 },
@@ -331,6 +337,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1upd/get}
    * @example
   const result = await sdk.promotion.getAdvUpd({ from: '2026-12-01', to: '2026-12-07' });
   console.log(result);
@@ -353,6 +360,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1payments/get}
    * @example
   const result = await sdk.promotion.getAdvPayments({});
   const payments = Array.isArray(result) ? result : [];
@@ -375,6 +383,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Parametry-kampanij/paths/~1adv~1v0~1auction~1nms/patch}
    * @example
   const result = await sdk.promotion.updateAuctionNm({
     nms: [{ advert_id: 12345, nms: { add: [11111111, 44444444], delete: [55555555] } }],
@@ -401,6 +410,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1count/get}
    * @example
   const result = await sdk.promotion.getAdvCount();
   console.log(result);
@@ -425,6 +435,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1adverts/get}
    * @example
   const result = await sdk.promotion.getAdvAdverts({});
   console.log(result);
@@ -450,6 +461,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1advert/get}
    * @example
   const result = await sdk.promotion.getAdvAdvert({ id: 12345 });
   console.log(result);
@@ -493,6 +505,7 @@ export class PromotionModule {
    * console.log(stats);
    * ```
    * @see {@link PromotionModule.getAdvV4Fullstats}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v3~1fullstats/get}
    */
   async getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats> {
     warnOnce(
@@ -591,6 +604,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v1~1stats/post}
    * @example
   const result = await sdk.promotion.createAdvStat([{ id: 12345 }]);
   console.log(result);
@@ -781,6 +795,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions/get}
    * @example
   const result = await sdk.promotion.getCalendarPromotions({
     startDateTime: '2026-12-01T00:00:00Z',
@@ -812,6 +827,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} For invalid ID arrays before dispatch or WB errors (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get}
    * @example
   const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: [123, 456] });
   console.log(result);
@@ -854,6 +870,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1nomenclatures/get}
    * @example
   const result = await sdk.promotion.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
   console.log(result);
