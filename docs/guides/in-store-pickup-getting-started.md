@@ -317,7 +317,7 @@ await sdk.inStorePickup.setImeiBulk({
 
 ## Rate Limits
 
-Starting with the release after 7.0.0, marking reads and deletions share one quota per SDK client.
+Starting with 7.1.0, marking reads and deletions share one quota per SDK client.
 Reuse one client per seller profile. After a burst of 20 calls to `getMetaBulk()`, a call to
 `deleteMetaBulk()` or `checkMetaValidation()` waits for the next slot. All three
 methods share any server-directed 429 cooldown. Each HTTP 4xx costs 10 requests.

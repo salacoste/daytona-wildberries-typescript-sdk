@@ -170,7 +170,7 @@ layout: doc
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
 | Получить количество кампаний | `sdk.promotion.getCampaignCount()` | Сводка по кампаниям |
-| Список кампаний | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB отключит v2 10.01.2027. В релизе после 7.0.0 появится getAdvertsV3. |
+| Список кампаний | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB отключит v2 10.01.2027. В релизе 7.1.0 появился getAdvertsV3. |
 | Создать рекламную кампанию | `sdk.promotion.createCampaign(data)` | Новая рекламная кампания |
 | Получить баланс рекламы | `sdk.promotion.getAdvBalance()` | Рекламный баланс |
 | Получить бюджет рекламы | `sdk.promotion.postV2Budget({ advertIds })` | Бюджеты кампаний (1–50 ID за запрос) |
@@ -997,7 +997,7 @@ Field: subjectID - Must be a valid subject ID
 **Решение:**
 
 1. **Проверить требования к полям:**
-   Именованный тип CardsUploadRequest появится в релизе после 7.0.0. Для совместимости с 7.0.0 выведите тип из публичного метода. Добавьте атрибуты и размеры, обязательные для вашего предмета.
+   Именованный тип CardsUploadRequest появился в релизе 7.1.0. Для совместимости с 7.0.0 выведите тип из публичного метода. Добавьте атрибуты и размеры, обязательные для вашего предмета.
 
    ```typescript
    type Upload = NonNullable<Parameters<typeof sdk.products.createCardsUpload>[0]>;

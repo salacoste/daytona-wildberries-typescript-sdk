@@ -1590,7 +1590,7 @@ export interface MediaUploadStatusResponse {
 /**
  * Photo of a product card, as returned by {@link ProductsModule.getCardsList}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardPhoto {
   /** Full-size photo URL */
@@ -1608,7 +1608,7 @@ export interface CardPhoto {
 /**
  * Card dimensions in create/update requests. Dimensions in cm, weight in kg.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardDimensions {
   length?: number;
@@ -1621,7 +1621,7 @@ export interface CardDimensions {
  * Card dimensions, as returned by {@link ProductsModule.getCardsList}.
  * Extends {@link CardDimensions} with WB's validity flag.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListDimensions extends CardDimensions {
   /** Whether the dimensions passed WB validation */
@@ -1632,7 +1632,7 @@ export interface CardListDimensions extends CardDimensions {
  * Size (variant) row of a card: a `chrtID`-identified size with its barcodes.
  * Used by {@link ProductsModule.getCardsList} and {@link ProductsModule.createCardsUpdate}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardSize {
   /** Size ID */
@@ -1649,7 +1649,7 @@ export interface CardSize {
  * Size row of a card being created: no `chrtID` yet, WB price per size is allowed.
  * Used by {@link ProductsModule.createCardsUpload}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardUploadSize {
   /** Size label (`techSize` in the card) */
@@ -1665,7 +1665,7 @@ export interface CardUploadSize {
 /**
  * Tag attached to a product card, as returned by {@link ProductsModule.getCardsList}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListTag {
   /** Tag ID */
@@ -1679,7 +1679,7 @@ export interface CardListTag {
 /**
  * One product card, as returned by {@link ProductsModule.getCardsList}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListItem {
   /** Article ID (nmID) */
@@ -1736,7 +1736,7 @@ export interface CardListItem {
 /**
  * Pagination cursor returned by {@link ProductsModule.getCardsList}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListCursor {
   /** Date and time to request the next page from (`settings.cursor.updatedAt`) */
@@ -1750,7 +1750,7 @@ export interface CardListCursor {
 /**
  * Response from {@link ProductsModule.getCardsList}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListResponse {
   /** Page of product cards */
@@ -1762,7 +1762,7 @@ export interface CardListResponse {
 /**
  * Card filter of {@link ProductsModule.getCardsList} (`settings.filter`).
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListFilter {
   /**
@@ -1793,7 +1793,7 @@ export interface CardListFilter {
  * Pagination cursor of {@link ProductsModule.getCardsList} (`settings.cursor`).
  * `limit` must be 1..100.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListRequestCursor {
   /** Page size (default 10, max 100 — WB rejects values above 100) */
@@ -1807,7 +1807,7 @@ export interface CardListRequestCursor {
 /**
  * Request body of {@link ProductsModule.getCardsList}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardListRequest {
   settings?: {
@@ -1824,7 +1824,7 @@ export interface CardListRequest {
  * One product card to update, an element of {@link ProductsModule.createCardsUpdate}.
  * The card is fully overwritten, so all parameters must be sent including unchanged ones.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardUpdateItem {
   /** Article ID of the card to update */
@@ -1864,14 +1864,14 @@ export interface CardUpdateItem {
 /**
  * Request body of {@link ProductsModule.createCardsUpdate}: up to 3000 cards, 10 MB max.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type CardsUpdateRequest = CardUpdateItem[];
 
 /**
  * One card (variant) to create, an element of {@link CardUploadGroup.variants}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardUploadVariant {
   /** Brand */
@@ -1912,7 +1912,7 @@ export interface CardUploadVariant {
  * A group of cards sharing one subject: one merged card (imtID) of up to 30 cards.
  * Element of {@link ProductsModule.createCardsUpload}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface CardUploadGroup {
   /** Subject ID */
@@ -1924,6 +1924,6 @@ export interface CardUploadGroup {
 /**
  * Request body of {@link ProductsModule.createCardsUpload}: up to 100 groups, 10 MB max.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type CardsUploadRequest = CardUploadGroup[];

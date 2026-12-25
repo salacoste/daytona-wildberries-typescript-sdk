@@ -276,7 +276,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-191
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/finances/operation/postV2Budget}
    * @example
    * ```typescript
@@ -555,7 +555,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-255
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v4~1fullstats/get}
    * @example
    * ```typescript
@@ -652,7 +652,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-262
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1campaigns~1stats/post}
    * @example
    * ```typescript
@@ -705,7 +705,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-262
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1groups~1stats/post}
    * @example
    * ```typescript
@@ -756,7 +756,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-262
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1creatives~1stats/post}
    * @example
    * ```typescript
@@ -933,7 +933,7 @@ export class PromotionModule {
    * Rate limit: 10 запросов за 6 секунд, интервал 600 мс, всплеск 5 (общий для всех
    * методов календаря акций)
    *
-   * @since task-392
+   * @since 7.1.0
    * @throws {TypeError} Если отсутствует тело запроса или его поле `data`
    * @param data - Тело запроса: `{ data: { promotionID, uploadNow, nomenclatures } }`
    * @returns `data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
@@ -1234,7 +1234,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-170
+   * @since 4.0.0
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kampanii/operation/getV1Config}
    * @example
    * ```typescript
@@ -1269,7 +1269,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-170
+   * @since 4.0.0
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/operation/postV1NormqueryBids}
    * @example
    * ```typescript
@@ -1395,7 +1395,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-251
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v3~1adverts/get}
    * @example
    * ```typescript
@@ -2122,7 +2122,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-186
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0DailyLimits}
    * @example
    * ```typescript
@@ -2172,7 +2172,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-186
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/putV0DailyLimits}
    * @example
    * ```typescript
@@ -2225,7 +2225,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-264
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0Autobid}
    * @example
    * ```typescript
@@ -2289,7 +2289,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400): неверный диапазон
    *   позиций, тело запроса, `nmId`, `maxBid` или ID кампании
    * @throws {NetworkError} When network request fails or times out
-   * @since task-264
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/putV0Autobid}
    * @example
    * ```typescript
@@ -2344,7 +2344,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-256
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v0~1positions/get}
    * @example
    * ```typescript

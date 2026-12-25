@@ -58,7 +58,7 @@ console.log(`Всего кампаний: ${campaigns.all}`);
 | `9` | Единая или ручная ставка | **Текущий** |
 
 ::: warning Важно: получение списка кампаний
-Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). В релизе после 7.0.0 используйте `getAdvertsV3()`. В SDK 7.0.0 доступен `getAdvertsV2()`, который WB отключит 10 января 2027 года.
+Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). В релизе 7.1.0 используйте `getAdvertsV3()`. В SDK 7.0.0 доступен `getAdvertsV2()`, который WB отключит 10 января 2027 года.
 :::
 
 ### Типы ставок
@@ -378,7 +378,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний в SDK 7.0.0 используйте `getAdvFullstats()`, а начиная с релиза после 7.0.0 — `getAdvV4Fullstats()`.
+> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний в SDK 7.0.0 используйте `getAdvFullstats()`, а начиная с релиза 7.1.0 — `getAdvV4Fullstats()`.
 
 ### Полная статистика кампании (getAdvFullstats)
 
@@ -746,7 +746,7 @@ try {
 ### Список и детали кампаний
 
 ::: tip Получение списка кампаний
-Начиная с релиза после 7.0.0 используйте `getAdvertsV3()` для постраничного получения кампаний. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4).
+Начиная с релиза 7.1.0 используйте `getAdvertsV3()` для постраничного получения кампаний. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4).
 :::
 
 | Метод | Эндпоинт API | Типы кампаний | Описание |
@@ -876,7 +876,7 @@ try {
 | Стоимость | Обычно бесплатное участие | Оплата за клики/показы |
 :::
 
-Примеры ниже рассчитаны на релиз после 7.0.0. В версии 7.0.0 все три метода чтения возвращают `Promise<unknown>`, тип результата нужно сузить вручную.
+Примеры ниже рассчитаны на релиз 7.1.0. В версии 7.0.0 все три метода чтения возвращают `Promise<unknown>`, тип результата нужно сузить вручную.
 
 ### Получение доступных акций
 
@@ -899,7 +899,7 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Получение деталей акции
 
-В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе 7.1.0.
 
 Передайте от 1 до 100 уникальных целых ID. SDK выдаёт `ValidationError` до отправки запроса, если массив пуст, содержит больше 100 элементов, повторы или значения, для которых `Number.isSafeInteger` возвращает `false`. Например, массив `[1854, 1852]` даёт запрос `?promotionIDs=1854&promotionIDs=1852`.
 
@@ -941,8 +941,8 @@ products.data?.nomenclatures?.forEach(nm => {
 
 `uploadPromotionProducts(data)` создаёт задание на загрузку товаров в акцию. Тело запроса — конверт WB `{ data: { promotionID, uploadNow, nomenclatures } }`, оно отправляется в WB без изменений; ответ типизирован: `{ data?: { alreadyExists?, uploadID? } }`.
 
-::: warning Появится в релизе после 7.0.0
-В релизе 7.x после 7.0.0 используйте `uploadPromotionProducts(data)`. Устаревший метод `createPromotionsUpload(): Promise<unknown>` при вызове без аргументов по-прежнему отправляет пустой POST. Для добавления товаров WB требует тело запроса. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. В отдельной ветке 8.x передайте то же тело в `createPromotionsUpload(data)`, где аргумент обязателен.
+::: warning Появится в релизе 7.1.0
+В релизе 7.1.0 используйте `uploadPromotionProducts(data)`. Устаревший метод `createPromotionsUpload(): Promise<unknown>` при вызове без аргументов по-прежнему отправляет пустой POST. Для добавления товаров WB требует тело запроса. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. В отдельной ветке 8.x передайте то же тело в `createPromotionsUpload(data)`, где аргумент обязателен.
 
 Если вы использовали промежуточную сборку 7.x с `createPromotionsUpload(data)`, поменяйте только имя метода на `uploadPromotionProducts`. В 7.x оба метода используют общий лимит календаря. По умолчанию после отправки SDK не повторяет запись при ответе 5xx или сетевом сбое. Включайте `retryConfig.retryWrites`, только если повторная запись безопасна. При HTTP 429 повтор возможен независимо от этой настройки.
 :::
@@ -974,7 +974,7 @@ if (uploadID !== undefined) {
 
 ### Типы ответов Calendar API
 
-В релизе после 7.0.0 эти типы экспортируются из корня пакета. В ответах с деталями акций и товарами могут отсутствовать `data`, сам массив или отдельные поля. Артикул WB указан в `id`, цена во время акции — в `planPrice`.
+В релизе 7.1.0 эти типы экспортируются из корня пакета. В ответах с деталями акций и товарами могут отсутствовать `data`, сам массив или отдельные поля. Артикул WB указан в `id`, цена во время акции — в `planPrice`.
 
 | Метод | Параметры или тело | Ответ | Вложенные типы |
 |---|---|---|---|
@@ -1027,11 +1027,11 @@ const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 
 | Метод | Сигнатура | Описание |
 |-------|-----------|----------|
-| `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Получить акции WB. Именованные типы и типизированный результат появятся в релизе после 7.0.0; в версии 7.0.0 сигнатура — `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
-| `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Массив ID и типизированный ответ появятся в релизе после 7.0.0. Сигнатура в 7.0.0 `(options?: { promotionIDs: string }) => Promise<unknown>` |
+| `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Получить акции WB. Именованные типы и типизированный результат появятся в релизе 7.1.0; в версии 7.0.0 сигнатура — `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
+| `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Массив ID и типизированный ответ появятся в релизе 7.1.0. Сигнатура в 7.0.0 `(options?: { promotionIDs: string }) => Promise<unknown>` |
 | `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Товары для акции |
 | `createPromotionsUpload` | `() => Promise<unknown>` | Устарел в 7.x. Без аргументов отправляет пустой POST. |
-| `uploadPromotionProducts` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавляет товары в акцию и меняет цены. Доступен после 7.0.0. |
+| `uploadPromotionProducts` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Добавляет товары в акцию и меняет цены. Доступен с 7.1.0. |
 
 ## Критические изменения (v2.2.3)
 

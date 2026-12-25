@@ -82,7 +82,7 @@ import {
   NetworkError,
   WBAPIError,
 } from '../src';
-// The release after 7.0.0 adds PickupMetaDetailsResponse for WB's documented body.
+// 7.1.0 adds PickupMetaDetailsResponse for WB's documented body.
 
 // ============================================================================
 // SETUP

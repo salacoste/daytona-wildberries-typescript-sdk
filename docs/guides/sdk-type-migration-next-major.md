@@ -394,7 +394,7 @@ Both schemas place only the grouped array inside `data`.
 
 `getSalesFunnelGroupedHistory` declares `Promise<SalesFunnelGroupedHistoryResponse>`
 and passes the body through unchanged. Calling `forEach` on the WB object can
-throw. The release after 7.0.0 adds the type `SalesFunnelGroupedHistoryWireResponse`
+throw. 7.1.0 adds the type `SalesFunnelGroupedHistoryWireResponse`
 at the package root and in `daytona-wildberries-typescript-sdk/analytics`.
 Its required `data` field uses the existing array type. The type adds no
 runtime validation.
@@ -425,7 +425,7 @@ for (const row of readGroups(body)) {
 }
 ```
 
-Once you upgrade to the release after 7.0.0, you can replace `{ data: Rows }`
+Once you upgrade to 7.1.0, you can replace `{ data: Rows }`
 in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
 
 ### Proposed next major for grouped history
@@ -448,7 +448,7 @@ the 7.0.0 return type `DBSCheckMetaValidationResponse`. TypeScript accepts
 does not guarantee this top-level field. The SDK passes through the raw response
 and never converts a marking decision into a validation status.
 
-**7.x after 7.0.0 (Unreleased).** Replace that call with `getMarkingDetails`.
+**7.1.0.** Replace that call with `getMarkingDetails`.
 The package root exports `DBSMarkingDetailsResponse`. Both methods accept
 1–1000 IDs, send `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`
 and share the [marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers)
@@ -479,7 +479,7 @@ and test fixtures.
 
 ## DBS bulk marking results
 
-The release after 7.0.0 adds the type-only export `DBSBulkMetaWireResponse`
+7.1.0 adds the type-only export `DBSBulkMetaWireResponse`
 at the package root. Use it for fixtures and validated responses. The 7.x
 methods forward the original body. They do not create `orders[].success`.
 
@@ -491,7 +491,7 @@ methods forward the original body. They do not create `orders[].success`.
 The [Russian WB schema](https://dev.wildberries.ru/api/swagger/yaml/ru/05-dbs.yaml)
 from 2026-12-24 references `api.StatusSetResponses` for all six operations.
 The [English schema](https://dev.wildberries.ru/api/swagger/yaml/en/05-dbs.yaml)
-also confirms deletion. In the release after 7.0.0, the local DBS schema
+also confirms deletion. In 7.1.0, the local DBS schema
 corrects the customs response from HTTP 204 to HTTP 200 with `requestId`
 and `results`. An empty body gives no per-order confirmation. This comparison
 uses the schemas only, without live order requests.

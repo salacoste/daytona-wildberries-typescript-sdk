@@ -55,7 +55,7 @@ console.log(`Total campaigns: ${campaigns.all}`);
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Important: Campaign Listing
-The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
+The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in 7.1.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
 :::
 
 ### Bid Types
@@ -378,7 +378,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with the release after 7.0.0.
+> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with 7.1.0.
 
 ### Full Campaign Statistics (getAdvFullstats)
 
@@ -745,7 +745,7 @@ try {
 ### Campaign Listing & Details
 
 ::: tip Campaign Listing
-Use `getAdvertsV3()` for paginated campaign details starting with the release after 7.0.0. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4).
+Use `getAdvertsV3()` for paginated campaign details starting with 7.1.0. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4).
 :::
 
 | Method | API Endpoint | Campaign Types | Description |
@@ -938,7 +938,7 @@ They are different from **Advertising Campaigns** that you create and manage.
 | Cost | Usually free participation | Paid per click/impression |
 :::
 
-The examples below use the release after 7.0.0. In 7.0.0 all three reads return `Promise<unknown>` and require manual narrowing.
+The examples below use 7.1.0. In 7.0.0 all three reads return `Promise<unknown>` and require manual narrowing.
 
 ### Get Available Promotions
 
@@ -961,7 +961,7 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Get Promotion Details
 
-In 7.0.0, `promotionIDs` accepts only a string (for example, `{ promotionIDs: '1854' }`) and the method returns `Promise<unknown>`. Array support and the typed response shown below ship in the release after 7.0.0.
+In 7.0.0, `promotionIDs` accepts only a string (for example, `{ promotionIDs: '1854' }`) and the method returns `Promise<unknown>`. Array support and the typed response shown below ship in 7.1.0.
 
 Pass 1–100 distinct integer IDs. For example, `[1854, 1852]` produces `?promotionIDs=1854&promotionIDs=1852`. The SDK throws `ValidationError` before dispatch if the array is empty, exceeds 100 entries, contains duplicates or includes a value that fails `Number.isSafeInteger`.
 
@@ -1003,8 +1003,8 @@ products.data?.nomenclatures?.forEach(nm => {
 
 `uploadPromotionProducts(data)` creates an upload task that adds products to a promotion. The request body is the WB envelope `{ data: { promotionID, uploadNow, nomenclatures } }` and is sent to WB unchanged; the response is typed as `{ data?: { alreadyExists?, uploadID? } }`.
 
-::: warning Ships in the release after 7.0.0
-In the 7.x release after 7.0.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`.
+::: warning Ships in 7.1.0
+In 7.1.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`.
 
 If you used `createPromotionsUpload(data)` in an interim 7.x build, rename the method to `uploadPromotionProducts` and keep the body. Both 7.x methods share the calendar quota. By default, the SDK does not retry a dispatched write after a 5xx response or network failure. Set `retryConfig.retryWrites` to `true` only if repeating the write is safe. HTTP 429 remains retryable regardless of this setting.
 :::
@@ -1036,7 +1036,7 @@ if (uploadID !== undefined) {
 
 ### Calendar API Response Types
 
-The release after 7.0.0 exports these types from the package root. Both detail and product responses can omit `data`, the array or individual fields. Use `id` for the WB article number and `planPrice` for the promotional price.
+7.1.0 exports these types from the package root. Both detail and product responses can omit `data`, the array or individual fields. Use `id` for the WB article number and `planPrice` for the promotional price.
 
 | Method | Parameters or body | Response | Nested types |
 |---|---|---|---|
@@ -1088,11 +1088,11 @@ const goods: PromotionsGoodsList[] = products.data?.nomenclatures ?? [];
 
 | Method | Signature | Description |
 |--------|-----------|-------------|
-| `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Get WB promotions. The named types and the typed result ship in the release after 7.0.0; on 7.0.0 the signature is `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
-| `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Arrays and the typed response ship in the release after 7.0.0. The 7.0.0 signature is `(options?: { promotionIDs: string }) => Promise<unknown>` |
+| `getCalendarPromotions` | `(options?: GetCalendarPromotionsParams) => Promise<PromotionsListResponse>` | Get WB promotions. The named types and the typed result ship in 7.1.0; on 7.0.0 the signature is `(options?: { startDateTime: string; endDateTime: string; allPromo: boolean; limit?: number; offset?: number }) => Promise<unknown>` |
+| `getPromotionsDetails` | `(options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>` | Arrays and the typed response ship in 7.1.0. The 7.0.0 signature is `(options?: { promotionIDs: string }) => Promise<unknown>` |
 | `getPromotionsNomenclatures` | `(options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>` | Get products for promotion |
 | `createPromotionsUpload` | `() => Promise<unknown>` | Deprecated in 7.x. Sends an empty POST with no arguments. |
-| `uploadPromotionProducts` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Adds products to a promotion and changes prices. Available after 7.0.0. |
+| `uploadPromotionProducts` | `(data: PromotionSupplierTaskRequest) => Promise<PromotionUploadResponse>` | Adds products to a promotion and changes prices. Available since 7.1.0. |
 
 ## Breaking Changes (v2.2.3)
 

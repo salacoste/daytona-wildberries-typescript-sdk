@@ -25,7 +25,7 @@ pointing at the replacement. Fix each call site (usually a one-line rename or fi
 
 **DBS marking reads (Unreleased).** The v4 replacement above is deprecated in 7.x.
 Its historical TypeScript declaration cannot guarantee top-level `metaDetails`.
-Both reads pass through the raw WB response. In the release after 7.0.0,
+Both reads pass through the raw WB response. In 7.1.0,
 use `getMarkingDetails({ orders: ids })` in 7.x. In 8.x use the strictly typed
 `checkMetaValidation({ orders: ids })`. Both accept the same request object
 for 1–1000 IDs. The SDK sends `ordersIds`. Replace reads of the old top-level

@@ -553,7 +553,7 @@ class RetryHandler {
 
 #### Type100 rate limits
 
-The release after 7.0.0 applies a separate SDK bucket to each of the four calls below
+7.1.0 applies a separate SDK bucket to each of the four calls below
 on `api.wildberries.ru`. The [supplemental spec](../wildberries_api_doc/99-supplemental.yaml)
 gives no server or quota for these calls. Their WB limits and availability on that host
 remain unverified. Keep the [SDK defaults](../src/config/1_0_0-rate-limits.ts) of
@@ -577,7 +577,7 @@ Despite the historical mirror's read-only flag, the SDK keeps write protection f
 legacy POST. By default it can retry HTTP 429 but does not replay a timeout or 5xx.
 
 The fifth method, `getAdvFullstats` (`GET /adv/v3/fullstats`), has an explicit supplemental
-quota. The release after 7.0.0 keeps `1_0_0.advFullstats` separate from `promotion.advFullstats`
+quota. 7.1.0 keeps `1_0_0.advFullstats` separate from `promotion.advFullstats`
 even though both consume one WB seller quota (3/min, 20 s, burst 1, Basic without secret
 1/hour). The hand-maintained `@deprecated` annotation and once-per-process warning
 direct callers to `sdk.promotion.getAdvV4Fullstats()` before WB disables v3 on 2027-02-08.

@@ -884,7 +884,7 @@ export class OrdersDbsModule {
    * @param request - 1–1000 DBS order IDs, sent as ordersIds
    * @returns Request ID and per-order marking details
    * @throws {ValidationError} When orders is empty or exceeds 1000 items
-   * @since task-393
+   * @since 7.1.0
    * @example
    * ```typescript
    * const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [123456, 234567] });
@@ -987,7 +987,7 @@ export class OrdersDbsModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-203
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersFinalPrice}
    * @example
    * ```typescript

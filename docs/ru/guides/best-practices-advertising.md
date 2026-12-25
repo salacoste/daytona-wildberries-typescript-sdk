@@ -43,7 +43,7 @@ layout: doc
 | `9` | Единая или ручная ставка | **Текущий** |
 
 ::: warning Типы 4–8 устарели
-Все новые кампании должны использовать тип `9`. Типы 4–8 устарели. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). В релизе после 7.0.0 используйте `getAdvertsV3()`. В SDK 7.0.0 доступен `getAdvertsV2()`, который WB отключит 10 января 2027 года.
+Все новые кампании должны использовать тип `9`. Типы 4–8 устарели. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). В релизе 7.1.0 используйте `getAdvertsV3()`. В SDK 7.0.0 доступен `getAdvertsV2()`, который WB отключит 10 января 2027 года.
 :::
 
 ### Статусы кампаний
@@ -216,7 +216,7 @@ overview.adverts?.forEach(group => {
 
 ### Получение деталей кампании
 
-Начиная с релиза после 7.0.0 используйте `getAdvertsV3()` для фильтрации кампаний. Если курсор `next` непустой, передайте его с теми же фильтрами для получения следующей страницы.
+Начиная с релиза 7.1.0 используйте `getAdvertsV3()` для фильтрации кампаний. Если курсор `next` непустой, передайте его с теми же фильтрами для получения следующей страницы.
 
 ```typescript
 // Активные CPM-кампании
@@ -560,7 +560,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний в SDK 7.0.0 используйте `getAdvFullstats()`, а начиная с релиза после 7.0.0 — `getAdvV4Fullstats()`.
+> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний в SDK 7.0.0 используйте `getAdvFullstats()`, а начиная с релиза 7.1.0 — `getAdvV4Fullstats()`.
 
 ### Опрос статистики с учётом лимитов
 
@@ -621,7 +621,7 @@ async function getStatsForCampaigns(sdk: WildberriesSDK, campaignIds: number[], 
 ```typescript
 // Локальная форма — в версии 7.0.0 метод SDK возвращает `unknown`
 // (см. «Типы ответов Calendar API» в руководстве по модулю Promotion).
-// В релизе после 7.0.0 метод возвращает типизированный `PromotionsListResponse`,
+// В релизе 7.1.0 метод возвращает типизированный `PromotionsListResponse`,
 // локальная форма и приведение типа там не нужны.
 interface CalendarPromotionsResponse {
   data?: { promotions?: Array<{ name?: string; type?: string; startDateTime?: string; endDateTime?: string }> };
@@ -642,7 +642,7 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Детали акции
 
-В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе 7.1.0.
 
 ```typescript
 const details = await sdk.promotion.getPromotionsDetails({
@@ -658,7 +658,7 @@ details.data?.promotions?.forEach(promo => {
 
 ### Добавление товаров в акцию
 
-В версии 7.0.0 метод `getPromotionsNomenclatures()` возвращает `Promise<unknown>`. В релизе после 7.0.0 он будет возвращать `Promise<PromotionsNomenclaturesResponse>`. У каждого товара типа `PromotionsGoodsList` артикул WB указан в необязательном поле `id`. Пропускайте товары без артикула.
+В версии 7.0.0 метод `getPromotionsNomenclatures()` возвращает `Promise<unknown>`. В релизе 7.1.0 он возвращает `Promise<PromotionsNomenclaturesResponse>`. У каждого товара типа `PromotionsGoodsList` артикул WB указан в необязательном поле `id`. Пропускайте товары без артикула.
 
 ```typescript
 // Сначала проверяем подходящие товары
@@ -671,7 +671,7 @@ const eligible = await sdk.promotion.getPromotionsNomenclatures({
 
 console.log(`Подходящих товаров: ${eligible.data?.nomenclatures?.length}`);
 
-// Добавляем подходящие товары (тело запроса — релиз после 7.0.0, см. примечание ниже)
+// Добавляем подходящие товары (тело запроса — релиз 7.1.0, см. примечание ниже)
 const nmIDs = (eligible.data?.nomenclatures ?? [])
   .map(product => product.id)
   .filter((id): id is number => typeof id === 'number');
@@ -690,8 +690,8 @@ if (nmIDs.length > 0) {
 }
 ```
 
-::: warning Появится в релизе после 7.0.0
-В релизе 7.x после 7.0.0 используйте `uploadPromotionProducts(data)`. Устаревший метод `createPromotionsUpload(): Promise<unknown>` при вызове без аргументов по-прежнему отправляет пустой POST. Для добавления товаров WB требует тело запроса. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. В отдельной ветке 8.x передайте то же тело в `createPromotionsUpload(data)`, где аргумент обязателен. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе после 7.0.0 у всех трёх методов будут типизированные ответы.
+::: warning Появится в релизе 7.1.0
+В релизе 7.1.0 используйте `uploadPromotionProducts(data)`. Устаревший метод `createPromotionsUpload(): Promise<unknown>` при вызове без аргументов по-прежнему отправляет пустой POST. Для добавления товаров WB требует тело запроса. Если JavaScript-код передаёт тело устаревшему методу, SDK отправляет его без изменений. Это может изменить цены. В отдельной ветке 8.x передайте то же тело в `createPromotionsUpload(data)`, где аргумент обязателен. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе 7.1.0 у всех трёх методов будут типизированные ответы.
 :::
 
 ::: warning Вызов меняет цены

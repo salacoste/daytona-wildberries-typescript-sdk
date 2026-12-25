@@ -263,7 +263,7 @@ export class OrdersFbwModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {WBAPIError} 404 — поставка не найдена, без расхождений или принята более года назад
    * @throws {NetworkError} When network request fails or times out
-   * @since task-188
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/suppliesInformation/operation/getV1SuppliesSupplyIdDiscrepanciesQuantity}
    * @example
    * ```typescript
@@ -297,7 +297,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-193
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/supplyDrafts/operation/postV1Drafts}
    * @example
    * ```typescript
@@ -334,7 +334,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-193
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/supplyDrafts/operation/getV1Drafts}
    * @example
    * ```typescript
@@ -373,7 +373,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-193
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/supplyDrafts/operation/deleteV1DraftsDraftId}
    * @example
    * ```typescript
@@ -406,7 +406,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-193
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/supplyDrafts/operation/getV1DraftsDraftIdItems}
    * @example
    * ```typescript
@@ -449,7 +449,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-193
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/supplyDrafts/operation/postV1DraftsDraftIdItems}
    * @example
    * ```typescript
@@ -506,7 +506,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-193
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbw#tag/supplyDrafts/operation/deleteV1DraftsDraftIdItems}
    * @example
    * ```typescript
@@ -733,7 +733,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-261
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
    * @see {@link OrdersFbwModule.cancelBulk} — the reverse operation (`new`/`confirm` → `cancel`)
    * @see {@link OrdersFbwModule.deliverBulk} — the next step (`confirm` → `deliver`)
@@ -785,7 +785,7 @@ export class OrdersFbwModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-261
+   * @since 7.1.0
    * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
    * @see {@link OrdersFbwModule.confirmBulk} — the forward operation (`new` → `confirm`)
    * @example

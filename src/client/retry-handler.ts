@@ -215,7 +215,7 @@ function isPreConnectFailure(error: NetworkError): boolean {
 
 /**
  * Only registered keys and HTTP verbs are safe to log. Labels can contain request data.
- * @since task-358
+ * @since 7.1.0
  */
 function retryOperationName(label: string, key?: string): string {
   if (typeof key === 'string' && Object.prototype.hasOwnProperty.call(operationMetadata, key)) {
@@ -225,7 +225,7 @@ function retryOperationName(label: string, key?: string): string {
   return /^(GET|POST|PUT|PATCH|DELETE)(?: |$)/.exec(label)?.[1] ?? 'operation';
 }
 
-/** @since task-358 */
+/** @since 7.1.0 */
 function retryStatus(error: unknown): number | undefined {
   const status = error instanceof WBAPIError ? error.statusCode : undefined;
   if (status === undefined || !Number.isInteger(status)) return undefined;

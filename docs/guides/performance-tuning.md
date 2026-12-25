@@ -499,7 +499,7 @@ async function getProductDataRobust(nmID: number, warehouseId: number, chrtID: n
 
 **Principle**: Some endpoints accept arrays of items, reducing API calls from N to N/batchSize.
 
-Use complete replacement cards, including unchanged sizes and documents. Each request can contain up to 3,000 cards within 10 MB. Here we choose 50. Use mocks for benchmarks. An accepted upload still requires processing. The named CardsUpdateRequest type ships in the release after 7.0.0, so these examples derive the type from the 7.0.0 method.
+Use complete replacement cards, including unchanged sizes and documents. Each request can contain up to 3,000 cards within 10 MB. Here we choose 50. Use mocks for benchmarks. An accepted upload still requires processing. The named CardsUpdateRequest type ships in 7.1.0, so these examples derive the type from the 7.0.0 method.
 
 ```typescript
 type ProductUpdate = NonNullable<Parameters<typeof sdk.products.createCardsUpdate>[0]>[number];

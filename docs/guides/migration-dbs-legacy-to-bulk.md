@@ -18,7 +18,7 @@ SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set A
 
 ### Status Methods
 
-Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
+Use 7.1.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
 
 | Legacy Method | Bulk Replacement | Notes |
 |--------------|-----------------|-------|
@@ -31,8 +31,8 @@ Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBu
 
 ### Metadata Methods
 
-::: warning Marking reads in 7.x after 7.0.0
-DBS removed `getMetaBulk()` in v4.0.0. In the 7.x release after 7.0.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
+::: warning Marking reads in 7.1.0
+DBS removed `getMetaBulk()` in v4.0.0. In 7.1.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
 
 SDK 7.0.0 sent `orders`. Both reads now send `ordersIds` for 1–1000 IDs. In 8.x use the strictly typed `checkMetaValidation({ orders: ids })` with the same nested response path. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 :::
@@ -49,7 +49,7 @@ SDK 7.0.0 sent `orders`. Both reads now send `ordersIds` for 1–1000 IDs. In 8.
 
 ### Rate Limit Differences
 
-In the release after 7.0.0, `getMarkingDetails()`, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
+In 7.1.0, `getMarkingDetails()`, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 | Tier | Legacy Methods | Bulk Methods | RPM | Interval |
 |------|---------------|-------------|-----|----------|
@@ -176,7 +176,7 @@ const hasImei = Boolean(meta.meta?.imei?.value);
 
 **After (Bulk):**
 ```typescript
-// Unreleased after 7.0.0
+// 7.1.0
 const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [orderId] });
 const order = orders.find(item => item.orderId === orderId);
 if (order && !order.isError) {
@@ -293,7 +293,7 @@ for (const order of orders) {
 ```
 
 ```typescript
-// Unreleased after 7.0.0, one read per batch of 1–1000 IDs
+// 7.1.0, one read per batch of 1–1000 IDs
 const orderIds = orders.map(o => o.id);
 const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked

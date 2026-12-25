@@ -11,7 +11,7 @@ The steps below describe the v2.4 migration. For code targeting 7.0.0 or later, 
 **Source**: [Wildberries Release Notes #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
 ::: warning Campaign statistics by SDK version
-SDK 7.0.0 provides `getAdvFullstats()`. **Unreleased after 7.0.0** deprecates it and adds `getAdvV4Fullstats()`. WB scheduled the v3 endpoint shutdown for 2027-02-08. The v4 method accepts `advertIds: number[]` and returns flat `rows`. See the [Advertising Statistics Guide](./advertising-statistics-guide.md).
+SDK 7.0.0 provides `getAdvFullstats()`. **7.1.0** deprecates it and adds `getAdvV4Fullstats()`. WB scheduled the v3 endpoint shutdown for 2027-02-08. The v4 method accepts `advertIds: number[]` and returns flat `rows`. See the [Advertising Statistics Guide](./advertising-statistics-guide.md).
 :::
 
 ::: warning Updated for the current SDK

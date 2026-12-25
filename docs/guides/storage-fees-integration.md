@@ -53,7 +53,7 @@ type PaidStorageItem = Awaited<
 
 ### Функция получения данных
 
-In 7.0.0 check the status string. The release after 7.0.0 adds the `ReportTaskStatus` type. Poll only while the status is `new` or `processing`. A `canceled` or `purged` task cannot be downloaded.
+In 7.0.0 check the status string. 7.1.0 adds the `ReportTaskStatus` type. Poll only while the status is `new` or `processing`. A `canceled` or `purged` task cannot be downloaded.
 
 ```typescript
 interface StorageFeesResult {

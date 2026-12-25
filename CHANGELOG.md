@@ -38,19 +38,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   7.0.0. See [how to distinguish mixed HTTP 200 results from HTTP errors](docs/modules/in-store-pickup.md#marking-errors-in-preparebulk).
 
 - **ordersDBS** exports `DBSBulkMetaWireResponse` from the package root in the
-  release after 7.0.0. For deletion and all five bulk marking setters, check
+  7.1.0. For deletion and all five bulk marking setters, check
   `results[].isError` for every requested order. The 7.x signatures and response
   bodies stay unchanged. See the [DBS migration plan](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
 
 - **analytics** adds `SalesFunnelGroupedHistoryWireResponse` to the package root
-  and `/analytics` in the release after 7.0.0. WB returns grouped rows in `data`
+  and `/analytics` in 7.1.0. WB returns grouped rows in `data`
   and product history as a direct array. The 7.x signatures and transport stay
   unchanged. See the [grouped history migration plan](docs/guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history).
 
 - **promotion** accepts 1–100 distinct safe integer IDs in `getPromotionsDetails()`
   and exports `GetPromotionsDetailsQuery`. Arrays use a repeated `promotionIDs` key
   for each ID. Invalid arrays throw `ValidationError` before dispatch.
-  In 7.0.0, `promotionIDs` accepts only a string. The release after 7.0.0 adds
+  In 7.0.0, `promotionIDs` accepts only a string. 7.1.0 adds
   array support and retains the string shape as `GetPromotionsDetailsParams`.
   See the [query examples](docs/guides/promotion-advertising.md#get-promotion-details).
 
@@ -472,67 +472,67 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
 
 ### Fixed
 
-- **DBS status and final-price examples** in the release after 7.0.0 check each
+- **DBS status and final-price examples** in 7.1.0 check each
   requested order and return counts without logging order IDs, statuses, buyer
   prices or error details. Bulk status changes read `results` (task-386).
 
-- **Communications return examples** in the release after 7.0.0 request
+- **Communications return examples** in 7.1.0 request
   non-archived claims, check that the selected claim allows `rejectcustom`
   before replying and keep claim data out of logs (task-381).
 
-- **`compareTariffs()`** in the release after 7.0.0 reads decimal commas in
+- **`compareTariffs()`** in 7.1.0 reads decimal commas in
   inventory and supply rates and percentages. Values such as `0,13` and `0.13`
   now give the same differences and recommendation (task-385).
 
-- **`calculateSupplyCost()`** in the release after 7.0.0 accepts decimal commas
+- **`calculateSupplyCost()`** in 7.1.0 accepts decimal commas
   in storage and delivery rates and percentages. For a 50 L box stored for
   30 days at 165%, first and additional liter rates of `0,13` now give the
   same 321.75 RUB storage cost as `0.13` (task-378).
 
-- **Communications and DBS examples** in the release after 7.0.0 show valid
+- **Communications and DBS examples** in 7.1.0 show valid
   question and review requests, keep chat signatures and buyer details out of
   logs, and explain how to use bulk status methods for one DBS order (task-372).
 
 - **English and Russian guides** for troubleshooting, security and best practices
   now show supported `SDKConfig` options, separate application connection pools
   from SDK settings, keep TLS verification enabled and omit sensitive payloads
-  from logs. This documentation update ships in the release after 7.0.0 (task-364).
+  from logs. This documentation update ships in 7.1.0 (task-364).
 
 - **Seller stock guides** in English and Russian now show the 7.0.0 numeric
   size IDs (`chrtIds` for reads and deletion, `chrtId` for each stock item).
-  The documentation update in the release after 7.0.0 also shows how to
+  The documentation update in 7.1.0 also shows how to
   preview sync changes before writing (task-363).
 
-- **DBS OpenAPI** in the release after 7.0.0 lists HTTP 402 for all six bulk
+- **DBS OpenAPI** in 7.1.0 lists HTTP 402 for all six bulk
   marking writes and removes HTTP 409 only for SGTIN. SDK behavior is unchanged
   (task-369).
 
-- **DBS OpenAPI** in the release after 7.0.0 documents HTTP 200 with per-order
+- **DBS OpenAPI** in 7.1.0 documents HTTP 200 with per-order
   results for bulk customs declarations and marks the required fields in shared
   batch responses. SDK signatures stay unchanged (task-368).
 
 - **DBS** keeps the `deleteMetaBulk({ orders, key })` call unchanged and sends
-  `{ key, orderIds }` to WB in the release after 7.0.0 (task-359).
+  `{ key, orderIds }` to WB in 7.1.0 (task-359).
 
-- **Migration guides** in the release after 7.0.0 separate removed SDK calls
+- **Migration guides** in 7.1.0 separate removed SDK calls
   from checked examples in English and Russian. DBS marking reads and typed
   calendar responses now identify which release they require (task-324).
 
 - **Cross-module guides** in English and Russian now use 7.0.0 calls for card
-  uploads, pricing, FBS pagination and report processing. The release after 7.0.0
+  uploads, pricing, FBS pagination and report processing. 7.1.0
   also corrects the MSW examples and explains common mistakes (task-323).
 
-- **Operational guides** in the release after 7.0.0 show how to poll report tasks,
+- **Operational guides** in 7.1.0 show how to poll report tasks,
   paginate finance rows, check missing amounts and read Jam subscriptions with
   the 7.0.0 SDK. The two pre-v4 Jam probes remain for historical reference (task-322).
 
-- **Retry diagnostics** in the release after 7.0.0 omit error messages, response
+- **Retry diagnostics** in 7.1.0 omit error messages, response
   bodies and free-form operation labels at every log level. Logs retain HTTP
   methods or registered operation keys, status codes, retry counts and delays.
   Retry timing and errors returned to callers are unchanged (task-358).
 
 - **Promotion guides** correct the English and Russian v2.4.0 campaign examples
-  in the release after 7.0.0. They pass `ids` as a string and read the campaign
+  in 7.1.0. They pass `ids` as a string and read the campaign
   name from `adverts.settings.name` and product IDs from `adverts.nm_settings`.
   The `getPromotionCount()` examples sum campaign counts across status groups
   and look up campaign IDs in each group’s `advert_list`.
@@ -542,7 +542,7 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
 - **Analytics guides** now read grouped sales funnel history from WB’s `data` field
   and accept direct arrays from 7.x fixtures. The English and Russian examples
   handle empty results and missing currency without assuming RUB. Product history
-  stays a direct array. These documentation fixes ship in the release after 7.0.0.
+  stays a direct array. These documentation fixes ship in 7.1.0.
 
 - **promotion** fixes `extractBidRange`, `validateBid` and `clampBid` for sparse
   CPM recommendations. Only clusters with both recommended bounds contribute
@@ -652,7 +652,7 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   real `V2BudgetAdvert` fields; `examples/test_campaign_stats.ts` uses `getAdvV4Fullstats()`
   instead of the deprecated `getAdvFullstats()`. README (EN + RU): `getAdvBudget()` is marked
   removed in v7.0.0 and the migration pointer names `getAdvertsV3()` with a note that it ships
-  after 7.0.0. `src/config/operation-metadata.ts` keys were deliberately left unchanged — they
+  in 7.1.0. `src/config/operation-metadata.ts` keys were deliberately left unchanged — they
   are runtime registry keys of a public export, not user-facing method names (task-291).
 - **docs (migration guides)**: migration guides no longer leave readers on method names that were
   removed after the guide's target version. `migration-v4.md` named two methods that never
@@ -753,22 +753,27 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
 
 ### Documentation
 
-- **products** — The release after 7.0.0 clarifies the [per-seller card list limits](docs/modules/products.md#rate-limits).
+- **JSDoc** — `@since` tags show release versions instead of internal task
+  numbers. Each of the 163 tags now names the first release that shipped the
+  symbol, from 4.0.0 to 7.1.0 (task-402).
+- **promotion** — Every public method links its Wildberries API reference
+  through `@see`. 17 methods gained the link (task-397).
+
+- **products** — 7.1.0 clarifies the [per-seller card list limits](docs/modules/products.md#rate-limits).
   `getCardsList()` and `createErrorList()` still allow 80 and 8 requests per minute,
   respectively. WB’s `textSearch` advice applied only during November 2026
   maintenance (task-249).
 
-- **ordersDBS** — In the release after 7.0.0, the `getOrdersFinalPrice()` and
+- **ordersDBS** — In 7.1.0, the `getOrdersFinalPrice()` and
   `OrderFinalPriceResult` docs clarify that listing prices apply only when a
   successful result omits `data`. An empty object means pending, and explicit
   `null` falls outside the DBS schema (task-387).
-- **ordersDBS** — In the release after 7.0.0, the `getB2BInfo()` and
+- **ordersDBS** — In 7.1.0, the `getB2BInfo()` and
   `createOrdersStickers()` examples count orders and stickers without logging
   order IDs, buyer details, tax information or sticker files.
 - **Communications and DBS** — The `WildberriesSDK` examples now target selected
   chats, questions and reviews and check each DBS status and marking result
-  without logging buyer details or codes. The DBS examples require the release
-  after 7.0.0. See the [7.x marking response guidance](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
+  without logging buyer details or codes. The DBS examples require 7.1.0. See the [7.x marking response guidance](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
 - **In-store pickup** — The `WildberriesSDK.inStorePickup` examples now check each
   order's batch result and verify the buyer before handover. The marking example
   uses `checkMetaValidation` to review each decision without exposing codes.
@@ -778,7 +783,7 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   is unchanged. All six Sales Funnel types are available from `/analytics` since v3.6.1.
 - **promotion** — The guides now distinguish v3.0.0 and v4.0.0 removals and list all seven
   methods removed in v4.0.0. Campaign listings take comma-separated IDs in `ids` on
-  7.0.0 and `advertIds` with `getAdvertsV3()` in the release after 7.0.0.
+  7.0.0 and `advertIds` with `getAdvertsV3()` in 7.1.0.
 - **promotion** — Clarified the WB response schemas for ISO 4217 currency codes.
   Payment history items may omit `currency`. Each minimum bid in `bids[].bids[]`
   requires it. Both SDK fields remain optional in 7.x for compatibility.

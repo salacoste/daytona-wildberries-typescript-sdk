@@ -843,7 +843,7 @@ export interface FullStatsItem {
   views: number;
   /**
    * Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB').
-   * @since task-170
+   * @since 4.0.0
    */
   currency?: string;
 }
@@ -1040,7 +1040,7 @@ export interface V0GetNormQueryStatsItemStat {
   spend?: number;
   /**
    * Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB').
-   * @since task-170
+   * @since 4.0.0
    */
   currency?: string;
 }
@@ -1314,18 +1314,18 @@ export interface V0GetNormQueryBidsItem {
   /**
    * Текущая ставка в минорных единцах валюты — 0.01 базовой единицы
    * [валюты кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) за тысячу показов.
-   * @since task-170
+   * @since 4.0.0
    */
   bid_kopecks?: number;
   /**
    * Идентификатор ставки в минорных единицах валюты (0.01 базовой единицы за тысячу показов).
    * Отличается от `bid_kopecks` — это отдельное поле идентификатора ставки.
-   * @since task-170
+   * @since 4.0.0
    */
   id_kopecks?: number;
   /**
    * Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB').
-   * @since task-170
+   * @since 4.0.0
    */
   currency?: string;
 }
@@ -1494,7 +1494,7 @@ export interface AdvertV2 {
   timestamps: AdvertTimestamps;
   /**
    * Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB').
-   * @since task-170
+   * @since 4.0.0
    */
   currency?: string;
 }
@@ -2000,7 +2000,7 @@ export type GetAdvertsV2Params = {
  * Объявлен как type-алиас, а не interface: это точная замена прежнего анонимного типа
  * в сигнатуре метода (см. пояснение в разделе «Finance Types (task-295)»).
  *
- * @since task-295
+ * @since 7.1.0
  */
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- drop-in for the former inline type
 export type GetCalendarPromotionsParams = {
@@ -2023,7 +2023,7 @@ export type GetCalendarPromotionsParams = {
  * Список лежит в `data.promotions`. В схеме WB нет списка `required`, поэтому `data`
  * необязательно — как в {@link PromotionUploadResponse}.
  *
- * @since task-295
+ * @since 7.1.0
  */
 export interface PromotionsListResponse {
   /** Данные ответа */
@@ -2060,7 +2060,7 @@ export type GetPromotionsDetailsParams = { promotionIDs: string };
 
 /**
  * WB requires 1–100 distinct integer IDs. Arrays use one promotionIDs key per ID.
- * @since task-329
+ * @since 7.1.0
  */
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- preserve RequestOptions.params assignability
 export type GetPromotionsDetailsQuery = { promotionIDs: string | readonly number[] };
@@ -2169,7 +2169,7 @@ export interface PromotionSupplierTaskRequestData {
  * Тело запроса `POST /api/v1/calendar/promotions/upload` — добавление товаров в акцию
  * ({@link PromotionModule.uploadPromotionProducts}). Передаётся в WB без изменений.
  *
- * @since task-293
+ * @since 7.1.0
  */
 export interface PromotionSupplierTaskRequest {
   /** Данные запроса */
@@ -2197,7 +2197,7 @@ export interface PromotionUploadResponseData {
  * Ответ `POST /api/v1/calendar/promotions/upload` (схема WB `UploadSuccessResponse`).
  * В схеме нет списка `required`, поэтому все поля необязательны.
  *
- * @since task-293
+ * @since 7.1.0
  */
 export interface PromotionUploadResponse {
   /** Данные ответа */
@@ -2537,7 +2537,7 @@ export interface UpdateBidsResponse {
   bids: UpdateBidsResultCampaign[];
   /**
    * Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB').
-   * @since task-170
+   * @since 4.0.0
    */
   currency?: string;
 }
@@ -2574,7 +2574,7 @@ export interface UpdateBidsResultArticle {
  * Возвращает валюту, код валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances)
  * и допустимые шаги ставок для метода POST /api/advert/v1/normquery/bids.
  *
- * @since task-170
+ * @since 4.0.0
  */
 export interface V2GetConfigResponse {
   /**
@@ -2601,7 +2601,7 @@ export interface V2GetConfigResponse {
    * 0.01 базовой единицы валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
    * Например, при `minTopUp: 10000` и `currency: 'UZS'` минимальное пополнение — 100 сум.
    *
-   * @since task-186
+   * @since 4.4.0
    */
   minTopUp: number;
   /**
@@ -2610,7 +2610,7 @@ export interface V2GetConfigResponse {
    * [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
    * Используется методом PUT /api/advert/v0/daily-limits ({@link V0PutDailyLimitsRequest}).
    *
-   * @since task-186
+   * @since 4.4.0
    */
   minDailyLimit: number;
   /**
@@ -2619,7 +2619,7 @@ export interface V2GetConfigResponse {
    * Верхняя граница для `maxBid` автобиддера ({@link V0PutAutobidSetting}) —
    * поле необязательное в ответе WB.
    *
-   * @since task-264
+   * @since 7.1.0
    */
   cpcMaxBid?: number;
   /**
@@ -2627,7 +2627,7 @@ export interface V2GetConfigResponse {
    * 0.01 базовой единицы валюты [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances).
    * Поле необязательное в ответе WB.
    *
-   * @since task-264
+   * @since 7.1.0
    */
   cpmMaxBid?: number;
 }
@@ -2635,7 +2635,7 @@ export interface V2GetConfigResponse {
 /**
  * Элемент запроса на установку ставки для поискового кластера (V1, валюта кабинета).
  *
- * @since task-170
+ * @since 4.0.0
  */
 export interface V1SetNormQueryBidsRequestItem {
   /** ID кампании */
@@ -2655,7 +2655,7 @@ export interface V1SetNormQueryBidsRequestItem {
 /**
  * Запрос на установку ставок для поисковых кластеров (V1, валюта кабинета).
  *
- * @since task-170
+ * @since 4.0.0
  */
 export interface V1SetNormQueryBidsRequest {
   /** Массив ставок (макс. 100) */
@@ -2665,7 +2665,7 @@ export interface V1SetNormQueryBidsRequest {
 /**
  * Успешно обработанный элемент ставки (V1).
  *
- * @since task-170
+ * @since 4.0.0
  */
 export interface V1SetNormQueryBidsSuccessItem {
   /** ID кампании */
@@ -2683,7 +2683,7 @@ export interface V1SetNormQueryBidsSuccessItem {
 /**
  * Элемент с причиной отклонения ставки (V1).
  *
- * @since task-170
+ * @since 4.0.0
  */
 export interface V1SetNormQueryBidsFailItem {
   /** ID кампании */
@@ -2699,7 +2699,7 @@ export interface V1SetNormQueryBidsFailItem {
 /**
  * Ответ метода POST /api/advert/v1/normquery/bids (V1, валюта кабинета).
  *
- * @since task-170
+ * @since 4.0.0
  */
 export interface V1SetNormQueryBidsResponse {
   /** Успешно обработанные ставки */
@@ -2962,7 +2962,7 @@ export interface BaseBidRecommendation {
 /**
  * Recommended CPC bids per listing position range.
  *
- * @since task-200 (WB news 2026-09 — CPC recommendations)
+ * @since 4.4.0 (WB news 2026-09 — CPC recommendations)
  */
 export interface CpcBidRecommendationLevel {
   /** Recommended bid for positions 1-2 */
@@ -2994,7 +2994,7 @@ export interface BidsRecommendationsResponse {
   /**
    * Payment type: `cpm` — for impressions; `cpc` — for clicks.
    *
-   * @since task-200 (WB news 2026-09)
+   * @since 4.4.0 (WB news 2026-09)
    */
   paymentType?: 'cpm' | 'cpc';
   /** Recommended base bids for the product card (CPM campaigns) */
@@ -3004,7 +3004,7 @@ export interface BidsRecommendationsResponse {
   /**
    * Recommended bids per listing position range (CPC campaigns).
    *
-   * @since task-200 (WB news 2026-09)
+   * @since 4.4.0 (WB news 2026-09)
    */
   levels?: CpcBidRecommendationLevel[];
 }
@@ -3127,7 +3127,7 @@ export interface ListRecommendationsResponse {
 /**
  * Запрос метода POST /api/advert/v2/budget — бюджеты нескольких кампаний.
  *
- * @since task-191
+ * @since 4.4.0
  */
 export interface V2BudgetRequest {
   /**
@@ -3139,7 +3139,7 @@ export interface V2BudgetRequest {
 /**
  * Элемент ответа метода POST /api/advert/v2/budget — бюджет одной кампании.
  *
- * @since task-191
+ * @since 4.4.0
  */
 export interface V2BudgetAdvert {
   /** ID кампании */
@@ -3164,7 +3164,7 @@ export interface V2BudgetAdvert {
  * (не тот статус или кампания не принадлежит продавцу), соответствующий
  * элемент массива — `null`.
  *
- * @since task-191
+ * @since 4.4.0
  */
 export interface V2BudgetResponse {
   /** Данные кампаний; элементы могут быть `null` */
@@ -3188,7 +3188,7 @@ export interface V2BudgetResponse {
 /**
  * Промо-бонусы в ответе {@link AdvBalanceResponse}.
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type AdvBalanceCashback = {
   /** Сумма промо-бонусов */
@@ -3203,7 +3203,7 @@ export type AdvBalanceCashback = {
  * Ответ `GET /adv/v1/balance` — счёт, баланс и бонусы кабинета WB Продвижение
  * ({@link PromotionModule.getAdvBalance}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type AdvBalanceResponse = {
   /** Счёт */
@@ -3225,7 +3225,7 @@ export type AdvBalanceResponse = {
  * Тело запроса `POST /adv/v1/budget/deposit` — пополнение бюджета кампании
  * ({@link PromotionModule.createBudgetDeposit}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type BudgetDepositRequest = {
   /** Общая сумма пополнения бюджета */
@@ -3254,7 +3254,7 @@ export type BudgetDepositRequest = {
 /**
  * Query-параметры `POST /adv/v1/budget/deposit` ({@link PromotionModule.createBudgetDeposit}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type BudgetDepositParams = {
   /** ID кампании */
@@ -3264,7 +3264,7 @@ export type BudgetDepositParams = {
 /**
  * Query-параметры `GET /adv/v1/upd` — история затрат ({@link PromotionModule.getAdvUpd}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type GetAdvUpdParams = {
   /** Начало интервала, `YYYY-MM-DD` */
@@ -3276,7 +3276,7 @@ export type GetAdvUpdParams = {
 /**
  * Элемент ответа `GET /adv/v1/upd` — одно списание ({@link PromotionModule.getAdvUpd}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type AdvUpdItem = {
   /** Номер выставленного документа */
@@ -3304,7 +3304,7 @@ export type AdvUpdItem = {
  * Query-параметры `GET /adv/v1/payments` — история пополнений счёта
  * ({@link PromotionModule.getAdvPayments}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type GetAdvPaymentsParams = {
   /** Начало интервала, `YYYY-MM-DD` */
@@ -3317,7 +3317,7 @@ export type GetAdvPaymentsParams = {
  * Элемент ответа `GET /adv/v1/payments` — одно пополнение счёта
  * ({@link PromotionModule.getAdvPayments}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type AdvPaymentItem = {
   /** ID платежа */
@@ -3355,7 +3355,7 @@ export type AdvPaymentsResponse = AdvPaymentItem[] | '';
  * Тело запроса `POST /api/advert/v1/bids/min` — минимальные ставки для карточек товаров
  * ({@link PromotionModule.getBidsMinV2}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type BidsMinRequest = {
   /** ID кампании */
@@ -3371,7 +3371,7 @@ export type BidsMinRequest = {
 /**
  * Минимальная ставка для одного места размещения в {@link BidsMinItem}.
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type BidsMinPlacementBid = {
   /** Место размещения */
@@ -3390,7 +3390,7 @@ export type BidsMinPlacementBid = {
 /**
  * Карточка товара со ставками в {@link BidsMinResponse}.
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type BidsMinItem = {
   /** Артикул WB */
@@ -3403,7 +3403,7 @@ export type BidsMinItem = {
  * Ответ `POST /api/advert/v1/bids/min` — минимальные ставки для карточек товаров
  * ({@link PromotionModule.getBidsMinV2}).
  *
- * @since task-295
+ * @since 7.1.0
  */
 export type BidsMinResponse = {
   /** Список карточек товаров со ставками */
@@ -3423,7 +3423,7 @@ export type BidsMinResponse = {
  * Элемент ответа метода GET /api/advert/v0/daily-limits — настройки
  * дневного лимита одной CPC-кампании.
  *
- * @since task-186
+ * @since 4.4.0
  */
 export interface V0DailyLimitAdvert {
   /** ID кампании */
@@ -3473,7 +3473,7 @@ export interface V0DailyLimitAdvert {
  * Ответ метода GET /api/advert/v0/daily-limits — текущие настройки дневных
  * лимитов CPC-кампаний.
  *
- * @since task-186
+ * @since 4.4.0
  */
 export interface V0GetDailyLimitsResponse {
   /** Настройки дневных лимитов по запрошенным кампаниям */
@@ -3486,7 +3486,7 @@ export interface V0GetDailyLimitsResponse {
  *
  * Поля `dailyLimit` и `carryOverEnabled` обязательны при `enabled: true`.
  *
- * @since task-186
+ * @since 4.4.0
  */
 export interface V0PutDailyLimitsRequest {
   /** ID кампаний. От 1 до 100 элементов, каждый >= 1 */
@@ -3521,7 +3521,7 @@ export interface V0PutDailyLimitsRequest {
  * `from` и `to` — позиции в поисковой выдаче (начало и конец диапазона).
  * Допустимые диапазоны: `1–2`, `3–10`, `11–34`.
  *
- * @since task-264
+ * @since 7.1.0
  */
 export interface V0AutobidPositionRange {
   /** Начальная позиция диапазона */
@@ -3534,7 +3534,7 @@ export interface V0AutobidPositionRange {
  * Настройка автобиддера одной кампании и одного артикула — элемент ответа
  * метода GET /api/advert/v0/autobid.
  *
- * @since task-264
+ * @since 7.1.0
  */
 export interface V0AutobidSetting {
   /** ID кампании */
@@ -3563,7 +3563,7 @@ export interface V0AutobidSetting {
 /**
  * Ответ метода GET /api/advert/v0/autobid — текущие настройки автобиддера.
  *
- * @since task-264
+ * @since 7.1.0
  */
 export interface V0GetAutobidResponse {
   /** Настройки автобиддера по каждой запрошенной связке кампания + артикул */
@@ -3577,7 +3577,7 @@ export interface V0GetAutobidResponse {
  * При `enabled: false` текущие настройки сохраняются — автобиддер можно
  * будет включить повторно.
  *
- * @since task-264
+ * @since 7.1.0
  */
 export interface V0PutAutobidSetting {
   /** Артикул WB */
@@ -3615,7 +3615,7 @@ export interface V0PutAutobidSetting {
  * Метод доступен только для кампаний в статусах `4` (готова к запуску),
  * `9` (активна) и `11` (на паузе).
  *
- * @since task-264
+ * @since 7.1.0
  */
 export interface V0PutAutobidRequest {
   /** ID кампании */
@@ -3628,7 +3628,7 @@ export interface V0PutAutobidRequest {
  * Элемент ответа метода PUT /api/advert/v0/daily-limits — результат
  * установки дневного лимита одной кампании.
  *
- * @since task-186
+ * @since 4.4.0
  */
 export interface V0PutDailyLimitsAdvertResult {
   /** ID кампании */
@@ -3654,7 +3654,7 @@ export interface V0PutDailyLimitsAdvertResult {
  * Ответ метода PUT /api/advert/v0/daily-limits — результаты установки
  * дневных лимитов кампаний.
  *
- * @since task-186
+ * @since 4.4.0
  */
 export interface V0PutDailyLimitsResponse {
   /** Результаты по каждой запрошенной кампании */
@@ -3713,7 +3713,7 @@ export type V0PositionsRangeBucket =
  * Поля показов (`views`, `viewsShare`, `viewsNoBoost`) публикуются только
  * для CPM-кампаний (оплата за показы), поэтому в типе они необязательные.
  *
- * @since task-256
+ * @since 7.1.0
  */
 export interface V0PositionsRange {
   /** Диапазон поисковых позиций */
@@ -3743,7 +3743,7 @@ export interface V0PositionsRange {
  * без буста (`posNoboostMedian`) ниже позиции с бустом (`posMedian`):
  * `posNoboostMedian - posMedian`.
  *
- * @since task-256
+ * @since 7.1.0
  */
 export interface V0PositionsRow {
   /** ID кампании */
@@ -3765,7 +3765,7 @@ export interface V0PositionsRow {
 /**
  * Ответ метода getV0Positions (GET /api/advert/v0/positions).
  *
- * @since task-256
+ * @since 7.1.0
  */
 export interface V0PositionsResponse {
   /** Позиции в поисковой выдаче по каждой комбинации кампания × артикул × дата */

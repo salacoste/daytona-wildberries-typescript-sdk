@@ -12,7 +12,7 @@ This page lives in the English docs tree (`docs/guides/`) but its text is **Russ
 
 ## Карта методов
 
-В SDK 7.0.0 для статистики кампаний используйте `getAdvFullstats()`. Методы `getAdvV4Fullstats()` и `getAdvertsV3()` появятся в релизе после 7.0.0.
+В SDK 7.0.0 для статистики кампаний используйте `getAdvFullstats()`. Методы `getAdvV4Fullstats()` и `getAdvertsV3()` появятся в релизе 7.1.0.
 
 | Метод | Что возвращает | Rate Limit | HTTP |
 |-------|---------------|------------|------|
@@ -35,7 +35,7 @@ Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До эт
 ::: danger Удалённые методы SDK
 В v3.0.0 удалили `createAdvFullstat()`, `getStatWords()`, `getAutoStatWords()` и `getPromotionCount()`. В v4.0.0 удалили `getStatsKeywords()` и повторно удалили `getAuctionAdverts()`.
 
-Для подсчёта кампаний используйте `getCampaignCount()`. Для [данных кампаний](#getauctionadverts-удалён-в-v4-0-0) в SDK 7.0.0 используйте `getAdvertsV2()` до 10 января 2027 года, а в релизе после 7.0.0 — `getAdvertsV3()`.
+Для подсчёта кампаний используйте `getCampaignCount()`. Для [данных кампаний](#getauctionadverts-удалён-в-v4-0-0) в SDK 7.0.0 используйте `getAdvertsV2()` до 10 января 2027 года, а в релизе 7.1.0 — `getAdvertsV3()`.
 :::
 
 ---
@@ -612,7 +612,7 @@ const stats = await sdk.promotion.createAdvStat([
 ```
 
 ::: tip Типы параметра
-Массив с элементами `{ id, dates }` и `{ id, interval }` проходит проверку типов в релизе после 7.0.0. В версии 7.0.0 тип параметра допускает в массиве только элементы `{ id }`, поэтому форматы 1 и 2 там не компилируются. Тело запроса SDK отправляет без изменений в обеих версиях.
+Массив с элементами `{ id, dates }` и `{ id, interval }` проходит проверку типов в релизе 7.1.0. В версии 7.0.0 тип параметра допускает в массиве только элементы `{ id }`, поэтому форматы 1 и 2 там не компилируются. Тело запроса SDK отправляет без изменений в обеих версиях.
 :::
 
 ### Структура ответа
@@ -806,11 +806,11 @@ console.log(`ID кампаний: ${allIds.join(', ')}`);
 ## getAuctionAdverts (удалён в v4.0.0)
 
 ::: danger Удалено в v4.0.0
-Метод `getAuctionAdverts()` удалили в v3.0.0, вернули с новой сигнатурой к v3.1.0 и снова удалили в v4.0.0. В SDK 7.0.0 используйте `getAdvertsV2({ ids: '24483511,23332267' })` до отключения 10 января 2027 года. В релизе после 7.0.0 используйте `getAdvertsV3()`. Передавайте `advertIds` отдельно от других параметров, иначе API вернёт HTTP 400 (`ConflictingModes`).
+Метод `getAuctionAdverts()` удалили в v3.0.0, вернули с новой сигнатурой к v3.1.0 и снова удалили в v4.0.0. В SDK 7.0.0 используйте `getAdvertsV2({ ids: '24483511,23332267' })` до отключения 10 января 2027 года. В релизе 7.1.0 используйте `getAdvertsV3()`. Передавайте `advertIds` отдельно от других параметров, иначе API вернёт HTTP 400 (`ConflictingModes`).
 :::
 
 ```typescript
-// Релиз после 7.0.0
+// 7.1.0
 const active = await sdk.promotion.getAdvertsV3({ statuses: '9' });
 const specific = await sdk.promotion.getAdvertsV3({ advertIds: '24483511,23332267' });
 const cpmCampaigns = await sdk.promotion.getAdvertsV3({ paymentType: 'cpm' });

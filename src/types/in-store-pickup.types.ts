@@ -311,13 +311,13 @@ export interface BulkStatusChangeResponse {
   results: StatusSetResponse[];
 }
 
-/** @since task-356 */
+/** @since 7.1.0 */
 interface PickupPrepareError extends BatchError {
   /** Marking failures for this order when detail is `MetaValidationFail`. */
   metaDetails?: { key?: string; value?: string | null; decision?: string }[];
 }
 
-/** @since task-356 */
+/** @since 7.1.0 */
 interface PickupPrepareResult extends StatusSetResponse {
   errors?: PickupPrepareError[];
 }
@@ -325,7 +325,7 @@ interface PickupPrepareResult extends StatusSetResponse {
 /**
  * HTTP 200 response from prepareBulk (api.MetaDetailsResponse).
  * Check each result even when the request succeeds.
- * @since task-356
+ * @since 7.1.0
  */
 export interface PickupPrepareResponse extends BulkStatusChangeResponse {
   results: PickupPrepareResult[];
@@ -452,7 +452,7 @@ export interface OrdersFinalPriceRequest {
  * (`originalPrice` / `convertedOriginalPrice`) exclude discounts, while the
  * final prices include ALL discounts and cashback.
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface FinalPriceData {
   /** Seller price in the currency of sale, excluding discounts, multiplied by 100. */
@@ -474,7 +474,7 @@ export interface FinalPriceData {
  * Known values: `404`/`NotFound`, `400`/`StatusMismatch`,
  * `422`/`PriceNotCalculated` (orders created before 23.07.2026).
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface FinalPriceError {
   /** Error code: `404` (NotFound), `400` (StatusMismatch), `422` (PriceNotCalculated). */
@@ -490,7 +490,7 @@ export interface FinalPriceError {
  * - `data` is absent (`null`) → fall back to `finalPrice`/`convertedFinalPrice`
  *   from `getOrdersNew()`/`getClickCollectOrders()` responses for those order IDs.
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface OrderFinalPriceResult {
   /** Assembly order ID. */
@@ -503,7 +503,7 @@ export interface OrderFinalPriceResult {
   isError?: boolean;
 }
 
-/** Response from {@link InStorePickupModule.getOrdersFinalPrice}. @since task-203 */
+/** Response from {@link InStorePickupModule.getOrdersFinalPrice}. @since 4.4.0 */
 export interface OrdersFinalPriceResponse {
   /** Unique request ID. */
   requestId: string;

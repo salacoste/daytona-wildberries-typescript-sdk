@@ -10,7 +10,7 @@ This guide covers everything you need to know to work with DBS (Delivery by Sell
 
 > Single-order status and metadata methods were removed in v3.0.0. In [v4.0.0](/guides/migration-v4), `checkMetaValidation()` replaced `getMetaBulk()`. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk) for marking values and decisions by order.
 
-> In the 7.x release after 7.0.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
+> In 7.1.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
 
 ## Table of Contents
 
@@ -291,7 +291,7 @@ if (sgtinOrders.length > 0) {
 ### Step 5: Validate Metadata (Bulk)
 
 ```typescript
-// Unreleased after 7.0.0
+// 7.1.0
 const validation = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const checks = orderIds.map(id => {
   const order = validation.orders.find(item => item.orderId === id);
@@ -444,7 +444,7 @@ const cdResult = await sdk.ordersDBS.setCustomsDeclarationBulk({
 `getMarkingDetails({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 
 ```typescript
-// Unreleased after 7.0.0
+// 7.1.0
 const validation = await sdk.ordersDBS.getMarkingDetails({
   orders: [111, 222, 333, 444, 555]
 });

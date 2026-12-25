@@ -110,7 +110,7 @@ pass an array of `{ orderId, code }` objects. The SDK sends those objects in `or
 
 ### Bulk Metadata Operations (8 methods)
 
-In the 7.x release after 7.0.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged. Pass 1–1000 IDs. The SDK sends `ordersIds`. See [DBS marking reads](/guides/sdk-type-migration-next-major#dbs-marking-reads).
+In 7.1.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged. Pass 1–1000 IDs. The SDK sends `ordersIds`. See [DBS marking reads](/guides/sdk-type-migration-next-major#dbs-marking-reads).
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|

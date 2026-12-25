@@ -1,7 +1,7 @@
 import type { DBSMarkingDetailsResponse, WildberriesSDK } from '../src';
 
 /**
- * Unreleased 7.x after 7.0.0. Pass 1–1000 IDs. The historical checkMetaValidation
+ * 7.1.0. Pass 1–1000 IDs. The historical checkMetaValidation
  * declaration cannot guarantee top-level metaDetails. In 8.x use the strict
  * checkMetaValidation method with the same nested response path.
  */

@@ -53,7 +53,7 @@ type PaidStorageItem = Awaited<
 
 ### Функция получения данных
 
-В 7.0.0 проверяйте строку статуса. В релизе после 7.0.0 появится тип `ReportTaskStatus`. Продолжайте опрос только при `new` или `processing`. При `canceled` или `purged` скачивать отчёт нельзя.
+В 7.0.0 проверяйте строку статуса. В релизе 7.1.0 появился тип `ReportTaskStatus`. Продолжайте опрос только при `new` или `processing`. При `canceled` или `purged` скачивать отчёт нельзя.
 
 ```typescript
 async function fetchStorageChunk(

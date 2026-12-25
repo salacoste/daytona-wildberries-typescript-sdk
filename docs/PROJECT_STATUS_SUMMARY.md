@@ -64,7 +64,7 @@ outside the published docs site.
 - **Story 8.3, campaign statistics** (`/docs/guides/campaign-statistics.md`).
   The [advertising statistics guide](./guides/advertising-statistics-guide.md#getadvfullstats)
   covers `getAdvFullstats()` in SDK 7.0.0. Its replacement, `getAdvV4Fullstats()`,
-  ships in the release after 7.0.0.
+  ships in 7.1.0.
 
 The offline check counts each distinct URL once per source file. Of 77
 historical references, **35 have missing targets**. The four above are

@@ -497,7 +497,7 @@ export class WildberriesSDK {
    * **B2B Support:**
    * - Get organizational buyer information (company name, INN, KPP)
    *
-   * Both examples require the release after 7.0.0. It sends `ordersIds` for
+   * Both examples require 7.1.0. It sends `ordersIds` for
    * confirmation, dispatch and marking checks and types the nested marking decisions.
    *
    * @see {@link OrdersDbsModule} for available methods
@@ -795,7 +795,7 @@ export type {
 // Promotion finance / minimum bids / calendar types (task-295 — named request, query and
 // response types of getAdvBalance, createBudgetDeposit, getAdvUpd, getAdvPayments, getBidsMinV2,
 // getCalendarPromotions; tasks 293/392 — request and response of uploadPromotionProducts)
-// @since task-295
+// @since 7.1.0
 export type {
   /** sdk.promotion.getAdvBalance() response */
   AdvBalanceResponse,
@@ -934,7 +934,7 @@ export type {
 } from './types/orders-fbw.types';
 
 // Orders FBW supply / warehouse types (task-286 — return types of sdk.ordersFBW.* methods)
-// @since task-286
+// @since 7.1.0
 export type {
   /** Item of the sdk.ordersFBW.listSupplies() response */
   ModelsSupply,

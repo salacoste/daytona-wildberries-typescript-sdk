@@ -230,10 +230,10 @@ const promos = await sdk.promotion.getCalendarPromotions({
 // promos: unknown
 ```
 
-Так выглядели типы в v2.3.0. В 7.0.0 метод снова возвращает `unknown`. Типизированный ответ вернётся в релизе после 7.0.0.
+Так выглядели типы в v2.3.0. В 7.0.0 метод снова возвращает `unknown`. Типизированный ответ вернётся в релизе 7.1.0.
 
 ```typescript
-// v2.3.0 и Unreleased после 7.0.0
+// v2.3.0 и 7.1.0
 const promos = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',
   endDateTime: '2024-12-31T23:59:59Z',

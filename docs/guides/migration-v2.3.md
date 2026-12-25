@@ -230,10 +230,10 @@ const promos = await sdk.promotion.getCalendarPromotions({
 // promos: unknown
 ```
 
-This example shows the v2.3.0 types. SDK 7.0.0 returns `unknown` again. The release after 7.0.0 restores the typed response.
+This example shows the v2.3.0 types. SDK 7.0.0 returns `unknown` again. 7.1.0 restores the typed response.
 
 ```typescript
-// v2.3.0 and Unreleased after 7.0.0
+// v2.3.0 and 7.1.0
 const promos = await sdk.promotion.getCalendarPromotions({
   startDateTime: '2024-01-01T00:00:00Z',
   endDateTime: '2024-12-31T23:59:59Z',

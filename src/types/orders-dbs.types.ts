@@ -270,7 +270,7 @@ export interface DBSCheckMetaValidationResponse {
 /**
  * Response from {@link OrdersDbsModule.getMarkingDetails} (POST .../meta/details).
  * WB reports a decision for each marking identifier, including pending checks.
- * @since task-393
+ * @since 7.1.0
  */
 export interface DBSMarkingDetailsResponse {
   requestId: string;
@@ -540,7 +540,7 @@ export interface DeleteMetaBulkRequest {
  * WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters.
  * Check each requested order ID for an explicit isError === false before proceeding.
  * The 7.x methods forward this body unchanged despite their legacy declarations.
- * @since task-360
+ * @since 7.1.0
  */
 export interface DBSBulkMetaWireResponse {
   requestId: string;
@@ -738,7 +738,7 @@ export interface OrdersFinalPriceRequest {
  * (`originalPrice` / `convertedOriginalPrice`) exclude discounts, while the
  * final prices include ALL discounts and cashback.
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface FinalPriceData {
   /** Seller price in the currency of sale, excluding discounts, multiplied by 100. */
@@ -760,7 +760,7 @@ export interface FinalPriceData {
  * Known values: `404`/`NotFound`, `400`/`StatusMismatch`,
  * `422`/`PriceNotCalculated` (orders created before 23.07.2026).
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface FinalPriceError {
   /** Error code: `404` (NotFound), `400` (StatusMismatch), `422` (PriceNotCalculated). */
@@ -781,7 +781,7 @@ export interface FinalPriceError {
  * - `data: {}` means generation is pending. Retry later (up to about a minute).
  * - Treat a missing result or explicit `data: null` as incomplete.
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface OrderFinalPriceResult {
   /** Assembly order ID. */
@@ -794,7 +794,7 @@ export interface OrderFinalPriceResult {
   isError?: boolean;
 }
 
-/** Response from {@link OrdersDbsModule.getOrdersFinalPrice}. @since task-203 */
+/** Response from {@link OrdersDbsModule.getOrdersFinalPrice}. @since 4.4.0 */
 export interface OrdersFinalPriceResponse {
   /** Unique request ID. */
   requestId: string;

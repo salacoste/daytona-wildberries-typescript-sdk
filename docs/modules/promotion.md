@@ -19,7 +19,7 @@ The **Promotion** module manages advertising campaigns, bid management, budget o
 
 ### What's New (Unreleased)
 
-- **Named types for six methods; `getCalendarPromotions()` is typed**: `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` and `getCalendarPromotions()` no longer declare their request / response shapes inline. The shapes are unchanged and now have names: `AdvBalanceResponse` (`AdvBalanceCashback`), `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse` (`BidsMinItem`, `BidsMinPlacementBid`), `GetCalendarPromotionsParams`. `getCalendarPromotions()` returns `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`); on 7.0.0 it returns `Promise<unknown>`. These names, `PromotionsListResponseData`, `PromotionItem` and the `uploadPromotionProducts(data)` types (`PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`) can be imported from the package root. The parameter type of the deprecated `createAdvStat()` also accepts the array of mixed `{ id, dates }` / `{ id, interval }` / `{ id }` items that WB documents; on 7.0.0 it rejects `dates` and `interval` inside the array. Ships in the release after 7.0.0; no runtime change. [Usage](#calendar-promotions)
+- **Named types for six methods; `getCalendarPromotions()` is typed**: `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` and `getCalendarPromotions()` no longer declare their request / response shapes inline. The shapes are unchanged and now have names: `AdvBalanceResponse` (`AdvBalanceCashback`), `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse` (`BidsMinItem`, `BidsMinPlacementBid`), `GetCalendarPromotionsParams`. `getCalendarPromotions()` returns `PromotionsListResponse` (`{ data?: { promotions: PromotionItem[] } }`); on 7.0.0 it returns `Promise<unknown>`. These names, `PromotionsListResponseData`, `PromotionItem` and the `uploadPromotionProducts(data)` types (`PromotionSupplierTaskRequest`, `PromotionSupplierTaskRequestData`, `PromotionUploadResponse`, `PromotionUploadResponseData`) can be imported from the package root. The parameter type of the deprecated `createAdvStat()` also accepts the array of mixed `{ id, dates }` / `{ id, interval }` / `{ id }` items that WB documents; on 7.0.0 it rejects `dates` and `interval` inside the array. Ships in 7.1.0; no runtime change. [Usage](#calendar-promotions)
 - **`uploadPromotionProducts(data)`** sends the WB envelope `{ data: { promotionID, uploadNow?, nomenclatures } }` unchanged to `POST /api/v1/calendar/promotions/upload` and returns a typed `PromotionUploadResponse`. This **changes prices** and does not apply to auto-promotions. The deprecated zero-argument method remains available in 7.x. [Usage](#calendar-promotions)
 - **`computeROAS()` accepts v4 rows**: the ROAS helper takes the flat `V4FullStatsRow[]` of `getAdvV4Fullstats()` in addition to the v3 `FullStatsItem` / `DaysV3Item[]`. Rows are folded per `date`; spend is the Σ `sum` of the `direct` rows, revenue the Σ `sumPrice` of every row. Filter the rows to one campaign before passing them. [ROAS over v4 rows](#roas-over-v4-rows-computeroas)
 - **NEW `getAdvV4Fullstats()`**: `GET /api/advert/v4/fullstats` — campaign statistics in a **flat format**: one row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Query: `{ advertIds: number[] (1–50), beginDate, endDate }`, max period 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are **numbers**. This is the migration target for `getAdvFullstats()` (v3) — v3 is **deprecated**, WB disables it on **2027-02-08**. New types: `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`. [Usage](#campaign-statistics-v4-getadvv4fullstats) · [Migration from v3](#migrating-from-getadvfullstats-v3-to-getadvv4fullstats)
@@ -353,7 +353,7 @@ New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), 
 | `getPromotionsDetails()` | GET | `/api/v1/calendar/promotions/details` | Get promotion details by ID |
 | `getPromotionsNomenclatures()` | GET | `/api/v1/calendar/promotions/nomenclatures` | Get eligible products for promotion |
 | `createPromotionsUpload()` | POST | `/api/v1/calendar/promotions/upload` | Deprecated. The 7.0.0 signature sends an empty body and returns `Promise<unknown>` |
-| `uploadPromotionProducts(data)` | POST | `/api/v1/calendar/promotions/upload` | Add products to a promotion. Requires `PromotionSupplierTaskRequest` and returns `Promise<PromotionUploadResponse>` in the release after 7.0.0 |
+| `uploadPromotionProducts(data)` | POST | `/api/v1/calendar/promotions/upload` | Add products to a promotion. Requires `PromotionSupplierTaskRequest` and returns `Promise<PromotionUploadResponse>` in 7.1.0 |
 
 ### Campaign Creation & Lifecycle (6 methods)
 
@@ -376,7 +376,7 @@ New WB Media statistics API. Replaces `createAdvStat()` (`POST /adv/v1/stats`), 
 
 The SDK removed 7 promotion methods in **v4.0.0**, including the deprecated `updateBidsV2()` alias. See `docs/guides/migration-v4.md`.
 
-For campaign listings, `getAdvertsV3()` ships in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables the endpoint on 2027-01-10.
+For campaign listings, `getAdvertsV3()` ships in 7.1.0. On 7.0.0, use `getAdvertsV2()` until WB disables the endpoint on 2027-01-10.
 
 | Removed Method | Replacement |
 |----------------|-------------|
@@ -1432,7 +1432,7 @@ const promos = await sdk.promotion.getCalendarPromotions({
   limit: 100
 });
 
-// getPromotionsDetails accepts arrays in the release after 7.0.0.
+// getPromotionsDetails accepts arrays in 7.1.0.
 // In 7.0.0, promotionIDs is string-only. Pass { promotionIDs: '12345' }.
 const details = await sdk.promotion.getPromotionsDetails({
   promotionIDs: [12345, 23456]
@@ -1445,7 +1445,7 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
   limit: 100
 });
 
-// Add products to the promotion (request body: release after 7.0.0)
+// Add products to the promotion (request body: 7.1.0)
 const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 12345,
@@ -1462,8 +1462,8 @@ if (uploadID !== undefined) {
 }
 ```
 
-::: warning uploadPromotionProducts(data) — release after 7.0.0, changes prices
-In the 7.x release after 7.0.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`.
+::: warning uploadPromotionProducts(data) — 7.1.0, changes prices
+In 7.1.0, use `uploadPromotionProducts(data)`. The deprecated `createPromotionsUpload(): Promise<unknown>` still sends an empty POST when called without arguments. WB requires a body to add products. If JavaScript passes a body to the legacy method, the SDK forwards it unchanged and the request can change prices. In the separate 8.x branch, pass the same body to the strict `createPromotionsUpload(data)`.
 
 Both 7.x methods share the calendar quota. By default, the SDK does not retry a dispatched write after a 5xx response or network failure. Set `retryConfig.retryWrites` to `true` only if repeating the write is safe. HTTP 429 remains retryable regardless of this setting.
 

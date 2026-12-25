@@ -11,7 +11,7 @@
 **Источник**: [Примечания к релизу Wildberries #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
 ::: warning Статистика кампаний по версиям SDK
-В SDK 7.0.0 доступен `getAdvFullstats()`. В **Unreleased после 7.0.0** он помечен устаревшим и добавлен `getAdvV4Fullstats()`. WB запланировал отключение эндпоинта v3 на 8 февраля 2027 года. Метод v4 принимает `advertIds: number[]` и возвращает массив `rows`. См. [руководство по рекламной статистике](./advertising-statistics-guide.md).
+В SDK 7.0.0 доступен `getAdvFullstats()`. В **7.1.0** он помечен устаревшим и добавлен `getAdvV4Fullstats()`. WB запланировал отключение эндпоинта v3 на 8 февраля 2027 года. Метод v4 принимает `advertIds: number[]` и возвращает массив `rows`. См. [руководство по рекламной статистике](./advertising-statistics-guide.md).
 :::
 
 ::: warning Обновлено для текущего SDK

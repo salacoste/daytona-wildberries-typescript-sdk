@@ -31,7 +31,7 @@ The promotion module has the most deprecations, primarily due to Wildberries tra
 ::: warning SDK versions
 The tables list methods removed in v3.0.0 and replacements available by **7.0.0**. Campaign management methods such as `createCampaign()` and `getCampaignCount()` arrived in v3.1.0. `getAuctionAdverts()` returned in v3.1.0 and was removed again in v4.0.0.
 
-**Unreleased after 7.0.0** adds `getAdvertsV3()` (campaign details) and `getAdvV4Fullstats()` (campaign statistics). It deprecates `getAdvertsV2()` and `getAdvFullstats()`, with WB shutdowns scheduled for 2027-01-10 and 2027-02-08 respectively. See the [v4 migration guide](/guides/migration-v4).
+**7.1.0** adds `getAdvertsV3()` (campaign details) and `getAdvV4Fullstats()` (campaign statistics). It deprecates `getAdvertsV2()` and `getAdvFullstats()`, with WB shutdowns scheduled for 2027-01-10 and 2027-02-08 respectively. See the [v4 migration guide](/guides/migration-v4).
 :::
 
 ### Campaign Management
@@ -115,7 +115,7 @@ const stats = await sdk.promotion.getAdvFullstats({
 ```
 
 ```typescript
-// Unreleased after 7.0.0
+// 7.1.0
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
   advertIds: [12345],
   beginDate: '2026-01-01',
@@ -138,18 +138,18 @@ await sdk.promotion.startCampaign(12345);
 
 ## Orders DBS Module (13 methods removed)
 
-Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
+Use 7.1.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
 
 DBS (Delivery by Seller) module transitioned from single-order endpoints to bulk operations.
 
-::: warning Marking reads in 7.x after 7.0.0
+::: warning Marking reads in 7.1.0
 `getMetaBulk()` — the v3.0.0 alternative to `getMeta()` — was itself removed in v4.0.0. The v3.0.0 name is kept below for history; in the current SDK use:
 
 | v3.0.0 alternative | Current SDK method |
 |--------------------|--------------------|
 | `getMetaBulk({ orders: [orderId] })` | `getMarkingDetails({ orders: [orderId] })` |
 
-In the 7.x release after 7.0.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
+In 7.1.0, use `getMarkingDetails({ orders: ids })`. Deprecated `checkMetaValidation` keeps the 7.0.0 declaration for TypeScript compatibility. Reading top-level `metaDetails` is unsafe because WB does not guarantee it. Both methods return the WB body unchanged.
 
 SDK 7.0.0 sent `orders`. Both reads now send `ordersIds` for 1–1000 IDs. In 8.x use the strictly typed `checkMetaValidation({ orders: ids })` with the same nested response path. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs. Details: [DBS: Legacy to Bulk](/guides/migration-dbs-legacy-to-bulk).
 :::
@@ -206,7 +206,7 @@ const bulkMeta = result.orders?.[0];
 ```
 
 ```typescript
-// Unreleased after 7.0.0
+// 7.1.0
 const validation = await sdk.ordersDBS.getMarkingDetails({ orders: [123456] });
 const order = validation.orders.find(item => item.orderId === 123456);
 const decisions = order && !order.isError

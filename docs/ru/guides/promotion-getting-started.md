@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с рекламными кампаниями и продвижением в TypeScript SDK для Wildberries.
 
-> **Версии SDK** — В 7.0.0 для получения данных кампаний используйте `getAdvertsV2()` до отключения 10 января 2027 года. Для примеров с `getAdvertsV3()` и `getAdvV4Fullstats()` нужен релиз после 7.0.0. См. [миграцию на v4.0.0](/guides/migration-v4) и [переход с типа 8 на тип 9](/guides/migration-v2.4-promotion-deprecation).
+> **Версии SDK** — В 7.0.0 для получения данных кампаний используйте `getAdvertsV2()` до отключения 10 января 2027 года. Для примеров с `getAdvertsV3()` и `getAdvV4Fullstats()` нужен релиз 7.1.0. См. [миграцию на v4.0.0](/guides/migration-v4) и [переход с типа 8 на тип 9](/guides/migration-v2.4-promotion-deprecation).
 
 ## Содержание
 
@@ -131,7 +131,7 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV3({
 ```
 
 ::: warning getAdvertsV2() устарел — WB отключает его 2027-01-10
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). В релизе после 7.0.0 вызов `getAdvertsV2()` выводит предупреждение один раз за процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). В релизе 7.1.0 вызов `getAdvertsV2()` выводит предупреждение один раз за процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Примечание |
 |------------------|------------------|-----------|
@@ -580,7 +580,7 @@ for (const campaign of stats) {
 
 ## Удалённые методы (v4.0.0)
 
-В SDK 7.0.0 запрашивайте данные кампаний через `getAdvertsV2({ ids: '12345,23456' })` до отключения 10 января 2027 года. В релизе после 7.0.0 появится `getAdvertsV3({ advertIds: '12345,23456' })`.
+В SDK 7.0.0 запрашивайте данные кампаний через `getAdvertsV2({ ids: '12345,23456' })` до отключения 10 января 2027 года. В релизе 7.1.0 появился `getAdvertsV3({ advertIds: '12345,23456' })`.
 
 | Удалённый метод | Замена | Примечания |
 |-------------------|-------------|-------|
@@ -600,7 +600,7 @@ for (const campaign of stats) {
 
 // Количество кампаний
 const counts = await sdk.promotion.getCampaignCount();
-// Данные кампаний в релизе после 7.0.0
+// Данные кампаний в релизе 7.1.0
 const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: '12345,23456' });
 ```
 
@@ -712,7 +712,7 @@ API рекламы использует различные лимиты запр
 - **Методы статистики самые медленные** — `getAdvFullstats()` и `getAdvV4Fullstats()` допускают всего 3 запроса в минуту
 - **Статистика NormQuery** также ограничена 10 запросами в минуту
 - **Объединяйте операции в пакеты** по возможности для сокращения обращений к API
-- Фильтруйте кампании на сервере. Пример для SDK 7.0.0 использует `getAdvertsV2()`. В релизе после 7.0.0 используйте `getAdvertsV3()` с параметром `paymentType`.
+- Фильтруйте кампании на сервере. Пример для SDK 7.0.0 использует `getAdvertsV2()`. В релизе 7.1.0 используйте `getAdvertsV3()` с параметром `paymentType`.
 
 ```typescript
 // Эффективно: фильтрация на стороне сервера
@@ -730,7 +730,7 @@ const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
 
 ### 1. Используйте актуальные методы
 
-Начиная с релиза после 7.0.0 получайте данные кампаний через `getAdvertsV3()`.
+Начиная с релиза 7.1.0 получайте данные кампаний через `getAdvertsV3()`.
 
 ```typescript
 // ✅ Рекомендуется

@@ -18,7 +18,7 @@
 
 ### Методы статусов
 
-Для `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` и `cancelBulk()` используйте релиз после 7.0.0. Методы по-прежнему принимают массив ID. В запросе к WB версия 7.0.0 отправляет `orders`, а следующий релиз исправляет имя поля на `ordersIds`.
+Для `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` и `cancelBulk()` используйте релиз 7.1.0. Методы по-прежнему принимают массив ID. В запросе к WB версия 7.0.0 отправляет `orders`, а следующий релиз исправляет имя поля на `ordersIds`.
 
 | Устаревший метод | Массовая замена | Примечание |
 |------------------|-----------------|------------|
@@ -31,8 +31,8 @@
 
 ### Методы метаданных
 
-::: warning Чтение маркировки в 7.x после 7.0.0
-В v4.0.0 метод DBS `getMetaBulk()` удалён. В релизе 7.x после 7.0.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований.
+::: warning Чтение маркировки в 7.1.0
+В v4.0.0 метод DBS `getMetaBulk()` удалён. В релизе 7.1.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований.
 
 В 7.0.0 SDK отправлял `orders`. Теперь оба метода отправляют `ordersIds` для 1–1000 ID. В 8.x используйте `checkMetaValidation({ orders: ids })` со строгим типом ответа. Путь к данным тот же. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 :::
@@ -49,7 +49,7 @@
 
 ### Различия в лимитах запросов
 
-В релизе после 7.0.0 методы `getMarkingDetails()`, `checkMetaValidation()` и `deleteMetaBulk()` делят [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
+В релизе 7.1.0 методы `getMarkingDetails()`, `checkMetaValidation()` и `deleteMetaBulk()` делят [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
 
 | Уровень | Устаревшие методы | Массовые методы | Запр/мин | Интервал |
 |---------|-------------------|-----------------|----------|----------|
@@ -176,7 +176,7 @@ const hasImei = Boolean(meta.meta?.imei?.value);
 
 **После (массовый):**
 ```typescript
-// Unreleased после 7.0.0
+// 7.1.0
 const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [orderId] });
 const order = orders.find(item => item.orderId === orderId);
 if (order && !order.isError) {
@@ -293,7 +293,7 @@ for (const order of orders) {
 ```
 
 ```typescript
-// Unreleased после 7.0.0, один запрос на чтение для группы из 1–1000 ID
+// 7.1.0, один запрос на чтение для группы из 1–1000 ID
 const orderIds = orders.map(o => o.id);
 const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked

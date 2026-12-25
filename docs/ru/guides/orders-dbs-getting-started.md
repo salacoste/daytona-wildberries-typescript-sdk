@@ -10,7 +10,7 @@ layout: doc
 
 > В v3.0.0 удалены методы статусов и метаданных для отдельных заказов. В v4.0.0 вместо `getMetaBulk()` остался `checkMetaValidation()`. Чтение значений маркировки и решений WB описано в [руководстве по миграции](/ru/guides/migration-dbs-legacy-to-bulk).
 
-> В релизе 7.x после 7.0.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований.
+> В релизе 7.1.0 используйте `getMarkingDetails({ orders: ids })`. Устаревший `checkMetaValidation` сохраняет тип из 7.0.0 для совместимости с TypeScript. Поле `metaDetails` на верхнем уровне не гарантировано, обращаться к нему небезопасно. Оба метода возвращают ответ WB без преобразований.
 
 ## Содержание
 
@@ -305,7 +305,7 @@ if (sgtinOrders.length > 0) {
 ### Шаг 5: Проверка метаданных (массово)
 
 ```typescript
-// Unreleased после 7.0.0
+// 7.1.0
 const validation = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const checks = orderIds.map(id => {
   const order = validation.orders.find(item => item.orderId === id);
@@ -458,7 +458,7 @@ const cdResult = await sdk.ordersDBS.setCustomsDeclarationBulk({
 `getMarkingDetails({ orders: ids })` принимает от 1 до 1000 ID. SDK отправляет их в поле `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 
 ```typescript
-// Unreleased после 7.0.0
+// 7.1.0
 const validation = await sdk.ordersDBS.getMarkingDetails({
   orders: [111, 222, 333, 444, 555]
 });
