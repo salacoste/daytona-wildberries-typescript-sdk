@@ -430,7 +430,7 @@ if (first.data.orders.length === 1000) {
 
 Product history is a direct array. WB wraps grouped history in `data`. SDK 7.x
 declares an array but passes the body through unchanged. The helper below
-works on 7.0.0. The release after 7.0.0 adds the optional type import
+works on 7.0.0. 7.1.0 adds the optional type import
 [`SalesFunnelGroupedHistoryWireResponse`](../guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history)
 for the object with required `data`.
 

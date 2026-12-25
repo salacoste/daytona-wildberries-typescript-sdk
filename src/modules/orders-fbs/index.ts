@@ -1169,7 +1169,7 @@ export class OrdersFbsModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/patchV3FbsSuppliesSupplyIdOrdersTransfer}
-   * @since task-241
+   * @since 4.8.0
    *
    * @example
    * ```typescript
@@ -1447,7 +1447,7 @@ export class OrdersFbsModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/getV3FbsSuppliesSupplyIdShippingPoints}
-   * @since task-240
+   * @since 4.8.0
    *
    * @example
    * ```typescript
@@ -1519,7 +1519,7 @@ export class OrdersFbsModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/patchV3FbsSuppliesShippingMethod}
-   * @since task-198
+   * @since 4.4.0
    *
    * @example
    * ```typescript
@@ -1589,7 +1589,7 @@ export class OrdersFbsModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/patchV3FbsSuppliesWaybill}
-   * @since task-208
+   * @since 4.5.0
    *
    * @example
    * ```typescript
@@ -1649,7 +1649,7 @@ export class OrdersFbsModule {
    * @throws {NetworkError} When network request fails or times out
    * @see {@link OrdersFbsModule.updateSuppliesWaybill}
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/postV3FbsSuppliesWaybillStatus}
-   * @since task-260
+   * @since 7.1.0
    *
    * @example
    * ```typescript

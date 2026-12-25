@@ -160,7 +160,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 - `createAutoSetExcluded()` - Set/Remove Minus-Phrases (type 8 campaigns)
 - `getStatsKeywords()` / `updateAuctionBid()` - keyword stats & manual bidding (v0/v1)
 
-**Action Required:** Migrate to the current advert methods (e.g. `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` is deprecated — WB disables it on 2027-01-10. `getAdvertsV3()` ships in the release after 7.0.0; on 7.0.0 use `getAdvertsV2()` until you upgrade.
+**Action Required:** Migrate to the current advert methods (e.g. `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` is deprecated — WB disables it on 2027-01-10. `getAdvertsV3()` ships in 7.1.0; on 7.0.0 use `getAdvertsV2()` until you upgrade.
 
 📖 **[v4.0.0 Migration Guide](./docs/guides/migration-v4.md)**
 
@@ -490,7 +490,7 @@ v4.2.0: алиас `getSupplies()` + хелпер `reconcileAcceptanceDelta()`.
 - `createAutoSetExcluded()` - Установка/удаление минус-фраз (кампании type 8)
 - `getStatsKeywords()` / `updateAuctionBid()` - статистика по ключевым словам и ручные ставки (v0/v1)
 
-**Требуется действие:** Перейдите на актуальные методы (например, `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` устарел — WB отключает его 10.01.2027. `getAdvertsV3()` появится в релизе после 7.0.0; на 7.0.0 используйте `getAdvertsV2()` до обновления.
+**Требуется действие:** Перейдите на актуальные методы (например, `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` устарел — WB отключает его 10.01.2027. `getAdvertsV3()` появился в релизе 7.1.0; на 7.0.0 используйте `getAdvertsV2()` до обновления.
 
 📖 **[Руководство по миграции v4.0.0](./docs/guides/migration-v4.md)**
 

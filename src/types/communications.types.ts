@@ -310,7 +310,7 @@ export interface ResponsefeedbackErr {
  * Named row of the {@link ResponseFeedback} array (task-284). Every field is optional because
  * WB omits empty values.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface FeedbackItem {
   /** ID отзыва */
@@ -425,7 +425,7 @@ export type ResponseFeedback = FeedbackItem[];
  *
  * Values are the ones enumerated by the WB spec for `questions[].state`.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type QuestionState = 'none' | 'wbRu' | 'suppliersPortalSynch';
 
@@ -436,14 +436,14 @@ export type QuestionState = 'none' | 'wbRu' | 'suppliersPortalSynch';
  *
  * Narrower than {@link QuestionState}: the WB spec lists these two values for the PATCH body.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type QuestionAnswerState = 'none' | 'wbRu';
 
 /**
  * Seller's answer to a customer question.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface QuestionAnswer {
   /** Текст ответа */
@@ -457,7 +457,7 @@ export interface QuestionAnswer {
 /**
  * Product the question is about.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface QuestionProductDetails {
   /** Артикул WB */
@@ -480,7 +480,7 @@ export interface QuestionProductDetails {
  * One customer question, as returned by `communications.questions()` (list) and
  * `communications.question()` (single).
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface QuestionItem {
   /** Id вопроса */
@@ -504,7 +504,7 @@ export interface QuestionItem {
 /**
  * Standard `feedbacks-api` error envelope shared by all questions & feedbacks methods.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface FeedbackErrorResponse {
   /** Есть ли ошибка */
@@ -518,7 +518,7 @@ export interface FeedbackErrorResponse {
 /**
  * Response from {@link CommunicationsModule.questions} — one page of the questions list.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface QuestionsListResponse extends FeedbackErrorResponse {
   data?: {
@@ -534,7 +534,7 @@ export interface QuestionsListResponse extends FeedbackErrorResponse {
 /**
  * Response from {@link CommunicationsModule.question} — a single question.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface QuestionResponse extends FeedbackErrorResponse {
   data?: QuestionItem;
@@ -545,7 +545,7 @@ export interface QuestionResponse extends FeedbackErrorResponse {
  * - mark the question as viewed (`wasViewed`)
  * - reject it, answer it or edit the answer (`answer` + `state`)
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type QuestionUpdateRequest =
   | { id: string; wasViewed: boolean }
@@ -554,7 +554,7 @@ export type QuestionUpdateRequest =
 /**
  * Response from {@link CommunicationsModule.updateQuestion}.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface QuestionUpdateResponse extends FeedbackErrorResponse {
   data?: Record<string, never>;
@@ -564,7 +564,7 @@ export interface QuestionUpdateResponse extends FeedbackErrorResponse {
  * Response from {@link CommunicationsModule.getFeedbacksArchive} — one page of archived reviews.
  * Unlike {@link FeedbackListResponse} it carries no counters.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export interface FeedbackArchiveListResponse extends FeedbackErrorResponse {
   data?: {

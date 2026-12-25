@@ -705,7 +705,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-199
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/stocksReport/operation/postAnalyticsV1StocksReportSellerWarehouses}
    * @example
    * ```typescript
@@ -787,7 +787,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-204
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/orderFeed/operation/postV1OrderFeed}
    * @example
    * ```typescript

@@ -68,36 +68,58 @@ it('preserves the delivery HTTP 409 error body without retrying', async () => {
   expect(bodies).toStrictEqual([{ ordersIds: [7] }]);
 });
 
-it('posts the DBS details wire format and preserves nullable values, unknown decisions and order errors', async () => {
-  const response = {
-    requestId: 'fixture',
-    orders: [
-      {
-        orderId: 1,
-        isError: false,
-        metaDetails: [
-          { key: 'imei', value: null, decision: 'required' },
-          { key: 'gtin', value: 'synthetic', decision: 'futureDecision' },
-        ],
-      },
-      { orderId: 2, isError: true, errors: [{ detail: 'fixture' }], metaDetails: [] },
-    ],
-  };
-  const bodies: unknown[] = [];
-  server.use(
-    http.post(
-      'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbs/orders/meta/details',
-      async ({ request }) => {
+const markingReads = ['checkMetaValidation', 'getMarkingDetails'] as const;
+const markingUrl =
+  'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbs/orders/meta/details';
+
+it.each(markingReads)(
+  '%s sends only ordersIds and preserves the complete WB response',
+  async (method) => {
+    const response = {
+      requestId: 'fixture',
+      orders: [
+        {
+          orderId: 1,
+          isError: false,
+          metaDetails: [
+            { key: 'imei', value: null, decision: 'required' },
+            { key: 'imei', value: 'synthetic', decision: 'pending', extra: true },
+            { key: 'gtin', value: 'synthetic', decision: 'futureDecision' },
+          ],
+        },
+        { orderId: 2, isError: true, errors: [{ detail: 'fixture' }], metaDetails: [] },
+      ],
+    };
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(markingUrl, async ({ request }) => {
         bodies.push(await request.json());
         return HttpResponse.json(response);
-      }
-    )
-  );
-  const client = new BaseClient({ apiKey: 'fixture', retryConfig: { maxRetries: 0 } });
-  const result = await new OrdersDbsModule(client).checkMetaValidation({ orders: [1, 2] });
-  expect(bodies).toEqual([{ ordersIds: [1, 2] }]);
-  expect(result).toEqual(response);
-});
+      })
+    );
+    const client = new BaseClient({ apiKey: 'fixture', retryConfig: { maxRetries: 0 } });
+    const result = await new OrdersDbsModule(client)[method]({ orders: [1, 2] });
+    expect(bodies).toEqual([{ ordersIds: [1, 2] }]);
+    expect(result).toStrictEqual(response);
+  }
+);
+
+it.each(markingReads)(
+  '%s preserves a WB HTTP error without synthesizing a status',
+  async (method) => {
+    const response = { title: 'Invalid order', detail: 'Order not found' };
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(markingUrl, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(response, { status: 400 });
+      })
+    );
+    const dbs = new OrdersDbsModule(new BaseClient({ apiKey: 'fixture' }));
+    await expect(dbs[method]({ orders: [1] })).rejects.toMatchObject({ statusCode: 400, response });
+    expect(bodies).toStrictEqual([{ ordersIds: [1] }]);
+  }
+);
 
 it('posts only key and orderIds for DBS marking deletion and surfaces HTTP 400', async () => {
   const dbs = new OrdersDbsModule(new BaseClient({ apiKey: 'synthetic' }));

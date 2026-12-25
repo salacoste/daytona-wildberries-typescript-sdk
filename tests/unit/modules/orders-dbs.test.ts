@@ -14,7 +14,12 @@
 import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { ordersDbsRateLimits } from '../../../src/config/orders-dbs-rate-limits';
 import { OrdersDbsModule } from '../../../src/modules/orders-dbs';
-import type { DBSBulkMetaWireResponse, DBSClientInfo, GetClientInfoResponse } from '../../../src';
+import type {
+  DBSMarkingDetailsResponse,
+  DBSBulkMetaWireResponse,
+  DBSClientInfo,
+  GetClientInfoResponse,
+} from '../../../src';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
@@ -933,7 +938,47 @@ describe('OrdersDbsModule', () => {
     });
   });
 
-  describe('checkMetaValidation()', () => {
+  it.each(['checkMetaValidation', 'deleteMetaBulk'])(
+    'configures the shared limit for %s',
+    (method) => {
+      expect(ordersDbsRateLimits['orders-dbs.' + method]).toEqual({
+        requestsPerMinute: 150,
+        intervalSeconds: 0.4,
+        burstLimit: 20,
+        penaltyMultiplier: 10,
+        penaltyStatuses: 'all4xx',
+      });
+    }
+  );
+
+  it('declares the WB marking response for both marking reads in 8.x', () => {
+    expectTypeOf<OrdersDbsModule['checkMetaValidation']>().toEqualTypeOf<
+      (request: { orders: number[] }) => Promise<DBSMarkingDetailsResponse>
+    >();
+    expectTypeOf<OrdersDbsModule['getMarkingDetails']>().toEqualTypeOf<
+      (request: { orders: number[] }) => Promise<DBSMarkingDetailsResponse>
+    >();
+    expectTypeOf<DBSMarkingDetailsResponse>().toEqualTypeOf<{
+      requestId: string;
+      orders: {
+        orderId: number;
+        isError: boolean;
+        errors?: { code?: number; detail?: string }[];
+        metaDetails: { key: string; value: string | null; decision: string }[];
+      }[];
+    }>();
+  });
+
+  it('delegates checkMetaValidation once and passes through the raw body by identity', async () => {
+    const body = { requestId: 'fixture', orders: [] };
+    const read = vi.spyOn(ordersDbsModule, 'getMarkingDetails').mockResolvedValue(body);
+    const input = { orders: [1] };
+    expect(await ordersDbsModule.checkMetaValidation(input)).toBe(body);
+    expect(read).toHaveBeenCalledExactlyOnceWith(input);
+    expect(mockClient.post).not.toHaveBeenCalled();
+  });
+
+  describe.each(['checkMetaValidation', 'getMarkingDetails'] as const)('%s()', (method) => {
     it('sends only ordersIds and returns the original per-identifier decisions', async () => {
       const response = {
         requestId: 'fixture',
@@ -947,60 +992,33 @@ describe('OrdersDbsModule', () => {
         ],
       };
       mockClient.post.mockResolvedValue(response);
-      expectTypeOf<OrdersDbsModule['checkMetaValidation']>()
-        .parameter(0)
-        .toEqualTypeOf<{ orders: number[] }>();
       const input = { orders: [1, 2], extra: true };
-      const result = await ordersDbsModule.checkMetaValidation(input);
+      const result = await ordersDbsModule[method](input);
+      expect(mockClient.post).toHaveBeenCalledTimes(1);
       expect(mockClient.post).toHaveBeenCalledWith(
         `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/details`,
         { ordersIds: [1, 2] },
         { rateLimitKey: 'orders-dbs.checkMetaValidation' }
       );
       expect(result).toBe(response);
-      expectTypeOf(result).toEqualTypeOf<{
-        requestId: string;
-        orders: {
-          orderId: number;
-          isError: boolean;
-          errors?: { code?: number; detail?: string }[];
-          metaDetails: { key: string; value: string | null; decision: string }[];
-        }[];
-      }>();
+      expect(result).not.toHaveProperty('metaDetails');
     });
 
     it('accepts 1000 IDs', async () => {
       const orders = Array.from({ length: 1000 }, (_, i) => i + 1);
       mockClient.post.mockResolvedValue({ requestId: 'fixture', orders: [] });
-      await ordersDbsModule.checkMetaValidation({ orders });
+      await ordersDbsModule[method]({ orders });
       expect(mockClient.post.mock.calls[0][1]).toEqual({ ordersIds: orders });
     });
 
-    it.each(['checkMetaValidation', 'deleteMetaBulk'])(
-      'configures the shared limit for %s',
-      (method) => {
-        expect(ordersDbsRateLimits['orders-dbs.' + method]).toEqual({
-          requestsPerMinute: 150,
-          intervalSeconds: 0.4,
-          burstLimit: 20,
-          penaltyMultiplier: 10,
-          penaltyStatuses: 'all4xx',
-        });
-      }
-    );
-
     it('should throw ValidationError on empty orders', async () => {
-      await expect(ordersDbsModule.checkMetaValidation({ orders: [] })).rejects.toThrow(
-        ValidationError
-      );
+      await expect(ordersDbsModule[method]({ orders: [] })).rejects.toThrow(ValidationError);
       expect(mockClient.post).not.toHaveBeenCalled();
     });
 
     it('should throw ValidationError on >1000 orders', async () => {
       const big = Array.from({ length: 1001 }, (_, i) => i);
-      await expect(ordersDbsModule.checkMetaValidation({ orders: big })).rejects.toThrow(
-        ValidationError
-      );
+      await expect(ordersDbsModule[method]({ orders: big })).rejects.toThrow(ValidationError);
       expect(mockClient.post).not.toHaveBeenCalled();
     });
   });

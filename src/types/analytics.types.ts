@@ -878,7 +878,7 @@ export interface NmReportCreateReportResponse {
  * - `RETRY` — ожидает повторной обработки
  * - `FAILED` — не получилось сгенерировать, сгенерируйте повторно
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type AnalyticsReportStatus = 'WAITING' | 'PROCESSING' | 'SUCCESS' | 'RETRY' | 'FAILED';
 
@@ -1770,7 +1770,7 @@ export type SalesFunnelGroupedHistoryResponse = {
 /**
  * Тело ответа HTTP 200 для /api/analytics/v3/sales-funnel/grouped/history.
  * В SDK 7.x метод объявлен как возвращающий массив, но передаёт тело без изменений.
- * @since task-348
+ * @since 7.1.0
  */
 export interface SalesFunnelGroupedHistoryWireResponse {
   data: SalesFunnelGroupedHistoryResponse;
@@ -1832,7 +1832,7 @@ export interface WbWarehousesStockResponse {
 
 /** Request for seller warehouses current inventory.
  * No warehouse or size IDs are required — the report covers all seller warehouses.
- * @since task-199 */
+ * @since 4.4.0 */
 export interface SellerWarehousesStockRequest {
   /** WB articles (0-1000 items). Empty = all products */
   nmIds?: number[];
@@ -1846,7 +1846,7 @@ export interface SellerWarehousesStockRequest {
 
 /** Single inventory item — 1 size in 1 seller warehouse.
  * Unlike the WB-warehouses report, no in-transit quantities are returned.
- * @since task-199 */
+ * @since 4.4.0 */
 export interface SellerWarehouseStockItem {
   /** WB article ID */
   nmId: number;
@@ -1867,7 +1867,7 @@ export interface SellerWarehouseStockItem {
 }
 
 /** Response from POST /api/analytics/v1/stocks-report/seller-warehouses
- * @since task-199 */
+ * @since 4.4.0 */
 export interface SellerWarehousesStockResponse {
   data: {
     items: SellerWarehouseStockItem[];

@@ -15,9 +15,27 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { PromotionModule } from '../../src/modules/promotion';
 import { promotionRateLimits } from '../../src/config/promotion-rate-limits';
 import type { BaseClient } from '../../src/client/base-client';
+
+/**
+ * Public async methods of the module source with their JSDoc and body (task-397).
+ * Structural checks only: TypeScript erases JSDoc, so the source file is the contract.
+ */
+function readPromotionMethods(): { name: string; doc: string; body: string }[] {
+  const source = readFileSync(resolve(__dirname, '../../src/modules/promotion/index.ts'), 'utf8');
+  const methodPattern =
+    /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*\n\s*(?:public\s+)?async\s+([a-zA-Z0-9_]+)\s*(?:<[^(]*>)?\(/g;
+  const matches = [...source.matchAll(methodPattern)];
+  return matches.map((match, index) => {
+    const bodyStart = (match.index ?? 0) + match[0].length;
+    const bodyEnd = matches[index + 1]?.index ?? source.length;
+    return { name: match[2] ?? '', doc: match[1] ?? '', body: source.slice(bodyStart, bodyEnd) };
+  });
+}
 
 describe('EPIC 35: Promotion Code Quality', () => {
   let mockClient: {
@@ -104,6 +122,7 @@ describe('EPIC 35: Promotion Code Quality', () => {
         'getPromotionsDetails',
         'getPromotionsNomenclatures',
         'createPromotionsUpload',
+        'uploadPromotionProducts',
       ];
 
       for (const method of expectedMethods) {
@@ -142,7 +161,16 @@ describe('EPIC 35: Promotion Code Quality', () => {
       }
     });
 
-    it.todo('all @example blocks reference sdk.promotion.* not sdk.general.*');
+    it('all @example blocks reference sdk.promotion.* not sdk.general.*', () => {
+      const methods = readPromotionMethods();
+      expect(methods.length).toBeGreaterThan(50);
+      for (const { name, doc } of methods) {
+        if (!doc.includes('@example')) continue;
+        const example = doc.slice(doc.indexOf('@example'));
+        expect(example, name).not.toMatch(/sdk\.general\./);
+        expect(example, name).toContain(`sdk.promotion.${name}(`);
+      }
+    });
   });
 
   describe('AC #2: Rate limit keys wired for all methods', () => {
@@ -236,10 +264,28 @@ describe('EPIC 35: Promotion Code Quality', () => {
       );
     });
 
-    it.todo('all promotion methods pass rateLimitKey to BaseClient');
+    it('all promotion methods pass rateLimitKey to BaseClient', () => {
+      let calls = 0;
+      for (const { name, body } of readPromotionMethods()) {
+        const segments = body.split(/this\.client\.(?:get|post|put|patch|delete)\b/).slice(1);
+        for (const segment of segments) {
+          calls++;
+          const key = /rateLimitKey:\s*'([^']+)'/.exec(segment)?.[1];
+          expect(key, name).toBeDefined();
+          expect(promotionRateLimits, `${name}: ${String(key)}`).toHaveProperty([key ?? '']);
+        }
+      }
+      expect(calls).toBeGreaterThan(50);
+    });
   });
 
   describe('AC #3: @see links to official documentation', () => {
-    it.todo('all methods have @see links to dev.wildberries.ru documentation');
+    it('all methods have @see links to dev.wildberries.ru documentation', () => {
+      const methods = readPromotionMethods();
+      const missing = methods
+        .filter(({ doc }) => !/@see \{@link https:\/\/dev\.wildberries\.ru\//.test(doc))
+        .map(({ name }) => name);
+      expect(missing).toEqual([]);
+    });
   });
 });

@@ -9,6 +9,7 @@ First off, thank you for considering contributing to the Wildberries API TypeScr
   - [Updating Project Status](#-updating-project-status)
 - [Development Setup](#development-setup)
   - [SDK Generation](#sdk-generation)
+- [7.x release checklist](#7x-release-checklist)
 - [Coding Standards](#coding-standards)
 - [Testing Requirements](#testing-requirements)
 - [Pull Request Process](#pull-request-process)
@@ -229,6 +230,13 @@ See [output ownership and drift checks](tools/README.md#output-ownership-and-dri
 for the full inventory and rules for applying custom inputs.
 
 ---
+
+## 7.x release checklist
+
+- [ ] Match both `package-lock.json` fields (`version` and `packages[""].version`) to `package.json`. Review the diff for zero dependency, resolution or integrity changes.
+- [ ] In a clean checkout with Node 22, run `npm ci`. If `node_modules/axios` is symlinked, replace the linked install with a clean local install and rebuild.
+- [ ] Run `npm run build` then `npm run validate:package` on the final candidate, even when CI skips it. Record the commit and passing result. The validator extracts the actual npm tarball, checks source and declaration maps for local paths, and tests types and runtime exports.
+- [ ] The owner controls version bumps, `docs:api`, `docs:build`, pushes, GitHub Releases and npm publication. Publishing the GitHub Release triggers [the npm workflow](.github/workflows/publish.yml). Verify its result and do not publish a second time.
 
 ## Coding Standards
 

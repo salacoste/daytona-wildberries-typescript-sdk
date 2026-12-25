@@ -18,7 +18,7 @@
 
 ### Методы статусов
 
-Для `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` и `cancelBulk()` используйте релиз после 7.0.0. Методы по-прежнему принимают массив ID. В запросе к WB версия 7.0.0 отправляет `orders`, а следующий релиз исправляет имя поля на `ordersIds`.
+Для `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` и `cancelBulk()` используйте релиз 7.1.0. Методы по-прежнему принимают массив ID. В запросе к WB версия 7.0.0 отправляет `orders`, а следующий релиз исправляет имя поля на `ordersIds`.
 
 | Устаревший метод | Массовая замена | Примечание |
 |------------------|-----------------|------------|
@@ -31,13 +31,15 @@
 
 ### Методы метаданных
 
-::: warning Обновлено для v4.0.0
-В v4.0.0 метод DBS `getMetaBulk()` удалён. `checkMetaValidation({ orders: ids })` принимает от 1 до 1000 ID. SDK 7.0.0 отправляет `orders` и объявляет массив `metaDetails` на верхнем уровне. Примеры чтения маркировки ниже требуют релиза после 7.0.0, в котором SDK отправляет `ordersIds`. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
+::: warning Чтение маркировки в 7.1.0
+В v4.0.0 метод DBS `getMetaBulk()` удалён. В 8.x `checkMetaValidation({ orders: ids })` и `getMarkingDetails({ orders: ids })` (добавлен в 7.1.0) объявляют вложенный ответ WB с `requestId` и `orders`. В 7.x устаревший `checkMetaValidation` сохранял тип из 7.0.0 с полем `metaDetails` на верхнем уровне, которого WB не возвращает. Оба метода возвращают ответ WB без преобразований.
+
+В 7.0.0 SDK отправлял `orders`. Теперь оба метода отправляют `ordersIds` для 1–1000 ID. В 8.x используйте `checkMetaValidation({ orders: ids })` со строгим типом ответа. Путь к данным тот же. Ответ содержит `requestId` и `orders`. Для каждого `orderId` проверьте `isError` и при наличии `errors`. Каждый элемент `orders[].metaDetails[]` содержит `key`, `value` (строка или `null`) и строку `decision`. Проверяйте решение для каждого ключа. Не записывайте значения маркировки в логи.
 :::
 
 | Устаревший метод | Массовая замена | Примечание |
 |------------------|-----------------|------------|
-| `getMeta(orderId)` | `checkMetaValidation({ orders: [orderId] })` | Формат объекта запроса |
+| `getMeta(orderId)` | `getMarkingDetails({ orders: [orderId] })` | Формат объекта запроса |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk({ orders: [orderId], key })` | Формат объекта запроса |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk({ orders: [{ orderId, sgtins }] })` | Формат вложенного объекта |
 | `setUin(orderId, uin)` | `setUinBulk({ orders: [{ orderId, uin }] })` | Формат вложенного объекта |
@@ -47,13 +49,13 @@
 
 ### Различия в лимитах запросов
 
-В релизе после 7.0.0 методы `checkMetaValidation()` и `deleteMetaBulk()` делят [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
+В релизе 7.1.0 методы `getMarkingDetails()`, `checkMetaValidation()` и `deleteMetaBulk()` делят [общий лимит на маркировку DBS](/ru/guides/orders-dbs-getting-started#уровни-лимитов-запросов) в 150 запросов в минуту на клиент (интервал 400 мс, до 20 запросов сразу). Каждый ответ HTTP 4XX расходует 10 запросов. Координируйте нагрузку разных клиентов одного профиля продавца.
 
 | Уровень | Устаревшие методы | Массовые методы | Запр/мин | Интервал |
 |---------|-------------------|-----------------|----------|----------|
 | **T1** | `getStatuses` | `getStatusesBulk` | 300 | 200мс |
 | **T2** | `confirm`, `deliver`, `receive`, `reject`, `cancel` | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 60 | 1с |
-| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 150 | 400 мс |
+| **T3** | `getMeta`, `deleteMeta` | `getMarkingDetails`, `checkMetaValidation`, `deleteMetaBulk` | 150 | 400 мс |
 | **T4** | `setSgtin`, `setUin`, `setImei`, `setGtin`, `setCustomsDeclaration` | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` | 500 | 120мс |
 
 **Пример**: Обработка 100 заказов с метаданными IMEI требует 100 вызовов T4 с устаревшим `setImei()`, но только 1 вызов T4 с `setImeiBulk()`.
@@ -174,8 +176,8 @@ const hasImei = Boolean(meta.meta?.imei?.value);
 
 **После (массовый):**
 ```typescript
-// Unreleased после 7.0.0
-const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+// 7.1.0
+const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [orderId] });
 const order = orders.find(item => item.orderId === orderId);
 if (order && !order.isError) {
   const imeiChecks = order.metaDetails.filter(detail => detail.key === 'imei');
@@ -291,9 +293,9 @@ for (const order of orders) {
 ```
 
 ```typescript
-// Unreleased после 7.0.0, один запрос на чтение для группы из 1–1000 ID
+// 7.1.0, один запрос на чтение для группы из 1–1000 ID
 const orderIds = orders.map(o => o.id);
-const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked
   .filter(order => !order.isError && order.metaDetails.some(
     detail => detail.key === 'imei' && detail.decision === 'required'
@@ -368,7 +370,7 @@ interface GetStatusInfoResponse {
 - [ ] Найти все использования `cancel()` -> Заменить на `cancelBulk()`
 
 ### Методы метаданных
-- [ ] Заменить `getMeta()` и `getMetaBulk()` на `checkMetaValidation()` и проверять решение по каждому идентификатору.
+- [ ] Заменить `getMeta()` и `getMetaBulk()` на `getMarkingDetails()` и проверять решение по каждому идентификатору.
 - [ ] Найти все использования `deleteMeta()` -> Заменить на `deleteMetaBulk()`
 - [ ] Найти все использования `setSgtin()` -> Заменить на `setSgtinBulk()`
 - [ ] Найти все использования `setUin()` -> Заменить на `setUinBulk()`

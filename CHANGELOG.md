@@ -15,35 +15,106 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   metadata key remains available. See [regional sales migration](docs/guides/region-sale-to-order-feed.md)
   for counting purchased items by delivery location and the limits of that comparison.
 
+### Changed
+
+- **Breaking change targeting 8.x (task-401)** — `promotion.createPromotionsUpload(data)`
+  requires `PromotionSupplierTaskRequest` and returns `Promise<PromotionUploadResponse>`.
+  It is no longer deprecated. A call without a body or without `data` rejects
+  with a `TypeError` before dispatch. In 7.x the deprecated method kept the
+  zero-argument 7.0.0 signature and sent an empty POST. `uploadPromotionProducts(data)`
+  from 7.1.0 stays available with the same body, quota and response.
+  This write **changes prices**.
+
+- **Breaking change targeting 8.x (task-401)** — `ordersDBS.checkMetaValidation()`
+  declares the nested WB response (`requestId`, `orders[].metaDetails`) and is no
+  longer deprecated. `DBSCheckMetaValidationResponse` becomes an alias of
+  `DBSMarkingDetailsResponse`. Remove reads of the top-level `metaDetails` that
+  the 7.x declaration allowed. `getMarkingDetails()` from 7.1.0 stays available.
+  See [DBS marking reads](docs/guides/sdk-type-migration-next-major.md#dbs-marking-reads).
+
+- **Breaking change targeting 8.x (task-332)** — `promotion.getBidsRecommendations()`
+  now declares `Promise<V0BidsRecommendationsWireResponse>`. Narrow by `paymentType`
+  to read CPM `normQueries` or CPC `levels`. Guard optional CPM reaches and
+  missing amounts in both models with `?.` and `??` to preserve zero.
+  The request and response body are unchanged. `extractBidRange`, `validateBid`
+  and `clampBid` accept both the legacy and 8.x results and ignore CPC bids.
+  See the [bid recommendations migration guide](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
+
+- **Breaking change targeting 8.x (task-331)** — `promotion.getNormqueryStatsV1()`
+  now declares `Promise<V1GetNormQueryStatsWireResponse>`. Guard missing `dailyStats`
+  and `stat`. For CPC campaigns, `views`, `ctr` and `cpm` may be null. Use `??`
+  to preserve zero. The request and response body are unchanged.
+  See the [daily statistics migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
+
+- **Breaking change targeting 8.x (task-327)** — `promotion.getAdvPayments()`
+  now declares `Promise<AdvPaymentsResponse>`. HTTP 200 returns an array
+  (including `[]`). A bodyless HTTP 204 resolves to `''` in Node.js.
+  Check `Array.isArray(body)` before calling array methods. The request and
+  runtime behavior are unchanged. See the [payment history migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
+
+- **Breaking change targeting 8.x (task-325)** — `inStorePickup.getMetaBulk()`
+  and `inStorePickup.checkMetaValidation()` both declare `Promise<PickupMetaDetailsResponse>`.
+  Replace flat fields with `isError`, optional `errors` and `metaDetails` per order.
+  Each entry requires a string or `null` for `value`. Arguments, response bodies,
+  quotas and read retries are unchanged. See the [pickup migration examples](docs/guides/sdk-type-migration-next-major.md#pickup-marking-details).
+
+## [7.1.0] - 2026-12-25
+
 ### Added
+
+- **ordersDBS** adds `getMarkingDetails({ orders: ids })` and the root type
+  `DBSMarkingDetailsResponse` in 7.x (task-393). Read `requestId` and `orders`.
+  Check each order’s `isError` and optional `errors`, then review every entry
+  in `orders[].metaDetails[]` for `key`, nullable `value` and the WB `decision`.
+  See [DBS marking reads and the 8.x migration](docs/guides/sdk-type-migration-next-major.md#dbs-marking-reads).
+
+- **promotion** adds `uploadPromotionProducts(data: PromotionSupplierTaskRequest)` returning
+  `Promise<PromotionUploadResponse>` in 7.x (tasks 293, 392). This **changes prices** and
+  does not apply to auto-promotions. Pass `{ data: { promotionID, uploadNow?, nomenclatures } }`
+  with 1–1000 unique WB article numbers. Set `uploadNow` explicitly because WB documents no
+  default. A missing body or missing `data` causes a local `TypeError`. The SDK forwards the
+  envelope unchanged and WB validates the values. The response is
+  `{ data?: { alreadyExists?, uploadID? } }`. Check the upload with
+  `products.getHistoryTasks({ uploadID })` or `products.getBufferTasks({ uploadID })`.
+  Both 7.x upload methods use `POST /api/v1/calendar/promotions/upload` and share the calendar
+  quota. By default, the SDK does not retry a dispatched write after a 5xx response or
+  network failure. Enable `retryConfig.retryWrites` only when repeating the write is safe.
+  HTTP 429 remains retryable independently. The contract was checked locally against the
+  WB specification without a live write.
+  The package root exports both envelope types and their nested types
+  `PromotionSupplierTaskRequestData` (optional `uploadNow`) and `PromotionUploadResponseData`
+  (optional fields). The SDK requires `promotionID` and `nomenclatures` even though the WB
+  schema omits a `required` list.
 
 - **inStorePickup** exposes optional per-order marking errors in `prepareBulk()`
   and exports `PickupPrepareResponse` from the package root in the release after
   7.0.0. See [how to distinguish mixed HTTP 200 results from HTTP errors](docs/modules/in-store-pickup.md#marking-errors-in-preparebulk).
 
 - **ordersDBS** exports `DBSBulkMetaWireResponse` from the package root in the
-  release after 7.0.0. For deletion and all five bulk marking setters, check
+  7.1.0. For deletion and all five bulk marking setters, check
   `results[].isError` for every requested order. The 7.x signatures and response
   bodies stay unchanged. See the [DBS migration plan](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
 
 - **analytics** adds `SalesFunnelGroupedHistoryWireResponse` to the package root
-  and `/analytics` in the release after 7.0.0. WB returns grouped rows in `data`
+  and `/analytics` in 7.1.0. WB returns grouped rows in `data`
   and product history as a direct array. The 7.x signatures and transport stay
   unchanged. See the [grouped history migration plan](docs/guides/sdk-type-migration-next-major.md#grouped-sales-funnel-history).
 
 - **promotion** accepts 1–100 distinct safe integer IDs in `getPromotionsDetails()`
   and exports `GetPromotionsDetailsQuery`. Arrays use a repeated `promotionIDs` key
   for each ID. Invalid arrays throw `ValidationError` before dispatch.
-  In 7.0.0, `promotionIDs` accepts only a string. The release after 7.0.0 adds
+  In 7.0.0, `promotionIDs` accepts only a string. 7.1.0 adds
   array support and retains the string shape as `GetPromotionsDetailsParams`.
   See the [query examples](docs/guides/promotion-advertising.md#get-promotion-details).
 
 - **promotion** adds the type-only export `V0BidsRecommendationsWireResponse`
   for optional CPM reach levels and missing CPM or CPC bid amounts.
+  The 7.x signature and behavior of `getBidsRecommendations()` are unchanged.
   See the [bid recommendations migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
 - **promotion** adds the type-only export `V1GetNormQueryStatsWireResponse`
-  for optional daily details and nullable CPC metrics.
+  for optional daily details and nullable CPC metrics. The 7.x signature and
+  behavior of `getNormqueryStatsV1()` are unchanged.
   See the [daily statistics migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
 
 - **promotion** exposes `normQueries.archived?: string[]` on `getNormqueryList()`
@@ -53,11 +124,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **promotion** adds the type-only export `AdvPaymentsResponse` for the
   Node.js result of `getAdvPayments()` (array on HTTP 200, `''` on HTTP 204).
-  The array-only declaration applies to 7.x.
+  The 7.x method keeps its array declaration and runtime behavior.
   See the [payment history migration plan](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
 
-- **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` at
-  the package root for the documented WB marking details response.
+- **in-store-pickup** adds the type-only export `PickupMetaDetailsResponse` for the
+  documented WB response. Both 7.x methods keep their signatures and pass the body
+  through unchanged. Use `checkMetaValidation` for marking values and decisions.
+  See the [proposed migration plan](docs/guides/sdk-type-migration-next-major.md#pickup-marking-details).
 
 - **analytics**: `countryName` + `cargoType` in Stocks Report responses (WB news 2026-12-21). Two optional
   fields added to the response items of `getWbWarehousesStock()` (`WbWarehouseStockItem`),
@@ -291,32 +364,6 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
 
 ### Changed
 
-- **Breaking change targeting 8.x (task-332)** — `promotion.getBidsRecommendations()`
-  now declares `Promise<V0BidsRecommendationsWireResponse>`. Narrow by `paymentType`
-  to read CPM `normQueries` or CPC `levels`. Guard optional CPM reaches and
-  missing amounts in both models with `?.` and `??` to preserve zero.
-  The request and response body are unchanged. `extractBidRange`, `validateBid`
-  and `clampBid` accept both the legacy and 8.x results and ignore CPC bids.
-  See the [bid recommendations migration guide](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
-
-- **Breaking change targeting 8.x (task-331)** — `promotion.getNormqueryStatsV1()`
-  now declares `Promise<V1GetNormQueryStatsWireResponse>`. Guard missing `dailyStats`
-  and `stat`. For CPC campaigns, `views`, `ctr` and `cpm` may be null. Use `??`
-  to preserve zero. The request and response body are unchanged.
-  See the [daily statistics migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-daily-search-cluster-statistics).
-
-- **Breaking change targeting 8.x (task-327)** — `promotion.getAdvPayments()`
-  now declares `Promise<AdvPaymentsResponse>`. HTTP 200 returns an array
-  (including `[]`). A bodyless HTTP 204 resolves to `''` in Node.js.
-  Check `Array.isArray(body)` before calling array methods. The request and
-  runtime behavior are unchanged. See the [payment history migration examples](docs/guides/sdk-type-migration-next-major.md#promotion-payment-history).
-
-- **Breaking change targeting 8.x (task-325)** — `inStorePickup.getMetaBulk()`
-  and `inStorePickup.checkMetaValidation()` both declare `Promise<PickupMetaDetailsResponse>`.
-  Replace flat fields with `isError`, optional `errors` and `metaDetails` per order.
-  Each entry requires a string or `null` for `value`. Arguments, response bodies,
-  quotas and read retries are unchanged. See the [pickup migration examples](docs/guides/sdk-type-migration-next-major.md#pickup-marking-details).
-
 - **promotion** now exports named types for the remaining 12 inline method signatures from the
   package root. `getPromotionsDetails()` returns `Promise<PromotionsDetailsResponse>` and
   `getPromotionsNomenclatures()` returns `Promise<PromotionsNomenclaturesResponse>`. Read
@@ -325,13 +372,12 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   Remove those casts and use the inferred types. Existing string calls to `getPromotionsDetails()`
   still send a single query value. See the array option under Added.
 
-- **Breaking type correction for orders-dbs** — Keep calling
-  `checkMetaValidation({ orders: ids })` with 1–1000 IDs. The SDK now sends
-  `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`.
-  Migrate from the old top-level `metaDetails[].status` type to
-  `response.orders[].metaDetails[]`. Check each order’s `isError` and optional
-  `errors`, then inspect each `key`, nullable `value` and WB `decision` string.
-  The response also includes `requestId`.
+- **ordersDBS** keeps the 7.0.0 signature of deprecated `checkMetaValidation`
+  in 7.x (tasks 300, 393). Its historical type permits unsafe access to top-level
+  `metaDetails`, which WB does not guarantee. Both this method and `getMarkingDetails`
+  accept `{ orders: ids }` for 1–1000 IDs and send `{ ordersIds: ids }` to
+  `POST /api/marketplace/v3/dbs/orders/meta/details`. Both pass through the raw
+  WB response without creating statuses or flattening decisions.
 
 - **utils**: `computeROAS()` accepts the v4 fullstats shape. In addition to the v3 `FullStatsItem` /
   `DaysV3Item[]` (output of the deprecated `getAdvFullstats()`, disabled by WB on 2027-02-08) it
@@ -384,38 +430,19 @@ false`); `nmIds` is omitted from the query when not passed. Tokens: **Personal /
   `@typescript-eslint/no-deprecated` on access). Identify users by `id`; display `position`,
   `phone`, `email` or `role`. Physically removing the three fields is a breaking change queued
   for the next major (v8.0.0) (task-259).
-- **promotion**: `createPromotionsUpload()` now takes the request body and returns a typed
-  response: `createPromotionsUpload(data: PromotionSupplierTaskRequest):
-Promise<PromotionUploadResponse>`. Until now the method took no arguments, posted an empty
-  body to `POST /api/v1/calendar/promotions/upload` and returned `Promise<unknown>`, so it could
-  not add products to a promotion. The body is the WB envelope
-  `{ data: { promotionID, uploadNow?, nomenclatures } }` (1–1000 unique WB article numbers) and
-  is sent unchanged; the response is `{ data?: { alreadyExists?, uploadID? } }`. Check the
-  upload by ID with `products.getHistoryTasks({ uploadID })` / `products.getBufferTasks({ uploadID })`.
-  **Compile-time change:** a call without arguments is now a type error (such a call could
-  never succeed). `promotionID` and `nomenclatures` are required by the SDK type although the WB
-  schema declares no `required` list; `uploadNow` is optional and WB does not document its
-  default — pass it explicitly. No client-side validation is added (WB answers 400/422). The
-  method is a WRITE that changes prices and is not applicable to auto-promotions. The existing
-  types `PromotionSupplierTaskRequestData` (`uploadNow` now optional) and
-  `PromotionUploadResponseData` (fields now optional) were unused before; together with the two
-  envelope types they are exported from the package root (task-295). The contract comes
-  from the WB spec; the endpoint was not called live. The "SDK limitation" warnings in the
-  promotion guides (EN + RU), the RU API reference and `docs/modules/promotion.md` are replaced
-  with real usage (task-293).
 - **promotion**: six methods use named types instead of inline anonymous ones, and
   `getCalendarPromotions()` returns a typed result. `getAdvBalance()` → `AdvBalanceResponse`;
   `createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams)`;
   `getAdvUpd(options?: GetAdvUpdParams)` → `AdvUpdItem[]`;
-  `getAdvPayments(options?: GetAdvPaymentsParams)` → `AdvPaymentItem[]` in 7.x;
+  `getAdvPayments(options?: GetAdvPaymentsParams)` → `AdvPaymentItem[]`;
   `getBidsMinV2(data: BidsMinRequest)` → `BidsMinResponse`;
   `getCalendarPromotions(options?: GetCalendarPromotionsParams)` → `PromotionsListResponse`
   (`{ data?: { promotions: PromotionItem[] } }`, the envelope from the WB spec) instead of
-  `Promise<unknown>`. In 7.x the shapes of the first five are unchanged — the new names are aliases of
+  `Promise<unknown>`. The shapes of the first five are unchanged — the new names are aliases of
   the former inline types, so existing callers compile as before. **Compile-time change:** code
   that asserted the `getCalendarPromotions()` result to an unrelated local type (`as X`) can
   now fail with TS2352; drop the cast or assert through `unknown`. A cast to a shape compatible
-  with the WB envelope keeps compiling. These 16 names and the four `createPromotionsUpload()`
+  with the WB envelope keeps compiling. These 16 names and the four `uploadPromotionProducts(data)`
   types are exported from the package root (20 names). `createAdvStat()` (deprecated) accepts
   the array form WB documents — 1–100 items of `{ id, dates }`, `{ id, interval }` or `{ id }`
   in any mix; the former parameter type is still accepted. The duplicate declaration of
@@ -425,18 +452,19 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `StandardizedBatchError`). No runtime change (task-295).
 
 - **promotion (`operationMetadata`)**: every current `sdk.promotion` method is now backed by an
-  entry in the public operation registry. 20 keys are added (9 state-changing, 11 read-only),
-  named after the method: `promotion.createCampaign`, `promotion.startCampaign`,
+  entry in the public operation registry. Of the 73 promotion entries, 56 correspond to
+  current methods and 17 preserve historical keys. The following 21 keys (10 state-changing,
+  11 read-only) cover the registry update and the new calendar upload method (tasks 297, 392).
+  They include `promotion.uploadPromotionProducts`, `promotion.createCampaign`, `promotion.startCampaign`,
   `promotion.pauseCampaign`, `promotion.updateBids`, `promotion.updateCampaignProducts`,
   `promotion.putV0DailyLimits`, `promotion.setMinusPhrases`, `promotion.postV1NormqueryBids`,
   `promotion.setRecommendations`, `promotion.getCampaignCount`, `promotion.getSupplierNms`,
   `promotion.getV1Config`, `promotion.getV0DailyLimits`, `promotion.getBidsRecommendations`,
   `promotion.postV2Budget`, `promotion.getMinusPhrases`, `promotion.getSearchClusterStats`,
   `promotion.getNormqueryList`, `promotion.getNormqueryStatsV1`,
-  `promotion.getRecommendationsList`. The retry behaviour of the client does **not** change for
-  any of the 55 promotion methods: state-changing calls were already never re-sent after a 5xx
-  or a timeout and read-only POSTs were already retried, but 21 methods got that answer from
-  the URL / rate-limit-key fallbacks instead of the registry. Visible differences:
+  `promotion.getRecommendationsList`. The registry update preserves the classification of
+  21 methods that previously relied on URL or rate-limit-key fallbacks. Both calendar upload
+  names are writes and share `promotion.postCalendarPromotionsUpload`.
   `isOperationReadonly()` returns `true` for the 11 new read-only keys (unknown keys return
   `false`); `getReadonlyOperations()`, `getWriteOperations()` and `getOperationsByCategory()`
   list the new keys (the two recommendations keys are in category `content`, as in the WB
@@ -450,6 +478,13 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   entries under `promotion.getV0Autobid` / `promotion.putV0Autobid` (task-297).
 
 ### Deprecated
+
+- **promotion** retains the exact 7.0.0 signature `createPromotionsUpload(): Promise<unknown>`
+  throughout 7.x. A no-argument call compiles and sends an empty POST. WB requires a body to
+  add products. Move to `uploadPromotionProducts(data)` in 7.x. If you already passed a body
+  to `createPromotionsUpload` in an interim build, rename the method and keep the same body.
+  JavaScript calls that supply a body to the legacy name still forward it and can change prices.
+  The separate 8.x branch requires `createPromotionsUpload(data)` (task-392).
 
 - **promotion**: `getAdvertsV2()` (`GET /api/advert/v2/adverts`). WB disables the endpoint on
   **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
@@ -490,67 +525,67 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Fixed
 
-- **DBS status and final-price examples** in the release after 7.0.0 check each
+- **DBS status and final-price examples** in 7.1.0 check each
   requested order and return counts without logging order IDs, statuses, buyer
   prices or error details. Bulk status changes read `results` (task-386).
 
-- **Communications return examples** in the release after 7.0.0 request
+- **Communications return examples** in 7.1.0 request
   non-archived claims, check that the selected claim allows `rejectcustom`
   before replying and keep claim data out of logs (task-381).
 
-- **`compareTariffs()`** in the release after 7.0.0 reads decimal commas in
+- **`compareTariffs()`** in 7.1.0 reads decimal commas in
   inventory and supply rates and percentages. Values such as `0,13` and `0.13`
   now give the same differences and recommendation (task-385).
 
-- **`calculateSupplyCost()`** in the release after 7.0.0 accepts decimal commas
+- **`calculateSupplyCost()`** in 7.1.0 accepts decimal commas
   in storage and delivery rates and percentages. For a 50 L box stored for
   30 days at 165%, first and additional liter rates of `0,13` now give the
   same 321.75 RUB storage cost as `0.13` (task-378).
 
-- **Communications and DBS examples** in the release after 7.0.0 show valid
+- **Communications and DBS examples** in 7.1.0 show valid
   question and review requests, keep chat signatures and buyer details out of
   logs, and explain how to use bulk status methods for one DBS order (task-372).
 
 - **English and Russian guides** for troubleshooting, security and best practices
   now show supported `SDKConfig` options, separate application connection pools
   from SDK settings, keep TLS verification enabled and omit sensitive payloads
-  from logs. This documentation update ships in the release after 7.0.0 (task-364).
+  from logs. This documentation update ships in 7.1.0 (task-364).
 
 - **Seller stock guides** in English and Russian now show the 7.0.0 numeric
   size IDs (`chrtIds` for reads and deletion, `chrtId` for each stock item).
-  The documentation update in the release after 7.0.0 also shows how to
+  The documentation update in 7.1.0 also shows how to
   preview sync changes before writing (task-363).
 
-- **DBS OpenAPI** in the release after 7.0.0 lists HTTP 402 for all six bulk
+- **DBS OpenAPI** in 7.1.0 lists HTTP 402 for all six bulk
   marking writes and removes HTTP 409 only for SGTIN. SDK behavior is unchanged
   (task-369).
 
-- **DBS OpenAPI** in the release after 7.0.0 documents HTTP 200 with per-order
+- **DBS OpenAPI** in 7.1.0 documents HTTP 200 with per-order
   results for bulk customs declarations and marks the required fields in shared
   batch responses. SDK signatures stay unchanged (task-368).
 
 - **DBS** keeps the `deleteMetaBulk({ orders, key })` call unchanged and sends
-  `{ key, orderIds }` to WB in the release after 7.0.0 (task-359).
+  `{ key, orderIds }` to WB in 7.1.0 (task-359).
 
-- **Migration guides** in the release after 7.0.0 separate removed SDK calls
+- **Migration guides** in 7.1.0 separate removed SDK calls
   from checked examples in English and Russian. DBS marking reads and typed
   calendar responses now identify which release they require (task-324).
 
 - **Cross-module guides** in English and Russian now use 7.0.0 calls for card
-  uploads, pricing, FBS pagination and report processing. The release after 7.0.0
+  uploads, pricing, FBS pagination and report processing. 7.1.0
   also corrects the MSW examples and explains common mistakes (task-323).
 
-- **Operational guides** in the release after 7.0.0 show how to poll report tasks,
+- **Operational guides** in 7.1.0 show how to poll report tasks,
   paginate finance rows, check missing amounts and read Jam subscriptions with
   the 7.0.0 SDK. The two pre-v4 Jam probes remain for historical reference (task-322).
 
-- **Retry diagnostics** in the release after 7.0.0 omit error messages, response
+- **Retry diagnostics** in 7.1.0 omit error messages, response
   bodies and free-form operation labels at every log level. Logs retain HTTP
   methods or registered operation keys, status codes, retry counts and delays.
   Retry timing and errors returned to callers are unchanged (task-358).
 
 - **Promotion guides** correct the English and Russian v2.4.0 campaign examples
-  in the release after 7.0.0. They pass `ids` as a string and read the campaign
+  in 7.1.0. They pass `ids` as a string and read the campaign
   name from `adverts.settings.name` and product IDs from `adverts.nm_settings`.
   The `getPromotionCount()` examples sum campaign counts across status groups
   and look up campaign IDs in each group’s `advert_list`.
@@ -560,7 +595,7 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 - **Analytics guides** now read grouped sales funnel history from WB’s `data` field
   and accept direct arrays from 7.x fixtures. The English and Russian examples
   handle empty results and missing currency without assuming RUB. Product history
-  stays a direct array. These documentation fixes ship in the release after 7.0.0.
+  stays a direct array. These documentation fixes ship in 7.1.0.
 
 - **promotion** fixes `extractBidRange`, `validateBid` and `clampBid` for sparse
   CPM recommendations. Only clusters with both recommended bounds contribute
@@ -570,9 +605,9 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   with explicit YAML paths and `--force`. The read-only `--check` validates the
   output inventory and checks generated files for drift. Use `--audit` to
   include maintained files in the comparison.
-- **DBS** now shares one marking quota between `checkMetaValidation()` and
+- **DBS** now shares one marking quota across `getMarkingDetails()`, `checkMetaValidation()` and
   `deleteMetaBulk()` per client. WB lists 300/min for reads and 150/min for deletion
-  under one seller quota. The SDK uses the stricter 150/min for both by default
+  under one seller quota. The SDK uses the stricter 150/min for all three methods by default
   (400 ms refill, burst 20). Each HTTP 4XX costs ten requests. Coordinate separate
   clients for the same seller profile.
 - **In-store pickup** now shares one marking quota across `getMetaBulk()`,
@@ -636,10 +671,10 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `settings.payment_type`, not `advert_id`/`name`/`payment_type`); `docs/modules/promotion.md`
   no longer lists `updateBidsV2()` as an active alias. `docs/ru/guides/best-practices-advertising.md`
   was replaced with a translation of the corrected EN guide (1846 → 952 lines — the v3-era
-  sections documented methods with no SDK equivalent since v4.0.0). New "SDK limitation" notes:
-  `createPromotionsUpload()` ships without a body and cannot add products to a promotion; promotion
-  request/response types are not root-exported, so guide examples now derive types via
-  `Parameters<…>` or local shapes instead of importing non-exported names (task-247).
+  sections documented methods with no SDK equivalent since v4.0.0). The guides now
+  distinguish 7.0.0's empty `createPromotionsUpload()` from the typed 7.x replacement
+  `uploadPromotionProducts(data)`, show the package-root upload types and explain the strict
+  8.x migration (tasks 247, 293, 295, 392).
 - **docs (RU promotion API reference)**: `docs/ru/api/promotion-api-reference.md` rewritten against
   the current promotion surface — it documented 18 removed methods as current (`getPromotionCount`,
   `createPromotionAdvert`, `getAuctionAdverts`, `createSeacatSaveAd`, `createBidsMin`,
@@ -649,12 +684,12 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   `getBidsMinV2()`, `startCampaign(id)` / `pauseCampaign(id)`, `updateBids()` (`bid_kopecks`),
   `postV2Budget()`, `getMinusPhrases()` / `setMinusPhrases()`, `getSearchClusterStats()`,
   `getAdvV4Fullstats()` (with `getAdvFullstats()` marked deprecated) and `getV1Config()`; return
-  types corrected (`Promise<void>` for stop/delete/rename), method count 42 → 55, rate-limit
-  summary rebuilt from the config, and all 55 module methods are at least listed. Removed names
+  types corrected (`Promise<void>` for stop/delete/rename), method count 42 → 56, rate-limit
+  summary rebuilt from the config, and all 56 module methods are at least listed. Removed names
   remain only in a labelled "Удалённые методы" table (method / removed in / replacement) and two
   prose notes that name them as removed.
-  `createPromotionsUpload()` carries the empty-body limitation warning. All 49 TypeScript blocks
-  in the page were type-checked against `src/` (task-290).
+  The calendar section documents the deprecated `createPromotionsUpload()` compatibility
+  call and demonstrates `uploadPromotionProducts(data)` for 7.x (tasks 290, 392).
 - **promotion (JSDoc, error hint, examples, README)**: remaining stale promotion method names
   removed from source-side text. `src/index.ts` promotion example now calls `getCampaignCount()`,
   `createCampaign()` and `getBidsMinV2()` instead of the removed `getPromotionCount()` /
@@ -670,16 +705,16 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   real `V2BudgetAdvert` fields; `examples/test_campaign_stats.ts` uses `getAdvV4Fullstats()`
   instead of the deprecated `getAdvFullstats()`. README (EN + RU): `getAdvBudget()` is marked
   removed in v7.0.0 and the migration pointer names `getAdvertsV3()` with a note that it ships
-  after 7.0.0. `src/config/operation-metadata.ts` keys were deliberately left unchanged — they
+  in 7.1.0. `src/config/operation-metadata.ts` keys were deliberately left unchanged — they
   are runtime registry keys of a public export, not user-facing method names (task-291).
 - **docs (migration guides)**: migration guides no longer leave readers on method names that were
   removed after the guide's target version. `migration-v4.md` named two methods that never
   existed (`createOrdersStatusBulk`, `setMeta…Bulk`) — it now lists the real in-store-pickup
   batch methods (`getStatusesBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` /
-  `setGtinBulk`) and documents DBS `checkMetaValidation()` with per-identifier decisions and
+  `setGtinBulk`) and documents DBS `getMarkingDetails()` with per-identifier decisions and
   nullable values. The older guides retain historical context and gain a marked
   "Updated for …" box with the current method: `migration-v3` (EN + RU) for DBS `getMetaBulk()` →
-  `checkMetaValidation()`, in-store-pickup `createOrdersStatus()` → `getStatusesBulk()` and
+  `getMarkingDetails()`, in-store-pickup `createOrdersStatus()` → `getStatusesBulk()` and
   finances `getSupplierReportDetailByPeriod()` → `getSalesReportsDetailed()`, with "Current SDK
   (v4.0.0+)" lines in the snippets; `migration-dbs-legacy-to-bulk` (EN + RU);
   `in-store-pickup-batch-migration` (the 12 single-order shims were removed in v4.0.0);
@@ -771,22 +806,27 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
 
 ### Documentation
 
-- **products** — The release after 7.0.0 clarifies the [per-seller card list limits](docs/modules/products.md#rate-limits).
+- **JSDoc** — `@since` tags show release versions instead of internal task
+  numbers. Each of the 163 tags now names the first release that shipped the
+  symbol, from 4.0.0 to 7.1.0 (task-402).
+- **promotion** — Every public method links its Wildberries API reference
+  through `@see`. 17 methods gained the link (task-397).
+
+- **products** — 7.1.0 clarifies the [per-seller card list limits](docs/modules/products.md#rate-limits).
   `getCardsList()` and `createErrorList()` still allow 80 and 8 requests per minute,
   respectively. WB’s `textSearch` advice applied only during November 2026
   maintenance (task-249).
 
-- **ordersDBS** — In the release after 7.0.0, the `getOrdersFinalPrice()` and
+- **ordersDBS** — In 7.1.0, the `getOrdersFinalPrice()` and
   `OrderFinalPriceResult` docs clarify that listing prices apply only when a
   successful result omits `data`. An empty object means pending, and explicit
   `null` falls outside the DBS schema (task-387).
-- **ordersDBS** — In the release after 7.0.0, the `getB2BInfo()` and
+- **ordersDBS** — In 7.1.0, the `getB2BInfo()` and
   `createOrdersStickers()` examples count orders and stickers without logging
   order IDs, buyer details, tax information or sticker files.
 - **Communications and DBS** — The `WildberriesSDK` examples now target selected
   chats, questions and reviews and check each DBS status and marking result
-  without logging buyer details or codes. The DBS examples require the release
-  after 7.0.0. See the [7.x marking response guidance](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
+  without logging buyer details or codes. The DBS examples require 7.1.0. See the [7.x marking response guidance](docs/guides/sdk-type-migration-next-major.md#dbs-bulk-marking-results).
 - **In-store pickup** — The `WildberriesSDK.inStorePickup` examples now check each
   order's batch result and verify the buyer before handover. The marking example
   uses `checkMetaValidation` to review each decision without exposing codes.
@@ -796,7 +836,7 @@ Promise<PromotionUploadResponse>`. Until now the method took no arguments, poste
   is unchanged. All six Sales Funnel types are available from `/analytics` since v3.6.1.
 - **promotion** — The guides now distinguish v3.0.0 and v4.0.0 removals and list all seven
   methods removed in v4.0.0. Campaign listings take comma-separated IDs in `ids` on
-  7.0.0 and `advertIds` with `getAdvertsV3()` in the release after 7.0.0.
+  7.0.0 and `advertIds` with `getAdvertsV3()` in 7.1.0.
 - **promotion** — Clarified the WB response schemas for ISO 4217 currency codes.
   Payment history items may omit `currency`. Each minimum bid in `bids[].bids[]`
   requires it. Both SDK fields remain optional in 7.x for compatibility.

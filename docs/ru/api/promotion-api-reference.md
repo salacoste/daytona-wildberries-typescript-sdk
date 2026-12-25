@@ -13,13 +13,13 @@ const sdk = new WildberriesSDK({ apiKey: 'ваш-api-ключ' });
 const balance = await sdk.promotion.getAdvBalance();
 ```
 
-**Всего методов**: 55
+**Всего методов**: 56 в следующем релизе 7.x
 **Базовый URL**: `https://advert-api.wildberries.ru`
 
 ::: tip Именованные типы
 Часть сигнатур ниже использует именованные типы SDK (`GetCampaignCountResponse`, `UpdateBidsRequest` и другие). Их состав приведён рядом с сигнатурой. Из корня пакета реэкспортируется только ограниченный список типов, поэтому в своём коде тип ответа удобно выводить из метода: `Awaited<ReturnType<typeof sdk.promotion.getCampaignCount>>`.
 
-В релизе после 7.0.0 формы запросов и ответов `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` и `getCalendarPromotions()` получили имена и импортируются из корня пакета: `AdvBalanceResponse`, `AdvBalanceCashback`, `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse`, `BidsMinItem`, `BidsMinPlacementBid`, `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`. В версии 7.0.0 эти имена из корня пакета не экспортируются.
+В релизе 7.1.0 формы запросов и ответов `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` и `getCalendarPromotions()` получили имена и импортируются из корня пакета: `AdvBalanceResponse`, `AdvBalanceCashback`, `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse`, `BidsMinItem`, `BidsMinPlacementBid`, `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`. В версии 7.0.0 эти имена из корня пакета не экспортируются.
 
 В том же релизе из корня доступны типы управления кампаниями (`AdvIdParams`, `AdvRenameRequest`, `UpdateAuctionPlacementRequest`, `UpdateAuctionNmRequest`, `UpdateAuctionNmResponse`), медиакампаний (`AdvCountResponse`, `GetAdvAdvertsParams`, `AdvAdvertItem`, `AdvAdvertResponse`), статистики (`GetAdvFullstatsParams`, `ResponseFullStats`) и V2 (`GetAdvertsV2Params`, `GetAdvertsV2Response`).
 :::
@@ -1044,10 +1044,10 @@ async getCalendarPromotions(options?: {
 }>
 ```
 
-Типы SDK: `GetCalendarPromotionsParams` (параметры), `PromotionsListResponse` (ответ), `PromotionsListResponseData` (поле `data`) и `PromotionItem` (акция). В релизе после 7.0.0 они импортируются из корня пакета.
+Типы SDK: `GetCalendarPromotionsParams` (параметры), `PromotionsListResponse` (ответ), `PromotionsListResponseData` (поле `data`) и `PromotionItem` (акция). В релизе 7.1.0 они импортируются из корня пакета.
 
-::: warning Появится в релизе после 7.0.0
-Типизированный ответ появится в релизе после 7.0.0. В версии 7.0.0 `getCalendarPromotions()` возвращает `Promise<unknown>` — результат нужно сужать вручную.
+::: warning Появится в релизе 7.1.0
+Типизированный ответ появился в релизе 7.1.0. В версии 7.0.0 `getCalendarPromotions()` возвращает `Promise<unknown>` — результат нужно сужать вручную.
 :::
 
 **Базовый URL**: `https://dp-calendar-api.wildberries.ru`
@@ -1070,7 +1070,7 @@ for (const promo of list.data?.promotions ?? []) {
 
 ### getPromotionsDetails()
 
-В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '1854' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе 7.1.0.
 
 Возвращает подробности акций. WB требует от 1 до 100 уникальных целых ID. Передавайте массив, чтобы SDK повторил ключ `promotionIDs` для каждого ID. Для совместимости сохранены вызовы без аргументов и со строкой. Строка уходит одним значением, разбор по запятым на стороне WB не подтверждён. См. [правила кодирования и ограничения](../guides/promotion-advertising.md#получение-деталей-акции).
 
@@ -1118,16 +1118,20 @@ interface PromotionsGoodsList {
 }
 ```
 
-В версии 7.0.0 оба метода возвращают `Promise<unknown>`. В релизе после 7.0.0 все типы из этих двух разделов импортируются из корня пакета. При обновлении удалите приведения к локальным типам ответов. Несовместимое приведение может вызвать TS2352.
+В версии 7.0.0 оба метода возвращают `Promise<unknown>`. В релизе 7.1.0 все типы из этих двух разделов импортируются из корня пакета. При обновлении удалите приведения к локальным типам ответов. Несовместимое приведение может вызвать TS2352.
 
 ---
 
 ### createPromotionsUpload()
 
+В 8.x `createPromotionsUpload(data)` требует тело запроса и принимает то же тело, что [uploadPromotionProducts](#uploadpromotionproducts), с тем же ответом. В 7.x устаревший вызов `createPromotionsUpload(): Promise<unknown>` сохранял сигнатуру 7.0.0 без аргументов и отправлял пустой POST.
+
+### uploadPromotionProducts()
+
 Создаёт задание на загрузку товаров в акцию. Тело запроса отправляется в WB без изменений.
 
 ```typescript
-async createPromotionsUpload(data: {
+async uploadPromotionProducts(data: {
   data: {
     promotionID: number;      // ID акции (не меньше 1)
     uploadNow?: boolean;      // true — установить скидку сейчас, false — в момент старта акции
@@ -1141,14 +1145,16 @@ async createPromotionsUpload(data: {
 }>
 ```
 
-Типы SDK: `PromotionSupplierTaskRequest` (тело), `PromotionSupplierTaskRequestData` (поле `data` тела), `PromotionUploadResponse` (ответ) и `PromotionUploadResponseData` (поле `data` ответа). В релизе после 7.0.0 они импортируются из корня пакета: `import type { PromotionSupplierTaskRequest } from 'daytona-wildberries-typescript-sdk'`.
+Типы SDK: `PromotionSupplierTaskRequest` (тело), `PromotionSupplierTaskRequestData` (поле `data` тела), `PromotionUploadResponse` (ответ) и `PromotionUploadResponseData` (поле `data` ответа). В релизе 7.1.0 они импортируются из корня пакета: `import type { PromotionSupplierTaskRequest } from 'daytona-wildberries-typescript-sdk'`.
 
-::: warning Появится в релизе после 7.0.0
-Параметр `data` и типизированный ответ появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` **не принимает аргументов**, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя.
+::: warning Меняет цены
+В 8.x `uploadPromotionProducts(data)` (добавлен в 7.1.0) и `createPromotionsUpload(data)` принимают одно и то же обязательное тело.
+
+Оба метода используют общий лимит календаря. По умолчанию после отправки SDK не повторяет запись при ответе 5xx или сетевом сбое. Включайте `retryConfig.retryWrites`, только если повторная запись безопасна. При HTTP 429 повтор возможен независимо от этой настройки.
 :::
 
 ```typescript
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 1854,
     uploadNow: true,
@@ -1166,7 +1172,7 @@ if (uploadID !== undefined) {
 - **Метод меняет цены**: акционная скидка применяется к реальным товарам продавца.
 - **Неприменим для автоакций** (`type: 'auto'` в ответе `getCalendarPromotions()`).
 - `uploadNow` в схеме WB необязателен, значение по умолчанию WB не документирует — передавайте его явно.
-- SDK не проверяет тело на стороне клиента: некорректное тело WB отклоняет с 400/422 (`ValidationError`).
+- Если отсутствует тело или поле `data`, SDK выбрасывает `TypeError` до отправки. Некорректные значения WB отклоняет с 400/422 (`ValidationError`).
 - **Состояние загрузки** проверяется методами раздела «Цены и скидки» модуля `products`: `getHistoryTasks({ uploadID })` — обработанная загрузка, `getBufferTasks({ uploadID })` — загрузка в обработке (скидки календаря акций, которые применятся только в момент старта акции); ошибки по отдельным товарам — `getGoodsTask()` и `getBufferGoodsTask()`.
 
 **Базовый URL**: `https://dp-calendar-api.wildberries.ru`

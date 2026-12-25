@@ -391,7 +391,7 @@ Both schemas place only the grouped array inside `data`.
 
 `getSalesFunnelGroupedHistory` declares `Promise<SalesFunnelGroupedHistoryResponse>`
 and passes the body through unchanged. Calling `forEach` on the WB object can
-throw. The release after 7.0.0 adds the type `SalesFunnelGroupedHistoryWireResponse`
+throw. 7.1.0 adds the type `SalesFunnelGroupedHistoryWireResponse`
 at the package root and in `daytona-wildberries-typescript-sdk/analytics`.
 Its required `data` field uses the existing array type. The type adds no
 runtime validation.
@@ -422,7 +422,7 @@ for (const row of readGroups(body)) {
 }
 ```
 
-Once you upgrade to the release after 7.0.0, you can replace `{ data: Rows }`
+Once you upgrade to 7.1.0, you can replace `{ data: Rows }`
 in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
 
 ### Proposed next major for grouped history
@@ -437,9 +437,49 @@ in the helper with the imported `SalesFunnelGroupedHistoryWireResponse` type.
 3. Compile consumers in strict mode and test populated, empty and malformed
    bodies before dropping support for direct arrays in the grouped helper.
 
+## DBS marking reads
+
+In 8.x, `ordersDBS.checkMetaValidation({ orders: ids })` declares the nested
+WB response. `DBSCheckMetaValidationResponse` is now an alias of
+`DBSMarkingDetailsResponse`. In 7.x, the deprecated method kept the 7.0.0
+top-level `metaDetails` declaration, which WB does not return. The SDK passes
+through the raw response and never converts a marking decision into a
+validation status.
+
+`getMarkingDetails` from 7.1.0 stays available in 8.x with the same request
+and response. The package root exports `DBSMarkingDetailsResponse`. Both methods accept
+1–1000 IDs, send `{ ordersIds: ids }` to `POST /api/marketplace/v3/dbs/orders/meta/details`
+and share the [marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers)
+and HTTP 4XX penalties with `deleteMetaBulk`. Call just one read per batch.
+
+```typescript
+import type { DBSMarkingDetailsResponse } from 'daytona-wildberries-typescript-sdk';
+
+const ids = [123456, 234567];
+const batch: DBSMarkingDetailsResponse = await sdk.ordersDBS.getMarkingDetails({ orders: ids });
+const review = ids.map(id => {
+  const order = batch.orders.find(item => item.orderId === id);
+  if (!order || order.isError || order.errors?.length) {
+    return { id, unavailable: true, codes: order?.errors?.map(error => error.code) };
+  }
+  return { id, decisions: order.metaDetails.map(({ key, decision }) => ({ key, decision })) };
+});
+```
+
+Keep repeated keys and unknown decisions. A `value` may be a string or `null`.
+Keep values out of logs. Review missing orders, errors, empty lists and pending
+or unfamiliar decisions before taking any action.
+
+### Migrating DBS marking reads from 7.x to 8.x
+
+Code that calls `getMarkingDetails` compiles unchanged. If you call
+`checkMetaValidation`, read `orders[].metaDetails` and let TypeScript infer
+the response. Remove any remaining top-level `metaDetails` reads from clients
+and test fixtures.
+
 ## DBS bulk marking results
 
-The release after 7.0.0 adds the type-only export `DBSBulkMetaWireResponse`
+7.1.0 adds the type-only export `DBSBulkMetaWireResponse`
 at the package root. Use it for fixtures and validated responses. The 7.x
 methods forward the original body. They do not create `orders[].success`.
 
@@ -451,7 +491,7 @@ methods forward the original body. They do not create `orders[].success`.
 The [Russian WB schema](https://dev.wildberries.ru/api/swagger/yaml/ru/05-dbs.yaml)
 from 2026-12-24 references `api.StatusSetResponses` for all six operations.
 The [English schema](https://dev.wildberries.ru/api/swagger/yaml/en/05-dbs.yaml)
-also confirms deletion. In the release after 7.0.0, the local DBS schema
+also confirms deletion. In 7.1.0, the local DBS schema
 corrects the customs response from HTTP 204 to HTTP 200 with `requestId`
 and `results`. An empty body gives no per-order confirmation. This comparison
 uses the schemas only, without live order requests.
@@ -460,7 +500,7 @@ In 7.x, accept the response as `unknown` and [check every requested ID](/guides/
 Each row requires `orderId` and `isError`. Read optional `errors[]` on that row
 for `code` and `detail`, including `InvalidOriginCountryCode`. A successful
 HTTP request can include failed orders. Reconcile missing or failed rows before
-retrying any write. Keep `checkMetaValidation()` separate. It reads decisions
+retrying any write. Keep `getMarkingDetails()` separate. It reads decisions
 from `orders[].metaDetails`.
 
 ### Proposed next major for DBS

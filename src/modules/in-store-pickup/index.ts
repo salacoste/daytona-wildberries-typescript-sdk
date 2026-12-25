@@ -98,7 +98,7 @@ export class InStorePickupModule {
    * Сообщить, что сборочное задание готово к выдаче (batch)
    *
    * Moves up to 1000 assembly orders to `prepare` status (ready for pickup).
-   * HTTP 200 can include failed orders. The release after 7.0.0 types
+   * HTTP 200 can include failed orders. 7.1.0 types
    * `results[].errors[].metaDetails` for per-order marking failures.
    *
    * @param orderIds - Array of assembly order IDs (1-1000 items)
@@ -631,7 +631,7 @@ export class InStorePickupModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-203
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/in-store-pickup#tag/inStorePickupAssemblyOrders/operation/postV3ClickCollectOrdersFinalPrice}
    * @example
    * ```typescript

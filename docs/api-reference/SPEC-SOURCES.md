@@ -46,7 +46,7 @@ which the archive does not define.
 
 For offline validation, use `wildberries_api_doc/11-analytics.yaml` or the
 `wildberries_api_doc/11-analytics/otsenka-tovara.yaml` shard with its sibling `_schemas.yaml`.
-In the release after 7.0.0, both versions use `Response4XX` for 403 `application/problem+json`
+In 7.1.0, both versions use `Response4XX` for 403 `application/problem+json`
 and retain `ErrorObject403` for 403 `application/json`.
 
 The public Russian snapshot at `https://dev.wildberries.ru/api/swagger/yaml/ru/11-analytics.yaml`

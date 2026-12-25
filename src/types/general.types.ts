@@ -124,7 +124,7 @@ export interface SellerInfoResponse {
   tradeMark?: string;
   /** ИНН продавца (Taxpayer Identification Number) */
   tin?: string;
-  /** Страна регистрации аккаунта продавца (например 'ru') @since task-243 */
+  /** Страна регистрации аккаунта продавца (например 'ru') @since 4.8.0 */
   country?: string;
 }
 

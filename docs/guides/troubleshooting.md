@@ -173,7 +173,7 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Operation | Actual SDK Method | Notes |
 |-----------|-------------------|-------|
 | Get promotion count | `sdk.promotion.getCampaignCount()` | Active campaigns summary |
-| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB retires v2 on 2027-01-10. The release after 7.0.0 adds getAdvertsV3. |
+| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB retires v2 on 2027-01-10. 7.1.0 adds getAdvertsV3. |
 | Create ad campaign | `sdk.promotion.createCampaign(data)` | New ad campaign |
 | Get adv balance | `sdk.promotion.getAdvBalance()` | Advertising balance |
 | Get adv budget | `sdk.promotion.postV2Budget({ advertIds })` | Campaign budgets (1–50 IDs per request) |
@@ -1000,7 +1000,7 @@ Field: subjectID - Must be a valid subject ID
 **Solution:**
 
 1. **Check field requirements:**
-   The named CardsUploadRequest type ships in the release after 7.0.0. To support 7.0.0, derive the input type from the public method. Supply the attributes and sizes required for your subject.
+   The named CardsUploadRequest type ships in 7.1.0. To support 7.0.0, derive the input type from the public method. Supply the attributes and sizes required for your subject.
 
    ```typescript
    type Upload = NonNullable<Parameters<typeof sdk.products.createCardsUpload>[0]>;
@@ -1431,7 +1431,7 @@ TypeError: sdk.products.creatCardsUpload is not a function
 
    // TypeScript provides autocomplete
    // After sdk.products. select getCardsList from autocomplete.
-   sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
+   await sdk.products.getCardsList({ settings: { cursor: { limit: 10 } } });
    ```
 
 **How to Prevent:**

@@ -285,7 +285,7 @@ Create a report task and poll its status every five seconds. This example
 requests Russian report labels with `locale: 'ru'` and groups stock by brand,
 product type, WB product ID, barcode and size.
 
-In 7.0.0, check the status string. The release after 7.0.0 adds the
+In 7.0.0, check the status string. 7.1.0 adds the
 `ReportTaskStatus` type. Keep polling while the status is `new` or `processing`.
 Download the report only when the status is `done`. Stop if the task is
 `purged` or `canceled`.

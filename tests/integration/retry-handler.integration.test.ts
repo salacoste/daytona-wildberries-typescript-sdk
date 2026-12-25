@@ -87,18 +87,19 @@ describe('RetryHandler Integration Tests', () => {
   });
 
   describe('Network timeout recovery', () => {
-    // Skip: MSW's delay doesn't properly trigger axios timeouts in Node.js
-    // The delay completes and returns a response rather than causing a timeout
-    it.skip('should retry after timeout and succeed', async () => {
+    // The axios timeout (100 ms) fires well before the delayed first response
+    // (1 s), so the first attempt fails through BaseClient's real timeout
+    // mapping and the idempotent GET retries (task-398).
+    it('should retry after timeout and succeed', async () => {
       let attempts = 0;
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
       server.use(
         http.get(TEST_URL, async () => {
           attempts++;
           if (attempts === 1) {
-            // Simulate timeout (delay longer than client timeout)
-            await delay(5000);
-            return HttpResponse.json({ error: 'Timeout' });
+            await delay(1000);
+            return HttpResponse.json({ late: true });
           }
           return HttpResponse.json({ success: true });
         })
@@ -106,10 +107,10 @@ describe('RetryHandler Integration Tests', () => {
 
       const client = new BaseClient({
         apiKey: 'test-key',
-        timeout: 1000, // 1 second timeout
+        timeout: 100,
         retryConfig: {
           maxRetries: 2,
-          retryDelay: 50,
+          retryDelay: 10,
         },
       });
 
@@ -117,6 +118,13 @@ describe('RetryHandler Integration Tests', () => {
 
       expect(result).toEqual({ success: true });
       expect(attempts).toBe(2);
+      const logged = warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown);
+      expect(logged).toContainEqual(
+        expect.objectContaining({
+          message: 'Request timed out',
+          meta: expect.objectContaining({ code: 'ECONNABORTED' }),
+        })
+      );
     });
   });
 

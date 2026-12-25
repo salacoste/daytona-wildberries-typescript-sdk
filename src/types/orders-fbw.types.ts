@@ -610,7 +610,7 @@ export type DBWMetaValidationDetail = MetaValidationDetail;
  * Request body for {@link OrdersFbwModule.confirmBulk} and {@link OrdersFbwModule.cancelBulk}.
  * Mirrors WB schema `api.OrdersRequestV2` — the same envelope as the Pickup bulk status setters.
  * Note the difference from `deliverBulk()` / `checkMetaValidation()`, which send `{ orders }`.
- * @since task-261
+ * @since 7.1.0
  */
 export interface DBWOrdersRequestV2 {
   /** Assembly order IDs (1–1000 items). */
@@ -620,7 +620,7 @@ export interface DBWOrdersRequestV2 {
 /**
  * Per-order error in a DBW confirm/cancel response (`results[].errors[]`).
  * Mirrors WB schema `api.BatchErrorResponse`.
- * @since task-261
+ * @since 7.1.0
  */
 export interface DBWBatchErrorResponse {
   /**
@@ -638,7 +638,7 @@ export interface DBWBatchErrorResponse {
  * Per-order result in a DBW confirm/cancel response.
  * Mirrors WB schema `api.StatusSetResponse`. A successful order comes back with
  * `isError: false`; check it per order — the promise resolves even when some orders fail.
- * @since task-261
+ * @since 7.1.0
  */
 export interface DBWStatusSetResult {
   /** Assembly order ID */
@@ -652,7 +652,7 @@ export interface DBWStatusSetResult {
 /**
  * Response from {@link OrdersFbwModule.confirmBulk} and {@link OrdersFbwModule.cancelBulk}.
  * Mirrors WB schema `api.StatusSetResponses`.
- * @since task-261
+ * @since 7.1.0
  */
 export interface DBWStatusSetResponses {
   /** Unique request ID */
@@ -688,7 +688,7 @@ export interface DBWCheckMetaValidationResponse {
 
 /**
  * Товар в запросе добавления в черновик поставки (spec: `models.Item`).
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsItem {
   /** Количество товара (1–999999) */
@@ -699,7 +699,7 @@ export interface ModelsItem {
 
 /**
  * Ответ на создание черновика поставки.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftCreateResponse {
   /** Идентификатор черновика (UUID) */
@@ -708,7 +708,7 @@ export interface ModelsDraftCreateResponse {
 
 /**
  * Черновик поставки — элемент списка `listDrafts()`.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftItem {
   /** Идентификатор черновика (UUID) */
@@ -727,7 +727,7 @@ export interface ModelsDraftItem {
 
 /**
  * Ответ на получение списка черновиков поставок.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsListDraftsResponse {
   /** Общее количество черновиков */
@@ -738,7 +738,7 @@ export interface ModelsListDraftsResponse {
 
 /**
  * Товар в черновике поставки — элемент списка `getDraftItems()`.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftItemItem {
   /** SKU (баркод) товара */
@@ -765,7 +765,7 @@ export interface ModelsDraftItemItem {
 
 /**
  * Ответ на получение списка товаров в черновике поставки.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsListDraftItemsResponse {
   /** Количество SKU в черновике */
@@ -779,7 +779,7 @@ export interface ModelsListDraftItemsResponse {
 /**
  * Тело запроса `addDraftItems()` — добавление товаров в черновик поставки.
  * Максимум 1000 элементов в массиве `items`.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftAdditemsRequest {
   /** Список товаров (максимум 1000) */
@@ -788,7 +788,7 @@ export interface ModelsDraftAdditemsRequest {
 
 /**
  * Ошибка валидации SKU при добавлении товаров в черновик.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftAddItemsResultError {
   /** Детали ошибки */
@@ -799,7 +799,7 @@ export interface ModelsDraftAddItemsResultError {
 
 /**
  * Элемент результата добавления товаров — невалидный SKU с описанием ошибки.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftAddItemsResultItem {
   /** Детали ошибки валидации */
@@ -814,7 +814,7 @@ export interface ModelsDraftAddItemsResultItem {
  * **Атомарность:** пустой `results` (`[]`) означает, что все SKU прошли
  * валидацию и товары добавлены в черновик. Непустой `results` содержит список
  * невалидных SKU — в этом случае **ни один** товар не добавлен.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftAddItemsErrorResponse {
   /** Список невалидных SKU с ошибками. `[]` — все товары добавлены */
@@ -823,7 +823,7 @@ export interface ModelsDraftAddItemsErrorResponse {
 
 /**
  * Тело запроса `deleteDraftItems()` — удаление товаров из черновика поставки.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftDeleteitemsRequest {
   /** Список SKU для удаления (минимум 1) */
@@ -835,7 +835,7 @@ export interface ModelsDraftDeleteitemsRequest {
  *
  * SKU **не валидируются**: неверные SKU молча игнорируются,
  * корректные — удаляются из черновика.
- * @since task-193
+ * @since 4.4.0
  */
 export interface ModelsDraftDeleteItemsErrorResponse {
   /** Результат операции */

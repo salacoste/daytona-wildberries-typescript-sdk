@@ -341,7 +341,7 @@ export interface OrderStatusItem {
    *
    * Use this field as a pre-check to avoid unnecessary API calls and 4xx errors.
    *
-   * @since task-241
+   * @since 4.8.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs#tag/fbsSupplies/operation/patchV3FbsSuppliesSupplyIdOrdersTransfer}
    * @example
    * ```typescript
@@ -611,7 +611,7 @@ export interface Order {
   comment?: string;
   /** Whether this is a zero-stock order (can be cancelled without penalty) */
   isZeroOrder?: boolean;
-  /** Track number for Cross-Border orders (e.g. 'NRU56565656') @since task-242 */
+  /** Track number for Cross-Border orders (e.g. 'NRU56565656') @since 4.8.0 */
   trackNumber?: string;
   /** Order options */
   options?: {

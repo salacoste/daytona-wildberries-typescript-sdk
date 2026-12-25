@@ -8,7 +8,7 @@ layout: doc
 
 This guide helps SDK users migrate from deprecated Type 8 campaigns (unified bidding) to the current Type 9 campaigns (manual bidding).
 
-> The WB deadline for legacy Type 8 endpoints was **February 2, 2026**. The V2 campaign examples below target **SDK 7.0.0**. For **Unreleased after 7.0.0**, see [replacement methods](#6-deprecated-methods-and-replacements) for the V3 campaign and V4 statistics APIs.
+> The WB deadline for legacy Type 8 endpoints was **February 2, 2026**. The V2 campaign examples below target **SDK 7.0.0**. For **7.1.0**, see [replacement methods](#6-deprecated-methods-and-replacements) for the V3 campaign and V4 statistics APIs.
 
 ## Table of Contents
 
@@ -313,7 +313,7 @@ const minusPhrases = await sdk.promotion.getMinusPhrases({
 
 ## 6. Deprecated Methods and Replacements
 
-The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 migration path and the changes in **Unreleased after 7.0.0**.
+The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 migration path and the changes in **7.1.0**.
 
 | Legacy method | Removed in SDK | SDK 7.0.0 | Unreleased |
 |---|---|---|---|
@@ -328,7 +328,7 @@ The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 mig
 Unreleased deprecates `getAdvertsV2()` and `getAdvFullstats()`. WB scheduled their shutdowns for 2027-01-10 and 2027-02-08 respectively. Use `getSearchClusterStats()` for per-article search clusters.
 
 ```typescript
-// Unreleased after 7.0.0
+// 7.1.0
 const page = await sdk.promotion.getAdvertsV3({ advertIds: '123456' });
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
   advertIds: [123456],

@@ -2,6 +2,7 @@
  * Manual live promotion checks. Only read-only GET requests may run.
  * All other methods (including state-changing GETs) are checked for presence only.
  */
+/* eslint-disable no-console -- CLI script: console output is its only interface. */
 import 'dotenv/config';
 import { WildberriesSDK } from '../src/index.js';
 
@@ -69,6 +70,7 @@ async function main() {
 
   const dates = { beginDate: period.from, endDate: period.to };
   // The documented HTTP 400 diagnostic targets V3 specifically, until its 2027-02-08 shutdown.
+  /* eslint-disable @typescript-eslint/no-deprecated -- checks V3 on purpose until WB disables it on 2027-02-08. */
   await check(
     'getAdvFullstats',
     advertIds.length
@@ -76,6 +78,7 @@ async function main() {
       : undefined,
     20000
   );
+  /* eslint-enable @typescript-eslint/no-deprecated */
   await check(
     'getAdvV4Fullstats',
     advertIds.length ? () => promotion.getAdvV4Fullstats({ advertIds, ...dates }) : undefined,
@@ -129,6 +132,7 @@ const structuralMethods = [
   'getMediaGroupsStats',
   'getMediaCreativesStats',
   'createPromotionsUpload',
+  'uploadPromotionProducts',
   'getNormqueryStats',
   'getNormqueryList',
   'getNormqueryStatsV1',

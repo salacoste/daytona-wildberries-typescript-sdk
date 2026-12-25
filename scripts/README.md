@@ -13,7 +13,7 @@ This directory contains utility scripts for maintaining code quality, documentat
 TypeScript examples. The script started as a troubleshooting guide check. Its
 directory scan warns about unlisted guides without adding them to the check.
 
-The release after 7.0.0 uses the TypeScript parser to find direct
+7.1.0 uses the TypeScript parser to find direct
 `sdk.module.method(...)` calls. It checks a fixed module list and SDK instance
 prototypes. The `await` check recognizes returned promises, concise arrow bodies,
 promise chains and calls in an awaited `Promise.all([...])`. Literal instructions
@@ -85,7 +85,7 @@ Review each in context. The baseline is descriptive and suppresses no findings.
 - External URLs only with `validate:links:external`, using the configured exclusions and accepted HTTP status codes
 - ✅ `#anchor` links resolve to a heading or `<a id="..."></a>` of the target page (`validate-anchors.mjs`)
 
-**Local target rules** (shipping in the release after 7.0.0)
+**Local target rules** (shipping in 7.1.0)
 
 Each distinct URL per source file counts once. The validator strips the query and fragment before decoding the path. It checks local destinations independently of the remote exclusions in `.markdown-link-check.json`. Site anchors have their own count and can fail even when the file exists.
 

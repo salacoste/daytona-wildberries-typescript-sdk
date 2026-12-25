@@ -267,13 +267,13 @@ export interface Penalty {
   /**
    * Дата и время начала действия коэффициента (повышающего множителя) на складе.
    *
-   * @since task-195 (WB news 2026-09)
+   * @since 4.4.0 (WB news 2026-09)
    */
   dateStart?: string;
   /**
    * Дата и время окончания действия коэффициента (повышающего множителя) на складе.
    *
-   * @since task-195 (WB news 2026-09)
+   * @since 4.4.0 (WB news 2026-09)
    */
   dateEnd?: string;
 }
@@ -434,7 +434,7 @@ export interface GetTasksResponse {
  *
  * Values are the ones enumerated by the WB spec for `GetTasksResponseData.status`.
  *
- * @since task-284
+ * @since 7.1.0
  */
 export type ReportTaskStatus = 'new' | 'processing' | 'done' | 'purged' | 'canceled';
 

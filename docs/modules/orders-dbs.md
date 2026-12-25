@@ -12,7 +12,7 @@ The **Orders DBS (Delivery by Seller)** module manages orders where the seller h
 | **SDK Namespace** | `sdk.ordersDBS.*` |
 | **Base URLs** | Production: `https://marketplace-api.wildberries.ru`; test-order creation only: `https://marketplace-api-sandbox.wildberries.ru` |
 | **Source Swagger** | `wildberries_api_doc/04-orders-dbs/` |
-| **Methods** | 22 |
+| **Methods** | 23 |
 | **Authentication** | API Key (Header) |
 | **409 Penalty** | 10x rate limit multiplier |
 
@@ -73,7 +73,7 @@ evidence-based client interpretation rather than a claim about hidden
 |--------|------|----------|-------------|
 | `createTestOrders(request)` | POST | `https://marketplace-api-sandbox.wildberries.ru/api/v3/test/dbs/orders/make` | Create DBS, DBS-to-PVZ, or EDBS test orders; Test-scope token required |
 
-### Core Operations (4 methods)
+### Core Operations (5 methods)
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
@@ -81,6 +81,7 @@ evidence-based client interpretation rather than a claim about hidden
 | `getOrders(params)` | GET | `/api/v3/dbs/orders` | Get orders with pagination |
 | `getClientInfo(orderIds)` | POST | `/api/v3/dbs/orders/client` | Get customer contact info |
 | `getB2BInfo(orderIds)` | POST | `/api/marketplace/v3/dbs/orders/b2b/info` | Get B2B buyer info |
+| `createOrdersStickers(options, data)` | POST | `/api/marketplace/v3/dbs/orders/stickers` | Get assembly-order stickers |
 
 The official rendered schema allows the top-level `orders` value returned by `getClientInfo()` to be either an array or `null`. When an array is returned, entries may include `additionalPhones?: string[]` with direct additional contact numbers and `replacementAdditionalPhones?: string[]` with masked alternatives. The official rendered view did not expose raw optionality or nullability metadata for those two fields, so their field-level contract remains provisional pending raw-schema confirmation. Treat all client contact fields as personal data: use them only for the delivery workflow and do not log or persist response payloads.
 
@@ -107,11 +108,14 @@ pass an array of `{ orderId, code }` objects. The SDK sends those objects in `or
 | `rejectBulk(orders)` | POST | `/api/marketplace/v3/dbs/orders/status/reject` | Reject orders (bulk) |
 | `cancelBulk(orderIds)` | POST | `/api/marketplace/v3/dbs/orders/status/cancel` | Cancel orders (bulk) |
 
-### Bulk Metadata Operations (7 methods)
+### Bulk Metadata Operations (8 methods)
+
+In 8.x, `checkMetaValidation({ orders: ids })` and `getMarkingDetails({ orders: ids })` (added in 7.1.0) both declare the nested WB response with `requestId` and `orders`. In 7.x, deprecated `checkMetaValidation` kept the 7.0.0 top-level `metaDetails` declaration, which WB does not return. Both methods return the WB body unchanged. Pass 1–1000 IDs. The SDK sends `ordersIds`. See [DBS marking reads](/guides/sdk-type-migration-next-major#dbs-marking-reads).
 
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
-| `checkMetaValidation({ orders: ids })` | POST | `/api/marketplace/v3/dbs/orders/meta/details` | Read marking values and decisions by order |
+| `checkMetaValidation({ orders: ids })` | POST | `/api/marketplace/v3/dbs/orders/meta/details` | Deprecated 7.x signature |
+| `getMarkingDetails({ orders: ids })` | POST | `/api/marketplace/v3/dbs/orders/meta/details` | Read marking values and decisions by order |
 | `deleteMetaBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/delete` | Delete metadata (bulk) |
 | `setSgtinBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/sgtin` | Set SGTIN codes (bulk) |
 | `setUinBulk(data)` | POST | `/api/marketplace/v3/dbs/orders/meta/uin` | Set UIN codes (bulk) |
@@ -125,7 +129,7 @@ pass an array of `{ orderId, code }` objects. The SDK sends those objects in `or
 
 | Method | Replacement |
 |--------|-------------|
-| `getMeta(orderId)` | `checkMetaValidation({ orders: [orderId] })` |
+| `getMeta(orderId)` | `getMarkingDetails({ orders: [orderId] })` |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk()` |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk()` |
 | `setUin(orderId, uin)` | `setUinBulk()` |
@@ -162,7 +166,7 @@ All amounts are multiplied by 100.
 
 WB publishes one DBS marking quota per seller profile in `05-dbs.yaml`, with different rates for the two operations. The details endpoint lists 300/min (200 ms) and deletion lists 150/min (400 ms). To respect both rates, the SDK uses the lower rate for the shared budget, even for reads alone.
 
-On one SDK client, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 and regain one request every 400 ms by default. Each HTTP 4XX costs 10 requests. Reuse one client per seller profile. Separate clients and processes have independent counters, so coordinate their combined traffic for the same profile.
+On one SDK client, `getMarkingDetails()`, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 and regain one request every 400 ms by default. Each HTTP 4XX costs 10 requests. Reuse one client per seller profile. Separate clients and processes have independent counters, so coordinate their combined traffic for the same profile.
 
 `getOrdersFinalPrice()` has its own budget and also charges 10 requests per HTTP 4XX.
 
@@ -170,7 +174,7 @@ On one SDK client, `checkMetaValidation()` and `deleteMetaBulk()` share a burst 
 |------|-----------|-------|----------|
 | T1 Assembly Read | Core reads, info endpoints | 300 req/min | 200ms |
 | T2 Status Write | Bulk status mutations | 60 req/min | 1s |
-| T3 Meta Read/Delete | `checkMetaValidation`, `deleteMetaBulk` | 150 req/min | 400ms |
+| T3 Meta Read/Delete | `getMarkingDetails`, `checkMetaValidation`, `deleteMetaBulk` | 150 req/min | 400ms |
 | T4 Meta Set | Bulk meta set (all types) | 500 req/min | 120ms |
 | Sandbox | `createTestOrders` | 60 req/min | 1s, burst 1 |
 

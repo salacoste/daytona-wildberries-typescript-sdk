@@ -431,7 +431,7 @@ async function analyzeProductHistory(sdk: WildberriesSDK): Promise<void> {
 /**
  * WB wraps grouped rows in data. Existing 7.x fixtures can return the array directly.
  * Validate all displayed fields before printing the first group.
- * This example update ships in the release after 7.0.0.
+ * This example update ships in 7.1.0.
  * @since task-349
  */
 function readGroups(body: GroupRows | { data: GroupRows } | null): GroupRows {

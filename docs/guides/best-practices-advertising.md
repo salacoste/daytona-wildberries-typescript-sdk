@@ -43,7 +43,7 @@ Complete guide to managing Wildberries advertising campaigns using the SDK — f
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Types 4–8 Are Legacy
-All new campaigns should use type `9`. Types 4–8 are deprecated. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in the release after 7.0.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
+All new campaigns should use type `9`. Types 4–8 are deprecated. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in 7.1.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
 :::
 
 ### Campaign Statuses
@@ -212,7 +212,7 @@ overview.adverts?.forEach(group => {
 
 ### Getting Campaign Details
 
-Use `getAdvertsV3()` for filtered campaign details starting with the release after 7.0.0. Pass a nonempty `next` cursor with the same filters to read the next page.
+Use `getAdvertsV3()` for filtered campaign details starting with 7.1.0. Pass a nonempty `next` cursor with the same filters to read the next page.
 
 ```typescript
 // Active CPM campaigns
@@ -556,7 +556,7 @@ stats.forEach(campaign => {
 });
 ```
 
-> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with the release after 7.0.0.
+> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with 7.1.0.
 
 ### Rate-Limit-Safe Polling Pattern
 
@@ -617,7 +617,7 @@ WB **Marketplace Promotions** are sales events organized by Wildberries (e.g., "
 ```typescript
 // Get available promotions for a date range
 // Local shape — on 7.0.0 the SDK method returns `unknown` (see "Calendar API Response Types"
-// in the Promotion Module Guide). The release after 7.0.0 returns the typed
+// in the Promotion Module Guide). 7.1.0 returns the typed
 // `PromotionsListResponse`, so the local shape and the cast are no longer needed there.
 interface CalendarPromotionsResponse {
   data?: { promotions?: Array<{ name?: string; type?: string; startDateTime?: string; endDateTime?: string }> };
@@ -638,7 +638,7 @@ promotions.data?.promotions?.forEach(promo => {
 
 ### Get Promotion Details
 
-In 7.0.0, `promotionIDs` accepts only a string (for example, `{ promotionIDs: '1854' }`) and the method returns `Promise<unknown>`. Array support and the typed response shown below ship in the release after 7.0.0.
+In 7.0.0, `promotionIDs` accepts only a string (for example, `{ promotionIDs: '1854' }`) and the method returns `Promise<unknown>`. Array support and the typed response shown below ship in 7.1.0.
 
 ```typescript
 const details = await sdk.promotion.getPromotionsDetails({
@@ -654,7 +654,7 @@ details.data?.promotions?.forEach(promo => {
 
 ### Add Products to Promotions
 
-In 7.0.0, `getPromotionsNomenclatures()` returns `Promise<unknown>`. In the release after 7.0.0, it will return `Promise<PromotionsNomenclaturesResponse>`. The optional `id` field on each `PromotionsGoodsList` entry holds the WB article number. Skip entries without it.
+In 7.0.0, `getPromotionsNomenclatures()` returns `Promise<unknown>`. In 7.1.0, it returns `Promise<PromotionsNomenclaturesResponse>`. The optional `id` field on each `PromotionsGoodsList` entry holds the WB article number. Skip entries without it.
 
 ```typescript
 // Check eligible products first
@@ -667,13 +667,13 @@ const eligible = await sdk.promotion.getPromotionsNomenclatures({
 
 console.log(`Eligible products: ${eligible.data?.nomenclatures?.length}`);
 
-// Add the eligible products (request body: release after 7.0.0 — see the note below)
+// Add the eligible products (request body: 7.1.0 — see the note below)
 const nmIDs = (eligible.data?.nomenclatures ?? [])
   .map(product => product.id)
   .filter((id): id is number => typeof id === 'number');
 
 if (nmIDs.length > 0) {
-  const upload = await sdk.promotion.createPromotionsUpload({
+  const upload = await sdk.promotion.uploadPromotionProducts({
     data: {
       promotionID: 1854,
       uploadNow: true,      // true = set the discount now, false = at promotion start
@@ -686,12 +686,12 @@ if (nmIDs.length > 0) {
 }
 ```
 
-::: warning Ships in the release after 7.0.0
-The request body of `createPromotionsUpload()` and its typed response ship in the release after 7.0.0. On 7.0.0 the method takes **no arguments**, posts an empty body and returns `Promise<unknown>` — it cannot add products to a promotion. In 7.0.0, all three Calendar API reads return `Promise<unknown>`. The release after 7.0.0 provides typed responses for all three.
+::: warning Ships in 7.1.0
+In 8.x, `createPromotionsUpload(data)` requires the request body. `uploadPromotionProducts(data)` (added in 7.1.0) takes the same body and returns the same response. In 7.x, the deprecated `createPromotionsUpload(): Promise<unknown>` kept the 7.0.0 zero-argument signature and sent an empty POST, which adds no products. In 7.0.0, all three Calendar API reads return `Promise<unknown>`. 7.1.0 provides typed responses for all three.
 :::
 
 ::: warning This call changes prices
-`createPromotionsUpload()` applies the promotion discount to real products. It is not applicable to auto-promotions (`type: 'auto'`). Pass `uploadNow` explicitly — WB does not document the default. Check the result by upload ID: `sdk.products.getHistoryTasks({ uploadID })` for a processed upload, `sdk.products.getBufferTasks({ uploadID })` for an upload still in processing (discounts that apply only when the promotion starts).
+`uploadPromotionProducts(data)` applies the promotion discount to real products. It is not applicable to auto-promotions (`type: 'auto'`). Pass `uploadNow` explicitly — WB does not document the default. Check the result by upload ID: `sdk.products.getHistoryTasks({ uploadID })` for a processed upload, `sdk.products.getBufferTasks({ uploadID })` for an upload still in processing (discounts that apply only when the promotion starts).
 :::
 
 ::: tip Combine Promotions with Advertising

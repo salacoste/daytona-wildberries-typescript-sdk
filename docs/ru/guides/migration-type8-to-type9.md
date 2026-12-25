@@ -8,7 +8,7 @@ description: Руководство по переходу с Type 8 (unified bid
 ::: warning Версии SDK
 Срок отключения старых эндпоинтов WB истёк 2 февраля 2026 года. В SDK v3.0.0 удалены `getAutoGetnmtoadd()`, `getAutoStatWords()` и `updateAdvBid()`. Метод `getAuctionAdverts()` удалили в v3.0.0, вернули в v3.1.0 и снова удалили в v4.0.0 вместе с `getPromotionAdverts()`, `createAutoUpdatenm()` и `createAutoSetExcluded()`.
 
-В **7.0.0** для просмотра кампаний доступен `getAdvertsV2()`, для статистики — `getAdvFullstats()`. В **Unreleased после 7.0.0** они помечены устаревшими. Для перехода используйте `getAdvertsV3()` и `getAdvV4Fullstats()` (`advertIds` массивом чисел, результат в `rows`). WB запланировал отключение старых версий на 10 января и 8 февраля 2027 года соответственно.
+В **7.0.0** для просмотра кампаний доступен `getAdvertsV2()`, для статистики — `getAdvFullstats()`. В **7.1.0** они помечены устаревшими. Для перехода используйте `getAdvertsV3()` и `getAdvV4Fullstats()` (`advertIds` массивом чисел, результат в `rows`). WB запланировал отключение старых версий на 10 января и 8 февраля 2027 года соответственно.
 
 При поиске кампаний по ID в `getAdvertsV3()` передавайте строку `advertIds` как единственный параметр запроса. Сочетание с `next`, `limit`, `statuses` или `paymentType` приведёт к ошибке HTTP 400 (`ConflictingModes`).
 

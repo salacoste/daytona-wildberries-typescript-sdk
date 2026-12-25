@@ -528,7 +528,7 @@ console.log('=== Акции WB ===');
 
 ### Детали акции
 
-В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '12345' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе после 7.0.0.
+В версии 7.0.0 поле `promotionIDs` принимает только строку (например, `{ promotionIDs: '12345' }`), а метод возвращает `Promise<unknown>`. Поддержка массива и типизированный ответ из примера ниже появятся в релизе 7.1.0.
 
 ```typescript
 const details = await sdk.promotion.getPromotionsDetails({
@@ -553,7 +553,7 @@ const products = await sdk.promotion.getPromotionsNomenclatures({
 ### Добавление товара в акцию
 
 ```typescript
-const upload = await sdk.promotion.createPromotionsUpload({
+const upload = await sdk.promotion.uploadPromotionProducts({
   data: {
     promotionID: 12345,
     uploadNow: true,                               // true = установить скидку сейчас, false = в момент старта акции
@@ -571,8 +571,8 @@ if (uploadID !== undefined) {
 }
 ```
 
-::: warning Появится в релизе после 7.0.0
-Тело запроса `{ data: { promotionID, uploadNow, nomenclatures } }` и типизированный ответ `{ data?: { alreadyExists?, uploadID? } }` появятся в релизе после 7.0.0. В версии 7.0.0 `createPromotionsUpload()` не принимает аргументов, отправляет пустое тело и возвращает `Promise<unknown>` — добавить товары в акцию им нельзя. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе после 7.0.0 у всех трёх методов будут типизированные ответы.
+::: warning Появится в релизе 7.1.0
+В 8.x `createPromotionsUpload(data)` требует тело запроса. `uploadPromotionProducts(data)` (добавлен в 7.1.0) принимает то же тело и возвращает тот же ответ. В 7.x устаревший `createPromotionsUpload(): Promise<unknown>` сохранял сигнатуру 7.0.0 без аргументов и отправлял пустой POST, который не добавляет товары. В версии 7.0.0 три метода чтения Calendar API возвращают `Promise<unknown>`. В релизе 7.1.0 у всех трёх методов типизированные ответы.
 :::
 
 ::: warning Вызов меняет цены

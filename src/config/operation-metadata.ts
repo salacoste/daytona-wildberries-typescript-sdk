@@ -1628,6 +1628,13 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: 'orders-dbs.checkMetaValidation',
   },
 
+  // Both DBS marking reads share the original operation's quota and retry policy.
+  'ordersDBS.getMarkingDetails': {
+    readonly: true,
+    category: 'marketplace',
+    rateLimitKey: 'orders-dbs.checkMetaValidation',
+  },
+
   // POST /api/marketplace/v3/dbs/orders/stickers
   // SDK keeps this POST non-retryable despite x-readonly-method: true.
   'ordersDBS.createOrdersStickers': {
@@ -2360,6 +2367,13 @@ export const operationMetadata: Record<string, OperationMetadata> = {
    * x-readonly-method: false, x-category: discountsandprices
    */
   'promotion.createPromotionsUpload': {
+    readonly: false,
+    category: 'discountsandprices',
+    rateLimitKey: 'promotion.postCalendarPromotionsUpload',
+  },
+
+  /** Add products to a promotion with a typed request (task-392). */
+  'promotion.uploadPromotionProducts': {
     readonly: false,
     category: 'discountsandprices',
     rateLimitKey: 'promotion.postCalendarPromotionsUpload',

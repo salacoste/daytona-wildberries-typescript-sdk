@@ -55,6 +55,7 @@ it('strictly compiles pickup, communications and DBS examples without executing 
       'getClientInfo',
       'getB2BInfo',
       'createOrdersStickers',
+      'getMarkingDetails',
       ...dbsBatches,
     ],
   };

@@ -39,6 +39,7 @@ import type {
   SetCustomsDeclarationBulkRequest,
   SetMetaBulkResponse,
   DBSCheckMetaValidationResponse,
+  DBSMarkingDetailsResponse,
   StickerParams,
   StickerRequest,
   StickerResponse,
@@ -374,7 +375,7 @@ export class OrdersDbsModule {
    * Delete metadata for multiple orders (bulk)
    *
    * Replaces the deprecated single-order deleteMeta() method.
-   * Shares the 150/min budget with {@link checkMetaValidation} on this client. Each HTTP 4XX costs 10.
+   * Shares the 150/min budget with both marking reads on this client. Each HTTP 4XX costs 10.
    *
    * @param request - Request with order IDs and metadata key to delete
    * @returns Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
@@ -857,6 +858,29 @@ export class OrdersDbsModule {
   /**
    * Read DBS marking identifiers and WB decisions for each order.
    *
+   * Same request, response, quota and retry policy as {@link getMarkingDetails}.
+   * Check isError and optional errors before reviewing each key and decision.
+   * Values may be null. Keep marking data out of logs. Review pending or unknown
+   * decisions before any status change. In 7.x this method declared a top-level
+   * `metaDetails` array; read `orders[].metaDetails` instead.
+   *
+   * @param request - 1–1000 DBS order IDs, sent as ordersIds
+   * @returns Request ID and per-order marking details
+   * @throws {ValidationError} When orders is empty or exceeds 1000 items
+   * @since 3.16.0
+   * @example
+   * ```typescript
+   * const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [123456, 234567] });
+   * const failed = orders.filter(order => order.isError || order.errors?.length);
+   * ```
+   */
+  async checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSCheckMetaValidationResponse> {
+    return this.getMarkingDetails(request);
+  }
+
+  /**
+   * Read DBS marking identifiers and WB decisions for each order.
+   *
    * Check isError and optional errors before reviewing each key and decision.
    * Values may be null. Keep marking data out of logs. Review pending or unknown
    * decisions before any status change. Delivery is a separate action.
@@ -867,24 +891,24 @@ export class OrdersDbsModule {
    * @param request - 1–1000 DBS order IDs, sent as ordersIds
    * @returns Request ID and per-order marking details
    * @throws {ValidationError} When orders is empty or exceeds 1000 items
-   * @since 3.16.0
+   * @since 7.1.0
    * @example
    * ```typescript
-   * const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [123456, 234567] });
-   * const failed = orders.filter(order => order.isError);
+   * const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [123456, 234567] });
+   * const failed = orders.filter(order => order.isError || order.errors?.length);
    * const pending = orders.filter(order =>
-   *   order.metaDetails.some(detail => detail.decision === 'pending')
+   *   !order.isError && !order.errors?.length && order.metaDetails.some(detail => detail.decision === 'pending')
    * );
    * ```
    */
-  async checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSCheckMetaValidationResponse> {
+  async getMarkingDetails(request: GetMetaBulkRequest): Promise<DBSMarkingDetailsResponse> {
     if (request.orders.length === 0) {
       throw new ValidationError('orders array cannot be empty');
     }
     if (request.orders.length > 1000) {
       throw new ValidationError('orders array cannot exceed 1000 items');
     }
-    return this.client.post<DBSCheckMetaValidationResponse>(
+    return this.client.post<DBSMarkingDetailsResponse>(
       `${BASE_URL}/api/marketplace/v3/dbs/orders/meta/details`,
       { ordersIds: request.orders },
       { rateLimitKey: 'orders-dbs.checkMetaValidation' }
@@ -970,7 +994,7 @@ export class OrdersDbsModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @since task-203
+   * @since 4.4.0
    * @see {@link https://dev.wildberries.ru/docs/openapi/orders-dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersFinalPrice}
    * @example
    * ```typescript

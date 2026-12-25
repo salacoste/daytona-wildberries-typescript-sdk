@@ -146,7 +146,7 @@ export class GeneralModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/newsApi/operation/getV1Notifications}
-   * @since task-239
+   * @since 4.8.0
    * @example
    * ```typescript
    * const result = await sdk.general.getNotifications({ limit: 20 });

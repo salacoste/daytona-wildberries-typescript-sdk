@@ -18,7 +18,7 @@ SDK v3.0.0 removed all 13 single-order DBS status and metadata methods. WB set A
 
 ### Status Methods
 
-Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
+Use 7.1.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBulk()` and `cancelBulk()`. These methods still accept an array of IDs. SDK 7.0.0 sends `orders` to WB. The next release corrects the field name to `ordersIds`.
 
 | Legacy Method | Bulk Replacement | Notes |
 |--------------|-----------------|-------|
@@ -31,13 +31,15 @@ Use the release after 7.0.0 for `getStatusesBulk()`, `confirmBulk()`, `deliverBu
 
 ### Metadata Methods
 
-::: warning Updated for v4.0.0
-DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. SDK 7.0.0 sends `orders` and declares a top-level `metaDetails` array. The DBS marking read examples below require the release after 7.0.0, which sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
+::: warning Marking reads in 7.1.0
+DBS removed `getMetaBulk()` in v4.0.0. In 8.x, `checkMetaValidation({ orders: ids })` and `getMarkingDetails({ orders: ids })` (added in 7.1.0) both declare the nested WB response with `requestId` and `orders`. In 7.x, deprecated `checkMetaValidation` kept the 7.0.0 top-level `metaDetails` declaration, which WB does not return. Both methods return the WB body unchanged.
+
+SDK 7.0.0 sent `orders`. Both reads now send `ordersIds` for 1–1000 IDs. In 8.x use the strictly typed `checkMetaValidation({ orders: ids })` with the same nested response path. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 :::
 
 | Legacy Method | Bulk Replacement | Notes |
 |--------------|-----------------|-------|
-| `getMeta(orderId)` | `checkMetaValidation({ orders: [orderId] })` | Request object format |
+| `getMeta(orderId)` | `getMarkingDetails({ orders: [orderId] })` | Request object format |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk({ orders: [orderId], key })` | Request object format |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk({ orders: [{ orderId, sgtins }] })` | Nested object format |
 | `setUin(orderId, uin)` | `setUinBulk({ orders: [{ orderId, uin }] })` | Nested object format |
@@ -47,13 +49,13 @@ DBS removed `getMetaBulk()` in v4.0.0. `checkMetaValidation({ orders: ids })` ac
 
 ### Rate Limit Differences
 
-In the release after 7.0.0, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
+In 7.1.0, `getMarkingDetails()`, `checkMetaValidation()` and `deleteMetaBulk()` share the [DBS marking quota](/guides/orders-dbs-getting-started#rate-limit-tiers) of 150/min per client by default (400 ms refill, burst 20). Each HTTP 4XX costs 10 requests. Coordinate separate clients for the same seller profile.
 
 | Tier | Legacy Methods | Bulk Methods | RPM | Interval |
 |------|---------------|-------------|-----|----------|
 | **T1** | `getStatuses` | `getStatusesBulk` | 300 | 200ms |
 | **T2** | `confirm`, `deliver`, `receive`, `reject`, `cancel` | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` | 60 | 1s |
-| **T3** | `getMeta`, `deleteMeta` | `checkMetaValidation`, `deleteMetaBulk` | 150 | 400ms |
+| **T3** | `getMeta`, `deleteMeta` | `getMarkingDetails`, `checkMetaValidation`, `deleteMetaBulk` | 150 | 400ms |
 | **T4** | `setSgtin`, `setUin`, `setImei`, `setGtin`, `setCustomsDeclaration` | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` | 500 | 120ms |
 
 **Example**: Processing 100 orders with IMEI metadata requires 100 T4 calls with legacy `setImei()`, but only 1 T4 call with `setImeiBulk()`.
@@ -174,8 +176,8 @@ const hasImei = Boolean(meta.meta?.imei?.value);
 
 **After (Bulk):**
 ```typescript
-// Unreleased after 7.0.0
-const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [orderId] });
+// 7.1.0
+const { orders } = await sdk.ordersDBS.getMarkingDetails({ orders: [orderId] });
 const order = orders.find(item => item.orderId === orderId);
 if (order && !order.isError) {
   const imeiChecks = order.metaDetails.filter(detail => detail.key === 'imei');
@@ -291,9 +293,9 @@ for (const order of orders) {
 ```
 
 ```typescript
-// Unreleased after 7.0.0, one read per batch of 1–1000 IDs
+// 7.1.0, one read per batch of 1–1000 IDs
 const orderIds = orders.map(o => o.id);
-const { orders: checked } = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+const { orders: checked } = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const needsImei = checked
   .filter(order => !order.isError && order.metaDetails.some(
     detail => detail.key === 'imei' && detail.decision === 'required'
@@ -368,7 +370,7 @@ interface GetStatusInfoResponse {
 - [ ] Identify all uses of `cancel()` → Replace with `cancelBulk()`
 
 ### Metadata Methods
-- [ ] Replace `getMeta()` and `getMetaBulk()` with `checkMetaValidation()` and review decisions per identifier.
+- [ ] Replace `getMeta()` and `getMetaBulk()` with `getMarkingDetails()` and review decisions per identifier.
 - [ ] Identify all uses of `deleteMeta()` → Replace with `deleteMetaBulk()`
 - [ ] Identify all uses of `setSgtin()` → Replace with `setSgtinBulk()`
 - [ ] Identify all uses of `setUin()` → Replace with `setUinBulk()`

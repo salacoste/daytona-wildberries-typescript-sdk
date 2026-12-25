@@ -466,19 +466,19 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [PromotionModule#getAdvBalance](../src/modules/promotion/index.ts#L243)
-- [PromotionModule#getAdvertsV3](../src/modules/promotion/index.ts#L1383)
+- [PromotionModule#getAdvBalance](../src/modules/promotion/index.ts#L248)
+- [PromotionModule#getAdvertsV3](../src/modules/promotion/index.ts#L1427)
 
 **Shown for reference only**
 
-- [PromotionModule#createCampaign](../src/modules/promotion/index.ts#L1616)
-- [PromotionModule#getAdvV4Fullstats](../src/modules/promotion/index.ts#L562)
-- [PromotionModule#postV2Budget](../src/modules/promotion/index.ts#L286)
-- [PromotionModule#createBudgetDeposit](../src/modules/promotion/index.ts#L312)
-- [PromotionModule#startCampaign](../src/modules/promotion/index.ts#L1715)
-- [PromotionModule#pauseCampaign](../src/modules/promotion/index.ts#L1747)
-- [PromotionModule#getAdvStop](../src/modules/promotion/index.ts#L195)
-- [PromotionModule#updateBids](../src/modules/promotion/index.ts#L1936)
+- [PromotionModule#createCampaign](../src/modules/promotion/index.ts#L1660)
+- [PromotionModule#getAdvV4Fullstats](../src/modules/promotion/index.ts#L575)
+- [PromotionModule#postV2Budget](../src/modules/promotion/index.ts#L291)
+- [PromotionModule#createBudgetDeposit](../src/modules/promotion/index.ts#L318)
+- [PromotionModule#startCampaign](../src/modules/promotion/index.ts#L1759)
+- [PromotionModule#pauseCampaign](../src/modules/promotion/index.ts#L1791)
+- [PromotionModule#getAdvStop](../src/modules/promotion/index.ts#L198)
+- [PromotionModule#updateBids](../src/modules/promotion/index.ts#L1980)
 
 **Related examples**
 
@@ -553,3 +553,13 @@ Each section lists calls in the example and links to their public declarations i
 - [business-dashboard.ts](./business-dashboard.ts) - Real-time dashboard
 - [analytics-dashboard.ts](./analytics-dashboard.ts) - Analytics integration
 - [financial-reconciliation.ts](./financial-reconciliation.ts) - Financial data integration
+
+---
+
+## Orders DBS Module
+
+### 25. orders-dbs-marking-details.ts
+
+**SDK methods**
+
+- [OrdersDbsModule#getMarkingDetails](../src/modules/orders-dbs/index.ts#L904) — typed DBS marking read in 7.1.0.

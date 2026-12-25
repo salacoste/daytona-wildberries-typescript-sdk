@@ -258,11 +258,20 @@ export interface MetaValidationDetail {
 }
 
 /**
- * Response from {@link OrdersDbsModule.checkMetaValidation} (POST .../meta/details).
+ * Response from {@link OrdersDbsModule.checkMetaValidation} and
+ * {@link OrdersDbsModule.getMarkingDetails} (POST .../meta/details).
  * WB reports a decision for each marking identifier, including pending checks.
+ * In 7.x this name declared a top-level `metaDetails` array that WB never returns.
  * @since 3.16.0
  */
-export interface DBSCheckMetaValidationResponse {
+export type DBSCheckMetaValidationResponse = DBSMarkingDetailsResponse;
+
+/**
+ * Response from {@link OrdersDbsModule.getMarkingDetails} (POST .../meta/details).
+ * WB reports a decision for each marking identifier, including pending checks.
+ * @since 7.1.0
+ */
+export interface DBSMarkingDetailsResponse {
   requestId: string;
   orders: {
     orderId: number;
@@ -509,7 +518,7 @@ export interface DeliveryDatesInfoResponse {
 // ============================================================================
 
 /**
- * Public input for {@link OrdersDbsModule.checkMetaValidation}.
+ * Public input for {@link OrdersDbsModule.getMarkingDetails} and the legacy checkMetaValidation.
  */
 export interface GetMetaBulkRequest {
   /** Array of order IDs to get metadata for */
@@ -530,7 +539,7 @@ export interface DeleteMetaBulkRequest {
  * WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters.
  * Check each requested order ID for an explicit isError === false before proceeding.
  * The 7.x methods forward this body unchanged despite their legacy declarations.
- * @since task-360
+ * @since 7.1.0
  */
 export interface DBSBulkMetaWireResponse {
   requestId: string;
@@ -728,7 +737,7 @@ export interface OrdersFinalPriceRequest {
  * (`originalPrice` / `convertedOriginalPrice`) exclude discounts, while the
  * final prices include ALL discounts and cashback.
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface FinalPriceData {
   /** Seller price in the currency of sale, excluding discounts, multiplied by 100. */
@@ -750,7 +759,7 @@ export interface FinalPriceData {
  * Known values: `404`/`NotFound`, `400`/`StatusMismatch`,
  * `422`/`PriceNotCalculated` (orders created before 23.07.2026).
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface FinalPriceError {
   /** Error code: `404` (NotFound), `400` (StatusMismatch), `422` (PriceNotCalculated). */
@@ -771,7 +780,7 @@ export interface FinalPriceError {
  * - `data: {}` means generation is pending. Retry later (up to about a minute).
  * - Treat a missing result or explicit `data: null` as incomplete.
  *
- * @since task-203
+ * @since 4.4.0
  */
 export interface OrderFinalPriceResult {
   /** Assembly order ID. */
@@ -784,7 +793,7 @@ export interface OrderFinalPriceResult {
   isError?: boolean;
 }
 
-/** Response from {@link OrdersDbsModule.getOrdersFinalPrice}. @since task-203 */
+/** Response from {@link OrdersDbsModule.getOrdersFinalPrice}. @since 4.4.0 */
 export interface OrdersFinalPriceResponse {
   /** Unique request ID. */
   requestId: string;

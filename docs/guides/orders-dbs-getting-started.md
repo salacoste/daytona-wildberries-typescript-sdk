@@ -10,6 +10,8 @@ This guide covers everything you need to know to work with DBS (Delivery by Sell
 
 > Single-order status and metadata methods were removed in v3.0.0. In [v4.0.0](/guides/migration-v4), `checkMetaValidation()` replaced `getMetaBulk()`. See the [DBS migration guide](/guides/migration-dbs-legacy-to-bulk) for marking values and decisions by order.
 
+> In 8.x, `checkMetaValidation({ orders: ids })` and `getMarkingDetails({ orders: ids })` (added in 7.1.0) both declare the nested WB response with `requestId` and `orders`. In 7.x, deprecated `checkMetaValidation` kept the 7.0.0 top-level `metaDetails` declaration, which WB does not return. Both methods return the WB body unchanged.
+
 ## Table of Contents
 
 - [What is DBS?](#what-is-dbs)
@@ -149,6 +151,8 @@ guessed lower bound for `amount`.
 | `getB2BInfo(orderIds)` | Get B2B buyer details | T1 (300 rpm) |
 | `getGroupsInfo(request)` | Get paid delivery group information | T1 (300 rpm) |
 | `getDeliveryDates(request)` | Get delivery dates for orders | T1 (300 rpm) |
+| `createOrdersStickers(options, data)` | Get assembly-order stickers | 300 rpm |
+| `getOrdersFinalPrice(request)` | Get seller prices and buyer-payable sums | 150 rpm |
 
 ### Bulk Status Operations
 
@@ -165,7 +169,8 @@ guessed lower bound for `amount`.
 
 | Method | Description | Rate Tier |
 |--------|-------------|-----------|
-| `checkMetaValidation(request)` | Read marking values and WB decisions | T3 (150 rpm, shared) |
+| `getMarkingDetails(request)` | Read marking values and WB decisions | T3 (150 rpm, shared) |
+| `checkMetaValidation(request)` | Deprecated in 7.x. Keeps the historical return type | T3 (150 rpm, shared) |
 | `deleteMetaBulk(request)` | Delete metadata for multiple orders | T3 (150 rpm, shared) |
 | `setSgtinBulk(request)` | Set SGTIN codes for multiple orders | T4 (500 rpm) |
 | `setUinBulk(request)` | Set UIN codes for multiple orders | T4 (500 rpm) |
@@ -179,7 +184,7 @@ The following legacy single-order methods were **removed in v3.0.0**. Use their 
 
 | Removed Method | Replacement |
 |-------------------|-------------|
-| `getMeta(orderId)` | `checkMetaValidation(request)` |
+| `getMeta(orderId)` | `getMarkingDetails(request)` |
 | `deleteMeta(orderId, key)` | `deleteMetaBulk(request)` |
 | `setSgtin(orderId, sgtins)` | `setSgtinBulk(request)` |
 | `setUin(orderId, uin)` | `setUinBulk(request)` |
@@ -286,7 +291,8 @@ if (sgtinOrders.length > 0) {
 ### Step 5: Validate Metadata (Bulk)
 
 ```typescript
-const validation = await sdk.ordersDBS.checkMetaValidation({ orders: orderIds });
+// 7.1.0
+const validation = await sdk.ordersDBS.getMarkingDetails({ orders: orderIds });
 const checks = orderIds.map(id => {
   const order = validation.orders.find(item => item.orderId === id);
   if (!order || order.isError) return { id, unavailable: true, errors: order?.errors };
@@ -435,10 +441,11 @@ const cdResult = await sdk.ordersDBS.setCustomsDeclarationBulk({
 
 ### Validating Metadata (Bulk)
 
-`checkMetaValidation({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
+`getMarkingDetails({ orders: ids })` accepts 1–1000 IDs. The SDK sends `ordersIds` to WB. The response includes `requestId` and `orders`. For each `orderId`, check `isError` and optional `errors`. Each entry in `orders[].metaDetails[]` has a `key`, a `value` (string or `null`) and a `decision` string. Review the decision for each key. Keep marking values out of logs.
 
 ```typescript
-const validation = await sdk.ordersDBS.checkMetaValidation({
+// 7.1.0
+const validation = await sdk.ordersDBS.getMarkingDetails({
   orders: [111, 222, 333, 444, 555]
 });
 
@@ -520,7 +527,7 @@ The DBS API uses a **4-tier rate limit system**. The SDK enforces these limits a
 |------|------|-------------|----------|-------|------------|
 | **T1** | Assembly Read | 300 | 200ms | 20 | `getNewOrders`, `getOrders`, `getClientInfo`, `getStatusesBulk`, `getB2BInfo`, `getGroupsInfo`, `getDeliveryDates` |
 | **T2** | Status Write | 60 | 1s | 10 | `confirmBulk`, `deliverBulk`, `receiveBulk`, `rejectBulk`, `cancelBulk` |
-| **T3** | Marking reads and deletions | 150 | 400ms | 20 | `checkMetaValidation`, `deleteMetaBulk` |
+| **T3** | Marking reads and deletions | 150 | 400ms | 20 | `getMarkingDetails`, `checkMetaValidation`, `deleteMetaBulk` |
 | **T4** | Meta Set | 500 | 120ms | 20 | `setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`, `setCustomsDeclarationBulk` |
 | **Sandbox** | Test order creation | 60 | 1s | 1 | `createTestOrders` |
 
@@ -530,7 +537,7 @@ Basic/Test downscale a second time.
 
 WB publishes one DBS marking quota per seller profile in `05-dbs.yaml`, with different rates for the two operations. The details endpoint lists 300/min (200 ms) and deletion lists 150/min (400 ms). To respect both rates, the SDK uses the lower rate for the shared budget, even for reads alone.
 
-On one SDK client, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 and regain one request every 400 ms by default. Each HTTP 4XX costs 10 requests. Reuse one client per seller profile. Separate clients and processes have independent counters, so coordinate their combined traffic for the same profile.
+On one SDK client, `getMarkingDetails()`, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 and regain one request every 400 ms by default. Each HTTP 4XX costs 10 requests. Reuse one client per seller profile. Separate clients and processes have independent counters, so coordinate their combined traffic for the same profile.
 
 ### Penalty Multiplier (409 Responses)
 

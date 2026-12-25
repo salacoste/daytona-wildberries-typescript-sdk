@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with advertising campaigns and promotion features in the Wildberries TypeScript SDK.
 
-> **SDK versions** — In 7.0.0, use `getAdvertsV2()` for campaign details until WB disables it on 2027-01-10. The examples using `getAdvertsV3()` and `getAdvV4Fullstats()` require the release after 7.0.0. See the [v4.0.0 Migration Guide](/guides/migration-v4) and the [Type 8→9 Migration Guide](/guides/migration-v2.4-promotion-deprecation).
+> **SDK versions** — In 7.0.0, use `getAdvertsV2()` for campaign details until WB disables it on 2027-01-10. The examples using `getAdvertsV3()` and `getAdvV4Fullstats()` require 7.1.0. See the [v4.0.0 Migration Guide](/guides/migration-v4) and the [Type 8→9 Migration Guide](/guides/migration-v2.4-promotion-deprecation).
 
 ## Table of Contents
 
@@ -131,7 +131,7 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV3({
 ```
 
 ::: warning getAdvertsV2() is deprecated — WB disables it on 2027-01-10
-`GET /api/advert/v2/adverts` is switched off by Wildberries on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). The release after 7.0.0 warns once per process when you call `getAdvertsV2()`. Migrate to **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+`GET /api/advert/v2/adverts` is switched off by Wildberries on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). 7.1.0 warns once per process when you call `getAdvertsV2()`. Migrate to **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Notes |
 |------------------|------------------|-------|
@@ -578,7 +578,7 @@ The table lists replacements for methods removed in v3.0.0. The SDK also removed
 
 ## Removed Methods (v4.0.0)
 
-For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until WB disables it on 2027-01-10. The release after 7.0.0 adds `getAdvertsV3({ advertIds: '12345,23456' })`.
+For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until WB disables it on 2027-01-10. 7.1.0 adds `getAdvertsV3({ advertIds: '12345,23456' })`.
 
 | Removed Method | Replacement | Notes |
 |-------------------|-------------|-------|
@@ -598,7 +598,7 @@ For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until 
 
 // Campaign counts
 const counts = await sdk.promotion.getCampaignCount();
-// Campaign details in the release after 7.0.0
+// Campaign details in 7.1.0
 const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: '12345,23456' });
 ```
 
@@ -710,7 +710,7 @@ The Promotion API uses different rate limits for different endpoint categories:
 - **Statistics methods are slowest** - `getAdvFullstats()` and `getAdvV4Fullstats()` allow only 3 requests per minute
 - **NormQuery stats** are also limited at 10 requests per minute
 - **Batch your operations** when possible to reduce API calls
-- Filter campaigns on the server. This example uses `getAdvertsV2()` on SDK 7.0.0. In the release after 7.0.0, use `getAdvertsV3()` with `paymentType`.
+- Filter campaigns on the server. This example uses `getAdvertsV2()` on SDK 7.0.0. In 7.1.0, use `getAdvertsV3()` with `paymentType`.
 
 ```typescript
 // Efficient: Filter on server side
@@ -728,7 +728,7 @@ const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
 
 ### 1. Use Current Methods
 
-Use `getAdvertsV3()` for campaign details starting with the release after 7.0.0.
+Use `getAdvertsV3()` for campaign details starting with 7.1.0.
 
 ```typescript
 // ✅ Recommended

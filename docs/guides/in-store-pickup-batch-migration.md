@@ -59,7 +59,7 @@ See the [pickup migration examples](/guides/sdk-type-migration-next-major#pickup
 
 ## Rate Limits
 
-In the release after 7.0.0, both marking reads and the deletion share a burst and
+In 7.1.0, both marking reads and the deletion share a burst and
 any 429 cooldown on the same SDK client. Each HTTP 4xx costs **10 requests** against
 that quota. Status methods and marking setters each have their own limits and
 charge 10 requests for a 409.

@@ -103,7 +103,7 @@ async function handOver(passcode: string) {
 
 ## Marking errors in prepareBulk
 
-The release after 7.0.0 exports `PickupPrepareResponse` from the package root
+7.1.0 exports `PickupPrepareResponse` from the package root
 and types the marking errors that `prepareBulk()` already returns.
 
 **HTTP 200** can include both prepared and failed orders. Match each requested
@@ -153,8 +153,8 @@ multiplied by 100.
 
 ## Rate Limits
 
-WB sets one quota per seller profile for marking reads and deletions. In the release
-after 7.0.0, the SDK enforces that quota on each client.
+WB sets one quota per seller profile for marking reads and deletions. In 7.1.0, the SDK
+enforces that quota on each client.
 `getMetaBulk()`, `checkMetaValidation()` and `deleteMetaBulk()` share a burst of 20 requests
 and any server-directed 429 cooldown. The default quota refills one slot every 400 ms
 (150 requests/min). Basic and Test tokens keep the SDK's reduced estimate of one request
