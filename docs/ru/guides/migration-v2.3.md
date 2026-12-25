@@ -26,7 +26,7 @@
 | `getSearchSetPlus()`, `createSearchSetPlu()` | v3.0.0 | замены нет |
 | `createSearchSetExcluded()` | v3.0.0 | `setMinusPhrases()` |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
-| `getAutoGetnmtoadd()` | v3.0.0 | Для просмотра товаров кампании используйте `getAdvertsV2()` (7.0.0) или `getAdvertsV3()` (Unreleased). Для изменения состава используйте `updateCampaignProducts()`. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Для просмотра товаров кампании используйте `getAdvertsV2()` (7.0.0) или `getAdvertsV3()` (7.1.0). Для изменения состава используйте `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` |
 
 Остальные методы из раздела [Затронутые методы](#затронутые-методы) по-прежнему существуют. Следующие шаги: [руководство по миграции на v3.0](/ru/guides/migration-v3), [руководство по миграции на v4.0.0](/guides/migration-v4) (на английском).

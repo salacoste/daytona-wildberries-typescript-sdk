@@ -20,10 +20,10 @@
 | Метод из этого руководства | Удалён в | Метод текущего SDK |
 |----------------------------|----------|--------------------|
 | `getPromotionCount()` | v3.0.0 | `getCampaignCount()` |
-| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, вернули в v3.1.0 и снова удалили в v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (Unreleased). WB планирует отключить V2 10 января 2027 года. |
-| `getAutoGetnmtoadd()` | v3.0.0 | Для просмотра товаров кампании используйте `getAdvertsV2()` (7.0.0) или `getAdvertsV3()` (Unreleased). Для изменения состава используйте `updateCampaignProducts()`. |
+| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, вернули в v3.1.0 и снова удалили в v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (7.1.0). WB планирует отключить V2 10 января 2027 года. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Для просмотра товаров кампании используйте `getAdvertsV2()` (7.0.0) или `getAdvertsV3()` (7.1.0). Для изменения состава используйте `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` или `updateAuctionNm()` (как в этом руководстве) |
-| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) |
+| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (7.1.0) |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
 
 Следующие шаги: [руководство по миграции на v3.0](/ru/guides/migration-v3), [руководство по миграции на v4.0.0](/guides/migration-v4) (на английском).
@@ -94,7 +94,7 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |------------------|--------|-------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 мин |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 мин |
-| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (Unreleased) | 10 мин |
+| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (7.1.0) | 10 мин |
 | `createAutoSetExcluded()` | Создание кампании типа 9 | 15 мин |
 
 ### Шаг 3: Тестирование и деплой (15 минут)

@@ -50,7 +50,7 @@ bid_kopecks: 1550  // = 15.50 RUB
 - `getMinusPhrases()` / `setMinusPhrases()` - минус-фразы
 - `getSearchClusterStats()` - статистика кластеров
 
-Из корня пакета в 7.0.0 экспортируются три типа Promotion для NormQuery. В Unreleased добавлено ещё 20 типов. `UpdateBidsRequest`, `SetMinusPhrasesRequest` и `GetSearchClusterStatsRequest` в эти экспорты не входят. Тип запроса можно получить из сигнатуры метода.
+Из корня пакета в 7.0.0 экспортируются три типа Promotion для NormQuery. В 7.1.0 добавлено ещё 20 типов. `UpdateBidsRequest`, `SetMinusPhrasesRequest` и `GetSearchClusterStatsRequest` в эти экспорты не входят. Тип запроса можно получить из сигнатуры метода.
 
 ```typescript
 import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';

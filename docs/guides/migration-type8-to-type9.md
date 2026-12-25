@@ -52,7 +52,7 @@ Wildberries is migrating all advertising campaigns from **Type 8** (unified bid)
 
 ## 1. Campaign bid_type Enum Changes
 
-SDK v3.1.0 used `'auto'` for unified bidding. SDK v3.16.0 corrected the V2 type to `'unified' | 'manual'`. In SDK 7.0.0, inspect `bid_type` on the V2 response. The Unreleased V3 response uses `settings.placements` and `nms[].bids[]` and has no `bid_type` field.
+SDK v3.1.0 used `'auto'` for unified bidding. SDK v3.16.0 corrected the V2 type to `'unified' | 'manual'`. In SDK 7.0.0, inspect `bid_type` on the V2 response. The V3 response (7.1.0) uses `settings.placements` and `nms[].bids[]` and has no `bid_type` field.
 
 ### Migration Steps
 
@@ -91,7 +91,7 @@ await sdk.promotion.updateAdvBid({
 
 ### After (Kopecks)
 
-SDK 7.0.0 exports three NormQuery types from the package root. Unreleased adds 20 promotion types for finance, minimum bids, calendar and uploads. Neither version exports `UpdateBidsRequest`, `SetMinusPhrasesRequest` or `GetSearchClusterStatsRequest` from the root. Derive these types from the methods.
+SDK 7.0.0 exports three NormQuery types from the package root. SDK 7.1.0 adds 20 promotion types for finance, minimum bids, calendar and uploads. Neither version exports `UpdateBidsRequest`, `SetMinusPhrasesRequest` or `GetSearchClusterStatsRequest` from the root. Derive these types from the methods.
 
 ```typescript
 import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
@@ -315,7 +315,7 @@ const minusPhrases = await sdk.promotion.getMinusPhrases({
 
 The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 migration path and the changes in **7.1.0**.
 
-| Legacy method | Removed in SDK | SDK 7.0.0 | Unreleased |
+| Legacy method | Removed in SDK | SDK 7.0.0 | SDK 7.1.0 |
 |---|---|---|---|
 | `getPromotionAdverts()` | v4.0.0 | `getAdvertsV2()` | `getAdvertsV3()` |
 | `getAuctionAdverts()` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2()` | `getAdvertsV3()` |
@@ -325,7 +325,7 @@ The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 mig
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` | Same |
 | `updateAdvBid()` | v3.0.0 | `updateBids()` | Same |
 
-Unreleased deprecates `getAdvertsV2()` and `getAdvFullstats()`. WB scheduled their shutdowns for 2027-01-10 and 2027-02-08 respectively. Use `getSearchClusterStats()` for per-article search clusters.
+SDK 7.1.0 deprecates `getAdvertsV2()` and `getAdvFullstats()`. WB scheduled their shutdowns for 2027-01-10 and 2027-02-08 respectively. Use `getSearchClusterStats()` for per-article search clusters.
 
 ```typescript
 // 7.1.0
@@ -517,4 +517,4 @@ async function analyzeCampaigns() {
 
 **Document Version**: 1.0.0
 **Last Updated**: December 2026
-**SDK Version**: 7.0.0 with Unreleased migration notes
+**SDK Version**: 7.1.0
