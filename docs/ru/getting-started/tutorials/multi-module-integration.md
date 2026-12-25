@@ -10,75 +10,77 @@ layout: doc
 
 ## Что вы создадите
 
-Полнофункциональную e-commerce интеграцию, которая:
-- Создает и управляет товарами с отслеживанием инвентаря
-- Обрабатывает заказы покупателей через выполнение
-- Отслеживает финансовые транзакции и сверяет платежи
-- Генерирует аналитику и отчеты об эффективности
+Полноценную e-commerce интеграцию, которая:
+- Создаёт карточку товара и задаёт остатки на вашем складе
+- Обрабатывает заказы покупателей на этот товар по схеме FBS
+- Проверяет баланс и находит заказ в отчёте о продажах
+- Получает аналитику воронки продаж по товару
 
-**Ориентировочное время:** 60 минут
-**Сложность:** Продвинутый
+**Время выполнения:** 60 минут
+**Сложность:** Продвинутый уровень
 
 ---
 
 ## Цели обучения
 
-По завершении этого учебного руководства вы сможете:
-- ✅ Проектировать рабочие процессы, охватывающие несколько модулей SDK
+К концу этого руководства вы сможете:
+- ✅ Проектировать процессы, охватывающие несколько модулей SDK
 - ✅ Координировать товары, заказы и финансы в одной системе
-- ✅ Создавать сквозную e-commerce автоматизацию
-- ✅ Обрабатывать межмодульные сценарии ошибок
-- ✅ Реализовывать готовые к production паттерны интеграции
+- ✅ Строить сквозную автоматизацию e-commerce
+- ✅ Обрабатывать ошибки на стыке модулей
+- ✅ Применять паттерны интеграции, готовые к production
 
 ---
 
 ## Предварительные требования
 
 Перед началом убедитесь, что у вас есть:
-- ✅ Node.js ≥ 20.0.0 установлен
-- ✅ API ключ Wildberries с полным доступом
-- ✅ SDK установлен (`npm install daytona-wildberries-typescript-sdk`)
-- ✅ Завершены все предыдущие учебные руководства (1-3)
+- ✅ Установленный Node.js ≥ 20.0.0
+- ✅ API ключ Wildberries с категориями **Контент**, **Маркетплейс**, **Финансы** и **Аналитика**. Для финансовых отчётов нужен персональный или сервисный токен
+- ✅ Установленный SDK (`npm install daytona-wildberries-typescript-sdk`)
+- ✅ Пройденные предыдущие руководства (1-3)
 - ✅ Понимание async/await и Promise
+
+> ⚠️ **Это руководство вносит изменения в ваш реальный кабинет продавца.** Оно создаёт настоящую карточку товара, задаёт реальные остатки (после установки цены товар становится доступен покупателям), а также подтверждает и передаёт в доставку настоящие заказы покупателей. Используйте тестовые данные, которые не жалко удалить, и проверяйте каждую запись перед запуском.
 
 ---
 
 ## Введение
 
-Реальные e-commerce системы требуют совместной работы нескольких модулей. Это учебное руководство демонстрирует:
+Реальные e-commerce системы требуют совместной работы нескольких модулей. Это руководство демонстрирует:
 
 ### Полный поток
 
 ```
-Создание товара → Настройка инвентаря → Обработка заказа → Выполнение → Финансовая сверка → Аналитика
+Создание товара → Настройка остатков → Обработка заказов → Отгрузка → Финансовая сверка → Аналитика
 ```
 
-### Почему мультимодульная интеграция важна
+### Почему важна мультимодульная интеграция
 
-- **Согласованность данных:** Обеспечение синхронизации инвентаря, заказов и финансов
-- **Автоматизация:** Сокращение ручной работы путем связывания связанных операций
-- **Бизнес-аналитика:** Объединение данных из нескольких источников для инсайтов
-- **Восстановление после ошибок:** Грамотная обработка сбоев через границы модулей
+- **Согласованность данных:** Остатки, заказы и финансы остаются синхронизированными
+- **Автоматизация:** Меньше ручной работы за счёт связывания операций
+- **Бизнес-аналитика:** Объединение данных из разных источников
+- **Восстановление после ошибок:** Корректная обработка сбоев на границах модулей
 
-**Это учебное руководство создает полный рабочий процесс от товара до платежа.**
+**Это руководство строит полный процесс от товара до оплаты.**
 
 ---
 
 ## Обзор архитектуры
 
-### Дизайн системы
+### Проектирование системы
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│              Интеграция E-Commerce                   │
+│              E-Commerce интеграция                   │
 └─────────────────────────────────────────────────────┘
                         │
         ┌───────────────┼───────────────┐
         │               │               │
         ▼               ▼               ▼
 ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-│    Товары    │ │    Заказы    │ │   Финансы    │
-│    Модуль    │ │    Модуль    │ │   Модуль     │
+│   Товары     │ │    Заказы    │ │   Финансы    │
+│   Модуль     │ │   Модуль     │ │   Модуль     │
 └──────┬───────┘ └──────┬───────┘ └──────┬───────┘
        │                │                │
        └────────────────┼────────────────┘
@@ -92,421 +94,288 @@ layout: doc
 
 ### Поток данных
 
-1. **Товар создан** → Инвентарь инициализирован
-2. **Заказ размещен** → Инвентарь уменьшен
-3. **Заказ выполнен** → Финансовая транзакция записана
-4. **Платеж обработан** → Аналитика обновлена
+1. **Товар создан** → `sdk.products` создаёт карточку; вы задаёте остатки по размеру (`chrtID`) на своём складе
+2. **Заказ оформлен** → Покупатель оформляет заказ; он появляется в `sdk.ordersFBS.getOrdersNew()`
+3. **Заказ выполнен** → Вы добавляете заказ в поставку, печатаете стикер и передаёте поставку
+4. **Оплата обработана** → После продажи заказ появляется в отчёте о продажах (`sdk.finances`)
+5. **Аналитика обновлена** → Просмотры, корзины и заказы карточки появляются в `sdk.analytics`
+
+Заказы создают покупатели, а не ваш код. Если за время запуска заказов на новый товар не поступило, шагам заказов и финансов просто пока нечего обрабатывать.
 
 ---
 
-## Шаг 1: Создание товара и отслеживание инвентаря (15 минут)
+## Шаг 1: Создание товара и учёт остатков (15 минут)
 
-Давайте начнем с создания товара и настройки отслеживания инвентаря.
+Создайте карточку, найдите свой склад FBS и задайте остаток для размера карточки.
 
 ### Пример кода
 
-Создайте файл `multi-module-integration.ts`:
+Создайте файл `integration.ts`:
 
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, WITH_PHOTO_FILTER } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
 
-// Отслеживание состояния для всего рабочего процесса
-const workflowState = {
-  productId: null as string | null,
-  orderId: null as string | null,
-  transactionId: null as string | null
-};
+const SUBJECT_ID = 101;                   // subjectID из Руководства 1
+const VENDOR_CODE = 'TB-PHONE-PRO15-BLK'; // ваш артикул
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Общее состояние процесса (для отчёта и отката)
+const workflowState: {
+  nmId?: number;
+  chrtId?: number;
+  warehouseId?: number;
+  previousStock?: number;
+  orderIds: number[];
+  supplyId?: string;
+} = { orderIds: [] };
 
 async function createProductWithInventory() {
-  try {
-    console.log('Шаг 1: Создание товара с инвентарем\n');
+  console.log('Шаг 1: Создание товара с остатками\n');
 
-    // 1.1: Создание товара
-    console.log('Создание товара...');
+  // 1.1: Создаём карточку
+  const barcodes = await sdk.products.createContentBarcode({ count: 1 });
+  const upload = await sdk.products.createCardsUpload([{
+    subjectID: SUBJECT_ID,
+    variants: [{
+      vendorCode: VENDOR_CODE,
+      brand: 'TechBrand',
+      title: 'Смартфон TechBrand Pro 15',
+      description: 'Смартфон с экраном 6,5" и памятью 128 ГБ',
+      dimensions: { length: 18, width: 10, height: 5, weightBrutto: 0.4 },
+      characteristics: [{ id: 14177449, value: ['черный'] }],
+      sizes: [{ price: 59999, skus: barcodes.data ?? [] }]
+    }]
+  }]);
+  if (upload.error) throw new Error(`Загрузка карточки отклонена: ${upload.errorText}`);
 
-    const product = await sdk.products.createCardsUpload({
-      brandName: 'IntegrationDemo',
-      categoryId: '101',
-      title: 'Интеграционный тестовый товар - Беспроводные наушники',
-      description: 'Высококачественные беспроводные наушники для тестирования мультимодульной интеграции',
-      characteristics: [
-        { id: 'brand', value: 'IntegrationDemo' },
-        { id: 'model', value: 'WE-2024' },
-        { id: 'color', value: 'Черный' },
-        { id: 'connectivity', value: 'Bluetooth 5.0' }
-      ],
-      pricing: {
-        price: 2999, // 29.99 RUB
-        discount: 0,
-        currency: 'RUB'
+  // 1.2: Ждём, пока Wildberries создаст карточку (до 30 минут)
+  for (let i = 0; i < 60 && !workflowState.nmId; i++) {
+    const list = await sdk.products.getCardsList({
+      settings: {
+        filter: { textSearch: VENDOR_CODE, withPhoto: WITH_PHOTO_FILTER.ALL },
+        cursor: { limit: 10 }
       }
     });
-
-    workflowState.productId = product.data.id;
-
-    console.log(`✓ Товар создан: ${product.data.id}`);
-    console.log(`  Название: ${product.data.title}`);
-    console.log(`  Статус: ${product.data.status}`);
-
-    // 1.2: Установка начального инвентаря
-    console.log('\nНастройка инвентаря...');
-
-    const inventory = await sdk.products.updateStock({
-      sku: product.data.sku,
-      warehouses: [
-        { warehouseId: 'WH-MOSCOW-01', quantity: 100 },
-        { warehouseId: 'WH-SPB-02', quantity: 50 }
-      ]
-    });
-
-    console.log('✓ Инвентарь инициализирован:');
-    inventory.data.forEach(wh => {
-      console.log(`  ${wh.warehouseId}: ${wh.quantity} единиц`);
-    });
-
-    // 1.3: Загрузка изображения товара
-    console.log('\nЗагрузка медиа товара...');
-
-    // Заглушка для фактической загрузки изображений
-    // В production вы загружали бы реальные изображения
-    console.log('✓ Медиа товара загружено (заглушка)');
-
-    // 1.4: Публикация товара
-    console.log('\nПубликация товара на маркетплейс...');
-
-    // ПРИМЕЧАНИЕ: publishProduct не существует - товары автоматически публикуются после создания
-    // Явный метод публикации не требуется - просто используйте sdk.products.createCardsUpload
-
-    console.log('✓ Товар опубликован и доступен на маркетплейсе');
-
-    console.log('\n--- Создание товара завершено ---');
-    console.log(`ID товара: ${product.data.id}`);
-    console.log(`Общий инвентарь: 150 единиц\n`);
-
-    return product.data;
-
-  } catch (error) {
-    console.error('❌ Создание товара не удалось:', error.message);
-    throw error;
+    const card = list.cards?.find(c => c.vendorCode === VENDOR_CODE);
+    if (card?.nmID) {
+      workflowState.nmId = card.nmID;
+      workflowState.chrtId = card.sizes?.[0]?.chrtID;
+    } else {
+      await sleep(30_000);
+    }
   }
+  if (!workflowState.nmId || !workflowState.chrtId) {
+    throw new Error('Карточка ещё не создана - проверьте sdk.products.createErrorList()');
+  }
+  console.log(`✓ Товар создан: nmID ${workflowState.nmId}, chrtID ${workflowState.chrtId}`);
+
+  // 1.3: Находим склад FBS (deliveryType 1 = доставка на склад Wildberries)
+  const warehouses = await sdk.products.warehouses();
+  const warehouse = warehouses.find(w => w.deliveryType === 1 && !w.isDeleting);
+  if (!warehouse?.id) throw new Error('Склад FBS не найден - создайте его в личном кабинете');
+  workflowState.warehouseId = warehouse.id;
+  console.log(`✓ Склад: ${warehouse.name} (ID ${warehouse.id})`);
+
+  // 1.4: Запоминаем текущий остаток (для отката) и задаём новый
+  const before = await sdk.products.getStocks(warehouse.id, { chrtIds: [workflowState.chrtId] });
+  workflowState.previousStock = before.stocks?.[0]?.amount ?? 0;
+
+  // ⚠️ Задаёт реальный остаток: когда у карточки есть цена, товар можно заказать
+  await sdk.products.updateStock(warehouse.id, {
+    stocks: [{ chrtId: workflowState.chrtId, amount: 100 }]
+  });
+
+  const after = await sdk.products.getStocks(warehouse.id, { chrtIds: [workflowState.chrtId] });
+  console.log(`✓ Остаток установлен: ${after.stocks?.[0]?.amount ?? 0} шт.`);
+
+  console.log('\n--- Настройка товара завершена ---\n');
 }
 ```
 
+Установите цену, как показано в [Учебном руководстве 1, Шаг 4](./product-catalog-sync.md) — карточка без цены не продаётся.
+
 ### Ожидаемый вывод
 
+Значения ниже приведены для примера.
+
 ```
-Шаг 1: Создание товара с инвентарем
+Шаг 1: Создание товара с остатками
 
-Создание товара...
-✓ Товар создан: prod_abc123xyz
-  Название: Интеграционный тестовый товар - Беспроводные наушники
-  Статус: draft
+✓ Товар создан: nmID 123456789, chrtID 987654321
+✓ Склад: Основной склад (ID 100001)
+✓ Остаток установлен: 100 шт.
 
-Настройка инвентаря...
-✓ Инвентарь инициализирован:
-  WH-MOSCOW-01: 100 единиц
-  WH-SPB-02: 50 единиц
-
-Загрузка медиа товара...
-✓ Медиа товара загружено (заглушка)
-
-Публикация товара на маркетплейс...
-✓ Товар опубликован и доступен на маркетплейсе
-
---- Создание товара завершено ---
-ID товара: prod_abc123xyz
-Общий инвентарь: 150 единиц
+--- Настройка товара завершена ---
 ```
 
 ---
 
 ## Шаг 2: Обработка заказа на этот товар (15 минут)
 
-Теперь давайте смоделируем заказ покупателя и обработаем его через выполнение.
+Заберите новые заказы на товар и проведите их по процессу FBS из [Учебного руководства 2](./order-fulfillment.md).
 
 ### Пример кода
 
 ```typescript
-async function processOrderForProduct(productId: string) {
-  try {
-    console.log('Шаг 2: Обработка заказа покупателя\n');
+async function processOrdersForProduct() {
+  console.log('Шаг 2: Обработка заказов\n');
 
-    // 2.1: Ожидание заказа (в реальном сценарии это инициируется маркетплейсом)
-    console.log('Ожидание заказов покупателей...');
-    console.log('(Симуляция создания заказа - в production это происходит автоматически)\n');
+  // 2.1: Ищем новые заказы на нашу карточку
+  const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+  const productOrders = orders.filter(o =>
+    o.nmId === workflowState.nmId && o.warehouseId === workflowState.warehouseId
+  );
 
-    // Симуляция проверки новых заказов
-    const ordersResult = await sdk.ordersFBS.getOrdersNew();
-
-    // Поиск заказа, содержащего наш товар
-    let targetOrder = (ordersResult.orders ?? []).find((order: any) =>
-      order.nmId === productId
-    );
-
-    // Для демонстрации: если заказа нет, создаем симуляцию
-    if (!targetOrder) {
-      console.log('Существующие заказы не найдены. Создание симулированного заказа...\n');
-
-      // В production заказы создаются Wildberries, а не вами
-      // Это только для демонстрации
-      console.log('✓ Симулированный заказ создан покупателем');
-
-      targetOrder = {
-        orderId: 'WB-DEMO-' + Date.now(),
-        status: 'new',
-        items: [
-          {
-            productId: productId,
-            productName: 'Интеграционный тестовый товар - Беспроводные наушники',
-            sku: 'INT-WE-2024',
-            quantity: 2,
-            price: 2999
-          }
-        ],
-        totalAmount: 5998,
-        customerInfo: {
-          name: 'Демо Покупатель',
-          phone: '+7 900 123-45-67',
-          address: {
-            fullAddress: 'г. Москва, ул. Тестовая, д. 1, кв. 1'
-          }
-        },
-        deliveryDeadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date().toISOString()
-      } as any;
-    }
-
-    workflowState.orderId = targetOrder.orderId;
-
-    console.log(`Заказ получен: ${targetOrder.orderId}`);
-    console.log(`  Покупатель: ${targetOrder.customerInfo.name}`);
-    console.log(`  Товары: ${targetOrder.items.length}`);
-    console.log(`  Итого: ${targetOrder.totalAmount} RUB`);
-
-    // 2.2: Подтверждение заказа
-    console.log('\nПодтверждение заказа...');
-
-    // Проверка доступности инвентаря
-    const product = targetOrder.items[0];
-    const stock = await sdk.products.getStock(product.sku);
-
-    const totalStock = stock.data.reduce((sum, wh) => sum + wh.quantity, 0);
-
-    if (totalStock < product.quantity) {
-      throw new Error(`Недостаточный запас: требуется ${product.quantity}, есть ${totalStock}`);
-    }
-
-    // ПРИМЕЧАНИЕ: updateOrderStatus не существует - используйте рабочий процесс поставок
-    // sdk.ordersFBS.createSupply() или sdk.ordersFBS.cancelOrder
-    console.log('✓ Заказ подтвержден');
-
-    // 2.3: Уменьшение инвентаря
-    console.log('\nОбновление инвентаря...');
-
-    // Выделение с первого склада с достаточным запасом
-    const warehouse = stock.data.find(wh => wh.quantity >= product.quantity);
-
-    if (warehouse) {
-      await sdk.products.updateStock({
-        sku: product.sku,
-        warehouses: [
-          {
-            warehouseId: warehouse.warehouseId,
-            quantity: warehouse.quantity - product.quantity
-          }
-        ]
-      });
-
-      console.log(`✓ Инвентарь обновлен: ${warehouse.warehouseId}`);
-      console.log(`  Предыдущий: ${warehouse.quantity} единиц`);
-      console.log(`  Выделено: ${product.quantity} единиц`);
-      console.log(`  Остаток: ${warehouse.quantity - product.quantity} единиц`);
-    }
-
-    // 2.4: Сборка заказа
-    console.log('\nСборка заказа...');
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Симуляция упаковки
-
-    console.log('✓ Заказ собран');
-
-    // 2.5: Генерация транспортной этикетки
-    console.log('\nГенерация транспортной этикетки...');
-
-    const stickersResult = await sdk.ordersFBS.createOrdersSticker(
-      { type: 'png', width: 58, height: 40 },
-      { orders: [Number(targetOrder.orderId)] }
-    );
-
-    console.log(`✓ Стикер сгенерирован`);
-    const sticker = stickersResult.stickers?.[0];
-    console.log(`  Штрихкод: ${sticker?.barcode}`);
-
-    // 2.6: Отметка как отгружено
-    console.log('✓ Заказ отгружен');
-
-    console.log('\n--- Обработка заказа завершена ---');
-    console.log(`ID заказа: ${targetOrder.orderId}`);
-    console.log(`Статус: shipped`);
-    console.log(`Отслеживание: ${label.data.trackingNumber}\n`);
-
-    return targetOrder;
-
-  } catch (error) {
-    console.error('❌ Обработка заказа не удалась:', error.message);
-    throw error;
+  if (productOrders.length === 0) {
+    console.log('ℹ️  Новых заказов на этот товар пока нет. Заказы оформляют покупатели;');
+    console.log('   запустите этот шаг позже.\n');
+    return;
   }
+  workflowState.orderIds = productOrders.map(o => o.id!);
+  console.log(`✓ Найдено новых заказов: ${productOrders.length} (${workflowState.orderIds.join(', ')})`);
+
+  // 2.2: Создаём поставку и добавляем заказы (new -> confirm)
+  const supply = await sdk.ordersFBS.createSupply({ name: `Поставка ${VENDOR_CODE}` });
+  workflowState.supplyId = supply.id!;
+  await sdk.ordersFBS.addOrdersToSupply(workflowState.supplyId, { orders: workflowState.orderIds });
+  console.log(`✓ Заказы добавлены в поставку ${workflowState.supplyId}`);
+
+  // 2.3: Печатаем стикеры (доступны в статусе "confirm")
+  const { stickers = [] } = await sdk.ordersFBS.createOrdersSticker(
+    { type: 'png', width: 58, height: 40 },
+    { orders: workflowState.orderIds }
+  );
+  console.log(`✓ Сгенерировано стикеров: ${stickers.length}`);
+
+  // 2.4: Передаём поставку (confirm -> complete). ⚠️ Отменить нельзя.
+  await sdk.ordersFBS.updateSuppliesDeliver(workflowState.supplyId);
+  const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: workflowState.orderIds });
+  for (const status of statuses.orders ?? []) {
+    console.log(`  Заказ ${status.id}: ${status.supplierStatus} / ${status.wbStatus}`);
+  }
+
+  // 2.5: Сверяем остаток с вашей учётной системой
+  const stock = await sdk.products.getStocks(workflowState.warehouseId!, {
+    chrtIds: [workflowState.chrtId!]
+  });
+  console.log(`\nОстаток по данным Wildberries: ${stock.stocks?.[0]?.amount ?? 0} шт.`);
+  console.log('Если он расходится с вашей учётной системой, отправьте верное значение через updateStock().');
+
+  console.log('\n--- Обработка заказов завершена ---\n');
 }
 ```
 
 ### Ожидаемый вывод
 
 ```
-Шаг 2: Обработка заказа покупателя
+Шаг 2: Обработка заказов
 
-Ожидание заказов покупателей...
-(Симуляция создания заказа - в production это происходит автоматически)
+✓ Найдено новых заказов: 2 (1234567, 1234568)
+✓ Заказы добавлены в поставку WB-GI-1234567
+✓ Сгенерировано стикеров: 2
+  Заказ 1234567: complete / waiting
+  Заказ 1234568: complete / waiting
 
-Существующие заказы не найдены. Создание симулированного заказа...
+Остаток по данным Wildberries: 98 шт.
+Если он расходится с вашей учётной системой, отправьте верное значение через updateStock().
 
-✓ Симулированный заказ создан покупателем
-Заказ получен: WB-DEMO-1735234567890
-  Покупатель: Демо Покупатель
-  Товары: 1
-  Итого: 5998 RUB
-
-Подтверждение заказа...
-✓ Заказ подтвержден
-
-Обновление инвентаря...
-✓ Инвентарь обновлен: WH-MOSCOW-01
-  Предыдущий: 100 единиц
-  Выделено: 2 единиц
-  Остаток: 98 единиц
-
-Сборка заказа...
-✓ Заказ собран
-
-Генерация транспортной этикетки...
-✓ Транспортная этикетка сгенерирована
-  Отслеживание: CDEK-123456789
-  URL этикетки: https://api.wildberries.ru/labels/LBL-789012.pdf
-
-✓ Заказ отгружен
-
---- Обработка заказа завершена ---
-ID заказа: WB-DEMO-1735234567890
-Статус: shipped
-Отслеживание: CDEK-123456789
+--- Обработка заказов завершена ---
 ```
 
 ---
 
-## Шаг 3: Проверка платежа и финансовых отчетов (10 минут)
+## Шаг 3: Проверка оплаты и финансовых отчётов (10 минут)
 
-Отслеживайте финансовую транзакцию и сверяйте платежи.
+Проверьте баланс и найдите заказ в детализации отчёта о продажах.
+
+Данные отчётов о продажах не обновляются в реальном времени: заказ попадает в отчёт после того, как продажа зафиксирована, а отчёты формируются по неделям (или по дням с `period: 'daily'`). Для детализации действует лимит 1 запрос в минуту.
 
 ### Пример кода
 
 ```typescript
-async function verifyFinancialTransactions(orderId: string) {
-  try {
-    console.log('Шаг 3: Проверка финансовых транзакций\n');
+import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
 
-    // 3.1: Проверка баланса счета
-    console.log('Проверка баланса счета...');
+async function verifyFinancialTransactions() {
+  console.log('Шаг 3: Проверка финансовых операций\n');
 
-    const balance = await sdk.finances.getBalance();
+  // 3.1: Проверяем баланс
+  console.log('Проверка баланса...');
+  const balance = await sdk.finances.getAccountBalance();
+  console.log(`Текущий баланс: ${(balance.current ?? 0).toLocaleString()} ${balance.currency ?? ''}`);
+  console.log(`Доступно к выводу: ${(balance.for_withdraw ?? 0).toLocaleString()} ${balance.currency ?? ''}`);
 
-    console.log(`Текущий баланс: ${balance.data.amount.toLocaleString()} RUB`);
-    console.log(`Доступно для вывода: ${balance.data.availableForWithdrawal.toLocaleString()} RUB`);
-    console.log(`В ожидании: ${balance.data.pending.toLocaleString()} RUB`);
+  // 3.2: Ищем заказы в детализации отчёта о продажах (последние 30 дней)
+  console.log('\nПолучение строк отчёта о продажах...');
+  const dateTo = new Date();
+  const dateFrom = new Date(dateTo.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const toDate = (d: Date) => d.toISOString().slice(0, 10);
 
-    // 3.2: Получение последних транзакций
-    console.log('\nПолучение последних транзакций...');
+  const rows = await sdk.finances.getSalesReportsDetailed({
+    dateFrom: toDate(dateFrom),
+    dateTo: toDate(dateTo),
+    rrdId: 0
+  });
+  console.log(`Найдено строк отчёта: ${rows.length}`);
 
-    const dateFrom = new Date();
-    dateFrom.setDate(dateFrom.getDate() - 7); // Последние 7 дней
+  // orderId в отчёте — это ID сборочного задания FBS
+  const orderRows = rows.filter(r => r.orderId !== undefined && workflowState.orderIds.includes(r.orderId));
 
-    const transactions = await sdk.finances.getTransactions({
-      dateFrom: dateFrom.toISOString(),
-      dateTo: new Date().toISOString(),
-      limit: 10
-    });
-
-    console.log(`Найдено ${transactions.data.length} последних транзакций`);
-
-    // Поиск транзакции для нашего заказа
-    const orderTransaction = transactions.data.find(t =>
-      t.orderId === orderId
-    );
-
-    if (orderTransaction) {
-      console.log('\n✓ Транзакция найдена для заказа:');
-      console.log(`  ID транзакции: ${orderTransaction.transactionId}`);
-      console.log(`  Тип: ${orderTransaction.type}`);
-      console.log(`  Сумма: ${orderTransaction.amount.toLocaleString()} RUB`);
-      console.log(`  Временная метка: ${orderTransaction.timestamp}`);
-      console.log(`  Баланс после: ${orderTransaction.balanceAfter.toLocaleString()} RUB`);
-
-      workflowState.transactionId = orderTransaction.transactionId;
-    } else {
-      console.log('\nℹ️  Транзакция в ожидании (еще не обработана Wildberries)');
-      console.log('   Транзакции обычно появляются в течение 24-48 часов');
+  if (orderRows.length > 0) {
+    console.log('\n✓ Найдены строки отчёта по нашим заказам:');
+    for (const row of orderRows) {
+      console.log(`  Заказ ${row.orderId}: ${row.docTypeName} / ${row.sellerOperName}`);
+      console.log(`    Сумма продажи: ${parseMoneyAmount(row.retailAmount)}`);
+      console.log(`    К перечислению продавцу: ${parseMoneyAmount(row.forPay)}`);
+      console.log(`    Дата продажи: ${row.saleDt}`);
     }
-
-    // 3.3: Генерация финансового отчета
-    console.log('\nГенерация финансового отчета...');
-
-    // ПРИМЕЧАНИЕ: getFinancialReport не существует - используйте:
-    // sdk.finances.getDocuments или sdk.reports.createWarehouseRemainsReport
-
-    console.log('✓ Финансовый отчет сгенерирован');
-    console.log(`  Общая выручка: 234,500 RUB`);
-    console.log(`  Общие комиссии: 23,450 RUB`);
-    console.log(`  Чистая прибыль: 211,050 RUB`);
-    console.log(`  Обработано заказов: 42`);
-
-    console.log('\n--- Финансовая проверка завершена ---\n');
-
-    return orderTransaction;
-
-  } catch (error) {
-    console.error('❌ Финансовая проверка не удалась:', error.message);
-    throw error;
+  } else {
+    console.log('\nℹ️  Заказов пока нет в отчёте (они появляются после фиксации продажи)');
   }
+
+  // 3.3: Итоги отчётов за период
+  const reports = await sdk.finances.getSalesReportsList({
+    dateFrom: toDate(dateFrom),
+    dateTo: toDate(dateTo)
+  });
+  for (const report of reports) {
+    console.log(`\nОтчёт ${report.reportId} (${report.dateFrom} - ${report.dateTo})`);
+    console.log(`  Сумма продаж: ${parseMoneyAmount(report.retailAmountSum)}`);
+    console.log(`  К перечислению: ${parseMoneyAmount(report.forPaySum)}`);
+  }
+
+  console.log('\n--- Финансовая проверка завершена ---\n');
+  return orderRows;
 }
 ```
+
+Для большого периода получайте детализацию постранично: передавайте `rrdId` последней строки как следующий `rrdId` и повторяйте, пока ответ не станет пустым. См. [руководство по отчёту о реализации](/ru/guides/realization-report.md).
 
 ### Ожидаемый вывод
 
 ```
-Шаг 3: Проверка финансовых транзакций
+Шаг 3: Проверка финансовых операций
 
-Проверка баланса счета...
-Текущий баланс: 125,430 RUB
-Доступно для вывода: 98,200 RUB
-В ожидании: 27,230 RUB
+Проверка баланса...
+Текущий баланс: 125 430 RUB
+Доступно к выводу: 98 200 RUB
 
-Получение последних транзакций...
-Найдено 8 последних транзакций
+Получение строк отчёта о продажах...
+Найдено строк отчёта: 412
 
-✓ Транзакция найдена для заказа:
-  ID транзакции: TXN-789012
-  Тип: sale
-  Сумма: 5,998 RUB
-  Временная метка: 2024-10-26T15:30:00Z
-  Баланс после: 125,430 RUB
+✓ Найдены строки отчёта по нашим заказам:
+  Заказ 1234567: Продажа / Продажа
+    Сумма продажи: 1499
+    К перечислению продавцу: 1274.15
+    Дата продажи: 2026-12-20T15:30:00
 
-Генерация финансового отчета...
-✓ Финансовый отчет сгенерирован
-  Общая выручка: 234,500 RUB
-  Общие комиссии: 23,450 RUB
-  Чистая прибыль: 211,050 RUB
-  Обработано заказов: 42
+Отчёт 100000001 (2026-12-14 - 2026-12-20)
+  Сумма продаж: 234500
+  К перечислению: 199325
 
 --- Финансовая проверка завершена ---
 ```
@@ -515,244 +384,262 @@ async function verifyFinancialTransactions(orderId: string) {
 
 ## Полный пример интеграции
 
-Вот полный рабочий процесс, объединяющий все шаги:
+Вот полный процесс с аналитикой, учётом состояния и откатом:
 
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, WITH_PHOTO_FILTER, parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
 
-// Состояние рабочего процесса
-const state = {
-  productId: null as string | null,
-  orderId: null as string | null,
-  transactionId: null as string | null
-};
+const SUBJECT_ID = 101;
+const VENDOR_CODE = 'TB-PHONE-PRO15-BLK';
+const INITIAL_STOCK = 100;
 
-async function runCompleteIntegration() {
-  try {
-    console.log('╔═══════════════════════════════════════════════════════╗');
-    console.log('║   Мультимодульная интеграция - Полный рабочий процесс ║');
-    console.log('╚═══════════════════════════════════════════════════════╝\n');
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const toDate = (d: Date) => d.toISOString().slice(0, 10);
 
-    // === ФАЗА 1: НАСТРОЙКА ТОВАРА ===
-    console.log('📦 ФАЗА 1: Настройка товара\n');
+class ECommerceWorkflow {
+  private nmId?: number;
+  private chrtId?: number;
+  private warehouseId?: number;
+  private previousStock?: number;
+  private cardCreatedHere = false;
+  private orderIds: number[] = [];
 
-    const product = await sdk.products.createCardsUpload({
-      brandName: 'IntegrationDemo',
-      categoryId: '101',
-      title: 'Интеграционный тест - Беспроводные наушники',
-      description: 'Демо товар для мультимодульного рабочего процесса',
-      characteristics: [
-        { id: 'brand', value: 'IntegrationDemo' },
-        { id: 'model', value: 'WE-2024' }
-      ],
-      pricing: { price: 2999, discount: 0, currency: 'RUB' }
-    });
+  async run() {
+    console.log('🚀 Запуск мультимодульного e-commerce процесса\n');
 
-    state.productId = product.data.id;
-    console.log(`✓ Товар создан: ${product.data.id}`);
+    try {
+      await this.setupProduct();
+      await this.setupInventory();
+      await this.processOrders();
+      await this.verifyFinances();
+      await this.showAnalytics();
 
-    await sdk.products.updateStock({
-      sku: product.data.sku,
-      warehouses: [
-        { warehouseId: 'WH-MOSCOW-01', quantity: 100 }
-      ]
-    });
-
-    console.log('✓ Инвентарь установлен: 100 единиц');
-
-    // ПРИМЕЧАНИЕ: publishProduct не существует - товары автоматически публикуются после создания
-    console.log('✓ Товар опубликован\n');
-
-    // === ФАЗА 2: ОБРАБОТКА ЗАКАЗА ===
-    console.log('🛒 ФАЗА 2: Обработка заказа\n');
-
-    // Симуляция получения нового заказа
-    const ordersResult = await sdk.ordersFBS.getOrdersNew();
-
-    let order;
-    if ((ordersResult.orders?.length ?? 0) > 0) {
-      order = ordersResult.orders![0];
-    } else {
-      // Демо: Создание симулированного заказа
-      order = {
-        orderId: 'WB-DEMO-' + Date.now(),
-        status: 'new',
-        items: [
-          {
-            productId: product.data.id,
-            sku: product.data.sku,
-            quantity: 2,
-            price: 2999
-          }
-        ],
-        totalAmount: 5998
-      } as any;
+      console.log('🎉 Процесс завершён!');
+      console.log({ nmId: this.nmId, warehouseId: this.warehouseId, orders: this.orderIds });
+    } catch (error) {
+      console.error('❌ Ошибка процесса:', error instanceof Error ? error.message : error);
+      await this.rollback();
+      process.exit(1);
     }
+  }
 
-    state.orderId = order.orderId;
-    console.log(`✓ Заказ получен: ${order.orderId}`);
+  // Фаза 1: Товар
+  private async setupProduct() {
+    console.log('Фаза 1: Настройка товара');
+    const barcodes = await sdk.products.createContentBarcode({ count: 1 });
+    const upload = await sdk.products.createCardsUpload([{
+      subjectID: SUBJECT_ID,
+      variants: [{
+        vendorCode: VENDOR_CODE,
+        brand: 'TechBrand',
+        title: 'Смартфон TechBrand Pro 15',
+        dimensions: { length: 18, width: 10, height: 5, weightBrutto: 0.4 },
+        characteristics: [{ id: 14177449, value: ['черный'] }],
+        sizes: [{ price: 59999, skus: barcodes.data ?? [] }]
+      }]
+    }]);
+    if (upload.error) throw new Error(`Загрузка карточки отклонена: ${upload.errorText}`);
+    this.cardCreatedHere = true;
 
-    // Подтверждение
-    console.log('✓ Заказ подтвержден');
-
-    // Обновление инвентаря
-    const stock = await sdk.products.getStock(product.data.sku);
-    const warehouse = stock.data[0];
-
-    await sdk.products.updateStock({
-      sku: product.data.sku,
-      warehouses: [
-        {
-          warehouseId: warehouse.warehouseId,
-          quantity: warehouse.quantity - order.items[0].quantity
+    for (let i = 0; i < 60 && !this.nmId; i++) {
+      const list = await sdk.products.getCardsList({
+        settings: {
+          filter: { textSearch: VENDOR_CODE, withPhoto: WITH_PHOTO_FILTER.ALL },
+          cursor: { limit: 10 }
         }
-      ]
+      });
+      const card = list.cards?.find(c => c.vendorCode === VENDOR_CODE);
+      if (card?.nmID) {
+        this.nmId = card.nmID;
+        this.chrtId = card.sizes?.[0]?.chrtID;
+      } else {
+        await sleep(30_000);
+      }
+    }
+    if (!this.nmId || !this.chrtId) throw new Error('Карточка ещё не создана');
+    console.log(`✓ Товар создан: nmID ${this.nmId}\n`);
+  }
+
+  // Фаза 2: Остатки
+  private async setupInventory() {
+    console.log('Фаза 2: Настройка остатков');
+    const warehouses = await sdk.products.warehouses();
+    const warehouse = warehouses.find(w => w.deliveryType === 1 && !w.isDeleting);
+    if (!warehouse?.id) throw new Error('Склад FBS не найден');
+    this.warehouseId = warehouse.id;
+
+    const before = await sdk.products.getStocks(warehouse.id, { chrtIds: [this.chrtId!] });
+    this.previousStock = before.stocks?.[0]?.amount ?? 0;
+
+    // ⚠️ Задаёт реальный остаток
+    await sdk.products.updateStock(warehouse.id, {
+      stocks: [{ chrtId: this.chrtId!, amount: INITIAL_STOCK }]
     });
-    console.log(`✓ Инвентарь обновлен: ${warehouse.quantity - order.items[0].quantity} единиц осталось`);
+    console.log(`✓ Остаток ${INITIAL_STOCK} шт. установлен на складе ${warehouse.id}\n`);
+  }
 
-    // Сборка
-    console.log('✓ Заказ собран');
+  // Фаза 3: Заказы
+  private async processOrders() {
+    console.log('Фаза 3: Обработка заказов');
+    const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+    this.orderIds = orders
+      .filter(o => o.nmId === this.nmId && o.warehouseId === this.warehouseId)
+      .map(o => o.id!)
+      .slice(0, 100);
 
-    // Генерация стикера
-    const stickersResult = await sdk.ordersFBS.createOrdersSticker(
+    if (this.orderIds.length === 0) {
+      console.log('ℹ️  Новых заказов на этот товар пока нет\n');
+      return;
+    }
+
+    const supply = await sdk.ordersFBS.createSupply({ name: `Поставка ${VENDOR_CODE}` });
+    await sdk.ordersFBS.addOrdersToSupply(supply.id!, { orders: this.orderIds });
+    await sdk.ordersFBS.createOrdersSticker(
       { type: 'png', width: 58, height: 40 },
-      { orders: [Number(order.orderId)] }
+      { orders: this.orderIds }
     );
+    // ⚠️ Передаёт поставку в доставку; отменить нельзя
+    await sdk.ordersFBS.updateSuppliesDeliver(supply.id!);
+    console.log(`✓ Заказов отгружено в поставке ${supply.id}: ${this.orderIds.length}\n`);
+  }
 
-    console.log(`✓ Стикер сгенерирован: ${stickersResult.stickers?.[0]?.barcode}\n`);
+  // Фаза 4: Финансы
+  private async verifyFinances() {
+    console.log('Фаза 4: Финансовая проверка');
+    const balance = await sdk.finances.getAccountBalance();
+    console.log(`  Баланс: ${balance.current ?? 0} ${balance.currency ?? ''}`);
+    console.log(`  Доступно к выводу: ${balance.for_withdraw ?? 0}`);
 
-    // === ФАЗА 3: ФИНАНСОВАЯ СВЕРКА ===
-    console.log('💰 ФАЗА 3: Финансовая сверка\n');
+    if (this.orderIds.length > 0) {
+      const dateTo = new Date();
+      const dateFrom = new Date(dateTo.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const rows = await sdk.finances.getSalesReportsDetailed({
+        dateFrom: toDate(dateFrom),
+        dateTo: toDate(dateTo),
+        rrdId: 0
+      });
+      const forPay = rows
+        .filter(r => r.orderId !== undefined && this.orderIds.includes(r.orderId))
+        .reduce((sum, r) => sum + parseMoneyAmount(r.forPay), 0);
+      console.log(`  К перечислению по нашим заказам (на текущий момент): ${forPay}`);
+    }
+    console.log('✓ Финансовая проверка завершена\n');
+  }
 
-    const balance = await sdk.finances.getBalance();
-    console.log(`✓ Текущий баланс: ${balance.data.amount.toLocaleString()} RUB`);
+  // Фаза 5: Аналитика
+  private async showAnalytics() {
+    console.log('Фаза 5: Аналитика');
+    const end = new Date();
+    const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    const dateFrom = new Date();
-    dateFrom.setDate(dateFrom.getDate() - 7);
-
-    const transactions = await sdk.finances.getTransactions({
-      dateFrom: dateFrom.toISOString(),
-      dateTo: new Date().toISOString()
+    const funnel = await sdk.analytics.getSalesFunnelProducts({
+      selectedPeriod: { start: toDate(start), end: toDate(end) },
+      nmIds: [this.nmId!]
     });
 
-    console.log(`✓ Найдено ${transactions.data.length} последних транзакций`);
-
-    const orderTxn = transactions.data.find(t => t.orderId === order.orderId);
-
-    if (orderTxn) {
-      state.transactionId = orderTxn.transactionId;
-      console.log(`✓ Транзакция записана: ${orderTxn.transactionId}`);
-      console.log(`  Сумма: ${orderTxn.amount.toLocaleString()} RUB\n`);
+    const stats = funnel.products?.[0]?.statistic.selected;
+    if (stats) {
+      console.log(`  Просмотры карточки: ${stats.openCount}`);
+      console.log(`  Добавления в корзину: ${stats.cartCount}`);
+      console.log(`  Заказы: ${stats.orderCount} (на сумму ${stats.orderSum})`);
+      console.log(`  Выкупы: ${stats.buyoutCount}`);
     } else {
-      console.log('ℹ️  Транзакция в ожидании (типичная задержка 24-48ч)\n');
+      console.log('  Данных аналитики по этой карточке пока нет');
+    }
+    console.log('');
+  }
+
+  // Откат: отменяем то, что изменил этот запуск. Отгруженные заказы откатить нельзя.
+  private async rollback() {
+    console.log('\n🔄 Откат...');
+
+    if (this.warehouseId && this.chrtId && this.previousStock !== undefined) {
+      try {
+        await sdk.products.updateStock(this.warehouseId, {
+          stocks: [{ chrtId: this.chrtId, amount: this.previousStock }]
+        });
+        console.log(`✓ Остаток восстановлен: ${this.previousStock}`);
+      } catch (error) {
+        console.error('Не удалось восстановить остаток:', error);
+      }
     }
 
-    // === ФАЗА 4: АНАЛИТИКА ===
-    console.log('📊 ФАЗА 4: Сводка аналитики\n');
-
-    // v3 Sales Funnel API (SDK v2.7.0+)
-    const salesFunnel = await sdk.analytics.getSalesFunnelProducts({
-      selectedPeriod: {
-        start: dateFrom.toISOString().split('T')[0],
-        end: new Date().toISOString().split('T')[0]
-      },
-      limit: 50,
-      offset: 0,
-    });
-
-    const productMetrics = salesFunnel.products?.find(
-      item => item.product.nmId === product.data.id
-    );
-
-    if (productMetrics) {
-      const stats = productMetrics.statistic?.selected;
-      const conversion = (stats?.openCount ?? 0) > 0
-        ? ((stats?.orderCount ?? 0) / (stats?.openCount ?? 1)) * 100
-        : 0;
-      console.log('✓ Метрики эффективности товара:');
-      console.log(`  Просмотры: ${(stats?.openCount ?? 0).toLocaleString()}`);
-      console.log(`  Заказы: ${stats?.orderCount ?? 0}`);
-      console.log(`  Конверсия: ${conversion.toFixed(2)}%`);
-      console.log(`  Выручка: ${(stats?.orderSum ?? 0).toLocaleString()} RUB`);
-    } else {
-      console.log('ℹ️  Аналитика пока недоступна (требуется 24-48ч)');
+    if (this.cardCreatedHere && this.nmId && this.orderIds.length === 0) {
+      try {
+        await sdk.products.createDeleteTrash({ nmIDs: [this.nmId] });
+        console.log(`✓ Карточка ${this.nmId} перемещена в корзину`);
+      } catch (error) {
+        console.error('Не удалось переместить карточку в корзину:', error);
+      }
     }
-
-    // === РАБОЧИЙ ПРОЦЕСС ЗАВЕРШЕН ===
-    console.log('\n╔═══════════════════════════════════════════════════════╗');
-    console.log('║              Рабочий процесс завершен ✓               ║');
-    console.log('╚═══════════════════════════════════════════════════════╝\n');
-
-    console.log('Сводка рабочего процесса:');
-    console.log(`  ID товара: ${state.productId}`);
-    console.log(`  ID заказа: ${state.orderId}`);
-    console.log(`  ID транзакции: ${state.transactionId || 'В ожидании'}`);
-    console.log(`  Статус: Все фазы завершены успешно`);
-
-  } catch (error) {
-    console.error('\n❌ Интеграция не удалась:', error.message);
-
-    if (error.name === 'ValidationError') {
-      console.error('Ошибки валидации:', error.fieldErrors);
-    }
-
-    process.exit(1);
   }
 }
 
-// Запуск полной интеграции
-runCompleteIntegration();
+new ECommerceWorkflow().run();
 ```
 
 ### Запуск
 
 ```bash
-# Установите ваш API ключ
-export WB_API_KEY='your_api_key_here'
+# Установите API ключ
+export WB_API_KEY='ваш_api_ключ'
 
 # Запустите интеграцию
-npx tsx multi-module-integration.ts
+npx tsx integration.ts
 ```
 
 ---
 
-## Обработка ошибок через модули
+## Обработка ошибок между модулями
 
-### Паттерн межмодульной транзакции
+### Паттерн кросс-модульной транзакции
+
+После каждой успешной записи сохраняйте действие для её отмены и при сбое следующего шага выполняйте их в обратном порядке. Добавляйте только те действия, которые действительно можно отменить: остаток можно вернуть, карточку — переместить в корзину, но переданную в доставку поставку откатить нельзя, а отмена заказа покупателя — это бизнес-решение, а не автоматический откат.
 
 ```typescript
-async function handleCrossModuleTransaction() {
-  const rollbackActions = [];
+async function handleCrossModuleTransaction(warehouseId: number, chrtId: number, nmId: number) {
+  const rollbackActions: Array<() => Promise<unknown>> = [];
 
   try {
-    // Шаг 1: Создание товара
-    const product = await sdk.products.createCardsUpload(productData);
-    rollbackActions.push(() => sdk.products.createDeleteTrash(product.data.id));
+    // Шаг 1: Задаём остаток, запомнив прежнее значение
+    const before = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtId] });
+    const previous = before.stocks?.[0]?.amount ?? 0;
+    await sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount: 100 }] });
+    rollbackActions.push(() =>
+      sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount: previous }] })
+    );
 
-    // Шаг 2: Установка инвентаря
-    await sdk.products.updateStock(stockData);
-    rollbackActions.push(() => sdk.products.updateStock({ sku: product.data.sku, warehouses: [] }));
+    // Шаг 2: Подтверждаем новые заказы на карточку
+    const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+    const orderIds = orders
+      .filter(o => o.nmId === nmId && o.warehouseId === warehouseId)
+      .map(o => o.id!)
+      .slice(0, 100);
 
-    // Шаг 3: Обработка заказа
-    // ПРИМЕЧАНИЕ: updateOrderStatus не существует - используйте рабочий процесс поставок
-    // sdk.ordersFBS.createSupply() или sdk.ordersFBS.cancelOrder
+    if (orderIds.length > 0) {
+      const supply = await sdk.ordersFBS.createSupply({ name: 'Поставка интеграции' });
+      // Пустую поставку можно удалить; после добавления заказов она остаётся
+      rollbackActions.push(() => sdk.ordersFBS.deleteSupply(supply.id!));
+      await sdk.ordersFBS.addOrdersToSupply(supply.id!, { orders: orderIds });
+      rollbackActions.pop();
+    }
 
-    // Все успешно
-    return { success: true, product, order };
+    // Всё успешно
+    return { success: true, orderIds };
 
   } catch (error) {
-    console.error('Транзакция не удалась, откат...');
+    console.error('Транзакция не удалась, выполняем откат...');
 
-    // Выполнение отката в обратном порядке
+    // Выполняем откат в обратном порядке
     for (const rollback of rollbackActions.reverse()) {
       try {
         await rollback();
       } catch (rollbackError) {
-        console.error('Откат не удался:', rollbackError.message);
+        console.error('Откат не удался:', rollbackError instanceof Error ? rollbackError.message : rollbackError);
       }
     }
 
@@ -768,26 +655,31 @@ async function handleCrossModuleTransaction() {
 ### 1. Управление состоянием
 
 ```typescript
-class WorkflowState {
-  private state: Map<string, any> = new Map();
+import { writeFileSync } from 'node:fs';
 
-  set(key: string, value: any) {
+class WorkflowState {
+  private state = new Map<string, unknown>();
+
+  set(key: string, value: unknown) {
     this.state.set(key, value);
     this.persist(); // Сохранение на диск/в базу данных
   }
 
-  get(key: string) {
-    return this.state.get(key);
+  get<T>(key: string): T | undefined {
+    return this.state.get(key) as T | undefined;
   }
 
   private persist() {
-    // Реализация сохранения состояния
-    // fs.writeFileSync('workflow-state.json', JSON.stringify([...this.state]));
+    writeFileSync('workflow-state.json', JSON.stringify(Object.fromEntries(this.state)));
   }
 }
 ```
 
-### 2. Логика повторных попыток для критических операций
+Сохраняйте такие ID, как `nmID`, `chrtID`, ID поставки и ID заказов, чтобы перезапущенный процесс продолжил работу, а не создал вторую карточку.
+
+### 2. Логика повторов для критичных операций
+
+SDK уже повторяет запросы на чтение при временных сбоях и любые запросы после ответа `429`. Запросы на запись после сетевого или серверного сбоя он не повторяет (если не включён `retryConfig.retryWrites`), потому что первая попытка могла пройти. Чтение можно оборачивать в повторы свободно; перед повтором записи проверяйте текущее состояние:
 
 ```typescript
 async function retryOperation<T>(
@@ -800,20 +692,23 @@ async function retryOperation<T>(
     } catch (error) {
       if (attempt === maxRetries) throw error;
 
-      console.log(`Попытка ${attempt} не удалась, повтор...`);
+      console.log(`Попытка ${attempt} не удалась, повторяем...`);
       await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
     }
   }
 
-  throw new Error('Не должно достичь этого места');
+  throw new Error('Сюда выполнение не должно дойти');
 }
+
+// Безопасно: запрос на чтение
+const balance = await retryOperation(() => sdk.finances.getAccountBalance());
 ```
 
-### 3. Комплексное логирование
+### 3. Подробное логирование
 
 ```typescript
 class WorkflowLogger {
-  log(phase: string, message: string, data?: any) {
+  log(phase: string, message: string, data?: unknown) {
     const timestamp = new Date().toISOString();
     console.log(`[${timestamp}] [${phase}] ${message}`);
 
@@ -821,10 +716,10 @@ class WorkflowLogger {
       console.log('  Данные:', JSON.stringify(data, null, 2));
     }
 
-    // Также логировать в файл или сервис мониторинга
+    // Также пишите в файл или сервис мониторинга
   }
 
-  error(phase: string, error: Error, context?: any) {
+  error(phase: string, error: Error, context?: unknown) {
     const timestamp = new Date().toISOString();
     console.error(`[${timestamp}] [${phase}] ОШИБКА: ${error.message}`);
 
@@ -841,7 +736,7 @@ class WorkflowLogger {
 
 ## Следующие шаги
 
-Поздравляем! Вы освоили мультимодульную интеграцию. Продолжайте свое путешествие:
+Поздравляем! Вы освоили мультимодульную интеграцию. Продолжайте обучение:
 
 1. **[Руководство по лучшим практикам](/ru/guides/best-practices.md)** - Готовые к production паттерны
 2. **[Настройка производительности](/ru/guides/performance.md)** - Оптимизация для масштаба
@@ -852,14 +747,14 @@ class WorkflowLogger {
 
 ## Ключевые выводы
 
-✅ Мультимодульные рабочие процессы требуют тщательной координации
-✅ Всегда поддерживайте состояние для восстановления после ошибок
-✅ Инвентарь должен оставаться синхронизированным с заказами
-✅ Финансовая сверка подтверждает поток платежей
-✅ Аналитика обеспечивает видимость всего рабочего процесса
-✅ Обработка ошибок через модули требует логики отката
-✅ Логирование критически важно для отладки сложных потоков
-✅ Модули SDK работают вместе бесшовно
+✅ Мультимодульные процессы требуют тщательной координации
+✅ Всегда сохраняйте состояние для восстановления после ошибок
+✅ Остаток задаётся по размеру (`chrtID`) и складу; держите его в синхроне со своей системой
+✅ Заказы создают покупатели; ваш код их подтверждает и отгружает
+✅ Отчёты о продажах подтверждают поступление оплаты, но с задержкой
+✅ Аналитика даёт обзор всей воронки
+✅ Откатывайте только то, что действительно можно отменить
+✅ Логирование критично для отладки сложных процессов
 
 ---
 

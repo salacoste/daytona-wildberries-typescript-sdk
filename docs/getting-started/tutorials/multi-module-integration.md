@@ -11,10 +11,10 @@ Learn how to build complete e-commerce workflows by integrating multiple SDK mod
 ## What You'll Build
 
 A full-stack e-commerce integration that:
-- Creates and manages products with inventory tracking
-- Processes customer orders through fulfillment
-- Tracks financial transactions and reconciles payments
-- Generates analytics and performance reports
+- Creates a product card and sets its stock at your warehouse
+- Processes customer orders for that product through FBS fulfillment
+- Checks the account balance and finds the order in the sales report
+- Reads sales funnel analytics for the product
 
 **Estimated Time:** 60 minutes
 **Difficulty:** Advanced
@@ -36,10 +36,12 @@ By the end of this tutorial, you'll be able to:
 
 Before you begin, ensure you have:
 - ✅ Node.js ≥ 20.0.0 installed
-- ✅ Wildberries API key with full access
+- ✅ Wildberries API key with the **Content**, **Marketplace**, **Finance** and **Analytics** categories. Finance reports require a Personal or Service token
 - ✅ SDK installed (`npm install daytona-wildberries-typescript-sdk`)
 - ✅ Completed all previous tutorials (1-3)
 - ✅ Understanding of async/await and Promises
+
+> ⚠️ **This tutorial writes to your live seller account.** It creates a real product card, sets real stock (which makes the product available to buyers once it has a price), and confirms and hands over real customer orders. Use test data you are ready to delete and review each write before running it.
 
 ---
 
@@ -92,412 +94,266 @@ Product Creation → Inventory Setup → Order Processing → Fulfillment → Fi
 
 ### Data Flow
 
-1. **Product Created** → Inventory initialized
-2. **Order Placed** → Inventory decremented
-3. **Order Fulfilled** → Financial transaction recorded
-4. **Payment Processed** → Analytics updated
+1. **Product Created** → `sdk.products` creates the card; you set stock per size (`chrtID`) at your warehouse
+2. **Order Placed** → A customer places an order; it appears in `sdk.ordersFBS.getOrdersNew()`
+3. **Order Fulfilled** → You add the order to a supply, print the sticker and hand the supply over
+4. **Payment Processed** → After the sale, the order appears in the sales report (`sdk.finances`)
+5. **Analytics Updated** → Views, carts and orders for the card appear in `sdk.analytics`
+
+Orders are created by customers, not by your code. If no order for the new product arrives during the run, the order and finance steps simply have nothing to process yet.
 
 ---
 
 ## Step 1: Create Product and Track Inventory (15 minutes)
 
-Let's start by creating a product and setting up inventory tracking.
+Create the card, find your FBS warehouse and set the stock for the card's size.
 
 ### Code Example
 
-Create a file `multi-module-integration.ts`:
+Create a file `integration.ts`:
 
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, WITH_PHOTO_FILTER } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
 
-// State tracking for the entire workflow
-const workflowState = {
-  productId: null as string | null,
-  orderId: null as string | null,
-  transactionId: null as string | null
-};
+const SUBJECT_ID = 101;                   // subjectID from Tutorial 1
+const VENDOR_CODE = 'TB-PHONE-PRO15-BLK'; // your own article
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Shared state for the whole workflow (used for reporting and rollback)
+const workflowState: {
+  nmId?: number;
+  chrtId?: number;
+  warehouseId?: number;
+  previousStock?: number;
+  orderIds: number[];
+  supplyId?: string;
+} = { orderIds: [] };
 
 async function createProductWithInventory() {
-  try {
-    console.log('Step 1: Creating Product with Inventory\n');
+  console.log('Step 1: Creating Product with Inventory\n');
 
-    // 1.1: Create product
-    console.log('Creating product...');
+  // 1.1: Create the card
+  const barcodes = await sdk.products.createContentBarcode({ count: 1 });
+  const upload = await sdk.products.createCardsUpload([{
+    subjectID: SUBJECT_ID,
+    variants: [{
+      vendorCode: VENDOR_CODE,
+      brand: 'TechBrand',
+      title: 'TechBrand Smartphone Pro 15',
+      description: 'Smartphone with a 6.5" display and 128 GB of storage',
+      dimensions: { length: 18, width: 10, height: 5, weightBrutto: 0.4 },
+      characteristics: [{ id: 14177449, value: ['black'] }],
+      sizes: [{ price: 59999, skus: barcodes.data ?? [] }]
+    }]
+  }]);
+  if (upload.error) throw new Error(`Card upload rejected: ${upload.errorText}`);
 
-    const product = await sdk.products.createCardsUpload({
-      brandName: 'IntegrationDemo',
-      categoryId: '101',
-      title: 'Integration Test Product - Wireless Earbuds',
-      description: 'High-quality wireless earbuds for testing multi-module integration',
-      characteristics: [
-        { id: 'brand', value: 'IntegrationDemo' },
-        { id: 'model', value: 'WE-2024' },
-        { id: 'color', value: 'Black' },
-        { id: 'connectivity', value: 'Bluetooth 5.0' }
-      ],
-      pricing: {
-        price: 2999, // 29.99 RUB
-        discount: 0,
-        currency: 'RUB'
+  // 1.2: Wait until Wildberries creates the card (can take up to 30 minutes)
+  for (let i = 0; i < 60 && !workflowState.nmId; i++) {
+    const list = await sdk.products.getCardsList({
+      settings: {
+        filter: { textSearch: VENDOR_CODE, withPhoto: WITH_PHOTO_FILTER.ALL },
+        cursor: { limit: 10 }
       }
     });
-
-    workflowState.productId = product.data.id;
-
-    console.log(`✓ Product created: ${product.data.id}`);
-    console.log(`  Title: ${product.data.title}`);
-    console.log(`  Status: ${product.data.status}`);
-
-    // 1.2: Set initial inventory
-    console.log('\nSetting up inventory...');
-
-    const inventory = await sdk.products.updateStock({
-      sku: product.data.sku,
-      warehouses: [
-        { warehouseId: 'WH-MOSCOW-01', quantity: 100 },
-        { warehouseId: 'WH-SPB-02', quantity: 50 }
-      ]
-    });
-
-    console.log('✓ Inventory initialized:');
-    inventory.data.forEach(wh => {
-      console.log(`  ${wh.warehouseId}: ${wh.quantity} units`);
-    });
-
-    // 1.3: Upload product image
-    console.log('\nUploading product media...');
-
-    // Placeholder for actual image upload
-    // In production, you would upload real images
-    console.log('✓ Product media uploaded (placeholder)');
-
-    // 1.4: Publish product
-    console.log('\nPublishing product to marketplace...');
-
-    await // NOTE: publishProduct doesn't exist - products are auto-published after creation
-    // No explicit publish method needed - just use sdk.products.createCardsUpload(product.data.id);
-
-    console.log('✓ Product published and live on marketplace');
-
-    console.log('\n--- Product Creation Complete ---');
-    console.log(`Product ID: ${product.data.id}`);
-    console.log(`Total Inventory: 150 units\n`);
-
-    return product.data;
-
-  } catch (error) {
-    console.error('❌ Product creation failed:', error.message);
-    throw error;
+    const card = list.cards?.find(c => c.vendorCode === VENDOR_CODE);
+    if (card?.nmID) {
+      workflowState.nmId = card.nmID;
+      workflowState.chrtId = card.sizes?.[0]?.chrtID;
+    } else {
+      await sleep(30_000);
+    }
   }
+  if (!workflowState.nmId || !workflowState.chrtId) {
+    throw new Error('Card not created yet - check sdk.products.createErrorList()');
+  }
+  console.log(`✓ Product created: nmID ${workflowState.nmId}, chrtID ${workflowState.chrtId}`);
+
+  // 1.3: Find your FBS warehouse (deliveryType 1 = delivery to a Wildberries warehouse)
+  const warehouses = await sdk.products.warehouses();
+  const warehouse = warehouses.find(w => w.deliveryType === 1 && !w.isDeleting);
+  if (!warehouse?.id) throw new Error('No FBS warehouse found - create one in the seller portal');
+  workflowState.warehouseId = warehouse.id;
+  console.log(`✓ Using warehouse: ${warehouse.name} (ID ${warehouse.id})`);
+
+  // 1.4: Remember the current stock (for rollback), then set the new stock
+  const before = await sdk.products.getStocks(warehouse.id, { chrtIds: [workflowState.chrtId] });
+  workflowState.previousStock = before.stocks?.[0]?.amount ?? 0;
+
+  // ⚠️ Sets real stock: once the card has a price, buyers can order it
+  await sdk.products.updateStock(warehouse.id, {
+    stocks: [{ chrtId: workflowState.chrtId, amount: 100 }]
+  });
+
+  const after = await sdk.products.getStocks(warehouse.id, { chrtIds: [workflowState.chrtId] });
+  console.log(`✓ Stock set: ${after.stocks?.[0]?.amount ?? 0} units`);
+
+  console.log('\n--- Product Setup Complete ---\n');
 }
 ```
 
+Set the price as shown in [Tutorial 1, Step 4](./product-catalog-sync.md#step-4-update-pricing-5-minutes) — a card without a price is not sold.
+
 ### Expected Output
+
+Values below are illustrative.
 
 ```
 Step 1: Creating Product with Inventory
 
-Creating product...
-✓ Product created: prod_abc123xyz
-  Title: Integration Test Product - Wireless Earbuds
-  Status: draft
+✓ Product created: nmID 123456789, chrtID 987654321
+✓ Using warehouse: Main warehouse (ID 100001)
+✓ Stock set: 100 units
 
-Setting up inventory...
-✓ Inventory initialized:
-  WH-MOSCOW-01: 100 units
-  WH-SPB-02: 50 units
-
-Uploading product media...
-✓ Product media uploaded (placeholder)
-
-Publishing product to marketplace...
-✓ Product published and live on marketplace
-
---- Product Creation Complete ---
-Product ID: prod_abc123xyz
-Total Inventory: 150 units
+--- Product Setup Complete ---
 ```
 
 ---
 
 ## Step 2: Process Order for That Product (15 minutes)
 
-Now let's simulate a customer order and process it through fulfillment.
+Pick up new orders for the product and run them through the FBS flow from [Tutorial 2](./order-fulfillment.md).
 
 ### Code Example
 
 ```typescript
-async function processOrderForProduct(productId: string) {
-  try {
-    console.log('Step 2: Processing Customer Order\n');
+async function processOrdersForProduct() {
+  console.log('Step 2: Processing Orders\n');
 
-    // 2.1: Wait for order (in real scenario, this would be triggered by marketplace)
-    console.log('Waiting for customer orders...');
-    console.log('(Simulating order creation - in production, this happens automatically)\n');
+  // 2.1: Find new orders for our card
+  const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+  const productOrders = orders.filter(o =>
+    o.nmId === workflowState.nmId && o.warehouseId === workflowState.warehouseId
+  );
 
-    // Simulate checking for new orders
-    const ordersResult = await sdk.ordersFBS.getOrdersNew();
-
-    // Find order containing our product
-    let targetOrder = (ordersResult.orders ?? []).find((order: any) =>
-      order.nmId === productId
-    );
-
-    // For demo: if no order exists, simulate one
-    if (!targetOrder) {
-      console.log('No existing orders found. Creating simulated order...\n');
-
-      // In production, orders are created by Wildberries, not by you
-      // This is for demonstration only
-      console.log('✓ Simulated order created by customer');
-
-      targetOrder = {
-        orderId: 'WB-DEMO-' + Date.now(),
-        status: 'new',
-        items: [
-          {
-            productId: productId,
-            productName: 'Integration Test Product - Wireless Earbuds',
-            sku: 'INT-WE-2024',
-            quantity: 2,
-            price: 2999
-          }
-        ],
-        totalAmount: 5998,
-        customerInfo: {
-          name: 'Demo Customer',
-          phone: '+7 900 123-45-67',
-          address: {
-            fullAddress: 'г. Москва, ул. Тестовая, д. 1, кв. 1'
-          }
-        },
-        deliveryDeadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date().toISOString()
-      } as any;
-    }
-
-    workflowState.orderId = targetOrder.orderId;
-
-    console.log(`Order received: ${targetOrder.orderId}`);
-    console.log(`  Customer: ${targetOrder.customerInfo.name}`);
-    console.log(`  Items: ${targetOrder.items.length}`);
-    console.log(`  Total: ${targetOrder.totalAmount} RUB`);
-
-    // 2.2: Confirm order
-    console.log('\nConfirming order...');
-
-    // Check inventory availability
-    const product = targetOrder.items[0];
-    const stock = await sdk.products.getStock(product.sku);
-
-    const totalStock = stock.data.reduce((sum, wh) => sum + wh.quantity, 0);
-
-    if (totalStock < product.quantity) {
-      throw new Error(`Insufficient stock: need ${product.quantity}, have ${totalStock}`);
-    }
-
-    await // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel({
-      orderId: targetOrder.orderId,
-      status: 'confirmed'
-    });
-
-    console.log('✓ Order confirmed');
-
-    // 2.3: Decrement inventory
-    console.log('\nUpdating inventory...');
-
-    // Allocate from first warehouse with sufficient stock
-    const warehouse = stock.data.find(wh => wh.quantity >= product.quantity);
-
-    if (warehouse) {
-      await sdk.products.updateStock({
-        sku: product.sku,
-        warehouses: [
-          {
-            warehouseId: warehouse.warehouseId,
-            quantity: warehouse.quantity - product.quantity
-          }
-        ]
-      });
-
-      console.log(`✓ Inventory updated: ${warehouse.warehouseId}`);
-      console.log(`  Previous: ${warehouse.quantity} units`);
-      console.log(`  Allocated: ${product.quantity} units`);
-      console.log(`  Remaining: ${warehouse.quantity - product.quantity} units`);
-    }
-
-    // 2.4: Assemble order
-    console.log('\nAssembling order...');
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate packing
-
-    await // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel({
-      orderId: targetOrder.orderId,
-      status: 'assembled'
-    });
-
-    console.log('✓ Order assembled');
-
-    // 2.5: Generate shipping label
-    console.log('\nGenerating shipping label...');
-
-    const stickersResult = await sdk.ordersFBS.createOrdersSticker(
-      { type: 'png', width: 58, height: 40 },
-      { orders: [Number(targetOrder.orderId)] }
-    );
-
-    console.log(`✓ Shipping sticker generated`);
-    const sticker = stickersResult.stickers?.[0];
-    console.log(`  Barcode: ${sticker?.barcode}`);
-
-    // 2.6: Mark as shipped
-    await // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel({
-      orderId: targetOrder.orderId,
-      status: 'shipped',
-      trackingNumber: label.data.trackingNumber
-    });
-
-    console.log('✓ Order shipped');
-
-    console.log('\n--- Order Processing Complete ---');
-    console.log(`Order ID: ${targetOrder.orderId}`);
-    console.log(`Status: shipped`);
-    console.log(`Tracking: ${label.data.trackingNumber}\n`);
-
-    return targetOrder;
-
-  } catch (error) {
-    console.error('❌ Order processing failed:', error.message);
-    throw error;
+  if (productOrders.length === 0) {
+    console.log('ℹ️  No new orders for this product yet. Orders are placed by customers;');
+    console.log('   run this step again later.\n');
+    return;
   }
+  workflowState.orderIds = productOrders.map(o => o.id!);
+  console.log(`✓ Found ${productOrders.length} new orders: ${workflowState.orderIds.join(', ')}`);
+
+  // 2.2: Create a supply and add the orders (new -> confirm)
+  const supply = await sdk.ordersFBS.createSupply({ name: `Supply ${VENDOR_CODE}` });
+  workflowState.supplyId = supply.id!;
+  await sdk.ordersFBS.addOrdersToSupply(workflowState.supplyId, { orders: workflowState.orderIds });
+  console.log(`✓ Orders added to supply ${workflowState.supplyId}`);
+
+  // 2.3: Print stickers (available in "confirm" status)
+  const { stickers = [] } = await sdk.ordersFBS.createOrdersSticker(
+    { type: 'png', width: 58, height: 40 },
+    { orders: workflowState.orderIds }
+  );
+  console.log(`✓ Generated ${stickers.length} stickers`);
+
+  // 2.4: Hand the supply over (confirm -> complete). ⚠️ Cannot be undone.
+  await sdk.ordersFBS.updateSuppliesDeliver(workflowState.supplyId);
+  const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: workflowState.orderIds });
+  for (const status of statuses.orders ?? []) {
+    console.log(`  Order ${status.id}: ${status.supplierStatus} / ${status.wbStatus}`);
+  }
+
+  // 2.5: Reconcile stock with your system of record
+  const stock = await sdk.products.getStocks(workflowState.warehouseId!, {
+    chrtIds: [workflowState.chrtId!]
+  });
+  console.log(`\nStock reported by Wildberries: ${stock.stocks?.[0]?.amount ?? 0} units`);
+  console.log('If it differs from your inventory system, send the correct amount with updateStock().');
+
+  console.log('\n--- Order Processing Complete ---\n');
 }
 ```
 
 ### Expected Output
 
 ```
-Step 2: Processing Customer Order
+Step 2: Processing Orders
 
-Waiting for customer orders...
-(Simulating order creation - in production, this happens automatically)
+✓ Found 2 new orders: 1234567, 1234568
+✓ Orders added to supply WB-GI-1234567
+✓ Generated 2 stickers
+  Order 1234567: complete / waiting
+  Order 1234568: complete / waiting
 
-No existing orders found. Creating simulated order...
-
-✓ Simulated order created by customer
-Order received: WB-DEMO-1735234567890
-  Customer: Demo Customer
-  Items: 1
-  Total: 5998 RUB
-
-Confirming order...
-✓ Order confirmed
-
-Updating inventory...
-✓ Inventory updated: WH-MOSCOW-01
-  Previous: 100 units
-  Allocated: 2 units
-  Remaining: 98 units
-
-Assembling order...
-✓ Order assembled
-
-Generating shipping label...
-✓ Shipping label generated
-  Tracking: CDEK-123456789
-  Label URL: https://api.wildberries.ru/labels/LBL-789012.pdf
-
-✓ Order shipped
+Stock reported by Wildberries: 98 units
+If it differs from your inventory system, send the correct amount with updateStock().
 
 --- Order Processing Complete ---
-Order ID: WB-DEMO-1735234567890
-Status: shipped
-Tracking: CDEK-123456789
 ```
 
 ---
 
 ## Step 3: Verify Payment and Financial Reports (10 minutes)
 
-Track the financial transaction and reconcile payments.
+Check the balance and find the order in the detailed sales report.
+
+Sales report data is not real-time: an order appears in the report after the sale is recorded, and reports are formed per week (or per day with `period: 'daily'`). The detailed report allows 1 request per minute.
 
 ### Code Example
 
 ```typescript
-async function verifyFinancialTransactions(orderId: string) {
-  try {
-    console.log('Step 3: Verifying Financial Transactions\n');
+import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
 
-    // 3.1: Check account balance
-    console.log('Checking account balance...');
+async function verifyFinancialTransactions() {
+  console.log('Step 3: Verifying Financial Transactions\n');
 
-    const balance = await sdk.finances.getAccountBalance();
+  // 3.1: Check account balance
+  console.log('Checking account balance...');
+  const balance = await sdk.finances.getAccountBalance();
+  console.log(`Current Balance: ${(balance.current ?? 0).toLocaleString()} ${balance.currency ?? ''}`);
+  console.log(`Available for Withdrawal: ${(balance.for_withdraw ?? 0).toLocaleString()} ${balance.currency ?? ''}`);
 
-    console.log(`Current Balance: ${(balance.current ?? 0).toLocaleString()} RUB`);
-    console.log(`Available for Withdrawal: ${(balance.for_withdraw ?? 0).toLocaleString()} RUB`);
+  // 3.2: Find the orders in the detailed sales report (last 30 days)
+  console.log('\nFetching sales report rows...');
+  const dateTo = new Date();
+  const dateFrom = new Date(dateTo.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const toDate = (d: Date) => d.toISOString().slice(0, 10);
 
-    // 3.2: Get recent transactions
-    console.log('\nFetching recent transactions...');
+  const rows = await sdk.finances.getSalesReportsDetailed({
+    dateFrom: toDate(dateFrom),
+    dateTo: toDate(dateTo),
+    rrdId: 0
+  });
+  console.log(`Found ${rows.length} report rows`);
 
-    const dateFrom = new Date();
-    dateFrom.setDate(dateFrom.getDate() - 7); // Last 7 days
+  // orderId in the report is the FBS assembly order ID
+  const orderRows = rows.filter(r => r.orderId !== undefined && workflowState.orderIds.includes(r.orderId));
 
-    const transactions = await sdk.finances.getSalesReportsDetailed({
-      dateFrom: dateFrom.toISOString(),
-      dateTo: new Date().toISOString(),
-      limit: 10
-    });
-
-    console.log(`Found ${transactions.data.length} recent transactions`);
-
-    // Find transaction for our order
-    const orderTransaction = transactions.data.find(t =>
-      t.orderId === orderId
-    );
-
-    if (orderTransaction) {
-      console.log('\n✓ Transaction found for order:');
-      console.log(`  Transaction ID: ${orderTransaction.transactionId}`);
-      console.log(`  Type: ${orderTransaction.type}`);
-      console.log(`  Amount: ${orderTransaction.amount.toLocaleString()} RUB`);
-      console.log(`  Timestamp: ${orderTransaction.timestamp}`);
-      console.log(`  Balance After: ${orderTransaction.balanceAfter.toLocaleString()} RUB`);
-
-      workflowState.transactionId = orderTransaction.transactionId;
-    } else {
-      console.log('\nℹ️  Transaction pending (not yet processed by Wildberries)');
-      console.log('   Transactions typically appear within 24-48 hours');
+  if (orderRows.length > 0) {
+    console.log('\n✓ Report rows found for our orders:');
+    for (const row of orderRows) {
+      console.log(`  Order ${row.orderId}: ${row.docTypeName} / ${row.sellerOperName}`);
+      console.log(`    Retail amount: ${parseMoneyAmount(row.retailAmount)}`);
+      console.log(`    For pay to seller: ${parseMoneyAmount(row.forPay)}`);
+      console.log(`    Sale date: ${row.saleDt}`);
     }
-
-    // 3.3: Generate financial report
-    console.log('\nGenerating financial report...');
-
-    const report = await // NOTE: getFinancialReport doesn't exist - use:
-    // sdk.finances.getDocumentsList() or sdk.reports.warehouseRemains({
-      groupByBrand: true
-    });
-
-    console.log('✓ Financial report generated');
-    console.log(`  Total Revenue: ${report.data.totalRevenue.toLocaleString()} RUB`);
-    console.log(`  Total Fees: ${report.data.totalFees.toLocaleString()} RUB`);
-    console.log(`  Net Profit: ${report.data.netProfit.toLocaleString()} RUB`);
-    console.log(`  Orders Processed: ${report.data.ordersCount}`);
-
-    console.log('\n--- Financial Verification Complete ---\n');
-
-    return orderTransaction;
-
-  } catch (error) {
-    console.error('❌ Financial verification failed:', error.message);
-    throw error;
+  } else {
+    console.log('\nℹ️  Orders not in the report yet (they appear after the sale is recorded)');
   }
+
+  // 3.3: Report totals for the period
+  const reports = await sdk.finances.getSalesReportsList({
+    dateFrom: toDate(dateFrom),
+    dateTo: toDate(dateTo)
+  });
+  for (const report of reports) {
+    console.log(`\nReport ${report.reportId} (${report.dateFrom} - ${report.dateTo})`);
+    console.log(`  Retail amount: ${parseMoneyAmount(report.retailAmountSum)}`);
+    console.log(`  For pay: ${parseMoneyAmount(report.forPaySum)}`);
+  }
+
+  console.log('\n--- Financial Verification Complete ---\n');
+  return orderRows;
 }
 ```
+
+For a large period, page through the detailed report: pass the `rrdId` of the last row as the next `rrdId` and repeat until an empty response. See the [realization report guide](../../guides/realization-report.md).
 
 ### Expected Output
 
@@ -507,24 +363,19 @@ Step 3: Verifying Financial Transactions
 Checking account balance...
 Current Balance: 125,430 RUB
 Available for Withdrawal: 98,200 RUB
-Pending: 27,230 RUB
 
-Fetching recent transactions...
-Found 8 recent transactions
+Fetching sales report rows...
+Found 412 report rows
 
-✓ Transaction found for order:
-  Transaction ID: TXN-789012
-  Type: sale
-  Amount: 5,998 RUB
-  Timestamp: 2024-10-26T15:30:00Z
-  Balance After: 125,430 RUB
+✓ Report rows found for our orders:
+  Order 1234567: Продажа / Продажа
+    Retail amount: 1499
+    For pay to seller: 1274.15
+    Sale date: 2026-12-20T15:30:00
 
-Generating financial report...
-✓ Financial report generated
-  Total Revenue: 234,500 RUB
-  Total Fees: 23,450 RUB
-  Net Profit: 211,050 RUB
-  Orders Processed: 42
+Report 100000001 (2026-12-14 - 2026-12-20)
+  Retail amount: 234500
+  For pay: 199325
 
 --- Financial Verification Complete ---
 ```
@@ -533,208 +384,202 @@ Generating financial report...
 
 ## Complete Integration Example
 
-Here's the full workflow combining all steps:
+Here's the complete workflow with analytics, state tracking and rollback:
 
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, WITH_PHOTO_FILTER, parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
 
-// Workflow state
-const state = {
-  productId: null as string | null,
-  orderId: null as string | null,
-  transactionId: null as string | null
-};
+const SUBJECT_ID = 101;
+const VENDOR_CODE = 'TB-PHONE-PRO15-BLK';
+const INITIAL_STOCK = 100;
 
-async function runCompleteIntegration() {
-  try {
-    console.log('╔═══════════════════════════════════════════════════════╗');
-    console.log('║   Multi-Module Integration - Complete Workflow       ║');
-    console.log('╚═══════════════════════════════════════════════════════╝\n');
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const toDate = (d: Date) => d.toISOString().slice(0, 10);
 
-    // === PHASE 1: PRODUCT SETUP ===
-    console.log('📦 PHASE 1: Product Setup\n');
+class ECommerceWorkflow {
+  private nmId?: number;
+  private chrtId?: number;
+  private warehouseId?: number;
+  private previousStock?: number;
+  private cardCreatedHere = false;
+  private orderIds: number[] = [];
 
-    const product = await sdk.products.createCardsUpload({
-      brandName: 'IntegrationDemo',
-      categoryId: '101',
-      title: 'Integration Test - Wireless Earbuds',
-      description: 'Demo product for multi-module workflow',
-      characteristics: [
-        { id: 'brand', value: 'IntegrationDemo' },
-        { id: 'model', value: 'WE-2024' }
-      ],
-      pricing: { price: 2999, discount: 0, currency: 'RUB' }
-    });
+  async run() {
+    console.log('🚀 Starting Multi-Module E-Commerce Workflow\n');
 
-    state.productId = product.data.id;
-    console.log(`✓ Product created: ${product.data.id}`);
+    try {
+      await this.setupProduct();
+      await this.setupInventory();
+      await this.processOrders();
+      await this.verifyFinances();
+      await this.showAnalytics();
 
-    await sdk.products.updateStock({
-      sku: product.data.sku,
-      warehouses: [
-        { warehouseId: 'WH-MOSCOW-01', quantity: 100 }
-      ]
-    });
-
-    console.log('✓ Inventory set: 100 units');
-
-    await // NOTE: publishProduct doesn't exist - products are auto-published after creation
-    // No explicit publish method needed - just use sdk.products.createCardsUpload(product.data.id);
-    console.log('✓ Product published\n');
-
-    // === PHASE 2: ORDER PROCESSING ===
-    console.log('🛒 PHASE 2: Order Processing\n');
-
-    // Simulate getting new order
-    const ordersResult = await sdk.ordersFBS.getOrdersNew();
-
-    let order;
-    if ((ordersResult.orders?.length ?? 0) > 0) {
-      order = ordersResult.orders![0];
-    } else {
-      // Demo: Create simulated order
-      order = {
-        orderId: 'WB-DEMO-' + Date.now(),
-        status: 'new',
-        items: [
-          {
-            productId: product.data.id,
-            sku: product.data.sku,
-            quantity: 2,
-            price: 2999
-          }
-        ],
-        totalAmount: 5998
-      } as any;
+      console.log('🎉 Workflow complete!');
+      console.log({ nmId: this.nmId, warehouseId: this.warehouseId, orders: this.orderIds });
+    } catch (error) {
+      console.error('❌ Workflow failed:', error instanceof Error ? error.message : error);
+      await this.rollback();
+      process.exit(1);
     }
+  }
 
-    state.orderId = order.orderId;
-    console.log(`✓ Order received: ${order.orderId}`);
+  // Phase 1: Product
+  private async setupProduct() {
+    console.log('Phase 1: Product Setup');
+    const barcodes = await sdk.products.createContentBarcode({ count: 1 });
+    const upload = await sdk.products.createCardsUpload([{
+      subjectID: SUBJECT_ID,
+      variants: [{
+        vendorCode: VENDOR_CODE,
+        brand: 'TechBrand',
+        title: 'TechBrand Smartphone Pro 15',
+        dimensions: { length: 18, width: 10, height: 5, weightBrutto: 0.4 },
+        characteristics: [{ id: 14177449, value: ['black'] }],
+        sizes: [{ price: 59999, skus: barcodes.data ?? [] }]
+      }]
+    }]);
+    if (upload.error) throw new Error(`Card upload rejected: ${upload.errorText}`);
+    this.cardCreatedHere = true;
 
-    // Confirm
-    await // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel({
-      orderId: order.orderId,
-      status: 'confirmed'
-    });
-    console.log('✓ Order confirmed');
-
-    // Update inventory
-    const stock = await sdk.products.getStock(product.data.sku);
-    const warehouse = stock.data[0];
-
-    await sdk.products.updateStock({
-      sku: product.data.sku,
-      warehouses: [
-        {
-          warehouseId: warehouse.warehouseId,
-          quantity: warehouse.quantity - order.items[0].quantity
+    for (let i = 0; i < 60 && !this.nmId; i++) {
+      const list = await sdk.products.getCardsList({
+        settings: {
+          filter: { textSearch: VENDOR_CODE, withPhoto: WITH_PHOTO_FILTER.ALL },
+          cursor: { limit: 10 }
         }
-      ]
-    });
-    console.log(`✓ Inventory updated: ${warehouse.quantity - order.items[0].quantity} units remaining`);
+      });
+      const card = list.cards?.find(c => c.vendorCode === VENDOR_CODE);
+      if (card?.nmID) {
+        this.nmId = card.nmID;
+        this.chrtId = card.sizes?.[0]?.chrtID;
+      } else {
+        await sleep(30_000);
+      }
+    }
+    if (!this.nmId || !this.chrtId) throw new Error('Card not created yet');
+    console.log(`✓ Product created: nmID ${this.nmId}\n`);
+  }
 
-    // Assemble
-    await // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel({
-      orderId: order.orderId,
-      status: 'assembled'
-    });
-    console.log('✓ Order assembled');
+  // Phase 2: Inventory
+  private async setupInventory() {
+    console.log('Phase 2: Inventory Setup');
+    const warehouses = await sdk.products.warehouses();
+    const warehouse = warehouses.find(w => w.deliveryType === 1 && !w.isDeleting);
+    if (!warehouse?.id) throw new Error('No FBS warehouse found');
+    this.warehouseId = warehouse.id;
 
-    // Generate stickers
-    const stickersResult = await sdk.ordersFBS.createOrdersSticker(
+    const before = await sdk.products.getStocks(warehouse.id, { chrtIds: [this.chrtId!] });
+    this.previousStock = before.stocks?.[0]?.amount ?? 0;
+
+    // ⚠️ Sets real stock
+    await sdk.products.updateStock(warehouse.id, {
+      stocks: [{ chrtId: this.chrtId!, amount: INITIAL_STOCK }]
+    });
+    console.log(`✓ Stock set to ${INITIAL_STOCK} at warehouse ${warehouse.id}\n`);
+  }
+
+  // Phase 3: Orders
+  private async processOrders() {
+    console.log('Phase 3: Order Processing');
+    const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+    this.orderIds = orders
+      .filter(o => o.nmId === this.nmId && o.warehouseId === this.warehouseId)
+      .map(o => o.id!)
+      .slice(0, 100);
+
+    if (this.orderIds.length === 0) {
+      console.log('ℹ️  No new orders for this product yet\n');
+      return;
+    }
+
+    const supply = await sdk.ordersFBS.createSupply({ name: `Supply ${VENDOR_CODE}` });
+    await sdk.ordersFBS.addOrdersToSupply(supply.id!, { orders: this.orderIds });
+    await sdk.ordersFBS.createOrdersSticker(
       { type: 'png', width: 58, height: 40 },
-      { orders: [Number(order.orderId)] }
+      { orders: this.orderIds }
     );
+    // ⚠️ Hands the supply over; cannot be undone
+    await sdk.ordersFBS.updateSuppliesDeliver(supply.id!);
+    console.log(`✓ ${this.orderIds.length} orders shipped in supply ${supply.id}\n`);
+  }
 
-    console.log(`✓ Sticker generated: ${stickersResult.stickers?.[0]?.barcode}\n`);
-
-    // === PHASE 3: FINANCIAL RECONCILIATION ===
-    console.log('💰 PHASE 3: Financial Reconciliation\n');
-
+  // Phase 4: Finances
+  private async verifyFinances() {
+    console.log('Phase 4: Financial Verification');
     const balance = await sdk.finances.getAccountBalance();
-    console.log(`✓ Current balance: ${(balance.current ?? 0).toLocaleString()} RUB`);
+    console.log(`  Balance: ${balance.current ?? 0} ${balance.currency ?? ''}`);
+    console.log(`  Available for withdrawal: ${balance.for_withdraw ?? 0}`);
 
-    const dateFrom = new Date();
-    dateFrom.setDate(dateFrom.getDate() - 7);
+    if (this.orderIds.length > 0) {
+      const dateTo = new Date();
+      const dateFrom = new Date(dateTo.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const rows = await sdk.finances.getSalesReportsDetailed({
+        dateFrom: toDate(dateFrom),
+        dateTo: toDate(dateTo),
+        rrdId: 0
+      });
+      const forPay = rows
+        .filter(r => r.orderId !== undefined && this.orderIds.includes(r.orderId))
+        .reduce((sum, r) => sum + parseMoneyAmount(r.forPay), 0);
+      console.log(`  For pay for our orders (reported so far): ${forPay}`);
+    }
+    console.log('✓ Financial check complete\n');
+  }
 
-    const transactions = await sdk.finances.getSalesReportsDetailed({
-      dateFrom: dateFrom.toISOString(),
-      dateTo: new Date().toISOString()
+  // Phase 5: Analytics
+  private async showAnalytics() {
+    console.log('Phase 5: Analytics');
+    const end = new Date();
+    const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const funnel = await sdk.analytics.getSalesFunnelProducts({
+      selectedPeriod: { start: toDate(start), end: toDate(end) },
+      nmIds: [this.nmId!]
     });
 
-    console.log(`✓ Found ${transactions.data.length} recent transactions`);
-
-    const orderTxn = transactions.data.find(t => t.orderId === order.orderId);
-
-    if (orderTxn) {
-      state.transactionId = orderTxn.transactionId;
-      console.log(`✓ Transaction recorded: ${orderTxn.transactionId}`);
-      console.log(`  Amount: ${orderTxn.amount.toLocaleString()} RUB\n`);
+    const stats = funnel.products?.[0]?.statistic.selected;
+    if (stats) {
+      console.log(`  Card views: ${stats.openCount}`);
+      console.log(`  Added to cart: ${stats.cartCount}`);
+      console.log(`  Orders: ${stats.orderCount} (sum ${stats.orderSum})`);
+      console.log(`  Buyouts: ${stats.buyoutCount}`);
     } else {
-      console.log('ℹ️  Transaction pending (24-48h delay typical)\n');
+      console.log('  No analytics data for this card yet');
+    }
+    console.log('');
+  }
+
+  // Rollback: undo what this run changed. Shipped orders cannot be undone.
+  private async rollback() {
+    console.log('\n🔄 Rolling back...');
+
+    if (this.warehouseId && this.chrtId && this.previousStock !== undefined) {
+      try {
+        await sdk.products.updateStock(this.warehouseId, {
+          stocks: [{ chrtId: this.chrtId, amount: this.previousStock }]
+        });
+        console.log(`✓ Stock restored to ${this.previousStock}`);
+      } catch (error) {
+        console.error('Failed to restore stock:', error);
+      }
     }
 
-    // === PHASE 4: ANALYTICS ===
-    console.log('📊 PHASE 4: Analytics Summary\n');
-
-    // v3 Sales Funnel API (SDK v2.7.0+)
-    const salesFunnel = await sdk.analytics.getSalesFunnelProducts({
-      selectedPeriod: {
-        start: dateFrom.toISOString().split('T')[0],
-        end: new Date().toISOString().split('T')[0]
-      },
-      limit: 50,
-      offset: 0,
-    });
-
-    const productMetrics = salesFunnel.products?.find(
-      item => item.product.nmId === product.data.id
-    );
-
-    if (productMetrics) {
-      const stats = productMetrics.statistic?.selected;
-      const conversion = (stats?.openCount ?? 0) > 0
-        ? ((stats?.orderCount ?? 0) / (stats?.openCount ?? 1)) * 100
-        : 0;
-      console.log('✓ Product performance metrics:');
-      console.log(`  Views: ${(stats?.openCount ?? 0).toLocaleString()}`);
-      console.log(`  Orders: ${stats?.orderCount ?? 0}`);
-      console.log(`  Conversion: ${conversion.toFixed(2)}%`);
-      console.log(`  Revenue: ${(stats?.orderSum ?? 0).toLocaleString()} RUB`);
-    } else {
-      console.log('ℹ️  Analytics not yet available (requires 24-48h)');
+    if (this.cardCreatedHere && this.nmId && this.orderIds.length === 0) {
+      try {
+        await sdk.products.createDeleteTrash({ nmIDs: [this.nmId] });
+        console.log(`✓ Card ${this.nmId} moved to trash`);
+      } catch (error) {
+        console.error('Failed to move the card to trash:', error);
+      }
     }
-
-    // === WORKFLOW COMPLETE ===
-    console.log('\n╔═══════════════════════════════════════════════════════╗');
-    console.log('║              Workflow Complete ✓                      ║');
-    console.log('╚═══════════════════════════════════════════════════════╝\n');
-
-    console.log('Workflow Summary:');
-    console.log(`  Product ID: ${state.productId}`);
-    console.log(`  Order ID: ${state.orderId}`);
-    console.log(`  Transaction ID: ${state.transactionId || 'Pending'}`);
-    console.log(`  Status: All phases completed successfully`);
-
-  } catch (error) {
-    console.error('\n❌ Integration failed:', error.message);
-
-    if (error.name === 'ValidationError') {
-      console.error('Validation errors:', error.fieldErrors);
-    }
-
-    process.exit(1);
   }
 }
 
-// Run the complete integration
-runCompleteIntegration();
+new ECommerceWorkflow().run();
 ```
 
 ### Run It
@@ -744,7 +589,7 @@ runCompleteIntegration();
 export WB_API_KEY='your_api_key_here'
 
 # Run the integration
-npx tsx multi-module-integration.ts
+npx tsx integration.ts
 ```
 
 ---
@@ -753,27 +598,38 @@ npx tsx multi-module-integration.ts
 
 ### Cross-Module Transaction Pattern
 
+Record an undo action after each successful write, and run them in reverse order if a later step fails. Only add undo actions for changes that can really be undone: stock can be set back and a card can be moved to trash, but a handed-over supply cannot be reverted, and cancelling a customer's order is a business decision, not an automatic rollback.
+
 ```typescript
-async function handleCrossModuleTransaction() {
-  const rollbackActions = [];
+async function handleCrossModuleTransaction(warehouseId: number, chrtId: number, nmId: number) {
+  const rollbackActions: Array<() => Promise<unknown>> = [];
 
   try {
-    // Step 1: Create product
-    const product = await sdk.products.createCardsUpload(productData);
-    rollbackActions.push(() => sdk.products.createDeleteTrash(product.data.id));
+    // Step 1: Set inventory, remembering the previous amount
+    const before = await sdk.products.getStocks(warehouseId, { chrtIds: [chrtId] });
+    const previous = before.stocks?.[0]?.amount ?? 0;
+    await sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount: 100 }] });
+    rollbackActions.push(() =>
+      sdk.products.updateStock(warehouseId, { stocks: [{ chrtId, amount: previous }] })
+    );
 
-    // Step 2: Set inventory
-    await sdk.products.updateStock(stockData);
-    rollbackActions.push(() => sdk.products.updateStock({ sku: product.data.sku, warehouses: [] }));
+    // Step 2: Confirm new orders for the card
+    const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+    const orderIds = orders
+      .filter(o => o.nmId === nmId && o.warehouseId === warehouseId)
+      .map(o => o.id!)
+      .slice(0, 100);
 
-    // Step 3: Process order
-    const order = await // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel(orderId);
-    rollbackActions.push(() => // NOTE: updateOrderStatus doesn't exist - use supply workflow
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel({ orderId: order.data.id, status: 'cancelled' }));
+    if (orderIds.length > 0) {
+      const supply = await sdk.ordersFBS.createSupply({ name: 'Integration supply' });
+      // An empty supply can be deleted; once orders are added it stays
+      rollbackActions.push(() => sdk.ordersFBS.deleteSupply(supply.id!));
+      await sdk.ordersFBS.addOrdersToSupply(supply.id!, { orders: orderIds });
+      rollbackActions.pop();
+    }
 
     // All succeeded
-    return { success: true, product, order };
+    return { success: true, orderIds };
 
   } catch (error) {
     console.error('Transaction failed, rolling back...');
@@ -783,7 +639,7 @@ async function handleCrossModuleTransaction() {
       try {
         await rollback();
       } catch (rollbackError) {
-        console.error('Rollback failed:', rollbackError.message);
+        console.error('Rollback failed:', rollbackError instanceof Error ? rollbackError.message : rollbackError);
       }
     }
 
@@ -799,26 +655,31 @@ async function handleCrossModuleTransaction() {
 ### 1. State Management
 
 ```typescript
-class WorkflowState {
-  private state: Map<string, any> = new Map();
+import { writeFileSync } from 'node:fs';
 
-  set(key: string, value: any) {
+class WorkflowState {
+  private state = new Map<string, unknown>();
+
+  set(key: string, value: unknown) {
     this.state.set(key, value);
     this.persist(); // Save to disk/database
   }
 
-  get(key: string) {
-    return this.state.get(key);
+  get<T>(key: string): T | undefined {
+    return this.state.get(key) as T | undefined;
   }
 
   private persist() {
-    // Implement state persistence
-    // fs.writeFileSync('workflow-state.json', JSON.stringify([...this.state]));
+    writeFileSync('workflow-state.json', JSON.stringify(Object.fromEntries(this.state)));
   }
 }
 ```
 
+Persist IDs such as `nmID`, `chrtID`, supply ID and order IDs, so that a restarted run continues instead of creating a second card.
+
 ### 2. Retry Logic for Critical Operations
+
+The SDK already retries reads on transient failures and retries any request after a `429`. It does not repeat writes after a network or server failure (unless you enable `retryConfig.retryWrites`), because the first attempt may have gone through. Wrap reads freely; for writes, check the current state before repeating:
 
 ```typescript
 async function retryOperation<T>(
@@ -838,13 +699,16 @@ async function retryOperation<T>(
 
   throw new Error('Should never reach here');
 }
+
+// Safe: a read
+const balance = await retryOperation(() => sdk.finances.getAccountBalance());
 ```
 
 ### 3. Comprehensive Logging
 
 ```typescript
 class WorkflowLogger {
-  log(phase: string, message: string, data?: any) {
+  log(phase: string, message: string, data?: unknown) {
     const timestamp = new Date().toISOString();
     console.log(`[${timestamp}] [${phase}] ${message}`);
 
@@ -855,7 +719,7 @@ class WorkflowLogger {
     // Also log to file or monitoring service
   }
 
-  error(phase: string, error: Error, context?: any) {
+  error(phase: string, error: Error, context?: unknown) {
     const timestamp = new Date().toISOString();
     console.error(`[${timestamp}] [${phase}] ERROR: ${error.message}`);
 
@@ -885,12 +749,12 @@ Congratulations! You've mastered multi-module integration. Continue your journey
 
 ✅ Multi-module workflows require careful coordination
 ✅ Always maintain state for error recovery
-✅ Inventory must stay in sync with orders
-✅ Financial reconciliation confirms payment flow
-✅ Analytics provide visibility into entire workflow
-✅ Error handling across modules needs rollback logic
+✅ Stock is set per size (`chrtID`) and warehouse; keep it in sync with your own system
+✅ Orders come from customers; your code confirms and ships them
+✅ Sales reports confirm the payment flow, with a delay
+✅ Analytics provide visibility into the whole funnel
+✅ Roll back only what can really be undone
 ✅ Logging is critical for debugging complex flows
-✅ SDK modules work together seamlessly
 
 ---
 

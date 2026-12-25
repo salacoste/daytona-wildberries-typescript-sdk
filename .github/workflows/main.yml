@@ -71,9 +71,8 @@ jobs:
       - name: Validate documentation examples
         run: npm run validate:examples
 
-      - name: Check SDK calls in guides and module docs (advisory)
+      - name: Check SDK calls in guides, tutorials and module docs
         if: matrix.node-version == '20.x'
-        continue-on-error: true
         run: npm run validate:doc-calls
 
       # 6. Testing

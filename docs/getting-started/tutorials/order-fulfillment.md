@@ -1,6 +1,6 @@
 ---
 title: Order Fulfillment Workflow
-description: Learn to process customer orders - fetch orders, update status, generate shipping labels with FBS and FBW models
+description: Learn to process FBS orders - fetch new orders, check metadata and stock, build a supply, print stickers and hand the supply over to Wildberries
 layout: doc
 ---
 
@@ -12,11 +12,11 @@ Learn how to process customer orders and manage fulfillment operations.
 
 ## What You'll Build
 
-A complete order fulfillment system that:
-- Fetches pending customer orders
-- Retrieves detailed order information
-- Updates order status through fulfillment stages
-- Generates shipping labels for delivery
+A complete order fulfillment script that:
+- Fetches new customer orders (FBS assembly orders)
+- Checks order details, required metadata and stock
+- Confirms orders by adding them to a supply
+- Prints order stickers and hands the supply over for delivery
 
 **Estimated Time:** 45 minutes
 **Difficulty:** Intermediate
@@ -27,9 +27,9 @@ A complete order fulfillment system that:
 
 By the end of this tutorial, you'll be able to:
 - ✅ Understand FBS vs FBW fulfillment models
-- ✅ Retrieve and filter orders by status
-- ✅ Process order state transitions correctly
-- ✅ Generate shipping labels and tracking info
+- ✅ Retrieve new orders and order history
+- ✅ Move orders through the real FBS statuses
+- ✅ Generate order stickers and the supply QR code
 - ✅ Handle order fulfillment errors gracefully
 
 ---
@@ -38,10 +38,12 @@ By the end of this tutorial, you'll be able to:
 
 Before you begin, ensure you have:
 - ✅ Node.js ≥ 20.0.0 installed
-- ✅ Wildberries API key with order access
+- ✅ Wildberries API key with the **Marketplace** category
 - ✅ SDK installed (`npm install daytona-wildberries-typescript-sdk`)
 - ✅ Completed [Quickstart Guide](../quickstart.md)
 - ✅ Basic understanding of order fulfillment workflows
+
+> ⚠️ **This tutorial works with real orders.** Adding orders to a supply, cancelling orders and handing a supply over for delivery change the state of real customer orders and cannot be undone. Try the read-only steps first and run the write steps only on orders you really intend to ship.
 
 ---
 
@@ -50,58 +52,55 @@ Before you begin, ensure you have:
 Order fulfillment is the heart of e-commerce operations. Wildberries supports two fulfillment models:
 
 ### FBS (Fulfillment by Seller)
-- **You** handle warehousing, packing, and shipping
-- **You** generate shipping labels
-- **You** manage returns at your location
+- **You** store the goods at your own warehouse
+- **You** assemble orders, label them and bring them to Wildberries
+- **You** group orders into supplies
 - **More control** over inventory and customer experience
 
 ### FBW (Fulfillment by Wildberries)
-- **Wildberries** handles warehousing and shipping
+- **Wildberries** stores the goods and ships orders
 - **Wildberries** manages returns
 - **Less control** but simpler operations
 - **Focus** on product sourcing and marketing
 
-**This tutorial focuses on FBS** (most common for new sellers). For FBW, see [Tutorial 4: Multi-Module Integration](./multi-module-integration.md).
+**This tutorial focuses on FBS** (most common for new sellers). FBW supplies are covered in the [FBW getting started guide](../../guides/orders-fbw-getting-started.md).
 
 ---
 
 ## Understanding Order States
 
-Orders flow through specific states. Understanding transitions is critical:
+Every FBS order (assembly order) has two statuses:
+
+- **`supplierStatus`** — the seller-side status that you change through the API
+- **`wbStatus`** — the Wildberries-side status that shows what happens after you hand the order over
+
+The seller-side statuses:
 
 ```
 ┌─────────┐
-│   NEW   │ ← Order placed by customer
+│   new   │ ← New order, waiting to be assembled
 └────┬────┘
-     │
+     │  sdk.ordersFBS.addOrdersToSupply()
      ▼
 ┌─────────────┐
-│  CONFIRMED  │ ← Seller confirms order
+│   confirm   │ ← On assembly: order is in an open supply
 └──────┬──────┘
-       │
+       │  sdk.ordersFBS.updateSuppliesDeliver()
        ▼
-┌───────────┐
-│ ASSEMBLED │ ← Items picked and packed
-└─────┬─────┘
-      │
-      ▼
-┌──────────┐
-│ SHIPPED  │ ← Label generated, handed to carrier
-└────┬─────┘
-     │
-     ▼
 ┌────────────┐
-│ DELIVERED  │ ← Customer received package
+│  complete  │ ← In delivery: the supply was handed over to Wildberries
 └────────────┘
 
     OR
 
 ┌───────────┐
-│ CANCELLED │ ← Order cancelled by seller/customer
+│  cancel   │ ← Cancelled by the seller: sdk.ordersFBS.updateOrdersCancel()
 └───────────┘
 ```
 
-**Important:** You cannot skip states or go backwards (except to CANCELLED).
+After the order is handed over, follow `wbStatus`: `waiting` (being processed by Wildberries), `sorted`, `ready_for_pickup`, `sold` (received by the customer), `canceled`, `canceled_by_client`, `declined_by_client`, `defect`, `postponed_delivery`, and `delivering_by_carrier` for cross-border orders.
+
+**Important:** Statuses only move forward. You cannot return an order to `new`, and once a supply is handed over no more orders can be added to it.
 
 ---
 
@@ -109,12 +108,13 @@ Orders flow through specific states. Understanding transitions is critical:
 
 Let's fetch all orders that need processing.
 
-### Understanding Order Filters
+### Understanding Order Lists
 
-You can filter orders by:
-- **Status:** new, confirmed, assembled, shipped, delivered, cancelled
-- **Date Range:** Filter by order creation date
-- **Fulfillment Type:** FBS or FBW
+The SDK offers two ways to list FBS orders:
+- **`sdk.ordersFBS.getOrdersNew()`** — all new orders that are waiting to be assembled
+- **`sdk.ordersFBS.orders({ limit, next, dateFrom, dateTo })`** — order history for a period, with pagination
+
+Prices in order objects are integers **multiplied by 100** (for example, `price: 149900` means 1,499.00).
 
 ### Code Example
 
@@ -124,370 +124,299 @@ Create a file `order-fulfillment.ts`:
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
 
-async function listPendingOrders() {
-  try {
-    // Get all new orders (not yet confirmed)
-    const result = await sdk.ordersFBS.getOrdersNew();
-    const newOrders = result.orders ?? [];
+async function listNewOrders() {
+  const response = await sdk.ordersFBS.getOrdersNew();
+  const orders = response.orders ?? [];
 
-    console.log(`Found ${newOrders.length} new orders`);
+  console.log(`Found ${orders.length} new orders\n`);
 
-    // Display order summary
-    newOrders.forEach(order => {
-      console.log(`\nOrder ${order.id}:`);
-      console.log(`  - Article: ${order.article}`);
-      console.log(`  - NM ID: ${order.nmId}`);
-      console.log(`  - Price: ${(order.price ?? 0) / 100} RUB`);
-      console.log(`  - Cargo Type: ${order.cargoType}`);
-      console.log(`  - Required Meta: ${order.requiredMeta?.join(', ') || 'None'}`);
-    });
-
-    return newOrders;
-
-  } catch (error) {
-    console.error('Error fetching orders:', error.message);
-    throw error;
+  for (const order of orders) {
+    console.log(`Order ${order.id}`);
+    console.log(`  - Article: ${order.article} (nmID ${order.nmId})`);
+    console.log(`  - Created: ${order.createdAt}`);
+    console.log(`  - Price: ${(order.price ?? 0) / 100}`);
+    console.log(`  - Seller warehouse: ${order.warehouseId}`);
+    console.log(`  - Required metadata: ${order.requiredMeta?.join(', ') || 'none'}`);
   }
+
+  return orders;
 }
 
-listPendingOrders();
+listNewOrders().catch(console.error);
 ```
 
 ### Expected Output
 
+Values below are illustrative.
+
 ```
-Found 3 new orders
+Found 2 new orders
 
-Order WB-12345678:
-  - Status: new
-  - Items: 2
-  - Total: 3499 RUB
-  - Delivery deadline: 2024-11-01T12:00:00Z
+Order 1234567
+  - Article: TB-PHONE-PRO15-BLK (nmID 123456789)
+  - Created: 2026-12-24T09:15:00Z
+  - Price: 1499
+  - Seller warehouse: 100001
+  - Required metadata: none
 
-Order WB-12345679:
-  - Status: new
-  - Items: 1
-  - Total: 1299 RUB
-  - Delivery deadline: 2024-11-01T15:00:00Z
-
-Order WB-12345680:
-  - Status: new
-  - Items: 3
-  - Total: 5999 RUB
-  - Delivery deadline: 2024-11-02T10:00:00Z
-
-3 orders ready for shipping
+Order 1234568
+  - Article: TB-PHONE-PRO15-BLK (nmID 123456789)
+  - Created: 2026-12-24T09:42:00Z
+  - Price: 1499
+  - Seller warehouse: 100001
+  - Required metadata: imei
 ```
 
 ### Filtering by Date Range
 
+To get orders for a period (including orders that are no longer new), use `sdk.ordersFBS.orders()`. Dates are Unix timestamps in seconds; pass `next: 0` for the first page and the returned `next` for the following pages.
+
 ```typescript
-async function getTodaysOrders() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+async function getOrdersByDateRange(startDate: Date, endDate: Date) {
+  const allOrders = [];
+  let next = 0;
 
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  while (true) {
+    const page = await sdk.ordersFBS.orders({
+      limit: 1000,
+      next,
+      dateFrom: Math.floor(startDate.getTime() / 1000),
+      dateTo: Math.floor(endDate.getTime() / 1000)
+    });
 
-  const dateFrom = Math.floor(today.getTime() / 1000);
-  const dateTo = Math.floor(tomorrow.getTime() / 1000);
+    const orders = page.orders ?? [];
+    allOrders.push(...orders);
 
-  const result = await sdk.ordersFBS.orders({
-    limit: 1000,
-    next: 0,
-    dateFrom,
-    dateTo
-  });
+    if (orders.length < 1000 || !page.next) break;
+    next = page.next;
+  }
 
-  console.log(`Today's orders: ${result.orders?.length ?? 0}`);
-  return result.orders ?? [];
+  console.log(`Found ${allOrders.length} orders between ${startDate.toISOString()} and ${endDate.toISOString()}`);
+  return allOrders;
 }
+
+// Get orders from the last 7 days
+const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+await getOrdersByDateRange(weekAgo, new Date());
 ```
 
 ---
 
 ## Step 2: Get Order Details (10 minutes)
 
-For each order, fetch complete details including customer information and items.
+Before assembling an order, check its current status and the metadata Wildberries requires.
 
 ### Order Details Structure
 
-An order contains:
-- **Order Info:** ID (`id`), article, creation timestamp (`createdAt`)
-- **Warehouse Info:** `warehouseId`, `officeId`
-- **Product Info:** `nmId`, `chrtId`, `skus` (barcodes)
-- **Pricing:** `price`, `convertedPrice` (multiplied by 100)
-- **Delivery:** `address` (fullAddress, longitude, latitude), `cargoType`
+The objects from `getOrdersNew()` already contain the main details:
+- **Product:** `nmId`, `chrtId` (size), `article` (your vendor code), `skus` (barcodes)
+- **Prices:** `price`, `finalPrice`, `salePrice` (all multiplied by 100), `currencyCode`
+- **Logistics:** `warehouseId` (your warehouse), `cargoType`, `offices`, `ddate`
+- **Requirements:** `requiredMeta` — metadata you must fill before handing the order over (for example `imei`, `uin`, `gtin`, `sgtin`)
+
+Two more requests give the current state:
+- **`sdk.ordersFBS.getOrderStatuses({ orders })`** — `supplierStatus`, `wbStatus` and `isCancellable` for up to 100 orders
+- **`sdk.ordersFBS.getOrdersMetaBulk({ orders })`** — metadata values and their validation `decision` for up to 100 orders
 
 ### Code Example
 
 ```typescript
-async function getOrderDetails(orderId: number) {
-  try {
-    // Use getOrderStatuses to check current status
-    const statusResult = await sdk.ordersFBS.getOrderStatuses({ orders: [orderId] });
-    const status = statusResult.orders?.[0];
+async function getOrderDetails(orderIds: number[]) {
+  const [statuses, meta] = await Promise.all([
+    sdk.ordersFBS.getOrderStatuses({ orders: orderIds }),
+    sdk.ordersFBS.getOrdersMetaBulk({ orders: orderIds })
+  ]);
 
-    console.log(`\nOrder ${orderId}:`);
-    console.log(`Supplier Status: ${status?.supplierStatus}`);
-    console.log(`WB Status: ${status?.wbStatus}`);
+  for (const status of statuses.orders ?? []) {
+    console.log(`Order ${status.id}`);
+    console.log(`  - Seller status: ${status.supplierStatus}`);
+    console.log(`  - Wildberries status: ${status.wbStatus}`);
+    console.log(`  - Can be cancelled: ${status.isCancellable ? 'yes' : 'no'}`);
 
-    // Use getOrdersMetaBulk to get metadata
-    const metaResult = await sdk.ordersFBS.getOrdersMetaBulk({ orders: [orderId] });
-    const orderMeta = metaResult.orders?.find(o => o.id === orderId);
-    console.log('Metadata:', orderMeta?.meta);
-
-    // Note: Full order details (article, price, etc.) are available from
-    // getOrdersNew() or orders() when first fetching orders.
-    // FBS API does not have a single getOrderById endpoint.
-      console.log(`  - ${item.productName}`);
-      console.log(`    SKU: ${item.sku}`);
-      console.log(`    Quantity: ${item.quantity}`);
-      console.log(`    Price: ${item.price} RUB`);
-      console.log(`    Total: ${item.quantity * item.price} RUB`);
-    });
-
-    // Totals
-    console.log(`\nSubtotal: ${order.data.subtotal} RUB`);
-    console.log(`Discount: ${order.data.discount} RUB`);
-    console.log(`Total: ${order.data.totalAmount} RUB`);
-
-    // Delivery requirements
-    console.log(`\nDelivery Deadline: ${order.data.deliveryDeadline}`);
-    console.log(`Delivery Method: ${order.data.deliveryMethod}`);
-
-    return order.data;
-
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      console.error('Invalid order ID:', error.message);
-    } else {
-      console.error('Error fetching order details:', error.message);
+    const details = meta.orders?.find(m => m.id === status.id)?.metaDetails ?? [];
+    for (const item of details) {
+      console.log(`  - Metadata ${item.key}: ${item.value || '(empty)'} [${item.decision}]`);
     }
-    throw error;
   }
 }
+
+await getOrderDetails([1234567, 1234568]);
 ```
 
 ### Expected Output
 
 ```
-Order Details: WB-12345678
-Status: new
-Created: 2024-10-26T10:30:00Z
+Order 1234567
+  - Seller status: new
+  - Wildberries status: waiting
+  - Can be cancelled: yes
 
-Customer:
-  Name: Иван Петров
-  Phone: +7 900 123-45-67
-  Address: г. Москва, ул. Ленина, д. 10, кв. 25
-
-Items:
-  - TechBrand Smartphone Pro 15
-    SKU: TB-SP15-BLK
-    Quantity: 1
-    Price: 2999 RUB
-    Total: 2999 RUB
-
-  - Phone Case Premium
-    SKU: PC-PREM-BLK
-    Quantity: 1
-    Price: 500 RUB
-    Total: 500 RUB
-
-Subtotal: 3499 RUB
-Discount: 0 RUB
-Total: 3499 RUB
-
-Delivery Deadline: 2024-11-01T12:00:00Z
-Delivery Method: courier
+Order 1234568
+  - Seller status: new
+  - Wildberries status: waiting
+  - Can be cancelled: yes
+  - Metadata imei: (empty) [required]
 ```
+
+### Filling Required Metadata
+
+Metadata with `decision: 'required'` must be filled before the supply is handed over, otherwise `updateSuppliesDeliver()` fails with `MetaValidationFailError`. For example, set the IMEI:
+
+```typescript
+await sdk.ordersFBS.updateMetaImei(1234568, { imei: '123456789012345' });
+```
+
+Other keys have their own methods: `updateMetaUin()`, `updateMetaGtin()`, `updateMetaSgtin()`, `updateMetaExpiration()`, `setCustomsDeclaration()`. See the [FBS marking code guide](../../guides/fbs-marking-code-validation.md).
 
 ---
 
 ## Step 3: Update Order Status (10 minutes)
 
-Process orders through fulfillment stages by updating their status.
+There is no "set status" method. An order moves from `new` to `confirm` when you add it to a supply.
 
 ### Valid State Transitions
 
-| From State | Valid Next States |
-|------------|-------------------|
-| new | confirmed, cancelled |
-| confirmed | assembled, cancelled |
-| assembled | shipped, cancelled |
-| shipped | delivered |
-| delivered | (terminal state) |
-| cancelled | (terminal state) |
+| From | To | How |
+|------|----|-----|
+| `new` | `confirm` | `sdk.ordersFBS.addOrdersToSupply(supplyId, { orders })` |
+| `confirm` | `complete` | `sdk.ordersFBS.updateSuppliesDeliver(supplyId)` — for the whole supply |
+| `new` or `confirm` | `cancel` | `sdk.ordersFBS.updateOrdersCancel(orderId)` |
+
+Rules for supplies:
+- A supply takes the cargo type of the first order added to it
+- Orders from different warehouses cannot be in the same supply
+- Up to 100 orders can be added per request
 
 ### Code Example
 
 ```typescript
-async function processOrder(orderId: string) {
-  try {
-    // Step 1: Confirm order (check inventory, validate details)
-    console.log(`Confirming order ${orderId}...`);
+async function confirmOrders(orderIds: number[]): Promise<string> {
+  // 1. Create a supply
+  const supply = await sdk.ordersFBS.createSupply({ name: `Supply ${new Date().toISOString().slice(0, 10)}` });
+  const supplyId = supply.id!;
+  console.log(`Created supply ${supplyId}`);
 
-    // Note: Wildberries FBS API doesn't have updateOrderStatus()
-    // Status updates happen through specific actions:
-    // - Create supply: sdk.ordersFBS.createSupply()
-    // - Add order to supply: sdk.ordersFBS.addOrdersToSupply()
-    // - Deliver supply: sdk.ordersFBS.updateSuppliesDeliver()
-    // - Cancel order: sdk.ordersFBS.updateOrdersCancel()
-
-    console.log('✓ Order confirmed');
-
-    // Step 2: Assemble order (pick items, pack)
-    console.log('Assembling order...');
-
-    // Simulate packing time
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    // Status update handled by supply management workflow
-    // See: sdk.ordersFBS.createSupply() and addOrdersToSupply()
-
-    console.log('✓ Order assembled and ready for shipping');
-
-    return true;
-
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      console.error('Invalid status transition:', error.message);
-    } else {
-      console.error('Error updating order:', error.message);
-    }
-    return false;
+  // 2. Add orders (moves them to "confirm"), 100 per request
+  for (let i = 0; i < orderIds.length; i += 100) {
+    await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: orderIds.slice(i, i + 100) });
   }
+  console.log(`Added ${orderIds.length} orders to the supply`);
+
+  // 3. Check the new status
+  const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds.slice(0, 100) });
+  for (const status of statuses.orders ?? []) {
+    console.log(`  Order ${status.id}: ${status.supplierStatus}`);
+  }
+
+  return supplyId;
 }
 ```
 
 ### Expected Output
 
 ```
-Confirming order WB-12345678...
-✓ Order confirmed
-Assembling order...
-✓ Order assembled and ready for shipping
+Created supply WB-GI-1234567
+Added 2 orders to the supply
+  Order 1234567: confirm
+  Order 1234568: confirm
 ```
 
 ### Cancelling Orders
 
+If you cannot fulfill an order, cancel it. Check `isCancellable` first to avoid a failed request.
+
+> ⚠️ Cancelling cancels the customer's real order. Cancelling orders by the seller can lead to penalties; orders with `isZeroOrder: true` (placed when your stock was zero) can be cancelled without a penalty.
+
 ```typescript
-async function cancelOrder(orderId: string, reason: string) {
-  try {
-    await // NOTE: updateOrderStatus doesn't exist - use supply workflow instead
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel(
-      Number(orderId)
-    );
+async function cancelOrder(orderId: number) {
+  const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: [orderId] });
+  const status = statuses.orders?.[0];
 
-    console.log(`✓ Order ${orderId} cancelled`);
-    console.log(`  Reason: ${reason}`);
-
-  } catch (error) {
-    console.error('Error cancelling order:', error.message);
+  if (!status?.isCancellable) {
+    console.log(`Order ${orderId} can no longer be cancelled (status: ${status?.supplierStatus})`);
+    return;
   }
-}
 
-// Example: Cancel due to out of stock
-await cancelOrder('WB-12345678', 'Product out of stock');
+  await sdk.ordersFBS.updateOrdersCancel(orderId);
+  console.log(`Order ${orderId} cancelled`);
+}
 ```
 
 ---
 
 ## Step 4: Create Shipping Label (10 minutes)
 
-Generate shipping labels for assembled orders ready to ship.
+Each order needs a sticker, and the supply needs a QR code when you bring it to Wildberries.
 
 ### Shipping Label Process
 
-1. **Order must be in 'assembled' state**
-2. **Generate label** with carrier details
-3. **Print label** (PDF) and attach to package
-4. **Update status to 'shipped'** with tracking number
+1. **Order stickers:** `sdk.ordersFBS.createOrdersSticker()` — only for orders in `confirm` status, up to 100 orders per request. Formats: `svg`, `zplv`, `zplh`, `png`; sizes 58x40 or 40x30 mm
+2. **Boxes (if required):** when the supply goes to a pickup point, add boxes with `sdk.ordersFBS.createSuppliesTrbx(supplyId, { amount })`
+3. **Hand over:** `sdk.ordersFBS.updateSuppliesDeliver(supplyId)` closes the supply and moves its orders to `complete`
+4. **Supply QR code:** `sdk.ordersFBS.getSuppliesBarcode(supplyId, { type })` — available only after the supply is handed over
 
 ### Code Example
 
 ```typescript
-async function createShippingLabel(orderId: string) {
-  try {
-    // Generate shipping label
-    console.log(`Generating shipping label for ${orderId}...`);
+import { writeFileSync } from 'node:fs';
 
-    // Generate shipping sticker (base64-encoded)
-    const stickersResult = await sdk.ordersFBS.createOrdersSticker(
-      { type: 'png', width: 58, height: 40 },
-      { orders: [Number(orderId)] }
-    );
+async function printStickers(orderIds: number[]) {
+  const result = await sdk.ordersFBS.createOrdersSticker(
+    { type: 'png', width: 58, height: 40 },
+    { orders: orderIds }
+  );
 
-    const sticker = stickersResult.stickers?.[0];
-    console.log('Shipping sticker generated');
-    console.log(`  Barcode: ${sticker?.barcode}`);
-    console.log(`  Part A: ${sticker?.partA}`);
-    console.log(`  Part B: ${sticker?.partB}`);
-
-    // Save sticker file (base64 decoded)
-    if (sticker?.file) {
-      const { writeFileSync } = await import('fs');
-      const buffer = Buffer.from(sticker.file, 'base64');
-      writeFileSync(`sticker-${orderId}.png`, buffer);
-      console.log(`  Saved: sticker-${orderId}.png`);
-    }
-
-    // Note: In WB FBS API, "shipped" status is managed through the supply workflow:
-    // sdk.ordersFBS.updateSuppliesDeliver(supplyId) marks all orders as complete.
-
-    return sticker;
-
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      console.error('Cannot create label:', error.message);
-      console.error('Make sure order is in "assembled" state');
-    } else {
-      console.error('Error creating shipping label:', error.message);
-    }
-    throw error;
+  for (const sticker of result.stickers ?? []) {
+    if (!sticker.file) continue;
+    // The sticker file is base64-encoded
+    writeFileSync(`sticker-${sticker.orderId}.png`, Buffer.from(sticker.file, 'base64'));
+    console.log(`Sticker for order ${sticker.orderId}: ${sticker.partA} ${sticker.partB} (barcode ${sticker.barcode})`);
   }
+}
+
+async function handOverSupply(supplyId: string) {
+  // ⚠️ Closes the supply; orders can no longer be added to it
+  await sdk.ordersFBS.updateSuppliesDeliver(supplyId);
+  console.log(`Supply ${supplyId} handed over for delivery`);
+
+  const qr = await sdk.ordersFBS.getSuppliesBarcode(supplyId, { type: 'png' });
+  if (qr.file) {
+    writeFileSync(`supply-${supplyId}.png`, Buffer.from(qr.file, 'base64'));
+  }
+  console.log(`Supply QR code: ${qr.barcode}`);
 }
 ```
 
 ### Expected Output
 
 ```
-Generating shipping label for WB-12345678...
-✓ Shipping label generated
-  Label ID: LBL-789012
-  Tracking Number: CDEK-123456789
-  Label URL: https://api.wildberries.ru/labels/LBL-789012.pdf
-
-Label ready for printing:
-  Download: https://api.wildberries.ru/labels/LBL-789012.pdf
-  Format: PDF
-
-✓ Order marked as shipped
+Sticker for order 1234567: 123456 7890 (barcode *AbCd1234)
+Sticker for order 1234568: 123456 7891 (barcode *AbCd1235)
+Supply WB-GI-1234567 handed over for delivery
+Supply QR code: WB-GI-1234567
 ```
 
 ### Batch Label Generation
 
-For multiple orders:
+One sticker request accepts up to 100 orders, so split larger lists:
 
 ```typescript
-async function batchCreateLabels(orderIds: string[]) {
-  const labels = [];
+async function generateStickersInBatches(orderIds: number[]) {
+  const stickers = [];
 
-  for (const orderId of orderIds) {
-    try {
-      const label = await createShippingLabel(orderId);
-      labels.push(label);
-      console.log(`✓ Label created for ${orderId}`);
-    } catch (error) {
-      console.error(`✗ Failed for ${orderId}:`, error.message);
-    }
+  for (let i = 0; i < orderIds.length; i += 100) {
+    const result = await sdk.ordersFBS.createOrdersSticker(
+      { type: 'zplv', width: 58, height: 40 },
+      { orders: orderIds.slice(i, i + 100) }
+    );
+    stickers.push(...(result.stickers ?? []));
   }
 
-  console.log(`\nGenerated ${labels.length}/${orderIds.length} labels`);
-  return labels;
+  console.log(`Generated ${stickers.length} stickers`);
+  return stickers;
 }
 ```
 
@@ -495,87 +424,81 @@ async function batchCreateLabels(orderIds: string[]) {
 
 ## Complete Example
 
-Here's the full order fulfillment workflow:
+Here's the full working code combining all steps:
 
 ```typescript
-import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
-import { writeFileSync } from 'fs';
+import { WildberriesSDK, MetaValidationFailError } from 'daytona-wildberries-typescript-sdk';
+import { writeFileSync } from 'node:fs';
 
 const sdk = new WildberriesSDK({
   apiKey: process.env.WB_API_KEY!
 });
 
 async function fulfillOrders() {
-  try {
-    console.log('=== Order Fulfillment Workflow ===\n');
+  // Step 1: Get new orders
+  console.log('Step 1: Fetching new orders...');
+  const { orders = [] } = await sdk.ordersFBS.getOrdersNew();
+  console.log(`✓ Found ${orders.length} new orders\n`);
+  if (orders.length === 0) return;
 
-    // Step 1: Get new orders
-    console.log('Step 1: Fetching new orders...');
-    const { orders: newOrders } = await sdk.ordersFBS.getOrdersNew();
+  // Orders from different warehouses cannot share a supply: take one warehouse
+  const warehouseId = orders[0].warehouseId;
+  const batch = orders.filter(o => o.warehouseId === warehouseId).slice(0, 100);
+  const orderIds = batch.map(o => o.id!);
 
-    if (!newOrders?.length) {
-      console.log('No new orders to process.');
-      return;
-    }
-    console.log(`Found ${newOrders.length} orders to process\n`);
-
-    // Step 2: Create a supply
-    console.log('Step 2: Creating supply...');
-    const { id: supplyId } = await sdk.ordersFBS.createSupply({
-      name: `Supply ${new Date().toISOString().split('T')[0]}`
-    });
-    console.log(`Created supply: ${supplyId}`);
-
-    // Step 3: Add orders to supply (status changes: new -> confirm)
-    const orderIds = newOrders.slice(0, 10).map(o => o.id!);
-    console.log('\nStep 3: Adding orders to supply...');
-    await sdk.ordersFBS.addOrdersToSupply(supplyId!, { orders: orderIds });
-    console.log(`Added ${orderIds.length} orders to supply`);
-
-    // Step 4: Attach required metadata
-    console.log('\nStep 4: Attaching metadata...');
-    for (const order of newOrders.slice(0, 10)) {
-      if (order.requiredMeta?.includes('imei')) {
-        await sdk.ordersFBS.updateMetaImei(order.id!, { imei: '354567890123456' });
-        console.log(`  Attached IMEI to order ${order.id}`);
-      }
-    }
-
-    // Step 5: Generate shipping stickers
-    console.log('\nStep 5: Generating stickers...');
-    const stickersResponse = await sdk.ordersFBS.createOrdersSticker(
-      { type: 'png', width: 58, height: 40 },
-      { orders: orderIds }
-    );
-    stickersResponse.stickers?.forEach(sticker => {
-      const buffer = Buffer.from(sticker.file!, 'base64');
-      writeFileSync(`sticker-${sticker.orderId}.png`, buffer);
-      console.log(`  Saved sticker for order ${sticker.orderId}`);
-    });
-
-    // Step 6: Deliver supply (status changes: confirm -> complete)
-    console.log('\nStep 6: Delivering supply...');
-    await sdk.ordersFBS.updateSuppliesDeliver(supplyId!);
-    console.log('Supply delivered');
-
-    // Step 7: Get supply QR code
-    console.log('\nStep 7: Getting supply QR code...');
-    const barcode = await sdk.ordersFBS.getSuppliesBarcode(supplyId!, { type: 'png' });
-    const qrBuffer = Buffer.from(barcode.file!, 'base64');
-    writeFileSync(`supply-${supplyId}.png`, qrBuffer);
-    console.log(`Saved supply QR: ${barcode.barcode}`);
-
-    console.log('\n=== Fulfillment Complete ===');
-    console.log(`Processed ${orderIds.length} orders successfully`);
-
-  } catch (error: any) {
-    console.error('Fulfillment failed:', error.message);
-    process.exit(1);
+  // Step 2: Check required metadata
+  console.log('Step 2: Checking metadata...');
+  const meta = await sdk.ordersFBS.getOrdersMetaBulk({ orders: orderIds });
+  const missing = (meta.orders ?? []).filter(m =>
+    m.metaDetails?.some(d => d.decision === 'required' || d.decision === 'invalid')
+  );
+  if (missing.length > 0) {
+    console.log(`Fill metadata first for orders: ${missing.map(m => m.id).join(', ')}`);
+    return;
   }
+  console.log('✓ Metadata is complete\n');
+
+  // Step 3: Create a supply and add the orders (new -> confirm)
+  console.log('Step 3: Confirming orders...');
+  const supply = await sdk.ordersFBS.createSupply({ name: `Supply ${new Date().toISOString().slice(0, 10)}` });
+  const supplyId = supply.id!;
+  await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: orderIds });
+  console.log(`✓ ${orderIds.length} orders added to supply ${supplyId}\n`);
+
+  // Step 4: Print stickers
+  console.log('Step 4: Generating stickers...');
+  const { stickers = [] } = await sdk.ordersFBS.createOrdersSticker(
+    { type: 'png', width: 58, height: 40 },
+    { orders: orderIds }
+  );
+  for (const sticker of stickers) {
+    if (sticker.file) {
+      writeFileSync(`sticker-${sticker.orderId}.png`, Buffer.from(sticker.file, 'base64'));
+    }
+  }
+  console.log(`✓ Saved ${stickers.length} stickers\n`);
+
+  // Step 5: Hand the supply over (confirm -> complete). ⚠️ Cannot be undone.
+  console.log('Step 5: Handing over the supply...');
+  try {
+    await sdk.ordersFBS.updateSuppliesDeliver(supplyId);
+  } catch (error) {
+    if (error instanceof MetaValidationFailError) {
+      error.metaDetails.forEach(d => console.log(`  ${d.key}: ${d.decision}`));
+    }
+    throw error;
+  }
+  const qr = await sdk.ordersFBS.getSuppliesBarcode(supplyId, { type: 'png' });
+  if (qr.file) writeFileSync(`supply-${supplyId}.png`, Buffer.from(qr.file, 'base64'));
+  console.log(`✓ Supply handed over, QR code saved\n`);
+
+  console.log('🎉 Order fulfillment complete!');
 }
 
-// Run the fulfillment workflow
-fulfillOrders();
+fulfillOrders().catch(error => {
+  console.error('❌ Fulfillment failed:', error instanceof Error ? error.message : error);
+  process.exit(1);
+});
 ```
 
 ### Run It
@@ -591,32 +514,22 @@ npx tsx order-fulfillment.ts
 ### Expected Output
 
 ```
-=== Order Fulfillment Workflow ===
-
 Step 1: Fetching new orders...
-✓ Found 2 orders to process
+✓ Found 2 new orders
 
---- Processing Order WB-12345678 ---
-Fetching order details...
-✓ Customer: Иван Петров
-✓ Items: 2
-✓ Total: 3499 RUB
+Step 2: Checking metadata...
+✓ Metadata is complete
 
-Confirming order...
-✓ Order confirmed
-Assembling order...
-✓ Order assembled
-Generating shipping label...
-✓ Label: CDEK-123456789
-✓ Order shipped
+Step 3: Confirming orders...
+✓ 2 orders added to supply WB-GI-1234567
 
-✓ Order WB-12345678 completed!
+Step 4: Generating stickers...
+✓ Saved 2 stickers
 
---- Processing Order WB-12345679 ---
-...
+Step 5: Handing over the supply...
+✓ Supply handed over, QR code saved
 
-=== Fulfillment Complete ===
-Processed 2 orders successfully
+🎉 Order fulfillment complete!
 ```
 
 ---
@@ -625,54 +538,50 @@ Processed 2 orders successfully
 
 ### Order State Validation
 
+Check the status before acting on an order, instead of relying on an error:
+
 ```typescript
-try {
-  await // NOTE: updateOrderStatus doesn't exist - use supply workflow instead
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel(
-    Number(orderId)
-  );
-} catch (error) {
-  if (error.name === 'ValidationError') {
-    console.error('Invalid state transition');
-    console.error('Current state:', error.context.currentState);
-    console.error('Attempted state:', error.context.requestedState);
-    console.error('Valid next states:', error.context.validTransitions);
+async function ensureStatus(orderId: number, expected: 'new' | 'confirm') {
+  const statuses = await sdk.ordersFBS.getOrderStatuses({ orders: [orderId] });
+  const current = statuses.orders?.[0]?.supplierStatus;
+
+  if (current !== expected) {
+    throw new Error(`Order ${orderId} is in status "${current}", expected "${expected}"`);
   }
 }
 ```
+
+A request rejected with a `409` conflict counts as 10 requests against the rate limit, so a pre-check is cheaper than a failed call.
 
 ### Handling Missing Inventory
 
+Before confirming an order, check that the size is in stock at your warehouse with `sdk.products.getStocks()`:
+
 ```typescript
-async function checkInventoryBeforeConfirm(order: Order) {
-  try {
-    // Check if all items are in stock
-    for (const item of order.items) {
-      const stock = await sdk.products.getStock(item.sku);
+type NewOrder = NonNullable<Awaited<ReturnType<typeof sdk.ordersFBS.getOrdersNew>>['orders']>[number];
 
-      if (stock.data.quantity < item.quantity) {
-        console.warn(`Low stock for ${item.sku}`);
-        console.warn(`  Required: ${item.quantity}`);
-        console.warn(`  Available: ${stock.data.quantity}`);
+async function hasStock(order: NewOrder): Promise<boolean> {
+  if (!order.warehouseId || !order.chrtId) return false;
 
-        // Cancel order if insufficient stock
-        await // NOTE: updateOrderStatus doesn't exist - use supply workflow instead
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel(
-          Number(order.orderId)
-        );
+  const result = await sdk.products.getStocks(order.warehouseId, { chrtIds: [order.chrtId] });
+  const amount = result.stocks?.find(s => s.chrtId === order.chrtId)?.amount ?? 0;
+  return amount > 0;
+}
 
-        return false;
-      }
-    }
-
-    return true; // All items available
-
-  } catch (error) {
-    console.error('Error checking inventory:', error.message);
-    return false;
+async function processOrder(order: NewOrder, supplyId: string) {
+  if (await hasStock(order)) {
+    await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: [order.id!] });
+    return;
   }
+
+  // Do not cancel automatically: decide per order. Orders with isZeroOrder
+  // can be cancelled without a penalty.
+  console.warn(`Order ${order.id}: no stock for chrtID ${order.chrtId}` +
+    (order.isZeroOrder ? ' (zero-stock order, can be cancelled without a penalty)' : ''));
 }
 ```
+
+Cancel only after a human decision, with `sdk.ordersFBS.updateOrdersCancel(order.id!)`.
 
 ---
 
@@ -680,21 +589,21 @@ async function checkInventoryBeforeConfirm(order: Order) {
 
 ### Common Issues
 
-**Issue: "Cannot transition from 'new' to 'shipped'"**
-- **Cause:** Invalid state transition (must go through intermediate states)
-- **Solution:** Follow the state diagram: new → confirmed → assembled → shipped
+**Issue: "Cannot add order to supply"**
+- **Cause:** The order is no longer `new`, or it is from another warehouse or has a different cargo type than the supply
+- **Solution:** Check `getOrderStatuses()` and group orders by `warehouseId` and `cargoType` before creating supplies
 
-**Issue: "Shipping label generation fails"**
-- **Cause:** Order not in 'assembled' state
-- **Solution:** Ensure order status is 'assembled' before generating label
+**Issue: "Sticker generation fails"**
+- **Cause:** Stickers are available only for orders in `confirm` status; a `409` can also mean a required customs declaration is missing (`CustomsDeclarationIsRequiredError`)
+- **Solution:** Add the order to a supply first; attach the declaration with `setCustomsDeclaration()` if required
 
-**Issue: "Order not found"**
-- **Cause:** Invalid order ID or order from different fulfillment type (FBW)
-- **Solution:** Verify order ID and use correct module (ordersFBS vs ordersFBW)
+**Issue: "Supply cannot be handed over"**
+- **Cause:** Missing required metadata (`MetaValidationFailError`), an empty supply, no boxes for a pickup-point supply (`SupplyNeedBoxes`), or a missing waybill for transport-company delivery (`WaybillRequired`)
+- **Solution:** Fill metadata, add boxes with `createSuppliesTrbx()`, or set the waybill with `updateSuppliesWaybill()`
 
 **Issue: "Rate limit exceeded"**
-- **Cause:** Too many status updates in short time
-- **Solution:** SDK handles retries automatically. For bulk operations, add delays.
+- **Cause:** FBS methods share a limit of 300 requests per minute; each `409` counts as 10 requests
+- **Solution:** The SDK queues requests and retries `429` responses automatically; use batch methods (100 orders per request)
 
 ---
 
@@ -703,33 +612,32 @@ async function checkInventoryBeforeConfirm(order: Order) {
 ### 1. Always Validate State Transitions
 
 ```typescript
-const validTransitions = {
-  'new': ['confirmed', 'cancelled'],
-  'confirmed': ['assembled', 'cancelled'],
-  'assembled': ['shipped', 'cancelled'],
-  'shipped': ['delivered']
-};
+const { orders = [] } = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
+const ready = orders.filter(o => o.supplierStatus === 'new').map(o => o.id!);
 
-function canTransition(from: string, to: string): boolean {
-  return validTransitions[from]?.includes(to) ?? false;
+if (ready.length > 0) {
+  await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: ready });
 }
 ```
 
 ### 2. Handle Timeouts Gracefully
 
 ```typescript
-const ORDER_TIMEOUT = 24 * 60 * 60 * 1000; // 24 hours
+import { NetworkError } from 'daytona-wildberries-typescript-sdk';
 
-async function checkStaleOrders() {
-  const { orders: newOrders } = await sdk.ordersFBS.getOrdersNew();
-
-  for (const order of newOrders ?? []) {
-    const orderAge = Date.now() - new Date(order.createdAt!).getTime();
-
-    if (orderAge > ORDER_TIMEOUT) {
-      console.warn(`Order ${order.id} is stale (${orderAge}ms old)`);
-      // Consider auto-cancelling or sending alert
+try {
+  await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: orderIds });
+} catch (error) {
+  if (error instanceof NetworkError) {
+    // Writes are not repeated automatically after a network failure.
+    // Check whether the request went through before sending it again.
+    const { orders = [] } = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
+    const notAdded = orders.filter(o => o.supplierStatus === 'new').map(o => o.id!);
+    if (notAdded.length > 0) {
+      await sdk.ordersFBS.addOrdersToSupply(supplyId, { orders: notAdded });
     }
+  } else {
+    throw error;
   }
 }
 ```
@@ -737,27 +645,21 @@ async function checkStaleOrders() {
 ### 3. Log All State Changes
 
 ```typescript
-async function updateOrderWithLogging(orderId: string, newStatus: string) {
-  const timestamp = new Date().toISOString();
+async function logStatuses(orderIds: number[], action: string) {
+  const { orders = [] } = await sdk.ordersFBS.getOrderStatuses({ orders: orderIds });
 
-  try {
-    const result = await // NOTE: updateOrderStatus doesn't exist - use supply workflow instead
-    // sdk.ordersFBS.createSupply() or sdk.ordersFBS.updateOrdersCancel(
-      Number(orderId)
-    );
-
-    // Log successful transition
-    console.log(`[${timestamp}] Order ${orderId}: ${result.data.previousStatus} → ${newStatus}`);
-
-    return result;
-
-  } catch (error) {
-    // Log failed transition
-    console.error(`[${timestamp}] Order ${orderId}: Failed to transition to ${newStatus}`);
-    console.error(`  Error: ${error.message}`);
-    throw error;
+  for (const order of orders) {
+    console.log(JSON.stringify({
+      timestamp: new Date().toISOString(),
+      action,
+      orderId: order.id,
+      supplierStatus: order.supplierStatus,
+      wbStatus: order.wbStatus
+    }));
   }
 }
+
+await logStatuses(orderIds, 'added-to-supply');
 ```
 
 ---
@@ -775,11 +677,11 @@ Excellent work! You now understand order fulfillment workflows. Continue learnin
 
 ## Key Takeaways
 
-✅ FBS requires manual order processing (you ship)
-✅ Orders follow strict state transitions
-✅ Always validate state before updates
-✅ Shipping labels generated for 'assembled' orders only
-✅ Handle inventory checks before confirming orders
+✅ FBS means you assemble orders and bring them to Wildberries
+✅ Seller statuses go `new` → `confirm` → `complete`, or `cancel`
+✅ Orders are confirmed by adding them to a supply
+✅ Stickers are available for orders in `confirm` status only
+✅ Check stock and required metadata before confirming orders
 ✅ Log all state changes for audit trail
 ✅ SDK handles rate limiting and retries automatically
 

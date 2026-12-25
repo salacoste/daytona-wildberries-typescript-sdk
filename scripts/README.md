@@ -28,7 +28,8 @@ promises.
 
 Run `npm run validate:doc-calls` from the repository root to check current method
 names offline. The script recursively discovers Markdown files in `docs/guides`,
-`docs/ru/guides` and `docs/modules`. It reads the public instance types of
+`docs/ru/guides`, `docs/modules`, `docs/getting-started` and
+`docs/ru/getting-started`. It reads the public instance types of
 `WildberriesSDK` in `src/index.ts` with the TypeScript compiler. Neither SDK code
 nor snippets execute. No build, credentials or snippet prelude are needed.
 
@@ -199,9 +200,8 @@ tsx scripts/benchmark-memory.ts
 ## 🔄 CI/CD Integration
 
 GitHub Actions runs the offline link and existing example checks as blocking
-steps. The additional `validate:doc-calls` step runs on Node 20 with
-`continue-on-error: true` while the initial findings are reviewed. It runs
-separately from `validate:all`.
+steps. The `validate:doc-calls` step runs on Node 20 and has been blocking since
+TASK-404 brought the scan to 0 findings. It runs separately from `validate:all`.
 
 ### Verifying SDK documentation changes
 

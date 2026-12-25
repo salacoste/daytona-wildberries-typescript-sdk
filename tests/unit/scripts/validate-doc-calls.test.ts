@@ -17,7 +17,13 @@ function write(path: string, text: string) {
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'validate-doc-calls-'));
-  for (const dir of ['docs/guides', 'docs/ru/guides', 'docs/modules']) {
+  for (const dir of [
+    'docs/guides',
+    'docs/ru/guides',
+    'docs/modules',
+    'docs/getting-started',
+    'docs/ru/getting-started',
+  ]) {
     mkdirSync(join(root, dir), { recursive: true });
   }
   write(
@@ -58,17 +64,24 @@ describe('documentation SDK calls', () => {
     );
     write('docs/ru/guides/b.md', '~~~javascript\nsdk.catalog\n  .missing();\n~~~');
     write('docs/modules/c.md', '```js\nsdk.catalog.inherited(); sdk.internal.list();\n```');
+    write(
+      'docs/getting-started/tutorials/d.md',
+      '```ts\nsdk.catalog.list(); sdk.catalog.gone();\n```'
+    );
+    write('docs/ru/getting-started/e.md', '```ts\nsdk.catalog.vanished();\n```');
     write('docs/modules/index.md', 'No examples');
     write('docs/modules/excluded.txt', '```ts\nsdk.bad.call()\n```');
     write('docs/other.md', '```ts\nsdk.bad.call()\n```');
     expect(validateDocCalls(root)).toEqual({
-      files: 4,
-      fences: 3,
+      files: 6,
+      fences: 5,
       skipped: 0,
-      calls: 5,
+      calls: 8,
       findings: [
+        'docs/getting-started/tutorials/d.md:2: sdk.catalog.gone() — no public callable method',
         'docs/guides/sub/a.md:5: sdk.absent.run() — unknown module',
         'docs/modules/c.md:2: sdk.internal.list() — unknown module',
+        'docs/ru/getting-started/e.md:2: sdk.catalog.vanished() — no public callable method',
         'docs/ru/guides/b.md:2: sdk.catalog.missing() — no public callable method',
       ],
     });

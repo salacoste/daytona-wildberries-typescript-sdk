@@ -6,7 +6,13 @@ import MarkdownIt from 'markdown-it';
 import ts from 'typescript';
 import { sdkCalls } from './sdk-calls';
 
-const roots = ['docs/guides', 'docs/ru/guides', 'docs/modules'];
+const roots = [
+  'docs/guides',
+  'docs/ru/guides',
+  'docs/modules',
+  'docs/getting-started',
+  'docs/ru/getting-started',
+];
 const markdown = new MarkdownIt({ html: true });
 const historicalMarker = '// sdk-call-check: historical';
 
