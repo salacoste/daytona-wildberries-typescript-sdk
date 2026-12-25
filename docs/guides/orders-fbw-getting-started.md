@@ -144,7 +144,7 @@ Served by `marketplace-api.wildberries.ru`, not by the supplies API.
 | `confirmBulk(orderIds)` | Confirm orders (1-1000 per call) | 300 rpm, 200ms interval |
 | `cancelBulk(orderIds)` | Cancel orders (1-1000 per call) | 300 rpm, 200ms interval |
 
-A DBW request answered with 409 counts as 10 requests; for `confirmBulk()` and `cancelBulk()` any 4XX does.
+A DBW request answered with any 4XX code counts as 10 requests.
 
 ### Removed
 
@@ -596,14 +596,14 @@ The FBW module uses **several rate limit tiers**. The SDK enforces these limits 
 | **T1b** | Transit | 6 | 10s | 10 | `transitTariffs` |
 | **T2** | Supply Operations | 30 | 2s | 10 | `listSupplies`, `getSupply`, `getSuppliesGood`, `getSuppliesPackage`, all draft methods |
 | **T3** | Discrepancies | 1 | 60s | 1 | `getSupplyDiscrepancies` |
-| **T4** | DBW Orders | 150-500 | 120-400ms | 20 | `getClientInfo`, `checkMetaValidation`, `setSgtinBulk`, `deleteMetaBulk`, `deliverBulk`, `confirmBulk`, `cancelBulk` (409 counts as 10) |
+| **T4** | DBW Orders | 300 | 200ms | 20 | `getClientInfo`, `checkMetaValidation`, `setSgtinBulk`, `deleteMetaBulk`, `deliverBulk`, `confirmBulk`, `cancelBulk` (any 4XX counts as 10) |
 
 ### Rate Limit Tips
 
 - **T1 (Planning)** is the most restrictive at 6 requests per minute with 10-second intervals. Cache coefficient and warehouse results for 10-15 minutes to avoid hitting this limit.
 - **T2 (Supply Operations)** is more generous at 30 requests per minute. You can iterate over multiple supplies without significant throttling.
 - **T3 (Discrepancies)** is the strictest limit in the module: 1 request per minute, no burst. Never call `getSupplyDiscrepancies()` in a loop over supplies.
-- **T4 (DBW Orders)** is the most generous tier. A request that fails with 409 costs 10 requests, so validate metadata with `checkMetaValidation()` before `deliverBulk()`.
+- **T4 (DBW Orders)** is the most generous tier. A request that fails with any 4XX code costs 10 requests, so validate metadata with `checkMetaValidation()` before `deliverBulk()`.
 - The SDK handles rate limiting automatically. If a limit is hit, the request is queued and retried after the required interval.
 
 ```typescript

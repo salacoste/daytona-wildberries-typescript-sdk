@@ -36,9 +36,14 @@ const ALL4XX_KEYS = [
   // 04-orders-dbs.yaml and 06-in-store-pickup.yaml — order final price
   'orders-dbs.getOrdersFinalPrice',
   'in-store-pickup.getOrdersFinalPrice',
-  // 07-orders-fbw.yaml — DBW bulk confirm / cancel
+  // 04-orders-dbw.yaml — every DBW method uses the 4XX wording (task-413)
   'orders-fbw.dbwConfirmBulk',
   'orders-fbw.dbwCancelBulk',
+  'orders-fbw.getClientInfo',
+  'orders-fbw.deleteMetaBulkDBW',
+  'orders-fbw.setSgtinBulkDBW',
+  'orders-fbw.deliverBulkDBW',
+  'orders-fbw.checkMetaValidationDBW',
 ].sort();
 
 describe('penaltyStatuses in shipped rate limits (task-275)', () => {

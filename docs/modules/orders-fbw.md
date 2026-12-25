@@ -775,18 +775,16 @@ interface ModelsErrorModel {
 | `orders-fbw.draftItemsAdd` | Add items to supply draft | 30 req/min | 2s | 10 | -- |
 | `orders-fbw.draftItemsList` | List supply draft items | 30 req/min | 2s | 10 | -- |
 | `orders-fbw.draftItemsDelete` | Delete supply draft items | 30 req/min | 2s | 10 | -- |
-| `orders-fbw.getClientInfo` | Get DBW buyer info | 300 req/min | 200ms | 20 | 10x on 409 |
-| `orders-fbw.deleteMetaBulkDBW` | Delete DBW marking metadata (bulk) | 150 req/min | 400ms | 20 | 10x on 409 |
-| `orders-fbw.setSgtinBulkDBW` | Set DBW SGTIN codes (bulk) | 500 req/min | 120ms | 20 | 10x on 409 |
-| `orders-fbw.checkMetaValidationDBW` | DBW pre-flight metadata check | 300 req/min | 200ms | 20 | 10x on 409 |
-| `orders-fbw.deliverBulkDBW` | DBW deliver (bulk) | 300 req/min | 200ms | 20 | 10x on 409 |
-| `orders-fbw.dbwConfirmBulk` | DBW confirm (bulk) | 300 req/min | 200ms | 20 | 10x on any 4XX |
-| `orders-fbw.dbwCancelBulk` | DBW cancel (bulk) | 300 req/min | 200ms | 20 | 10x on any 4XX |
+| `orders-fbw.getClientInfo` | Get DBW buyer info | 300 req/min | 200ms | 20 | 10x on 4XX |
+| `orders-fbw.deleteMetaBulkDBW` | Delete DBW marking metadata (bulk) | 300 req/min | 200ms | 20 | 10x on 4XX |
+| `orders-fbw.setSgtinBulkDBW` | Set DBW SGTIN codes (bulk) | 300 req/min | 200ms | 20 | 10x on 4XX |
+| `orders-fbw.checkMetaValidationDBW` | DBW pre-flight metadata check | 300 req/min | 200ms | 20 | 10x on 4XX |
+| `orders-fbw.deliverBulkDBW` | DBW deliver (bulk) | 300 req/min | 200ms | 20 | 10x on 4XX |
+| `orders-fbw.dbwConfirmBulk` | DBW confirm (bulk) | 300 req/min | 200ms | 20 | 10x on 4XX |
+| `orders-fbw.dbwCancelBulk` | DBW cancel (bulk) | 300 req/min | 200ms | 20 | 10x on 4XX |
 
-> **409 Penalty**: A single 409 response from any DBW method counts as **10 requests** against the rate limit quota due to `penaltyMultiplier: 10`.
-
-::: warning 4XX penalty on confirmBulk() / cancelBulk()
-WB documents that **any** request answered with a 4XX code counts as 10 requests for `confirmBulk()` and `cancelBulk()`. The SDK limiter books the `penaltyMultiplier` on every 4XX response for these two keys (`penaltyStatuses: 'all4xx'`), so a `400` is counted locally as ten requests. The other DBW methods keep the 409-only rule.
+::: warning 4XX penalty on DBW methods
+WB documents that **any** DBW request answered with a 4XX code counts as 10 requests. The SDK limiter books the `penaltyMultiplier` on every 4XX response for all DBW keys above (`penaltyStatuses: 'all4xx'`), so a `400` is counted locally as ten requests. Before 8.1.0 only `confirmBulk()` and `cancelBulk()` did this; the other DBW keys charged the penalty on 409 only.
 :::
 
 ---

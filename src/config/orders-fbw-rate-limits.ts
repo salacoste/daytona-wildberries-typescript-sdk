@@ -98,46 +98,54 @@ export const ordersFbwRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 10,
   },
   // POST /api/marketplace/v3/dbw/orders/client — buyer info for DBW orders
-  // Note: 409 response counts as 10 requests (penaltyMultiplier)
+  // One request answered with a 4XX counts as 10 requests (WB 04-orders-dbw.yaml, task-413)
   'orders-fbw.getClientInfo': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+
+    penaltyStatuses: 'all4xx',
   },
 
-  // DBW bulk endpoints — defaults inherited from `orders-fbw.getClientInfo` (the existing DBW
-  // endpoint), NOT from DBS bulk endpoints (which use 60/1/10). These are best-effort estimates
-  // pending the WB swagger update by task-15.5; regenerate this section when canonical limits
-  // are published.
-  // 409 response counts as 10 requests (penaltyMultiplier)
+  // DBW bulk marking endpoints. WB 04-orders-dbw.yaml (checked 2026-12-25, task-413) publishes
+  // one limit for all DBW methods (contacts, label ids, assembly orders): 300/min, 200 ms
+  // interval, burst 20. One request answered with a 4XX counts as 10 requests (penaltyMultiplier)
   'orders-fbw.deleteMetaBulkDBW': {
-    requestsPerMinute: 150,
-    intervalSeconds: 0.4,
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+
+    penaltyStatuses: 'all4xx',
   },
-  // 409 response counts as 10 requests (penaltyMultiplier)
+  // Same WB-published DBW limit; 4XX counts as 10 requests (penaltyMultiplier)
   'orders-fbw.setSgtinBulkDBW': {
-    requestsPerMinute: 500,
-    intervalSeconds: 0.12,
+    requestsPerMinute: 300,
+    intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+
+    penaltyStatuses: 'all4xx',
   },
-  // 409 response counts as 10 requests (penaltyMultiplier)
+  // Same WB-published DBW limit; 4XX counts as 10 requests (penaltyMultiplier)
   'orders-fbw.deliverBulkDBW': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+
+    penaltyStatuses: 'all4xx',
   },
   // POST /api/marketplace/v3/dbw/orders/meta/details — pre-flight metadata validation
-  // 409 response counts as 10 requests (penaltyMultiplier — same as deliverBulk DBW)
+  // Same WB-published DBW limit; 4XX counts as 10 requests (penaltyMultiplier)
   'orders-fbw.checkMetaValidationDBW': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 20,
     penaltyMultiplier: 10,
+
+    penaltyStatuses: 'all4xx',
   },
   // DBW bulk confirm / cancel (task-261 — WB news 2026-12-21). Limits published by WB for all
   // DBW methods (contacts, label ids, assembly orders): 300/min, 200 ms interval, burst 20.

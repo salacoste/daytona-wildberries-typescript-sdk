@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the body WB requires for `POST /api/marketplace/v3/dbw/orders/meta/delete`.
   It sent `{ orders, key }` before. The method signature is unchanged: keep
   passing `orders`.
+- **task-413** — DBW `deleteMetaBulk()` and `setSgtinBulk()` now use the limit
+  WB publishes for all DBW methods: 300 requests/min, 200 ms interval, burst 20.
+  They used placeholder values before (150/min and 500/min). The five DBW keys
+  `getClientInfo`, `deleteMetaBulkDBW`, `setSgtinBulkDBW`, `deliverBulkDBW` and
+  `checkMetaValidationDBW` now charge the ×10 penalty on any 4XX response
+  (`penaltyStatuses: 'all4xx'`), as WB documents, not on 409 only.
 
 ### Deprecated
 
