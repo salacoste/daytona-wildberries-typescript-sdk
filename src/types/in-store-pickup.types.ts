@@ -225,7 +225,7 @@ export interface CheckMetaValidationResponse {
 /**
  * Documented WB 200 body for pickup POST orders/meta/details (api.OrdersMetaDetailsResponse).
  * Returned unchanged by both getMetaBulk and checkMetaValidation in 8.x.
- * @since task-325
+ * @since 7.1.0
  */
 export interface PickupMetaDetailsResponse {
   requestId: string;

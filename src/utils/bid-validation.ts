@@ -5,7 +5,7 @@ import type {
 import { BidOutOfRangeError } from '../errors';
 
 /** Bid helper input for legacy 7.x and 8.x callers.
- * @since task-332
+ * @since 8.0.0
  */
 type BidRecommendations = BidsRecommendationsResponse | V0BidsRecommendationsWireResponse;
 

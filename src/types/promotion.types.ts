@@ -1208,7 +1208,7 @@ export interface V1GetNormQueryStatsResponseItemStat {
 /**
  * Схема ответа WB для POST /adv/v1/normquery/stats.
  * Для CPC значения views, ctr и cpm могут быть null.
- * @since task-331
+ * @since 7.1.0
  */
 export interface V1GetNormQueryStatsWireResponse {
   items: {
@@ -3024,7 +3024,7 @@ interface WireReachBid extends WireBid {
  * Result of getBidsRecommendations in 8.x. Narrow by paymentType.
  * Check each amount independently, including inside required CPC ranges.
  *
- * @since task-332
+ * @since 7.1.0
  */
 export type V0BidsRecommendationsWireResponse =
   | {
@@ -3347,7 +3347,7 @@ export type AdvPaymentItem = {
  * Node.js body of `GET /adv/v1/payments`: payment history (200) or an empty
  * string (bodyless 204). An empty array is a valid 200 response.
  *
- * @since task-327
+ * @since 7.1.0
  */
 export type AdvPaymentsResponse = AdvPaymentItem[] | '';
 
