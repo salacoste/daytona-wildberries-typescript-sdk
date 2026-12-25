@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-12-25
+
 ### Added
 
 - **task-410** — `TableSearchTextItem`, the row type of
@@ -17,8 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Before, it was an empty interface. Top-level fields are optional because WB
   omits empty fields; existing code keeps compiling.
 
-- **task-412** — `DBWBulkMetaWireResponse` (package root): the `api.StatusSetResponses` body that DBW `deleteMetaBulk()` and
-  `setSgtinBulk()` return, the same envelope as `DBSBulkMetaWireResponse`.
+- **task-412** — `DBWBulkMetaWireResponse` (package root): the
+  `api.StatusSetResponses` body that DBW `deleteMetaBulk()` and `setSgtinBulk()`
+  return, the same envelope as `DBSBulkMetaWireResponse`.
 
 ### Fixed
 
