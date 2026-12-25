@@ -1067,7 +1067,8 @@ export interface V0GetNormQueryListRequestItem {
 }
 
 /**
- * Ответ со списком поисковых кластеров (v0). Сохраняет опциональные поля SDK 7.x.
+ * Ответ со списком поисковых кластеров (v0) в форме SDK 7.x с опциональными полями.
+ * В 8.x getNormqueryList возвращает V0GetNormQueryListWireResponse.
  */
 export interface V0GetNormQueryListResponse {
   /** Список поисковых кластеров по кампаниям и артикулам (может быть null) */
@@ -1100,7 +1101,7 @@ export interface V0GetNormQueryListResponseItemNormQueries {
 
 /**
  * Тело ответа HTTP 200 POST /adv/v0/normquery/list по схеме WB.
- * Для фикстур и проверенных данных. В SDK 7.x метод возвращает V0GetNormQueryListResponse.
+ * В 8.x его возвращает getNormqueryList. Поля items и active могут быть null.
  */
 export interface V0GetNormQueryListWireResponse {
   items:

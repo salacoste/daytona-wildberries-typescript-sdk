@@ -40,6 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `clampBid` accept both the legacy and 8.x results and ignore CPC bids.
   See the [bid recommendations migration guide](docs/guides/sdk-type-migration-next-major.md#promotion-bid-recommendations).
 
+- **Breaking change targeting 8.x (task-407)** — `promotion.getNormqueryList()`
+  now declares `Promise<V0GetNormQueryListWireResponse>`. `items` is required and
+  may be `null`. Rows are never `null`, and each row has both IDs and all three
+  cluster lists. Only `active` may be `null`. Update mocks that omit fields or
+  use `excluded: null`, and keep the guards for `items` and `active`. The request
+  and response body are unchanged.
+  See [cluster list migration](docs/guides/sdk-type-migration-next-major.md#migrating-cluster-lists-from-7-x-to-8-x).
+
 - **Breaking change targeting 8.x (task-331)** — `promotion.getNormqueryStatsV1()`
   now declares `Promise<V1GetNormQueryStatsWireResponse>`. Guard missing `dailyStats`
   and `stat`. For CPC campaigns, `views`, `ctr` and `cpm` may be null. Use `??`

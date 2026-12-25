@@ -165,8 +165,8 @@ distinguishes an empty list from missing history.
 
 For HTTP 200 on `POST /adv/v0/normquery/list`, WB requires `items`. It can
 be `null` or an array of non-null rows. Each row requires both IDs and
-`normQueries`. Only `active` can be `null` inside that object. The SDK exports
-`V0GetNormQueryListWireResponse` for fixtures and data you have validated.
+`normQueries`, which requires `active`, `excluded` and `archived`. Only
+`active` can be `null` inside that object.
 
 ```typescript
 import type { V0GetNormQueryListWireResponse } from 'daytona-wildberries-typescript-sdk';
@@ -182,34 +182,31 @@ const sample: V0GetNormQueryListWireResponse = {
 };
 ```
 
-### 7.x cluster lists
+### Migrating cluster lists from 7.x to 8.x
 
-`getNormqueryList` still returns `Promise<V0GetNormQueryListResponse>` and
-passes the response through unchanged. The new `archived?: string[]` keeps
-older mocks valid. The 7.x type also allows missing fields, null rows and
-`excluded: null`. Use the inferred result type and guard each list separately.
-An item with no active clusters can still have archived clusters.
+In 7.x, `getNormqueryList` declares `Promise<V0GetNormQueryListResponse>`.
+That type allows missing fields, `null` rows and `excluded: null`, and makes
+`archived` optional.
+
+In 8.x, the method returns `Promise<V0GetNormQueryListWireResponse>`. The
+request and response body are unchanged. Update mocks and wrappers that build
+responses: supply `items`, remove `null` rows, include both IDs and provide all
+three lists. Use `[]` for empty `excluded` and `archived`. Keep the guards for
+`items` and `active`. An item with no active clusters can still have archived
+clusters.
 
 ```typescript
 const result = await sdk.promotion.getNormqueryList({
   items: [{ advertId: 123, nmId: 456 }],
 });
 for (const row of result.items ?? []) {
-  if (!row?.normQueries) continue;
   const { active, excluded, archived } = row.normQueries;
-  console.log(row.advertId, row.nmId, active ?? [], excluded ?? [], archived ?? []);
+  console.log(row.advertId, row.nmId, active ?? [], excluded, archived);
 }
 ```
 
-### Proposed next major for cluster lists
-
-1. Recheck the WB schema before changing the declared return type to
-   `Promise<V0GetNormQueryListWireResponse>`. Keep the request and transport unchanged.
-2. Update mocks and wrappers that construct responses. Supply `items`, remove
-   null rows, include both IDs and provide all three cluster lists. Use `[]`
-   for empty `excluded` and `archived` arrays.
-3. Keep the guards for `items` and `active`. Compile callers in strict mode and
-   test `items: null`, `items: []` and an archived list alongside `active: null`.
+Compile consumers in strict mode. Test `items: null`, `items: []` and an
+archived list alongside `active: null`.
 
 ## Promotion daily search cluster statistics
 

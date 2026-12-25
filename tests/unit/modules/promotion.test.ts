@@ -847,22 +847,22 @@ describe('PromotionModule', () => {
         expect.objectContaining({ rateLimitKey: 'promotion.getNormqueryList' })
       );
       expect(result).toBe(body);
-      expect(result.items?.[0]?.normQueries?.active).toBeNull();
-      expect(result.items?.map((row) => row?.normQueries?.active ?? [])).toEqual([[], ['yellow']]);
-      expect(result.items?.map((row) => row?.normQueries?.archived ?? [])).toEqual([
-        ['red', 'green'],
-        [],
-      ]);
+      expect(result.items?.[0]?.normQueries.active).toBeNull();
+      expect(result.items?.map((row) => row.normQueries.active ?? [])).toEqual([[], ['yellow']]);
+      expect(result.items?.map((row) => row.normQueries.archived)).toEqual([['red', 'green'], []]);
     });
 
-    it.each([{ items: null }, { items: [] }])('getNormqueryList handles %j', async (body) => {
-      mockClient.post.mockResolvedValue(body);
-      const result = await module.getNormqueryList({
-        items: [{ advertId: 123, nmId: 456 }],
-      });
-      expect(result.items).toBe(body.items);
-      expect((result.items ?? []).flatMap((row) => row?.normQueries?.archived ?? [])).toEqual([]);
-    });
+    it.each<V0GetNormQueryListWireResponse>([{ items: null }, { items: [] }])(
+      'getNormqueryList handles %j',
+      async (body) => {
+        mockClient.post.mockResolvedValue(body);
+        const result = await module.getNormqueryList({
+          items: [{ advertId: 123, nmId: 456 }],
+        });
+        expect(result.items).toBe(body.items);
+        expect((result.items ?? []).flatMap((row) => row.normQueries.archived)).toEqual([]);
+      }
+    );
 
     it('getNormqueryStatsV1 - should get daily search cluster statistics (v1)', async () => {
       mockClient.post.mockResolvedValue({ items: [] });

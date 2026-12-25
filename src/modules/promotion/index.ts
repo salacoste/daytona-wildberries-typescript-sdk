@@ -105,7 +105,7 @@ import type {
   V0GetNormQueryBidsRequest,
   V0GetNormQueryBidsResponse,
   V0GetNormQueryListRequest,
-  V0GetNormQueryListResponse,
+  V0GetNormQueryListWireResponse,
   V0GetNormQueryMinusRequest,
   V0GetNormQueryMinusResponse,
   V0GetNormQueryStatsRequest,
@@ -1031,7 +1031,8 @@ export class PromotionModule {
    * Rate limit: 5 requests per second, 200ms interval, burst 10
    *
    * @param data - Request body with campaign/product items (max 100)
-   * @returns Active, excluded and archived clusters per campaign/product. Both items and active can be null.
+   * @returns Active, excluded and archived clusters per campaign/product. Both items and active can be null;
+   * every row carries both IDs and all three lists.
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -1042,11 +1043,13 @@ export class PromotionModule {
    * const result = await sdk.promotion.getNormqueryList({
    *   items: [{ advertId: 123456789, nmId: 987654321 }]
    * });
-   * console.log(result.items?.[0]?.normQueries?.archived ?? []);
+   * for (const row of result.items ?? []) {
+   *   console.log(row.advertId, row.nmId, row.normQueries.active ?? [], row.normQueries.archived);
+   * }
    * ```
    */
-  async getNormqueryList(data: V0GetNormQueryListRequest): Promise<V0GetNormQueryListResponse> {
-    return this.client.post<V0GetNormQueryListResponse>(
+  async getNormqueryList(data: V0GetNormQueryListRequest): Promise<V0GetNormQueryListWireResponse> {
+    return this.client.post<V0GetNormQueryListWireResponse>(
       'https://advert-api.wildberries.ru/adv/v0/normquery/list',
       data,
       { rateLimitKey: 'promotion.getNormqueryList' }

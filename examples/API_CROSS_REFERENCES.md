@@ -467,18 +467,18 @@ Each section lists calls in the example and links to their public declarations i
 **SDK methods**
 
 - [PromotionModule#getAdvBalance](../src/modules/promotion/index.ts#L248)
-- [PromotionModule#getAdvertsV3](../src/modules/promotion/index.ts#L1427)
+- [PromotionModule#getAdvertsV3](../src/modules/promotion/index.ts#L1430)
 
 **Shown for reference only**
 
-- [PromotionModule#createCampaign](../src/modules/promotion/index.ts#L1660)
+- [PromotionModule#createCampaign](../src/modules/promotion/index.ts#L1663)
 - [PromotionModule#getAdvV4Fullstats](../src/modules/promotion/index.ts#L575)
 - [PromotionModule#postV2Budget](../src/modules/promotion/index.ts#L291)
 - [PromotionModule#createBudgetDeposit](../src/modules/promotion/index.ts#L318)
-- [PromotionModule#startCampaign](../src/modules/promotion/index.ts#L1759)
-- [PromotionModule#pauseCampaign](../src/modules/promotion/index.ts#L1791)
+- [PromotionModule#startCampaign](../src/modules/promotion/index.ts#L1762)
+- [PromotionModule#pauseCampaign](../src/modules/promotion/index.ts#L1794)
 - [PromotionModule#getAdvStop](../src/modules/promotion/index.ts#L198)
-- [PromotionModule#updateBids](../src/modules/promotion/index.ts#L1980)
+- [PromotionModule#updateBids](../src/modules/promotion/index.ts#L1983)
 
 **Related examples**
 
