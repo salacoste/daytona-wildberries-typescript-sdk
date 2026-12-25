@@ -12,7 +12,7 @@ import {
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -146,6 +146,68 @@ function runExpectedTypeFailure(command, args, cwd, label, expectedDiagnostic) {
   }
 }
 
+class PackedMapError extends Error {}
+
+function exposesLocalPath(value) {
+  const path = value.replaceAll('\\', '/');
+  const absolute = /^(?:\/|[a-z]:\/|file:|~\/)/i;
+  const homeTraversal = /(?:^|\/)\.\.\/(?:[a-z]:\/)?(?:users|home)\/[^/]+/i;
+
+  // Check before and after resolving ".." since it can hide or erase an account.
+  const compact = path
+    .split('/')
+    .filter((part) => part && part !== '.')
+    .join('/');
+  return [path, compact, posix.normalize(path)].some(
+    (candidate) => absolute.test(candidate) || homeTraversal.test(candidate)
+  );
+}
+
+function isLocalPath(value) {
+  if (value == null) return false;
+  if (exposesLocalPath(value)) return true;
+
+  // Decode ASCII path components once, leaving literal or malformed percent signs alone.
+  const decoded = value.replace(/%([0-7][a-f\d])/gi, (_, hex) =>
+    String.fromCharCode(Number.parseInt(hex, 16))
+  );
+  return decoded !== value && exposesLocalPath(decoded);
+}
+
+export async function validatePackedMaps(packageRoot, packedFiles) {
+  for (const file of packedFiles) {
+    if (!file.endsWith('.map')) continue;
+
+    let map;
+    try {
+      map = JSON.parse(await readFile(resolve(packageRoot, file), 'utf8'));
+    } catch {
+      // JSON and filesystem errors can include the original path or map contents.
+      throw new PackedMapError('Cannot read packed map');
+    }
+    if (
+      !map ||
+      typeof map !== 'object' ||
+      Array.isArray(map) ||
+      (map.sourceRoot != null && typeof map.sourceRoot !== 'string') ||
+      (map.sources !== undefined &&
+        (!Array.isArray(map.sources) ||
+          map.sources.some((source) => source !== null && typeof source !== 'string')))
+    ) {
+      throw new PackedMapError('Invalid packed map fields');
+    }
+    if (isLocalPath(map.sourceRoot)) {
+      throw new PackedMapError('Local path in packed map sourceRoot');
+    }
+    for (const source of map.sources ?? []) {
+      if (!source) continue;
+      if (isLocalPath(source) || (map.sourceRoot && isLocalPath(`${map.sourceRoot}/${source}`))) {
+        throw new PackedMapError('Local path in packed map sources');
+      }
+    }
+  }
+}
+
 async function validatePackedConsumers(npmCommand) {
   const validationRoot = await mkdtemp(resolve(tmpdir(), 'wb-sdk-package-validation-'));
 
@@ -193,6 +255,7 @@ async function validatePackedConsumers(npmCommand) {
 
     const packedPackageRoot = resolve(consumerNodeModules, packageJson.name);
     await rename(resolve(extractDirectory, 'package'), packedPackageRoot);
+    await validatePackedMaps(packedPackageRoot, packedFiles);
     await symlink(
       resolve(root, 'node_modules/axios'),
       resolve(consumerNodeModules, 'axios'),
@@ -309,5 +372,11 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  await main();
+  try {
+    await main();
+  } catch (error) {
+    if (!(error instanceof PackedMapError)) throw error;
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }
