@@ -233,7 +233,6 @@ WB returns product history as an array and grouped history in `data`. In 8.x the
 ```typescript
 type Rows = import('daytona-wildberries-typescript-sdk/analytics').SalesFunnelGroupedHistoryResponse;
 
-/** @since task-350 */
 function readGroups(body: Rows | { data: Rows }): Rows {
   const rows = Array.isArray(body) ? body : body?.data;
   if (!Array.isArray(rows) || !rows.every(row =>

@@ -1,6 +1,6 @@
 ---
 title: Analytics Dashboard
-description: Track sales performance and analyze customer behavior - sales data, search queries, stock history, and CSV reports
+description: Track sales performance and analyze customer behavior - sales funnel, search performance, stock history and CSV reports
 layout: doc
 ---
 
@@ -11,10 +11,10 @@ Learn how to track sales performance, analyze customer behavior, and generate da
 ## What You'll Build
 
 A complete analytics dashboard that:
-- Fetches sales data and conversion metrics
-- Analyzes search queries and product visibility
-- Retrieves stock history and inventory trends
-- Generates CSV reports for deeper analysis
+- Fetches sales funnel data and conversion metrics
+- Analyzes search positions, visibility and top search queries
+- Retrieves stock history, turnover and current stock per warehouse
+- Exports a CSV report for deeper analysis
 
 **Estimated Time:** 30 minutes
 **Difficulty:** Intermediate
@@ -24,9 +24,9 @@ A complete analytics dashboard that:
 ## Learning Objectives
 
 By the end of this tutorial, you'll be able to:
-- ✅ Track sales funnel metrics (views → clicks → purchases)
-- ✅ Analyze search query performance
-- ✅ Monitor stock levels and inventory history
+- ✅ Track sales funnel metrics (card opens → add to cart → orders)
+- ✅ Analyze search performance of your products
+- ✅ Monitor current stock levels and stock history
 - ✅ Export data to CSV for external analysis
 - ✅ Build data-driven insights for business decisions
 
@@ -45,23 +45,24 @@ Before you begin, ensure you have:
 
 ## Introduction
 
-Analytics are essential for understanding your business performance. Wildberries provides rich analytics covering:
+Analytics are essential for understanding your business performance. The Wildberries seller analytics API covers:
 
 ### Sales Funnel Analytics
-- **Views:** How many times your products appeared in search/browse
-- **Add to Cart:** How many users added products to cart
-- **Purchases:** Completed transactions
-- **Conversion Rate:** Percentage of views that become purchases
+- **Card Opens:** How many times customers opened your product cards
+- **Add to Cart:** How many times products were added to the cart
+- **Orders:** How many items were ordered, and for what amount
+- **Conversion Rate:** Share of card opens that turned into orders
 
 ### Search Analytics
-- **Search Queries:** What customers search for
-- **Product Visibility:** Where your products rank in search
-- **Click-Through Rate:** How often your products get clicked
+- **Average Position:** Where your products rank in search results
+- **Visibility:** Probability that a customer sees your card in search
+- **Card Opens from Search:** How often customers open your card from search
+- **Search Queries:** The queries that bring customers to a product
 
 ### Stock Analytics
-- **Inventory Levels:** Current stock per warehouse
-- **Stock History:** Historical inventory trends
-- **Turnover Rate:** How fast products sell
+- **Current Stock:** Quantity per warehouse, refreshed every 30 minutes
+- **Stock History:** Turnover, out-of-stock time and lost orders over a period
+- **Availability:** WB's assessment of each product (deficient, balanced, non-liquid and so on)
 
 **This tutorial shows you how to extract and analyze this data.**
 
@@ -73,18 +74,16 @@ Let's start by retrieving sales funnel metrics for your products.
 
 ### Understanding Sales Funnel
 
-The sales funnel shows customer journey:
+The sales funnel shows the customer journey:
 
 ```
-Views (1000)
-    ↓ 20% click-through
-Clicks (200)
-    ↓ 40% add to cart
-Add to Cart (80)
-    ↓ 50% purchase
-Purchases (40)
+Card Opens (1000)
+    ↓ 25% add to cart
+Add to Cart (250)
+    ↓ 30% order
+Orders (75)
 
-Conversion Rate: 4% (40/1000)
+Conversion Rate: 7.5% (75/1000)
 ```
 
 ### Code Example
@@ -95,7 +94,7 @@ Create a file `analytics-dashboard.ts`:
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
 
 async function getSalesData() {
@@ -123,9 +122,9 @@ async function getSalesData() {
     salesFunnel.products?.forEach(item => {
       const product = item.product;
       const stats = item.statistic?.selected;
-      console.log(`Product: ${product.name}`);
+      console.log(`Product: ${product.title}`);
       console.log(`  nmId: ${product.nmId}`);
-      console.log(`  Views: ${(stats?.openCount ?? 0).toLocaleString()}`);
+      console.log(`  Card Opens: ${(stats?.openCount ?? 0).toLocaleString()}`);
       console.log(`  Add to Cart: ${(stats?.cartCount ?? 0).toLocaleString()}`);
       console.log(`  Orders: ${(stats?.orderCount ?? 0).toLocaleString()}`);
       console.log(`  Order Sum: ${(stats?.orderSum ?? 0).toLocaleString()} RUB`);
@@ -144,7 +143,7 @@ async function getSalesData() {
     }, { views: 0, orders: 0, revenue: 0 });
 
     console.log('=== Totals ===');
-    console.log(`  Total Views: ${totals.views.toLocaleString()}`);
+    console.log(`  Total Card Opens: ${totals.views.toLocaleString()}`);
     console.log(`  Total Orders: ${totals.orders.toLocaleString()}`);
     console.log(`  Total Revenue: ${totals.revenue.toLocaleString()} RUB`);
     console.log(`  Overall Conversion: ${totals.views > 0 ? ((totals.orders / totals.views) * 100).toFixed(2) : '0.00'}%`);
@@ -152,7 +151,7 @@ async function getSalesData() {
     return salesFunnel.products;
 
   } catch (error) {
-    console.error('Error fetching sales data:', error.message);
+    console.error('Error fetching sales data:', error instanceof Error ? error.message : error);
     throw error;
   }
 }
@@ -168,26 +167,24 @@ Fetching sales data from 2024-09-26 to 2024-10-26
 === Sales Funnel (Last 30 Days) ===
 
 Product: TechBrand Smartphone Pro 15
-  SKU: TB-SP15-BLK
-  Views: 15,240
+  nmId: 12345678
+  Card Opens: 15,240
   Add to Cart: 1,829
-  Purchases: 427
-  Conversion Rate: 2.80%
-  Revenue: 1,279,273 RUB
-  Average Order Value: 2,996.43 RUB
+  Orders: 427
+  Order Sum: 1,279,273 RUB
+  Avg Price: 2996.00 RUB
 
 Product: Phone Case Premium
-  SKU: PC-PREM-BLK
-  Views: 8,430
+  nmId: 87654321
+  Card Opens: 8,430
   Add to Cart: 952
-  Purchases: 312
-  Conversion Rate: 3.70%
-  Revenue: 155,000 RUB
-  Average Order Value: 496.79 RUB
+  Orders: 312
+  Order Sum: 155,000 RUB
+  Avg Price: 496.79 RUB
 
 === Totals ===
-  Total Views: 23,670
-  Total Purchases: 739
+  Total Card Opens: 23,670
+  Total Orders: 739
   Total Revenue: 1,434,273 RUB
   Overall Conversion: 3.12%
 ```
@@ -219,12 +216,12 @@ async function getTopPerformers() {
   console.log('Top 5 Products by Revenue:\n');
   topByRevenue.forEach((item, i) => {
     const stats = item.statistic?.selected;
-    console.log(`${i + 1}. ${item.product.name}`);
+    console.log(`${i + 1}. ${item.product.title}`);
     console.log(`   Revenue: ${(stats?.orderSum ?? 0).toLocaleString()} RUB`);
     console.log(`   Orders: ${stats?.orderCount ?? 0}`);
   });
 
-  // Sort by conversion (orders / views)
+  // Sort by conversion (orders / card opens)
   const topByConversion = [...products]
     .filter(item => (item.statistic?.selected?.openCount ?? 0) > 0)
     .sort((a, b) => {
@@ -240,67 +237,88 @@ async function getTopPerformers() {
     const conversion = (stats?.openCount ?? 0) > 0
       ? ((stats?.orderCount ?? 0) / (stats?.openCount ?? 1)) * 100
       : 0;
-    console.log(`${i + 1}. ${item.product.name}`);
+    console.log(`${i + 1}. ${item.product.title}`);
     console.log(`   Conversion: ${conversion.toFixed(2)}%`);
-    console.log(`   Views: ${(stats?.openCount ?? 0).toLocaleString()}`);
+    console.log(`   Card Opens: ${(stats?.openCount ?? 0).toLocaleString()}`);
   });
 }
 ```
 
 ---
 
-## Step 2: Get Search Queries (5 minutes)
+## Step 2: Analyze Search Performance (5 minutes)
 
-Understand what customers are searching for and how your products rank.
+Understand how your products rank in search and which products customers find but rarely add to the cart.
 
-### Search Query Metrics
+### Search Report Metrics
 
-- **Search Term:** What users typed
-- **Impressions:** How often your products appeared in results
-- **Clicks:** How often users clicked your products
-- **CTR:** Click-through rate (clicks / impressions)
+`createSearchReportReport()` returns the main page of the WB search query report:
+
+- **Average / Median Position:** Where your products rank in search results
+- **Visibility:** Probability (%) that a customer sees your card in search
+- **Card Opens:** How often customers opened your card from search
+- **Open → Cart Conversion:** Share of card opens from search that ended in an add to cart
+- **Groups:** Per-subject/brand groups, each with the products (`items`) and their metrics
 
 ### Code Example
 
 ```typescript
-async function getSearchQueries() {
+async function getSearchPerformance() {
   try {
+    const toDate = (d: Date) => d.toISOString().split('T')[0];
+    const dateTo = new Date();
     const dateFrom = new Date();
     dateFrom.setDate(dateFrom.getDate() - 7); // Last 7 days
 
-    const queries = await sdk.analytics.getSearchQueries({
-      dateFrom: dateFrom.toISOString(),
-      dateTo: new Date().toISOString(),
-      limit: 20
+    const report = await sdk.analytics.createSearchReportReport({
+      currentPeriod: { start: toDate(dateFrom), end: toDate(dateTo) },
+      positionCluster: 'all',
+      orderBy: { field: 'openCard', mode: 'desc' },
+      includeSearchTexts: true,
+      includeSubstitutedSKUs: false,
+      limit: 10, // number of product groups
+      offset: 0,
     });
 
-    console.log('=== Top Search Queries (Last 7 Days) ===\n');
+    const { positionInfo, visibilityInfo, groups = [] } = report.data;
 
-    queries.data.forEach(query => {
-      console.log(`Search: "${query.searchTerm}"`);
-      console.log(`  Impressions: ${query.impressions.toLocaleString()}`);
-      console.log(`  Clicks: ${query.clicks.toLocaleString()}`);
-      console.log(`  CTR: ${query.clickThroughRate.toFixed(2)}%`);
-      console.log(`  Avg Position: ${query.averagePosition.toFixed(1)}`);
+    console.log('=== Search Performance (Last 7 Days) ===\n');
+    console.log(`Average Position: ${positionInfo.average.current}`);
+    console.log(`Median Position: ${positionInfo.median.current}`);
+    console.log(`Visibility: ${visibilityInfo.visibility.current}%`);
+    console.log(`Card Opens from Search: ${visibilityInfo.openCard.current.toLocaleString()}`);
+    console.log(`Products in Positions 1-100: ${positionInfo.clusters.firstHundred.current}\n`);
+
+    // Products of all returned groups
+    const products = groups.flatMap(group => group.items);
+
+    products.forEach(item => {
+      console.log(`Product: ${item.name} (nmId ${item.nmId})`);
+      console.log(`  Avg Position: ${item.avgPosition?.current ?? '-'}`);
+      console.log(`  Visibility: ${item.visibility?.current ?? 0}%`);
+      console.log(`  Card Opens: ${(item.openCard?.current ?? 0).toLocaleString()}`);
+      console.log(`  Open → Cart: ${item.openToCart?.current ?? 0}%`);
       console.log('');
     });
 
-    // Identify high-impression, low-click queries (optimization opportunities)
-    const lowCTR = queries.data.filter(q => q.clickThroughRate < 2.0 && q.impressions > 100);
+    // Products that customers open from search but rarely add to cart (optimization opportunities)
+    const lowConversion = products.filter(
+      item => (item.openCard?.current ?? 0) > 100 && (item.openToCart?.current ?? 0) < 5
+    );
 
-    if (lowCTR.length > 0) {
-      console.log('⚠️  Optimization Opportunities (High impressions, Low CTR):\n');
-      lowCTR.forEach(q => {
-        console.log(`  - "${q.searchTerm}"`);
-        console.log(`    Impressions: ${q.impressions}, CTR: ${q.clickThroughRate.toFixed(2)}%`);
-        console.log(`    → Consider improving product titles/images for this search`);
+    if (lowConversion.length > 0) {
+      console.log('⚠️  Optimization Opportunities (many card opens, low cart conversion):\n');
+      lowConversion.forEach(item => {
+        console.log(`  - ${item.name} (nmId ${item.nmId})`);
+        console.log(`    Card Opens: ${item.openCard?.current}, Open → Cart: ${item.openToCart?.current}%`);
+        console.log(`    → Consider improving photos, description or price`);
       });
     }
 
-    return queries.data;
+    return products;
 
   } catch (error) {
-    console.error('Error fetching search queries:', error.message);
+    console.error('Error fetching search report:', error instanceof Error ? error.message : error);
     throw error;
   }
 }
@@ -309,156 +327,202 @@ async function getSearchQueries() {
 ### Expected Output
 
 ```
-=== Top Search Queries (Last 7 Days) ===
+=== Search Performance (Last 7 Days) ===
 
-Search: "смартфон недорогой"
-  Impressions: 4,230
-  Clicks: 127
-  CTR: 3.00%
-  Avg Position: 12.3
+Average Position: 24
+Median Position: 15
+Visibility: 38%
+Card Opens from Search: 6,920
+Products in Positions 1-100: 42
 
-Search: "чехол для телефона"
-  Impressions: 3,890
-  Clicks: 156
-  CTR: 4.01%
-  Avg Position: 8.7
+Product: TechBrand Smartphone Pro 15 (nmId 12345678)
+  Avg Position: 12
+  Visibility: 61%
+  Card Opens: 4,230
+  Open → Cart: 11%
 
-Search: "телефон черный"
-  Impressions: 2,450
-  Clicks: 49
-  CTR: 2.00%
-  Avg Position: 18.5
+Product: Phone Case Premium (nmId 87654321)
+  Avg Position: 37
+  Visibility: 29%
+  Card Opens: 2,450
+  Open → Cart: 3%
 
-⚠️  Optimization Opportunities (High impressions, Low CTR):
+⚠️  Optimization Opportunities (many card opens, low cart conversion):
 
-  - "телефон черный"
-    Impressions: 2450, CTR: 2.00%
-    → Consider improving product titles/images for this search
+  - Phone Case Premium (nmId 87654321)
+    Card Opens: 2450, Open → Cart: 3%
+    → Consider improving photos, description or price
+```
+
+To page through more groups or through all products of one group, use `createTableGroup()` and `createTableDetail()` — see the [Search Queries Analytics guide](../../guides/search-queries-analytics.md).
+
+### Top Search Queries for a Product
+
+`createProductSearchText()` returns the search queries that brought customers to specific products. It requires a Jam subscription, and the maximum `limit` depends on its tier — see [Jam Subscription](../../guides/jam-subscription.md).
+
+```typescript
+async function getTopSearchQueries(nmId: number) {
+  const toDate = (d: Date) => d.toISOString().split('T')[0];
+  const dateTo = new Date();
+  const dateFrom = new Date();
+  dateFrom.setDate(dateFrom.getDate() - 7);
+
+  const searchTexts = await sdk.analytics.createProductSearchText({
+    currentPeriod: { start: toDate(dateFrom), end: toDate(dateTo) },
+    nmIds: [nmId],
+    topOrderBy: 'openCard', // queries with the most card opens
+    orderBy: { field: 'openCard', mode: 'desc' },
+    includeSearchTexts: true,
+    includeSubstitutedSKUs: false,
+    limit: 20,
+  });
+
+  // Each row describes one search query and its metrics; printed as returned by WB
+  console.log(`Top search queries for nmId ${nmId}:`);
+  console.log(JSON.stringify(searchTexts.data.items, null, 2));
+}
+
+// Example usage
+getTopSearchQueries(12345678);
 ```
 
 ---
 
 ## Step 3: Retrieve Stock History (5 minutes)
 
-Track inventory trends to optimize stock levels and prevent stockouts.
+Track stock trends to optimize stock levels and prevent stockouts.
 
 ### Stock History Metrics
 
-- **Warehouse:** Which warehouse holds inventory
-- **Date:** Historical timestamp
-- **Quantity:** Stock level at that time
-- **Turnover:** How fast items sell
+`createProductsProduct()` returns stock report data per product for a period (up to 3 months back):
+
+- **Stock Today:** Units in stock on the current day (`stockCount`)
+- **Average Orders per Day:** Sales speed over the period (`avgOrders`)
+- **Turnover:** How long the current stock will last (`saleRate`)
+- **Out-of-Stock Time:** How long the product was missing from warehouses (`officeMissingTime`)
+- **Lost Orders:** Orders missed because of stockouts (`lostOrdersCount`)
+
+WB refreshes this report once every 2 hours.
 
 ### Code Example
 
 ```typescript
-async function getStockHistory(sku: string) {
+type Duration = { days: number; hours: number };
+
+// WB encodes special cases as negative hours
+function formatDuration(d: Duration): string {
+  if (d.hours === -1) return 'infinite';
+  if (d.hours === -2) return 'none';
+  if (d.hours === -3) return 'not calculated';
+  if (d.hours === -4) return 'the whole period';
+  return `${d.days} d ${d.hours} h`;
+}
+
+// -2 means zero, other negative values mean "not calculated"
+function formatLost(value: number): string {
+  if (value === -2) return '0';
+  return value < 0 ? 'not calculated' : String(value);
+}
+
+async function getStockHistory(nmIds?: number[]) {
   try {
+    const toDate = (d: Date) => d.toISOString().split('T')[0];
+    const dateTo = new Date();
     const dateFrom = new Date();
     dateFrom.setDate(dateFrom.getDate() - 30);
 
-    const history = await sdk.analytics.getStockHistory({
-      sku: sku,
-      dateFrom: dateFrom.toISOString(),
-      dateTo: new Date().toISOString()
+    const history = await sdk.analytics.createProductsProduct({
+      nmIDs: nmIds, // omit to get the whole report
+      currentPeriod: { start: toDate(dateFrom), end: toDate(dateTo) },
+      stockType: '', // '' — all warehouses, 'wb' — WB warehouses, 'mp' — seller warehouses
+      skipDeletedNm: true,
+      availabilityFilters: ['deficient', 'actual', 'balanced', 'nonActual', 'nonLiquid', 'invalidData'],
+      orderBy: { field: 'stockCount', mode: 'asc' },
+      limit: 100,
+      offset: 0,
     });
 
-    console.log(`=== Stock History for ${sku} (Last 30 Days) ===\n`);
+    console.log('=== Stock History (Last 30 Days) ===\n');
 
-    // Group by warehouse
-    const byWarehouse = history.data.reduce((acc, entry) => {
-      if (!acc[entry.warehouseId]) {
-        acc[entry.warehouseId] = [];
-      }
-      acc[entry.warehouseId].push(entry);
-      return acc;
-    }, {} as Record<string, typeof history.data>);
-
-    Object.entries(byWarehouse).forEach(([warehouseId, entries]) => {
-      console.log(`Warehouse: ${warehouseId}`);
-
-      const latestStock = entries[entries.length - 1].quantity;
-      const initialStock = entries[0].quantity;
-      const stockChange = latestStock - initialStock;
-
-      console.log(`  Current Stock: ${latestStock}`);
-      console.log(`  30 Days Ago: ${initialStock}`);
-      console.log(`  Change: ${stockChange >= 0 ? '+' : ''}${stockChange} units`);
-
-      // Calculate average daily turnover
-      const sold = initialStock - latestStock;
-      const days = 30;
-      const dailyTurnover = sold / days;
-
-      console.log(`  Avg Daily Turnover: ${dailyTurnover.toFixed(1)} units/day`);
-      console.log(`  Days Until Stockout: ${latestStock > 0 ? (latestStock / dailyTurnover).toFixed(1) : 'OUT OF STOCK'}`);
+    for (const item of history.data.items) {
+      const m = item.metrics;
+      console.log(`Product: ${item.name} (nmId ${item.nmID})`);
+      console.log(`  Stock Today: ${m.stockCount} units`);
+      console.log(`  Avg Orders per Day: ${m.avgOrders.toFixed(1)}`);
+      console.log(`  Turnover: ${formatDuration(m.saleRate)}`);
+      console.log(`  Out of Stock: ${formatDuration(m.officeMissingTime)}`);
+      console.log(`  Lost Orders: ${formatLost(m.lostOrdersCount)}`);
+      console.log(`  Availability: ${m.availability}`);
       console.log('');
-    });
+    }
 
-    return history.data;
+    return history.data.items;
 
   } catch (error) {
-    console.error('Error fetching stock history:', error.message);
+    console.error('Error fetching stock history:', error instanceof Error ? error.message : error);
     throw error;
   }
 }
 
 // Example usage
-getStockHistory('TB-SP15-BLK');
+getStockHistory([12345678, 87654321]);
 ```
 
 ### Expected Output
 
 ```
-=== Stock History for TB-SP15-BLK (Last 30 Days) ===
+=== Stock History (Last 30 Days) ===
 
-Warehouse: WH-MOSCOW-01
-  Current Stock: 245
-  30 Days Ago: 500
-  Change: -255 units
-  Avg Daily Turnover: 8.5 units/day
-  Days Until Stockout: 28.8
+Product: Phone Case Premium (nmId 87654321)
+  Stock Today: 23 units
+  Avg Orders per Day: 10.4
+  Turnover: 2 d 5 h
+  Out of Stock: 1 d 3 h
+  Lost Orders: 14
+  Availability: deficient
 
-Warehouse: WH-SPB-02
-  Current Stock: 89
-  30 Days Ago: 200
-  Change: -111 units
-  Avg Daily Turnover: 3.7 units/day
-  Days Until Stockout: 24.1
+Product: TechBrand Smartphone Pro 15 (nmId 12345678)
+  Stock Today: 334 units
+  Avg Orders per Day: 14.2
+  Turnover: 23 d 12 h
+  Out of Stock: none
+  Lost Orders: 0
+  Availability: balanced
 ```
 
 ### Low Stock Alerts
 
+For up-to-date stock, use `getWbWarehousesStock()`: it returns current quantities on WB warehouses (refreshed every 30 minutes), one row per size per warehouse, in a single call. It is available only for Personal and Service tokens. For seller (FBS) warehouses use `getSellerWarehousesStock()`, which returns the same rows without in-transit quantities.
+
 ```typescript
-async function checkLowStock(threshold: number = 30) {
-  const products = await sdk.products.getCardsList();
+async function checkLowStock(nmIds: number[], threshold: number = 30) {
+  // One call for all products; an empty nmIds list returns all products
+  const stock = await sdk.analytics.getWbWarehousesStock({ nmIds });
 
-  const lowStockProducts = [];
-
-  for (const product of products.data) {
-    const stock = await sdk.products.getStock(product.sku);
-
-    const totalStock = stock.data.reduce((sum, w) => sum + w.quantity, 0);
-
-    if (totalStock < threshold) {
-      lowStockProducts.push({
-        sku: product.sku,
-        name: product.name,
-        stock: totalStock
-      });
-    }
+  // Sum quantities across sizes and warehouses
+  const totals = new Map<number, number>(nmIds.map(id => [id, 0]));
+  for (const row of stock.data.items) {
+    totals.set(row.nmId, (totals.get(row.nmId) ?? 0) + row.quantity);
   }
 
-  if (lowStockProducts.length > 0) {
+  const lowStock = [...totals].filter(([, quantity]) => quantity < threshold);
+
+  if (lowStock.length > 0) {
     console.log('⚠️  Low Stock Alert:\n');
-    lowStockProducts.forEach(p => {
-      console.log(`  - ${p.name} (${p.sku})`);
-      console.log(`    Stock: ${p.stock} units (below threshold of ${threshold})`);
+    lowStock.forEach(([nmId, quantity]) => {
+      console.log(`  - nmId ${nmId}`);
+      console.log(`    Stock: ${quantity} units (below threshold of ${threshold})`);
+      stock.data.items
+        .filter(row => row.nmId === nmId)
+        .forEach(row => console.log(`      ${row.warehouseName} (${row.regionName}): ${row.quantity}`));
     });
   } else {
     console.log('✓ All products have sufficient stock');
   }
 }
+
+// Example usage
+checkLowStock([12345678, 87654321]);
 ```
 
 ---
@@ -469,78 +533,88 @@ Export analytics data to CSV for deeper analysis in Excel, Google Sheets, or BI 
 
 ### CSV Report Types
 
-Wildberries supports several report types:
-- **Sales Report:** Detailed transaction history
-- **Product Performance:** Metrics per product
-- **Financial Report:** Revenue, fees, payouts
-- **Stock Report:** Inventory levels and turnover
+The seller analytics API generates CSV reports asynchronously: you create a task, poll its status, then download a ZIP archive with the CSV inside. Report types (`reportType`):
+- **`DETAIL_HISTORY_REPORT`:** Sales funnel per product, by day, week or month
+- **`GROUPED_HISTORY_REPORT`:** Sales funnel grouped by subject, brand and tag
+- **`SEARCH_QUERIES_PREMIUM_REPORT_GROUP` / `_PRODUCT` / `_TEXT`:** Search query report
+- **`STOCK_HISTORY_REPORT_CSV` / `STOCK_HISTORY_DAILY_CSV`:** Stock history
+
+You can create up to 20 reports per day, and a generated report can be downloaded within 48 hours. Each report type has its own `params` shape — see the [Seller Analytics CSV guide](../../guides/seller-analytics-csv.md).
 
 ### Code Example
 
 ```typescript
+import { randomUUID } from 'crypto';
+import { writeFileSync } from 'fs';
+
 async function generateCSVReport() {
   try {
+    const toDate = (d: Date) => d.toISOString().split('T')[0];
+    const dateTo = new Date();
+    const dateFrom = new Date();
+    dateFrom.setDate(dateFrom.getDate() - 30);
+
     console.log('Generating CSV report...');
 
-    // Request report generation
-    const reportRequest = await sdk.analytics.generateCSVReport({
-      reportType: 'sales',
-      dateFrom: new Date('2024-09-01').toISOString(),
-      dateTo: new Date('2024-09-30').toISOString(),
-      format: 'csv'
+    // The report ID is a UUID that you generate yourself
+    const reportId = randomUUID();
+
+    await sdk.analytics.createNmReportDownload({
+      id: reportId,
+      reportType: 'DETAIL_HISTORY_REPORT',
+      userReportName: 'Sales funnel, last 30 days',
+      params: {
+        startDate: toDate(dateFrom),
+        endDate: toDate(dateTo),
+        timezone: 'Europe/Moscow',
+        aggregationLevel: 'day',
+      },
     });
 
     console.log(`✓ Report requested`);
-    console.log(`  Report ID: ${reportRequest.data.reportId}`);
-    console.log(`  Status: ${reportRequest.data.status}`); // 'pending'
+    console.log(`  Report ID: ${reportId}`);
 
-    // Poll for completion
+    // Poll for completion (the status method allows 3 requests per minute)
     console.log('\nWaiting for report generation...');
 
-    let reportStatus;
-    let attempts = 0;
-    const maxAttempts = 30; // 30 seconds timeout
+    let status: string | undefined;
+    const maxAttempts = 20; // about 10 minutes
 
-    while (attempts < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 30_000)); // Wait 30 seconds
 
-      reportStatus = await sdk.analytics.getCSVReportStatus(reportRequest.data.reportId);
+      const reports = await sdk.analytics.getNmReportDownloads({
+        'filter[downloadIds]': [reportId],
+      });
+      status = reports.data.find(r => r.id === reportId)?.status;
+      console.log(`  Attempt ${attempt}: ${status ?? 'not listed yet'}`);
 
-      if (reportStatus.data.status === 'completed') {
-        console.log('✓ Report ready!');
-        break;
-      } else if (reportStatus.data.status === 'failed') {
-        throw new Error('Report generation failed');
-      }
-
-      attempts++;
-      process.stdout.write('.');
+      // WAITING, PROCESSING or RETRY — keep polling
+      if (status === 'SUCCESS' || status === 'FAILED') break;
     }
 
-    console.log('');
-
-    if (reportStatus.data.status !== 'completed') {
-      throw new Error('Report generation timeout');
+    if (status === 'FAILED') {
+      throw new Error('Report generation failed; restart it with createDownloadsRetry()');
+    }
+    if (status !== 'SUCCESS') {
+      throw new Error('Report is not ready yet; check again later');
     }
 
-    // Download report
+    // Download the ZIP archive with the CSV file
     console.log('Downloading report...');
 
-    const reportData = await sdk.analytics.downloadCSVReport(reportRequest.data.reportId);
+    const zip = await sdk.analytics.getDownloadsFile(reportId);
+    const fileName = `sales-funnel-${toDate(dateTo)}.zip`;
 
-    // Save to file
-    const fs = require('fs');
-    const fileName = `sales-report-${new Date().toISOString().split('T')[0]}.csv`;
-
-    fs.writeFileSync(fileName, reportData.data);
+    writeFileSync(fileName, Buffer.from(zip));
 
     console.log(`✓ Report saved to ${fileName}`);
-    console.log(`  File size: ${(reportData.data.length / 1024).toFixed(2)} KB`);
+    console.log(`  File size: ${(zip.byteLength / 1024).toFixed(2)} KB`);
 
     return fileName;
 
   } catch (error) {
-    console.error('Error generating report:', error.message);
+    console.error('Error generating report:', error instanceof Error ? error.message : error);
     throw error;
   }
 }
@@ -551,14 +625,13 @@ async function generateCSVReport() {
 ```
 Generating CSV report...
 ✓ Report requested
-  Report ID: RPT-789012
-  Status: pending
+  Report ID: 0f8e2c5a-1b3d-4e6f-9a7b-2c4d6e8f0a1b
 
 Waiting for report generation...
-......✓ Report ready!
-
+  Attempt 1: PROCESSING
+  Attempt 2: SUCCESS
 Downloading report...
-✓ Report saved to sales-report-2024-10-26.csv
+✓ Report saved to sales-funnel-2024-10-26.zip
   File size: 245.67 KB
 ```
 
@@ -570,10 +643,13 @@ Here's a comprehensive analytics dashboard combining all metrics:
 
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+import { randomUUID } from 'crypto';
 
 const sdk = new WildberriesSDK({
-  apiKey: process.env.WB_API_KEY
+  apiKey: process.env.WB_API_KEY!
 });
+
+const toDate = (d: Date) => d.toISOString().split('T')[0];
 
 async function runAnalyticsDashboard() {
   try {
@@ -587,10 +663,7 @@ async function runAnalyticsDashboard() {
     console.log('📊 Sales Overview (Last 30 Days)\n');
 
     const salesFunnel = await sdk.analytics.getSalesFunnelProducts({
-      selectedPeriod: {
-        start: dateFrom.toISOString().split('T')[0],
-        end: dateTo.toISOString().split('T')[0]
-      },
+      selectedPeriod: { start: toDate(dateFrom), end: toDate(dateTo) },
       orderBy: { field: 'orderCount', mode: 'desc' },
       limit: 50,
       offset: 0,
@@ -606,7 +679,7 @@ async function runAnalyticsDashboard() {
       };
     }, { views: 0, orders: 0, revenue: 0 });
 
-    console.log(`Total Views: ${totals.views.toLocaleString()}`);
+    console.log(`Total Card Opens: ${totals.views.toLocaleString()}`);
     console.log(`Total Orders: ${totals.orders.toLocaleString()}`);
     console.log(`Total Revenue: ${totals.revenue.toLocaleString()} RUB`);
     console.log(`Conversion Rate: ${totals.views > 0 ? ((totals.orders / totals.views) * 100).toFixed(2) : '0.00'}%`);
@@ -623,40 +696,45 @@ async function runAnalyticsDashboard() {
       const conversion = (stats?.openCount ?? 0) > 0
         ? ((stats?.orderCount ?? 0) / (stats?.openCount ?? 1)) * 100
         : 0;
-      console.log(`${i + 1}. ${item.product.name}`);
+      console.log(`${i + 1}. ${item.product.title}`);
       console.log(`   Revenue: ${(stats?.orderSum ?? 0).toLocaleString()} RUB`);
       console.log(`   Conversion: ${conversion.toFixed(2)}%\n`);
     });
 
     // 3. Search Performance
-    console.log('🔍 Top Search Queries (Last 7 Days)\n');
+    console.log('🔍 Search Performance (Last 7 Days)\n');
 
     const dateFrom7 = new Date();
     dateFrom7.setDate(dateFrom7.getDate() - 7);
 
-    const queries = await sdk.analytics.getSearchQueries({
-      dateFrom: dateFrom7.toISOString(),
-      dateTo: dateTo.toISOString(),
-      limit: 5
+    const search = await sdk.analytics.createSearchReportReport({
+      currentPeriod: { start: toDate(dateFrom7), end: toDate(dateTo) },
+      positionCluster: 'all',
+      orderBy: { field: 'openCard', mode: 'desc' },
+      limit: 5,
+      offset: 0,
     });
 
-    queries.data.forEach(q => {
-      console.log(`"${q.searchTerm}"`);
-      console.log(`  Impressions: ${q.impressions.toLocaleString()} | CTR: ${q.clickThroughRate.toFixed(2)}%\n`);
-    });
+    console.log(`Average Position: ${search.data.positionInfo.average.current}`);
+    console.log(`Visibility: ${search.data.visibilityInfo.visibility.current}%`);
+    console.log(`Card Opens from Search: ${search.data.visibilityInfo.openCard.current.toLocaleString()}\n`);
 
     // 4. Stock Alerts
     console.log('📦 Stock Status\n');
 
     const lowStockThreshold = 50;
-    const products = await sdk.products.getCardsList({ limit: 10 });
+    const nmIds = products.map(item => item.product.nmId);
+    const stock = await sdk.analytics.getWbWarehousesStock({ nmIds });
 
-    for (const product of products.data) {
-      const stock = await sdk.products.getStock(product.sku);
-      const totalStock = stock.data.reduce((sum, w) => sum + w.quantity, 0);
+    const stockByNmId = new Map<number, number>(nmIds.map(id => [id, 0]));
+    for (const row of stock.data.items) {
+      stockByNmId.set(row.nmId, (stockByNmId.get(row.nmId) ?? 0) + row.quantity);
+    }
 
+    for (const item of products) {
+      const totalStock = stockByNmId.get(item.product.nmId) ?? 0;
       if (totalStock < lowStockThreshold) {
-        console.log(`⚠️  ${product.name} (${product.sku})`);
+        console.log(`⚠️  ${item.product.title} (nmId ${item.product.nmId})`);
         console.log(`   Stock: ${totalStock} units (LOW)\n`);
       }
     }
@@ -664,19 +742,24 @@ async function runAnalyticsDashboard() {
     // 5. Export Data
     console.log('📄 Generating CSV Report...\n');
 
-    const report = await sdk.analytics.generateCSVReport({
-      reportType: 'sales',
-      dateFrom: dateFrom.toISOString(),
-      dateTo: dateTo.toISOString(),
-      format: 'csv'
+    const reportId = randomUUID();
+    await sdk.analytics.createNmReportDownload({
+      id: reportId,
+      reportType: 'DETAIL_HISTORY_REPORT',
+      params: {
+        startDate: toDate(dateFrom),
+        endDate: toDate(dateTo),
+        aggregationLevel: 'day',
+      },
     });
 
-    console.log(`✓ Report generated: ${report.data.reportId}`);
+    // Download it later as shown in Step 4 (reports are kept for 48 hours)
+    console.log(`✓ Report requested: ${reportId}`);
 
     console.log('\n=== Dashboard Complete ===');
 
   } catch (error) {
-    console.error('❌ Dashboard error:', error.message);
+    console.error('❌ Dashboard error:', error instanceof Error ? error.message : error);
     process.exit(1);
   }
 }
@@ -702,8 +785,8 @@ npx tsx analytics-dashboard.ts
 
 📊 Sales Overview (Last 30 Days)
 
-Total Views: 45,230
-Total Purchases: 1,234
+Total Card Opens: 45,230
+Total Orders: 1,234
 Total Revenue: 3,678,900 RUB
 Conversion Rate: 2.73%
 
@@ -719,24 +802,20 @@ Conversion Rate: 2.73%
 
 ...
 
-🔍 Top Search Queries (Last 7 Days)
+🔍 Search Performance (Last 7 Days)
 
-"смартфон недорогой"
-  Impressions: 4,230 | CTR: 3.00%
-
-"чехол для телефона"
-  Impressions: 3,890 | CTR: 4.01%
-
-...
+Average Position: 24
+Visibility: 38%
+Card Opens from Search: 6,920
 
 📦 Stock Status
 
-⚠️  Phone Case Premium (PC-PREM-BLK)
+⚠️  Phone Case Premium (nmId 87654321)
    Stock: 23 units (LOW)
 
 📄 Generating CSV Report...
 
-✓ Report generated: RPT-789012
+✓ Report requested: 0f8e2c5a-1b3d-4e6f-9a7b-2c4d6e8f0a1b
 
 === Dashboard Complete ===
 ```
@@ -748,19 +827,21 @@ Conversion Rate: 2.73%
 Great work! You've built a comprehensive analytics dashboard. Continue learning:
 
 1. **[Tutorial 4: Multi-Module Integration](./multi-module-integration.md)** - Connect all modules together
-2. **[Best Practices Guide](../../guides/best-practices.md)** - Production analytics patterns
-3. **[API Reference](../../api/)** - Complete analytics module documentation
+2. **[Search Queries Analytics Guide](../../guides/search-queries-analytics.md)** - Search report pagination and query-level data
+3. **[Seller Analytics CSV Guide](../../guides/seller-analytics-csv.md)** - All CSV report types and their parameters
+4. **[Best Practices Guide](../../guides/best-practices.md)** - Production analytics patterns
+5. **[API Reference](../../api/)** - Complete analytics module documentation
 
 ---
 
 ## Key Takeaways
 
-✅ Sales funnel shows conversion from views → purchases
-✅ Search queries reveal customer intent and optimization opportunities
-✅ Stock history predicts stockouts and guides reordering
-✅ CSV reports enable deep analysis in external tools
+✅ Sales funnel shows conversion from card opens → orders
+✅ The search report reveals positions, visibility and products that need better cards
+✅ Stock history shows turnover, out-of-stock time and lost orders
+✅ Current stock per warehouse comes in a single call and drives low-stock alerts
+✅ CSV reports are generated asynchronously and downloaded as a ZIP archive
 ✅ Dashboard combines multiple metrics for holistic view
-✅ Low-stock alerts prevent missed sales opportunities
 ✅ Conversion rate is key metric for product performance
 
 ---
