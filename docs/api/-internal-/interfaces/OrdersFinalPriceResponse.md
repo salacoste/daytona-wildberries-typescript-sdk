@@ -2,7 +2,7 @@
 
 # Interface: OrdersFinalPriceResponse
 
-Defined in: [types/in-store-pickup.types.ts:507](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L507)
+Defined in: [types/in-store-pickup.types.ts:508](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L508)
 
 Response from [InStorePickupModule.getOrdersFinalPrice](../../classes/InStorePickupModule.md#getordersfinalprice).
 
@@ -14,5 +14,5 @@ Response from [InStorePickupModule.getOrdersFinalPrice](../../classes/InStorePic
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="requestid"></a> `requestId` | `string` | Unique request ID. | [types/in-store-pickup.types.ts:509](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L509) |
-| <a id="results"></a> `results` | [`OrderFinalPriceResult`](OrderFinalPriceResult.md)[] | Results for each requested order. | [types/in-store-pickup.types.ts:511](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L511) |
+| <a id="requestid"></a> `requestId` | `string` | Unique request ID. | [types/in-store-pickup.types.ts:510](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L510) |
+| <a id="results"></a> `results` | [`OrderFinalPriceResult`](OrderFinalPriceResult.md)[] | Results for each requested order. | [types/in-store-pickup.types.ts:512](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L512) |

@@ -27,7 +27,7 @@ type AccessCode =
   | "reportRating";
 ```
 
-Defined in: [types/user-management.types.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/user-management.types.ts#L36)
+Defined in: [types/user-management.types.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/user-management.types.ts#L36)
 
 Код раздела профиля продавца, к которому пользователь получит доступ.
 

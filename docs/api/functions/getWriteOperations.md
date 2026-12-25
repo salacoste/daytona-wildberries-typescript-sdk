@@ -6,7 +6,7 @@
 function getWriteOperations(): string[];
 ```
 
-Defined in: [config/operation-metadata.ts:4029](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/config/operation-metadata.ts#L4029)
+Defined in: [config/operation-metadata.ts:4029](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/config/operation-metadata.ts#L4029)
 
 Get all write operations (not readonly)
 

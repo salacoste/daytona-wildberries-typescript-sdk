@@ -3,10 +3,10 @@
 # Function: validateBid()
 
 ```ts
-function validateBid(recommendations: BidsRecommendationsResponse, bidKopecks: number): void;
+function validateBid(recommendations: BidRecommendations, bidKopecks: number): void;
 ```
 
-Defined in: [utils/bid-validation.ts:94](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L94)
+Defined in: [utils/bid-validation.ts:97](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/bid-validation.ts#L97)
 
 Validate a desired bid against an article's recommendation range.
 
@@ -22,7 +22,7 @@ round-trip. Strictly opt-in — NOT applied automatically inside `updateBids`.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `recommendations` | [`BidsRecommendationsResponse`](../-internal-/interfaces/BidsRecommendationsResponse.md) | A `getBidsRecommendations` response for the article |
+| `recommendations` | [`BidRecommendations`](../-internal-/type-aliases/BidRecommendations.md) | A `getBidsRecommendations` response for the article |
 | `bidKopecks` | `number` | The desired bid in kopecks (same unit as `updateBids`) |
 
 ## Returns

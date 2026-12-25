@@ -2,7 +2,7 @@
 
 # Interface: StickerRequest
 
-Defined in: [types/orders-dbs.types.ts:697](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L697)
+Defined in: [types/orders-dbs.types.ts:698](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L698)
 
 Request body for retrieving DBS order stickers (max 100 order IDs).
 
@@ -10,4 +10,4 @@ Request body for retrieving DBS order stickers (max 100 order IDs).
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orders"></a> `orders?` | `number`[] | List of order IDs (max 100) | [types/orders-dbs.types.ts:699](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L699) |
+| <a id="orders"></a> `orders?` | `number`[] | List of order IDs (max 100) | [types/orders-dbs.types.ts:700](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L700) |

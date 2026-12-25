@@ -6,7 +6,7 @@
 type V3AdvertStatus = 4 | 7 | 9 | 11;
 ```
 
-Defined in: [types/promotion.types.ts:1528](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1528)
+Defined in: [types/promotion.types.ts:1530](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1530)
 
 Статус кампании в V3.
 Статусы `-1` (удалена) и `8` (отменена), которые были в V2, больше не возвращаются.

@@ -2,7 +2,7 @@
 
 # Interface: GoodsHistoryResponse
 
-Defined in: [types/products.types.ts:748](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L748)
+Defined in: [types/products.types.ts:748](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L748)
 
 Response for goods in processed upload (GET /api/v2/history/goods/task)
 
@@ -10,6 +10,6 @@ Response for goods in processed upload (GET /api/v2/history/goods/task)
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="data"></a> `data?` | [`GoodHistory`](GoodHistory.md)[] | Goods history items | [types/products.types.ts:750](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L750) |
-| <a id="error"></a> `error?` | `boolean` | Error flag | [types/products.types.ts:752](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L752) |
-| <a id="errortext"></a> `errorText?` | `string` | Error description | [types/products.types.ts:754](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L754) |
+| <a id="data"></a> `data?` | [`GoodHistory`](GoodHistory.md)[] | Goods history items | [types/products.types.ts:750](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L750) |
+| <a id="error"></a> `error?` | `boolean` | Error flag | [types/products.types.ts:752](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L752) |
+| <a id="errortext"></a> `errorText?` | `string` | Error description | [types/products.types.ts:754](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L754) |

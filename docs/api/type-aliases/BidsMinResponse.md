@@ -8,7 +8,7 @@ type BidsMinResponse = {
 };
 ```
 
-Defined in: [types/promotion.types.ts:3408](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3408)
+Defined in: [types/promotion.types.ts:3414](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3414)
 
 Ответ `POST /api/advert/v1/bids/min` — минимальные ставки для карточек товаров
 ([PromotionModule.getBidsMinV2](../classes/PromotionModule.md#getbidsminv2)).
@@ -21,4 +21,4 @@ Defined in: [types/promotion.types.ts:3408](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="bids"></a> `bids` | [`BidsMinItem`](BidsMinItem.md)[] | Список карточек товаров со ставками | [types/promotion.types.ts:3410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3410) |
+| <a id="bids"></a> `bids` | [`BidsMinItem`](BidsMinItem.md)[] | Список карточек товаров со ставками | [types/promotion.types.ts:3416](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3416) |

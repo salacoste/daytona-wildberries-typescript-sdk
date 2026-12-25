@@ -2,7 +2,7 @@
 
 # Interface: V0PutAutobidRequest
 
-Defined in: [types/promotion.types.ts:3620](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3620)
+Defined in: [types/promotion.types.ts:3626](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3626)
 
 Запрос метода PUT /api/advert/v0/autobid — настройка автобиддера кампании.
 
@@ -17,5 +17,5 @@ Defined in: [types/promotion.types.ts:3620](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="advertid"></a> `advertId` | `number` | ID кампании | [types/promotion.types.ts:3622](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3622) |
-| <a id="settings"></a> `settings` | [`V0PutAutobidSetting`](V0PutAutobidSetting.md)[] | Настройки автобиддера по артикулам (минимум 1 элемент) | [types/promotion.types.ts:3624](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3624) |
+| <a id="advertid"></a> `advertId` | `number` | ID кампании | [types/promotion.types.ts:3628](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3628) |
+| <a id="settings"></a> `settings` | [`V0PutAutobidSetting`](V0PutAutobidSetting.md)[] | Настройки автобиддера по артикулам (минимум 1 элемент) | [types/promotion.types.ts:3630](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3630) |

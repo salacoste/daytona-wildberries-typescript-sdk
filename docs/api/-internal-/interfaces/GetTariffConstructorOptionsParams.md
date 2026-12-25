@@ -2,7 +2,7 @@
 
 # Interface: GetTariffConstructorOptionsParams
 
-Defined in: [types/general.types.ts:394](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L394)
+Defined in: [types/general.types.ts:394](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L394)
 
 Parameters for GET /api/common/v1/tariff-constructor/options
 
@@ -14,4 +14,4 @@ Parameters for GET /api/common/v1/tariff-constructor/options
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="locale"></a> `locale?` | [`PlanBuilderLocale`](../type-aliases/PlanBuilderLocale.md) | Response field language: `ru` (Russian, default) or `en` (English) | [types/general.types.ts:396](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L396) |
+| <a id="locale"></a> `locale?` | [`PlanBuilderLocale`](../type-aliases/PlanBuilderLocale.md) | Response field language: `ru` (Russian, default) or `en` (English) | [types/general.types.ts:396](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L396) |

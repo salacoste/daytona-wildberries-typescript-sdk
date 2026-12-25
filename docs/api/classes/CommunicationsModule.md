@@ -2,7 +2,7 @@
 
 # Class: CommunicationsModule
 
-Defined in: [modules/communications/index.ts:63](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L63)
+Defined in: [modules/communications/index.ts:63](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L63)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/communications/index.ts:63](https://github.com/salacoste/da
 new CommunicationsModule(client: BaseClient): CommunicationsModule;
 ```
 
-Defined in: [modules/communications/index.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L64)
+Defined in: [modules/communications/index.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L64)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ newFeedbacksQuestions(): Promise<{
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:83](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L83)
+Defined in: [modules/communications/index.ts:83](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L83)
 
 Непросмотренные отзывы и вопросы
 
@@ -100,7 +100,7 @@ getQuestionsCountUnanswered(): Promise<{
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:116](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L116)
+Defined in: [modules/communications/index.ts:116](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L116)
 
 Неотвеченные вопросы
 
@@ -161,7 +161,7 @@ getQuestionsCount(options?: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:149](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L149)
+Defined in: [modules/communications/index.ts:149](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L149)
 
 Количество вопросов
 
@@ -226,7 +226,7 @@ questions(options?: {
 }): Promise<QuestionsListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:185](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L185)
+Defined in: [modules/communications/index.ts:185](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L185)
 
 Список вопросов
 
@@ -285,7 +285,7 @@ const pageSize = data?.questions?.length;
 updateQuestion(data?: QuestionUpdateRequest): Promise<QuestionUpdateResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L223)
+Defined in: [modules/communications/index.ts:223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L223)
 
 Работа с вопросами
 
@@ -339,7 +339,7 @@ question(options?: {
 }): Promise<QuestionResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:251](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L251)
+Defined in: [modules/communications/index.ts:251](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L251)
 
 Получить вопрос по ID
 
@@ -399,7 +399,7 @@ getFeedbacksCountUnanswered(): Promise<{
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:278](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L278)
+Defined in: [modules/communications/index.ts:278](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L278)
 
 Необработанные отзывы
 
@@ -461,7 +461,7 @@ getFeedbacksCount(options?: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:311](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L311)
+Defined in: [modules/communications/index.ts:311](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L311)
 
 Количество отзывов
 
@@ -526,7 +526,7 @@ feedbacks(options?: {
 }): Promise<FeedbackListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:347](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L347)
+Defined in: [modules/communications/index.ts:347](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L347)
 
 Список отзывов
 
@@ -588,7 +588,7 @@ createFeedbacksAnswer(data?: {
 }): Promise<void>;
 ```
 
-Defined in: [modules/communications/index.ts:384](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L384)
+Defined in: [modules/communications/index.ts:384](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L384)
 
 Ответить на отзыв
 
@@ -644,7 +644,7 @@ updateFeedbacksAnswer(data?: {
 }): Promise<void>;
 ```
 
-Defined in: [modules/communications/index.ts:410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L410)
+Defined in: [modules/communications/index.ts:410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L410)
 
 Отредактировать ответ на отзыв
 
@@ -705,7 +705,7 @@ createOrderReturn(data: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:439](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L439)
+Defined in: [modules/communications/index.ts:439](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L439)
 
 Возврат товара по ID отзыва
 
@@ -821,7 +821,7 @@ feedback(options?: {
 }>;
 ```
 
-Defined in: [modules/communications/index.ts:473](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L473)
+Defined in: [modules/communications/index.ts:473](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L473)
 
 Получить отзыв по ID
 
@@ -930,7 +930,7 @@ getFeedbacksArchive(options?: {
 }): Promise<FeedbackArchiveListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:582](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L582)
+Defined in: [modules/communications/index.ts:582](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L582)
 
 Список архивных отзывов
 
@@ -984,7 +984,7 @@ const pageSize = data?.feedbacks?.length;
 getSellerChats(): Promise<ChatsResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:620](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L620)
+Defined in: [modules/communications/index.ts:620](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L620)
 
 Список чатов
 
@@ -1036,7 +1036,7 @@ getSellerEvents(options?: {
 }): Promise<EventsResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:651](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L651)
+Defined in: [modules/communications/index.ts:651](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L651)
 
 События чатов
 
@@ -1093,7 +1093,7 @@ const next = result.totalEvents === 0 ? undefined : result.next;
 createSellerMessage(data: SellerMessageRequest): Promise<MessageResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:696](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L696)
+Defined in: [modules/communications/index.ts:696](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L696)
 
 Отправить сообщение покупателю (multipart/form-data)
 
@@ -1160,7 +1160,7 @@ export async function replyInChat(chatID: string, message: string) {
 getSellerDownload(id: string): Promise<unknown>;
 ```
 
-Defined in: [modules/communications/index.ts:796](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L796)
+Defined in: [modules/communications/index.ts:796](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L796)
 
 Получить файл из сообщения
 
@@ -1215,7 +1215,7 @@ claims(options?: {
 }): Promise<unknown>;
 ```
 
-Defined in: [modules/communications/index.ts:822](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L822)
+Defined in: [modules/communications/index.ts:822](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L822)
 
 Заявки покупателей на возврат
 
@@ -1273,7 +1273,7 @@ updateClaim(data: {
 }): Promise<unknown>;
 ```
 
-Defined in: [modules/communications/index.ts:858](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L858)
+Defined in: [modules/communications/index.ts:858](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L858)
 
 Ответ на заявку покупателя
 
@@ -1331,7 +1331,7 @@ export async function rejectClaim(claim: { id: string; actions: string[] }) {
 getPinnedFeedbacksCount(params?: PinnedReviewsCountParams): Promise<PinnedReviewsCountResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:904](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L904)
+Defined in: [modules/communications/index.ts:904](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L904)
 
 Get count of pinned/unpinned reviews
 
@@ -1395,7 +1395,7 @@ const cardCount = await sdk.communications.getPinnedFeedbacksCount({
 getPinnedFeedbacksLimits(): Promise<PinnedReviewsLimitsResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:937](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L937)
+Defined in: [modules/communications/index.ts:937](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L937)
 
 Get limits for pinning reviews
 
@@ -1446,7 +1446,7 @@ if (limits.data.tariff) {
 getPinnedFeedbacks(params?: PinnedReviewsListParams): Promise<PinnedReviewsListResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:978](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L978)
+Defined in: [modules/communications/index.ts:978](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L978)
 
 Get list of pinned/unpinned reviews
 
@@ -1515,7 +1515,7 @@ if (response.next) {
 pinFeedback(data: PinnedReviewsCreateRequest): Promise<PinnedReviewsCreateResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:1026](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L1026)
+Defined in: [modules/communications/index.ts:1026](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L1026)
 
 Pin reviews to product cards or merged groups
 
@@ -1594,7 +1594,7 @@ result.data.forEach(item => {
 unpinFeedback(data: PinnedReviewsDeleteRequest): Promise<PinnedReviewsDeleteResponse>;
 ```
 
-Defined in: [modules/communications/index.ts:1061](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L1061)
+Defined in: [modules/communications/index.ts:1061](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L1061)
 
 Unpin reviews from product cards or merged groups
 

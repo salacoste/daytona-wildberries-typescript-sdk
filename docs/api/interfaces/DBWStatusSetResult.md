@@ -2,7 +2,7 @@
 
 # Interface: DBWStatusSetResult
 
-Defined in: [types/orders-fbw.types.ts:643](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L643)
+Defined in: [types/orders-fbw.types.ts:643](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L643)
 
 Per-order result in a DBW confirm/cancel response.
 Mirrors WB schema `api.StatusSetResponse`. A successful order comes back with
@@ -16,6 +16,6 @@ Mirrors WB schema `api.StatusSetResponse`. A successful order comes back with
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orderid"></a> `orderId` | `number` | Assembly order ID | [types/orders-fbw.types.ts:645](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L645) |
-| <a id="iserror"></a> `isError` | `boolean` | Whether the status change failed for this order | [types/orders-fbw.types.ts:647](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L647) |
-| <a id="errors"></a> `errors?` | [`DBWBatchErrorResponse`](DBWBatchErrorResponse.md)[] | Error details (present when `isError` is `true`) | [types/orders-fbw.types.ts:649](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L649) |
+| <a id="orderid"></a> `orderId` | `number` | Assembly order ID | [types/orders-fbw.types.ts:645](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L645) |
+| <a id="iserror"></a> `isError` | `boolean` | Whether the status change failed for this order | [types/orders-fbw.types.ts:647](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L647) |
+| <a id="errors"></a> `errors?` | [`DBWBatchErrorResponse`](DBWBatchErrorResponse.md)[] | Error details (present when `isError` is `true`) | [types/orders-fbw.types.ts:649](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L649) |

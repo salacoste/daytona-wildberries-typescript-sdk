@@ -2,7 +2,7 @@
 
 # Class: OrdersDbsModule
 
-Defined in: [modules/orders-dbs/index.ts:80](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L80)
+Defined in: [modules/orders-dbs/index.ts:79](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L79)
 
 Orders DBS Module for managing Delivery by Seller orders
 
@@ -31,7 +31,7 @@ const clientInfo = await sdk.ordersDBS.getClientInfo([123456]);
 new OrdersDbsModule(client: BaseClient): OrdersDbsModule;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:81](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L81)
+Defined in: [modules/orders-dbs/index.ts:80](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L80)
 
 #### Parameters
 
@@ -51,7 +51,7 @@ Defined in: [modules/orders-dbs/index.ts:81](https://github.com/salacoste/dayton
 createTestOrders(request: CreateTestDbsOrdersRequest): Promise<void>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:119](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L119)
+Defined in: [modules/orders-dbs/index.ts:118](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L118)
 
 Create DBS assembly orders in the WB test environment.
 
@@ -121,7 +121,7 @@ await sandbox.ordersDBS.createTestOrders({
 getNewOrders(): Promise<GetNewOrdersResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:163](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L163)
+Defined in: [modules/orders-dbs/index.ts:162](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L162)
 
 Get list of new DBS assembly tasks
 
@@ -170,7 +170,7 @@ const newOrderCount = orders?.length;
 getOrders(params: GetOrdersParams): Promise<GetOrdersResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:210](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L210)
+Defined in: [modules/orders-dbs/index.ts:209](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L209)
 
 Get completed DBS orders with pagination and date filtering
 
@@ -240,7 +240,7 @@ do {
 getClientInfo(orderIds: number[]): Promise<GetClientInfoResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:267](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L267)
+Defined in: [modules/orders-dbs/index.ts:266](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L266)
 
 Get customer contact information for DBS orders
 
@@ -301,7 +301,7 @@ const contactRecordCount = orders?.length ?? 0;
 getB2BInfo(orderIds: number[]): Promise<GetB2BInfoResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:308](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L308)
+Defined in: [modules/orders-dbs/index.ts:307](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L307)
 
 Get B2B buyer information for DBS orders
 
@@ -362,7 +362,7 @@ const b2bOrderCount = results.filter(({ isError, data }) => !isError && data).le
 getGroupsInfo(request: OrderGroupsRequest): Promise<OrderGroupsResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:343](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L343)
+Defined in: [modules/orders-dbs/index.ts:342](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L342)
 
 Get paid delivery group information
 
@@ -394,7 +394,7 @@ const groups = await sdk.ordersDBS.getGroupsInfo({ orders: [123456] });
 getDeliveryDates(request: DeliveryDatesRequest): Promise<DeliveryDatesInfoResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:362](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L362)
+Defined in: [modules/orders-dbs/index.ts:361](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L361)
 
 Get delivery dates for DBS orders
 
@@ -423,10 +423,10 @@ const dates = await sdk.ordersDBS.getDeliveryDates({ orders: [123456] });
 ### deleteMetaBulk()
 
 ```ts
-deleteMetaBulk(request: DeleteMetaBulkRequest): Promise<DeleteMetaBulkResponse>;
+deleteMetaBulk(request: DeleteMetaBulkRequest): Promise<DBSBulkMetaWireResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:389](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L389)
+Defined in: [modules/orders-dbs/index.ts:388](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L388)
 
 Delete metadata for multiple orders (bulk)
 
@@ -441,9 +441,9 @@ Shares the 150/min budget with both marking reads on this client. Each HTTP 4XX 
 
 #### Returns
 
-`Promise`\<[`DeleteMetaBulkResponse`](../-internal-/interfaces/DeleteMetaBulkResponse-1.md)\>
+`Promise`\<[`DBSBulkMetaWireResponse`](../interfaces/DBSBulkMetaWireResponse.md)\>
 
-Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+Unmodified WB body with requestId and one results[] row per order.
   Check results[].isError for every requested order before continuing.
 
 #### Example
@@ -457,10 +457,10 @@ const result = await sdk.ordersDBS.deleteMetaBulk({ orders: [123456], key: 'imei
 ### setSgtinBulk()
 
 ```ts
-setSgtinBulk(request: SetSgtinBulkRequest): Promise<SetMetaBulkResponse>;
+setSgtinBulk(request: SetSgtinBulkRequest): Promise<DBSBulkMetaWireResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:414](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L414)
+Defined in: [modules/orders-dbs/index.ts:413](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L413)
 
 Set SGTIN codes for multiple orders (bulk)
 
@@ -475,9 +475,9 @@ Rate limit: 500 requests/min, 120ms interval, 20 burst
 
 #### Returns
 
-`Promise`\<[`SetMetaBulkResponse`](../-internal-/interfaces/SetMetaBulkResponse-1.md)\>
+`Promise`\<[`DBSBulkMetaWireResponse`](../interfaces/DBSBulkMetaWireResponse.md)\>
 
-Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+Unmodified WB body with requestId and one results[] row per order.
   Check results[].isError for every requested order before continuing.
 
 #### Example
@@ -493,10 +493,10 @@ const result = await sdk.ordersDBS.setSgtinBulk({
 ### setUinBulk()
 
 ```ts
-setUinBulk(request: SetUinBulkRequest): Promise<SetMetaBulkResponse>;
+setUinBulk(request: SetUinBulkRequest): Promise<DBSBulkMetaWireResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:439](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L439)
+Defined in: [modules/orders-dbs/index.ts:438](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L438)
 
 Set UIN codes for multiple orders (bulk)
 
@@ -511,9 +511,9 @@ Rate limit: 500 requests/min, 120ms interval, 20 burst
 
 #### Returns
 
-`Promise`\<[`SetMetaBulkResponse`](../-internal-/interfaces/SetMetaBulkResponse-1.md)\>
+`Promise`\<[`DBSBulkMetaWireResponse`](../interfaces/DBSBulkMetaWireResponse.md)\>
 
-Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+Unmodified WB body with requestId and one results[] row per order.
   Check results[].isError for every requested order before continuing.
 
 #### Example
@@ -529,10 +529,10 @@ const result = await sdk.ordersDBS.setUinBulk({
 ### setImeiBulk()
 
 ```ts
-setImeiBulk(request: SetImeiBulkRequest): Promise<SetMetaBulkResponse>;
+setImeiBulk(request: SetImeiBulkRequest): Promise<DBSBulkMetaWireResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:464](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L464)
+Defined in: [modules/orders-dbs/index.ts:463](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L463)
 
 Set IMEI codes for multiple orders (bulk)
 
@@ -547,9 +547,9 @@ Rate limit: 500 requests/min, 120ms interval, 20 burst
 
 #### Returns
 
-`Promise`\<[`SetMetaBulkResponse`](../-internal-/interfaces/SetMetaBulkResponse-1.md)\>
+`Promise`\<[`DBSBulkMetaWireResponse`](../interfaces/DBSBulkMetaWireResponse.md)\>
 
-Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+Unmodified WB body with requestId and one results[] row per order.
   Check results[].isError for every requested order before continuing.
 
 #### Example
@@ -565,10 +565,10 @@ const result = await sdk.ordersDBS.setImeiBulk({
 ### setGtinBulk()
 
 ```ts
-setGtinBulk(request: SetGtinBulkRequest): Promise<SetMetaBulkResponse>;
+setGtinBulk(request: SetGtinBulkRequest): Promise<DBSBulkMetaWireResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:489](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L489)
+Defined in: [modules/orders-dbs/index.ts:488](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L488)
 
 Set GTIN codes for multiple orders (bulk)
 
@@ -583,9 +583,9 @@ Rate limit: 500 requests/min, 120ms interval, 20 burst
 
 #### Returns
 
-`Promise`\<[`SetMetaBulkResponse`](../-internal-/interfaces/SetMetaBulkResponse-1.md)\>
+`Promise`\<[`DBSBulkMetaWireResponse`](../interfaces/DBSBulkMetaWireResponse.md)\>
 
-Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+Unmodified WB body with requestId and one results[] row per order.
   Check results[].isError for every requested order before continuing.
 
 #### Example
@@ -601,10 +601,10 @@ const result = await sdk.ordersDBS.setGtinBulk({
 ### setCustomsDeclarationBulk()
 
 ```ts
-setCustomsDeclarationBulk(request: SetCustomsDeclarationBulkRequest): Promise<SetMetaBulkResponse>;
+setCustomsDeclarationBulk(request: SetCustomsDeclarationBulkRequest): Promise<DBSBulkMetaWireResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:517](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L517)
+Defined in: [modules/orders-dbs/index.ts:516](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L516)
 
 Set customs declaration for multiple orders (bulk)
 
@@ -619,9 +619,9 @@ Rate limit: 500 requests/min, 120ms interval, 20 burst
 
 #### Returns
 
-`Promise`\<[`SetMetaBulkResponse`](../-internal-/interfaces/SetMetaBulkResponse-1.md)\>
+`Promise`\<[`DBSBulkMetaWireResponse`](../interfaces/DBSBulkMetaWireResponse.md)\>
 
-Unmodified WB body (DBSBulkMetaWireResponse). The 7.x signature is legacy.
+Unmodified WB body with requestId and one results[] row per order.
   Check results[].isError even on HTTP 200. InvalidOriginCountryCode is a row error detail.
 
 **B2B requirement (since 2026-07-08):** B2B orders MUST include `originCountryCode` (numeric
@@ -643,7 +643,7 @@ const result = await sdk.ordersDBS.setCustomsDeclarationBulk({
 getStatusesBulk(orderIds: number[]): Promise<GetStatusInfoResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:567](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L567)
+Defined in: [modules/orders-dbs/index.ts:566](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L566)
 
 Get status information for multiple DBS orders (bulk)
 
@@ -712,7 +712,7 @@ async function summarizeStatuses(orderIds: number[]) {
 confirmBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:617](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L617)
+Defined in: [modules/orders-dbs/index.ts:616](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L616)
 
 Confirm multiple DBS orders for assembly (bulk)
 
@@ -781,7 +781,7 @@ async function confirmOrders(orderIds: number[]) {
 deliverBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:675](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L675)
+Defined in: [modules/orders-dbs/index.ts:674](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L674)
 
 Mark multiple DBS orders as delivered (bulk)
 
@@ -861,7 +861,7 @@ async function deliverOrders(orderIds: number[]) {
 receiveBulk(orders: OrderCodeRequest[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:726](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L726)
+Defined in: [modules/orders-dbs/index.ts:725](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L725)
 
 Confirm customer receipt for multiple DBS orders (bulk)
 
@@ -931,7 +931,7 @@ async function receiveOrders(orders: { orderId: number; code: string }[]) {
 rejectBulk(orders: OrderCodeRequest[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:786](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L786)
+Defined in: [modules/orders-dbs/index.ts:785](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L785)
 
 Reject delivery for multiple DBS orders (bulk)
 
@@ -1002,7 +1002,7 @@ async function rejectOrders(orders: { orderId: number; code: string }[]) {
 cancelBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:844](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L844)
+Defined in: [modules/orders-dbs/index.ts:843](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L843)
 
 Cancel multiple DBS orders (bulk)
 
@@ -1065,13 +1065,21 @@ async function cancelOrders(orderIds: number[]) {
 
 ***
 
-### ~~checkMetaValidation()~~
+### checkMetaValidation()
 
 ```ts
-checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSCheckMetaValidationResponse>;
+checkMetaValidation(request: GetMetaBulkRequest): Promise<DBSMarkingDetailsResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:869](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L869)
+Defined in: [modules/orders-dbs/index.ts:876](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L876)
+
+Read DBS marking identifiers and WB decisions for each order.
+
+Same request, response, quota and retry policy as [getMarkingDetails](#getmarkingdetails).
+Check isError and optional errors before reviewing each key and decision.
+Values may be null. Keep marking data out of logs. Review pending or unknown
+decisions before any status change. In 7.x this method declared a top-level
+`metaDetails` array; read `orders[].metaDetails` instead.
 
 #### Parameters
 
@@ -1081,16 +1089,9 @@ Defined in: [modules/orders-dbs/index.ts:869](https://github.com/salacoste/dayto
 
 #### Returns
 
-`Promise`\<[`DBSCheckMetaValidationResponse`](../-internal-/interfaces/DBSCheckMetaValidationResponse.md)\>
+`Promise`\<[`DBSMarkingDetailsResponse`](../interfaces/DBSMarkingDetailsResponse.md)\>
 
-Raw WB response, sharing the marking quota with getMarkingDetails and deleteMetaBulk
-
-#### Deprecated
-
-Use [getMarkingDetails](#getmarkingdetails) in 7.x. The historical return type
-preserves source compatibility only. WB does not guarantee top-level metaDetails.
-Reading it is unsafe. The SDK forwards orders[].metaDetails unchanged and
-never converts WB decisions into statuses.
+Request ID and per-order marking details
 
 #### Throws
 
@@ -1100,6 +1101,13 @@ When orders is empty or exceeds 1000 items
 
 3.16.0
 
+#### Example
+
+```typescript
+const { orders } = await sdk.ordersDBS.checkMetaValidation({ orders: [123456, 234567] });
+const failed = orders.filter(order => order.isError || order.errors?.length);
+```
+
 ***
 
 ### getMarkingDetails()
@@ -1108,7 +1116,7 @@ When orders is empty or exceeds 1000 items
 getMarkingDetails(request: GetMetaBulkRequest): Promise<DBSMarkingDetailsResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:897](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L897)
+Defined in: [modules/orders-dbs/index.ts:903](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L903)
 
 Read DBS marking identifiers and WB decisions for each order.
 
@@ -1157,7 +1165,7 @@ const pending = orders.filter(order =>
 createOrdersStickers(options?: StickerParams, data?: StickerRequest): Promise<StickerResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:946](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L946)
+Defined in: [modules/orders-dbs/index.ts:952](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L952)
 
 Get DBS assembly-order stickers
 
@@ -1227,7 +1235,7 @@ const stickerCount = result.stickers?.length ?? 0;
 getOrdersFinalPrice(request: OrdersFinalPriceRequest): Promise<OrdersFinalPriceResponse>;
 ```
 
-Defined in: [modules/orders-dbs/index.ts:1014](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-dbs/index.ts#L1014)
+Defined in: [modules/orders-dbs/index.ts:1020](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-dbs/index.ts#L1020)
 
 Get seller prices and buyer-payable sums for assembly orders (task-203)
 

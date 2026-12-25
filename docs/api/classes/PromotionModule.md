@@ -2,7 +2,7 @@
 
 # Class: PromotionModule
 
-Defined in: [modules/promotion/index.ts:132](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L132)
+Defined in: [modules/promotion/index.ts:132](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L132)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/promotion/index.ts:132](https://github.com/salacoste/dayton
 new PromotionModule(client: BaseClient): PromotionModule;
 ```
 
-Defined in: [modules/promotion/index.ts:133](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L133)
+Defined in: [modules/promotion/index.ts:133](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L133)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [modules/promotion/index.ts:133](https://github.com/salacoste/dayton
 getAdvDelete(options?: AdvIdParams): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:151](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L151)
+Defined in: [modules/promotion/index.ts:151](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L151)
 
 Удаление кампании
 
@@ -88,7 +88,7 @@ await sdk.promotion.getAdvDelete({ id: 12345 });
 createAdvRename(data?: AdvRenameRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:175](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L175)
+Defined in: [modules/promotion/index.ts:175](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L175)
 
 Переименование кампании
 
@@ -144,7 +144,7 @@ await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое наз�
 getAdvStop(options?: AdvIdParams): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:198](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L198)
+Defined in: [modules/promotion/index.ts:198](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L198)
 
 Завершение кампании
 
@@ -200,7 +200,7 @@ await sdk.promotion.getAdvStop({ id: 12345 });
 updateAuctionPlacement(data: UpdateAuctionPlacementRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L224)
+Defined in: [modules/promotion/index.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L224)
 
 Изменение мест размещения в кампаниях с ручной ставкой
 
@@ -258,7 +258,7 @@ await sdk.promotion.updateAuctionPlacement({
 getAdvBalance(): Promise<AdvBalanceResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:248](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L248)
+Defined in: [modules/promotion/index.ts:248](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L248)
 
 Баланс
 
@@ -305,7 +305,7 @@ console.log(result);
 postV2Budget(data: V2BudgetRequest): Promise<V2BudgetResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:291](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L291)
+Defined in: [modules/promotion/index.ts:291](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L291)
 
 Бюджеты кампаний (V2)
 
@@ -380,7 +380,7 @@ for (const advert of result.adverts) {
 createBudgetDeposit(data: BudgetDepositRequest, options?: BudgetDepositParams): Promise<ResponseWithReturn>;
 ```
 
-Defined in: [modules/promotion/index.ts:318](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L318)
+Defined in: [modules/promotion/index.ts:318](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L318)
 
 Пополнение бюджета кампании
 
@@ -436,7 +436,7 @@ const result = await sdk.promotion.createBudgetDeposit(
 getAdvUpd(options?: GetAdvUpdParams): Promise<AdvUpdItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:345](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L345)
+Defined in: [modules/promotion/index.ts:345](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L345)
 
 Получение истории затрат
 
@@ -486,10 +486,10 @@ console.log(result);
 ### getAdvPayments()
 
 ```ts
-getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentItem[]>;
+getAdvPayments(options?: GetAdvPaymentsParams): Promise<AdvPaymentsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:368](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L368)
+Defined in: [modules/promotion/index.ts:368](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L368)
 
 Получение истории пополнений счёта
 
@@ -503,9 +503,9 @@ Defined in: [modules/promotion/index.ts:368](https://github.com/salacoste/dayton
 
 #### Returns
 
-`Promise`\<[`AdvPaymentItem`](../type-aliases/AdvPaymentItem.md)[]\>
+`Promise`\<[`AdvPaymentsResponse`](../type-aliases/AdvPaymentsResponse.md)\>
 
-В Node.js при HTTP 200 приходит массив, при HTTP 204 — пустая строка `''`. В 7.x для совместимости сохранён тип `Promise<AdvPaymentItem[]>`.
+В Node.js при HTTP 200 приходит массив (в том числе пустой), при HTTP 204 без тела — пустая строка `''`.
 
 #### Throws
 
@@ -542,7 +542,7 @@ const payments = Array.isArray(result) ? result : [];
 updateAuctionNm(data: UpdateAuctionNmRequest): Promise<UpdateAuctionNmResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:393](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L393)
+Defined in: [modules/promotion/index.ts:396](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L396)
 
 Изменение списка карточек товаров в кампаниях
 
@@ -597,7 +597,7 @@ console.log(result);
 getAdvCount(): Promise<AdvCountResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:418](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L418)
+Defined in: [modules/promotion/index.ts:421](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L421)
 
 Количество медиакампаний
 
@@ -644,7 +644,7 @@ console.log(result);
 getAdvAdverts(options?: GetAdvAdvertsParams): Promise<AdvAdvertItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:443](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L443)
+Defined in: [modules/promotion/index.ts:446](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L446)
 
 Список медиакампаний
 
@@ -697,7 +697,7 @@ console.log(result);
 getAdvAdvert(options?: AdvIdParams): Promise<AdvAdvertResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:469](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L469)
+Defined in: [modules/promotion/index.ts:472](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L472)
 
 Информация о медиакампании
 
@@ -750,7 +750,7 @@ console.log(result);
 getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats>;
 ```
 
-Defined in: [modules/promotion/index.ts:510](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L510)
+Defined in: [modules/promotion/index.ts:513](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L513)
 
 Статистика кампаний
 
@@ -819,7 +819,7 @@ console.log(stats);
 getAdvV4Fullstats(options: GetV4FullStatsParams): Promise<V4FullStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:572](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L572)
+Defined in: [modules/promotion/index.ts:575](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L575)
 
 Статистика кампаний (V4, плоский формат)
 
@@ -913,7 +913,7 @@ createAdvStat(data:
 | Stat[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:612](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L612)
+Defined in: [modules/promotion/index.ts:615](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L615)
 
 Статистика медиакампаний
 
@@ -981,7 +981,7 @@ console.log(result);
 getMediaCampaignsStats(data: MediaStatsBaseRequest, options?: MediaStatsParams): Promise<MediaCampaignsStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:670](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L670)
+Defined in: [modules/promotion/index.ts:673](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L673)
 
 Статистика WB Медиа по кампаниям
 
@@ -1056,7 +1056,7 @@ do {
 getMediaGroupsStats(data: MediaGroupsStatsRequest, options?: MediaStatsParams): Promise<MediaGroupsStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:721](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L721)
+Defined in: [modules/promotion/index.ts:724](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L724)
 
 Статистика WB Медиа по группам
 
@@ -1129,7 +1129,7 @@ for (const row of page.data) {
 getMediaCreativesStats(data: MediaCreativesStatsRequest, options?: MediaStatsParams): Promise<MediaCreativesStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:772](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L772)
+Defined in: [modules/promotion/index.ts:775](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L775)
 
 Статистика WB Медиа по креативам
 
@@ -1202,7 +1202,7 @@ for (const row of page.data) {
 getCalendarPromotions(options?: GetCalendarPromotionsParams): Promise<PromotionsListResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:809](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L809)
+Defined in: [modules/promotion/index.ts:812](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L812)
 
 Список акций
 
@@ -1261,7 +1261,7 @@ for (const promotion of result.data?.promotions ?? []) {
 getPromotionsDetails(options?: GetPromotionsDetailsQuery): Promise<PromotionsDetailsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:835](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L835)
+Defined in: [modules/promotion/index.ts:838](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L838)
 
 Детальная информация об акциях
 
@@ -1314,7 +1314,7 @@ console.log(result);
 getPromotionsNomenclatures(options?: GetPromotionsNomenclaturesParams): Promise<PromotionsNomenclaturesResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:878](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L878)
+Defined in: [modules/promotion/index.ts:881](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L881)
 
 Список товаров для участия в акции
 
@@ -1361,40 +1361,13 @@ console.log(result);
 
 ***
 
-### ~~createPromotionsUpload()~~
+### createPromotionsUpload()
 
 ```ts
-createPromotionsUpload(): Promise<unknown>;
+createPromotionsUpload(data: PromotionSupplierTaskRequest): Promise<PromotionUploadResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:896](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L896)
-
-Совместимость с версией 7.0.0. Вызов без аргументов отправляет пустой POST.
-WB требует тело запроса, поэтому такой вызов не добавляет товары в акцию.
-Если JavaScript-код передаёт тело, SDK отправляет его без изменений. Это может изменить цены.
-
-#### Returns
-
-`Promise`\<`unknown`\>
-
-#### Deprecated
-
-В 7.x используйте [PromotionModule.uploadPromotionProducts](#uploadpromotionproducts).
-В отдельной ветке 8.x метод `createPromotionsUpload(data)` требует тело запроса.
-
-#### See
-
-[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post)
-
-***
-
-### uploadPromotionProducts()
-
-```ts
-uploadPromotionProducts(data: PromotionSupplierTaskRequest): Promise<PromotionUploadResponse>;
-```
-
-Defined in: [modules/promotion/index.ts:963](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L963)
+Defined in: [modules/promotion/index.ts:951](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L951)
 
 Добавить товары в акцию
 
@@ -1420,8 +1393,9 @@ SDK требует конверт с полем `data`. Значения пол�
 акций, которые применятся только в момент старта акции). Ошибки по отдельным товарам:
 `sdk.products.getGoodsTask()` и `sdk.products.getBufferGoodsTask()`.
 
-В 7.x заменяет устаревший вызов без аргументов. В отдельной ветке 8.x
-используйте `createPromotionsUpload(data)` с тем же телом.
+В 8.x метод требует тело запроса. В 7.x (включая 7.1.0) `createPromotionsUpload()`
+сохранял сигнатуру 7.0.0 без аргументов; код для 7.1.0 может вызывать
+[PromotionModule.uploadPromotionProducts](#uploadpromotionproducts) с тем же телом.
 По умолчанию после отправки SDK не повторяет запись при 5xx или сетевом сбое.
 Повторы в этих случаях можно включить через `retryConfig.retryWrites`.
 При HTTP 429 повтор возможен независимо от этой настройки.
@@ -1440,10 +1414,6 @@ Rate limit: 10 запросов за 6 секунд, интервал 600 мс, 
 `Promise`\<[`PromotionUploadResponse`](../interfaces/PromotionUploadResponse.md)\>
 
 `data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
-
-#### Since
-
-7.1.0
 
 #### Throws
 
@@ -1472,7 +1442,7 @@ When network request fails or times out
 #### Example
 
 ```typescript
-const result = await sdk.promotion.uploadPromotionProducts({
+const result = await sdk.promotion.createPromotionsUpload({
   data: {
     promotionID: 1854,
     uploadNow: true,
@@ -1490,13 +1460,63 @@ if (uploadID !== undefined) {
 
 ***
 
+### uploadPromotionProducts()
+
+```ts
+uploadPromotionProducts(data: PromotionSupplierTaskRequest): Promise<PromotionUploadResponse>;
+```
+
+Defined in: [modules/promotion/index.ts:978](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L978)
+
+Добавить товары в акцию — то же, что [PromotionModule.createPromotionsUpload](#createpromotionsupload).
+
+Добавлен в 7.1.0, чтобы код для 7.x вызывал загрузку с телом запроса.
+В 8.x оба метода принимают одно и то же тело, используют общий лимит календаря
+акций и одинаковую политику повторов записи. Метод меняет цены и неприменим
+для автоакций.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `data` | [`PromotionSupplierTaskRequest`](../interfaces/PromotionSupplierTaskRequest.md) | Тело запроса: `{ data: { promotionID, uploadNow, nomenclatures } }` |
+
+#### Returns
+
+`Promise`\<[`PromotionUploadResponse`](../interfaces/PromotionUploadResponse.md)\>
+
+`data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
+
+#### Since
+
+7.1.0
+
+#### Throws
+
+Если отсутствует тело запроса или его поле `data`
+
+#### See
+
+[https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post)
+
+#### Example
+
+```typescript
+const result = await sdk.promotion.uploadPromotionProducts({
+  data: { promotionID: 1854, uploadNow: true, nomenclatures: [75632091] },
+});
+console.log(result.data?.uploadID);
+```
+
+***
+
 ### getNormqueryStats()
 
 ```ts
 getNormqueryStats(data: V0GetNormQueryStatsRequest): Promise<V0GetNormQueryStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1006](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1006)
+Defined in: [modules/promotion/index.ts:1017](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1017)
 
 Статистика поисковых кластеров
 
@@ -1559,10 +1579,10 @@ both `cpm` and `cpc` campaigns.
 ### getNormqueryList()
 
 ```ts
-getNormqueryList(data: V0GetNormQueryListRequest): Promise<V0GetNormQueryListResponse>;
+getNormqueryList(data: V0GetNormQueryListRequest): Promise<V0GetNormQueryListWireResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1037](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1037)
+Defined in: [modules/promotion/index.ts:1051](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1051)
 
 Active, Excluded and Archived Search Cluster Lists
 
@@ -1579,9 +1599,10 @@ Rate limit: 5 requests per second, 200ms interval, burst 10
 
 #### Returns
 
-`Promise`\<[`V0GetNormQueryListResponse`](../-internal-/interfaces/V0GetNormQueryListResponse.md)\>
+`Promise`\<[`V0GetNormQueryListWireResponse`](../interfaces/V0GetNormQueryListWireResponse.md)\>
 
-Active, excluded and archived clusters per campaign/product. Both items and active can be null.
+Active, excluded and archived clusters per campaign/product. Both items and active can be null;
+every row carries both IDs and all three lists.
 
 #### Throws
 
@@ -1609,7 +1630,9 @@ When network request fails or times out
 const result = await sdk.promotion.getNormqueryList({
   items: [{ advertId: 123456789, nmId: 987654321 }]
 });
-console.log(result.items?.[0]?.normQueries?.archived ?? []);
+for (const row of result.items ?? []) {
+  console.log(row.advertId, row.nmId, row.normQueries.active ?? [], row.normQueries.archived);
+}
 ```
 
 ***
@@ -1617,10 +1640,10 @@ console.log(result.items?.[0]?.normQueries?.archived ?? []);
 ### getNormqueryStatsV1()
 
 ```ts
-getNormqueryStatsV1(data: V1GetNormQueryStatsRequest): Promise<V1GetNormQueryStatsResponse>;
+getNormqueryStatsV1(data: V1GetNormQueryStatsRequest): Promise<V1GetNormQueryStatsWireResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1080](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1080)
+Defined in: [modules/promotion/index.ts:1093](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1093)
 
 Daily Search Clusters Statistics (v1)
 
@@ -1641,14 +1664,13 @@ Rate limit: 10 requests per minute, 6 second interval, burst 20
 
 #### Returns
 
-`Promise`\<[`V1GetNormQueryStatsResponse`](../-internal-/interfaces/V1GetNormQueryStatsResponse.md)\>
+`Promise`\<[`V1GetNormQueryStatsWireResponse`](../interfaces/V1GetNormQueryStatsWireResponse.md)\>
 
 Daily-detailed statistics for search clusters
 
 #### Remarks
 
 WB can omit dailyStats or stat and return null for CPC views, ctr and cpm.
-The 7.x declaration is unchanged. See V1GetNormQueryStatsWireResponse for the WB schema.
 
 #### Throws
 
@@ -1693,7 +1715,7 @@ for (const item of stats.items) {
 getNormqueryBids(data: V0GetNormQueryBidsRequest): Promise<V0GetNormQueryBidsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1112](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1112)
+Defined in: [modules/promotion/index.ts:1125](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1125)
 
 Список ставок поисковых кластеров
 
@@ -1750,7 +1772,7 @@ console.log(bids.bids);
 setNormqueryBids(data: V0SetNormQueryBidsRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1161](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1161)
+Defined in: [modules/promotion/index.ts:1174](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1174)
 
 Установить ставки для поисковых кластеров
 
@@ -1833,7 +1855,7 @@ deleteNormqueryBids(data:
 | V0DeleteNormQueryBidsRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1205](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1205)
+Defined in: [modules/promotion/index.ts:1218](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1218)
 
 Удалить ставки поисковых кластеров
 
@@ -1902,7 +1924,7 @@ await sdk.promotion.deleteNormqueryBids({
 getV1Config(): Promise<V2GetConfigResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1245](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1245)
+Defined in: [modules/promotion/index.ts:1258](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1258)
 
 Конфигурация кабинета продвижения (V1)
 
@@ -1957,7 +1979,7 @@ console.log(config.currency, config.currencyCode, config.cpmStep, config.cpcStep
 postV1NormqueryBids(data: V1SetNormQueryBidsRequest): Promise<V1SetNormQueryBidsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1287](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1287)
+Defined in: [modules/promotion/index.ts:1300](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1300)
 
 Установить ставки для поисковых кластеров в валюте кабинета (V1)
 
@@ -2028,7 +2050,7 @@ console.log(result.success, result.failed);
 getNormqueryMinus(data: V0GetNormQueryMinusRequest): Promise<V0GetNormQueryMinusResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1317](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1317)
+Defined in: [modules/promotion/index.ts:1330](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1330)
 
 Список минус-фраз кампаний
 
@@ -2085,7 +2107,7 @@ console.log(minusPhrases.items);
 setNormqueryMinus(data: V0SetMinusNormQueryRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1350](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1350)
+Defined in: [modules/promotion/index.ts:1363](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1363)
 
 Установка и удаление минус-фраз
 
@@ -2148,7 +2170,7 @@ await sdk.promotion.setNormqueryMinus({
 getAdvertsV3(options?: GetV3AdvertsParams): Promise<V3GetAdvertsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1417](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1417)
+Defined in: [modules/promotion/index.ts:1430](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1430)
 
 Информация о кампаниях (V3)
 
@@ -2235,7 +2257,7 @@ do {
 getAdvertsV2(options?: GetAdvertsV2Params): Promise<GetAdvertsV2Response>;
 ```
 
-Defined in: [modules/promotion/index.ts:1471](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1471)
+Defined in: [modules/promotion/index.ts:1484](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1484)
 
 Информация о кампаниях (V2)
 
@@ -2316,7 +2338,7 @@ for (const advert of campaigns.adverts) {
 getBidsMinV2(data: BidsMinRequest): Promise<BidsMinResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1512](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1512)
+Defined in: [modules/promotion/index.ts:1525](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1525)
 
 Минимальные ставки для карточек товаров (V1 API)
 
@@ -2374,10 +2396,10 @@ console.log(minBids.bids);
 ### getBidsRecommendations()
 
 ```ts
-getBidsRecommendations(params: GetBidsRecommendationsParams): Promise<BidsRecommendationsResponse>;
+getBidsRecommendations(params: GetBidsRecommendationsParams): Promise<V0BidsRecommendationsWireResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1572](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1572)
+Defined in: [modules/promotion/index.ts:1586](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1586)
 
 Рекомендуемые ставки для карточек товаров и поисковых кластеров
 
@@ -2403,14 +2425,15 @@ Rate limit: 5 requests per minute, 12-second interval, burst 5
 
 #### Returns
 
-`Promise`\<[`BidsRecommendationsResponse`](../-internal-/interfaces/BidsRecommendationsResponse.md)\>
+`Promise`\<[`V0BidsRecommendationsWireResponse`](../type-aliases/V0BidsRecommendationsWireResponse.md)\>
 
 Recommended bids. For CPM campaigns (pay per impression): optional `base` (card-level)
 and `normQueries` (per search cluster). For CPC campaigns (pay per click, supported
 since WB news 2026-09): `levels` — recommended bids per listing position range
 (1-2 / 3-10 / 11-34). The variant is discriminated by `paymentType`.
-WB can omit CPM reach objects and individual amounts in either model,
-even though the 7.x declaration requires them.
+In 8.x, narrow the response by paymentType before reading the required
+array for that model. WB can omit CPM reach objects and individual bid
+amounts in either model. Use nullish checks to preserve zero.
 
 #### Throws
 
@@ -2444,13 +2467,13 @@ const reco = await sdk.promotion.getBidsRecommendations({
   nmId: 148190095,
 });
 if (reco.paymentType === 'cpc') {
-  for (const level of reco.levels ?? []) {
+  for (const level of reco.levels) {
     console.log('1-2', level.range1To2.bidKopecks ?? 'N/A');
     console.log('3-10', level.range3To10.bidKopecks ?? 'N/A');
     console.log('11-34', level.range11To34.bidKopecks ?? 'N/A');
   }
 } else if (reco.paymentType === 'cpm') {
-  for (const nq of reco.normQueries ?? []) {
+  for (const nq of reco.normQueries) {
     console.log(nq.normQuery, nq.reachMin?.bidKopecks ?? 'N/A',
       nq.reachMedium?.bidKopecks ?? 'N/A', nq.reachMax?.bidKopecks ?? 'N/A');
   }
@@ -2465,7 +2488,7 @@ if (reco.paymentType === 'cpc') {
 getCampaignCount(): Promise<GetCampaignCountResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1613](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1613)
+Defined in: [modules/promotion/index.ts:1627](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1627)
 
 Получение списков кампаний
 
@@ -2513,7 +2536,7 @@ for (const group of campaigns.adverts || []) {
 createCampaign(data: CreateCampaignRequest): Promise<number>;
 ```
 
-Defined in: [modules/promotion/index.ts:1649](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1649)
+Defined in: [modules/promotion/index.ts:1663](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1663)
 
 Создание кампании
 
@@ -2576,7 +2599,7 @@ getSupplierSubjects(params?: GetSupplierSubjectsParams): Promise<
 | null>;
 ```
 
-Defined in: [modules/promotion/index.ts:1683](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1683)
+Defined in: [modules/promotion/index.ts:1697](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1697)
 
 Список предметов продавца
 
@@ -2633,7 +2656,7 @@ if (subjects) {
 getSupplierNms(subjectIds: number[]): Promise<SupplierNmItem[]>;
 ```
 
-Defined in: [modules/promotion/index.ts:1715](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1715)
+Defined in: [modules/promotion/index.ts:1729](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1729)
 
 Список карточек товаров продавца
 
@@ -2690,7 +2713,7 @@ for (const product of products) {
 startCampaign(id: number): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1748](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1748)
+Defined in: [modules/promotion/index.ts:1762](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1762)
 
 Запуск кампании
 
@@ -2750,7 +2773,7 @@ console.log('Campaign started successfully');
 pauseCampaign(id: number): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1780](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1780)
+Defined in: [modules/promotion/index.ts:1794](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1794)
 
 Пауза кампании
 
@@ -2809,7 +2832,7 @@ console.log('Campaign paused successfully');
 getMinusPhrases(request: GetMinusPhrasesRequest): Promise<GetMinusPhrasesResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1818](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1818)
+Defined in: [modules/promotion/index.ts:1832](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1832)
 
 Получить минус-фразы для кампаний
 
@@ -2870,7 +2893,7 @@ console.log(result.items[0].norm_queries); // ['фраза1', 'фраза2']
 setMinusPhrases(request: SetMinusPhrasesRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:1864](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1864)
+Defined in: [modules/promotion/index.ts:1878](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1878)
 
 Установить минус-фразы для кампании
 
@@ -2946,7 +2969,7 @@ await sdk.promotion.setMinusPhrases({
 getSearchClusterStats(request: GetSearchClusterStatsRequest): Promise<GetSearchClusterStatsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1908](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1908)
+Defined in: [modules/promotion/index.ts:1922](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1922)
 
 Получить статистику поисковых кластеров
 
@@ -3012,7 +3035,7 @@ const stats = await sdk.promotion.getSearchClusterStats({
 updateBids(data: UpdateBidsRequest): Promise<UpdateBidsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:1969](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L1969)
+Defined in: [modules/promotion/index.ts:1983](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L1983)
 
 Изменение ставок в кампаниях (V1 API с копейками)
 
@@ -3094,7 +3117,7 @@ const result = await sdk.promotion.updateBids({
 updateCampaignProducts(data: UpdateCampaignProductsRequest): Promise<UpdateCampaignProductsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2004](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2004)
+Defined in: [modules/promotion/index.ts:2018](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2018)
 
 Управление товарами в кампаниях
 
@@ -3156,7 +3179,7 @@ const result = await sdk.promotion.updateCampaignProducts({
 getRecommendationsList(data: ListRecommendationsRequest): Promise<ListRecommendationsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2048](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2048)
+Defined in: [modules/promotion/index.ts:2062](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2062)
 
 Get Seller Recommendations list (item recommendations in product cards)
 
@@ -3219,7 +3242,7 @@ for (const entry of result.data ?? []) {
 setRecommendations(data: SetRecommendationsRequest): Promise<SetRecommendationsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2092](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2092)
+Defined in: [modules/promotion/index.ts:2106](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2106)
 
 Set Seller Recommendations (item recommendations in product cards)
 
@@ -3288,7 +3311,7 @@ if (result.errors.length) {
 getV0DailyLimits(advertIds: string | number[]): Promise<V0GetDailyLimitsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2135](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2135)
+Defined in: [modules/promotion/index.ts:2149](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2149)
 
 Настройки дневных лимитов CPC-кампаний (V0)
 
@@ -3356,7 +3379,7 @@ for (const advert of result.adverts) {
 putV0DailyLimits(data: V0PutDailyLimitsRequest): Promise<V0PutDailyLimitsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2192](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2192)
+Defined in: [modules/promotion/index.ts:2206](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2206)
 
 Установка дневных лимитов CPC-кампаний (V0)
 
@@ -3440,7 +3463,7 @@ for (const advert of result.adverts) {
 getAutobidSettings(advertIds: string): Promise<V0GetAutobidResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2238](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2238)
+Defined in: [modules/promotion/index.ts:2252](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2252)
 
 Настройки автобиддера CPC-кампаний (V0)
 
@@ -3515,7 +3538,7 @@ for (const setting of result.settings) {
 manageAutobidder(data: V0PutAutobidRequest): Promise<void>;
 ```
 
-Defined in: [modules/promotion/index.ts:2307](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2307)
+Defined in: [modules/promotion/index.ts:2321](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2321)
 
 Настройка автобиддера CPC-кампаний (V0)
 
@@ -3612,7 +3635,7 @@ await sdk.promotion.manageAutobidder({
 getV0Positions(options: GetV0PositionsParams): Promise<V0PositionsResponse>;
 ```
 
-Defined in: [modules/promotion/index.ts:2361](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/promotion/index.ts#L2361)
+Defined in: [modules/promotion/index.ts:2375](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/promotion/index.ts#L2375)
 
 Позиции в поисковой выдаче (V0)
 

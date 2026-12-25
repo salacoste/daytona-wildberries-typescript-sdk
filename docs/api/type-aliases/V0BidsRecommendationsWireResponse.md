@@ -32,8 +32,12 @@ type V0BidsRecommendationsWireResponse =
 };
 ```
 
-Defined in: [types/promotion.types.ts:3025](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3025)
+Defined in: [types/promotion.types.ts:3029](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3029)
 
 WB HTTP 200 body for GET /api/advert/v0/bids/recommendations.
-The 7.x method still returns [BidsRecommendationsResponse](../-internal-/interfaces/BidsRecommendationsResponse.md).
+Result of getBidsRecommendations in 8.x. Narrow by paymentType.
 Check each amount independently, including inside required CPC ranges.
+
+## Since
+
+7.1.0

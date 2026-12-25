@@ -2,7 +2,7 @@
 
 # Interface: CreateTestDbsOrderItem
 
-Defined in: [types/orders-dbs.types.ts:37](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L37)
+Defined in: [types/orders-dbs.types.ts:37](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L37)
 
 Product and quantity for one test DBS assembly order.
 
@@ -10,5 +10,5 @@ Product and quantity for one test DBS assembly order.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="sku"></a> `sku` | `string` | Seller SKU. The rendered official contract shows no length or pattern bound. | [types/orders-dbs.types.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L39) |
-| <a id="amount"></a> `amount` | `number` | Integer quantity. The rendered official contract shows only a maximum of 10. | [types/orders-dbs.types.ts:41](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L41) |
+| <a id="sku"></a> `sku` | `string` | Seller SKU. The rendered official contract shows no length or pattern bound. | [types/orders-dbs.types.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L39) |
+| <a id="amount"></a> `amount` | `number` | Integer quantity. The rendered official contract shows only a maximum of 10. | [types/orders-dbs.types.ts:41](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L41) |

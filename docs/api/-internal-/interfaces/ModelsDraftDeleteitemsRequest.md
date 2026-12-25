@@ -2,7 +2,7 @@
 
 # Interface: ModelsDraftDeleteitemsRequest
 
-Defined in: [types/orders-fbw.types.ts:828](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L828)
+Defined in: [types/orders-fbw.types.ts:828](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L828)
 
 Тело запроса `deleteDraftItems()` — удаление товаров из черновика поставки.
 
@@ -14,4 +14,4 @@ Defined in: [types/orders-fbw.types.ts:828](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="skus"></a> `skus` | `string`[] | Список SKU для удаления (минимум 1) | [types/orders-fbw.types.ts:830](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L830) |
+| <a id="skus"></a> `skus` | `string`[] | Список SKU для удаления (минимум 1) | [types/orders-fbw.types.ts:830](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L830) |

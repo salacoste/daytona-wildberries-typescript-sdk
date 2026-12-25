@@ -2,7 +2,7 @@
 
 # Interface: PinnedReviewError
 
-Defined in: [types/communications.types.ts:65](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L65)
+Defined in: [types/communications.types.ts:65](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L65)
 
 Error details for pinned reviews operations
 
@@ -10,8 +10,8 @@ Error details for pinned reviews operations
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="status"></a> `status` | [`PinnedReviewErrorStatus`](../type-aliases/PinnedReviewErrorStatus.md) | Error status code | [types/communications.types.ts:67](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L67) |
-| <a id="title"></a> `title` | `string` | Error title | [types/communications.types.ts:69](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L69) |
-| <a id="detail"></a> `detail?` | `string` | Error details | [types/communications.types.ts:71](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L71) |
-| <a id="requestid"></a> `requestId` | `string` | Request ID | [types/communications.types.ts:73](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L73) |
-| <a id="origin"></a> `origin` | `string` | Internal WB service ID | [types/communications.types.ts:75](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L75) |
+| <a id="status"></a> `status` | [`PinnedReviewErrorStatus`](../type-aliases/PinnedReviewErrorStatus.md) | Error status code | [types/communications.types.ts:67](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L67) |
+| <a id="title"></a> `title` | `string` | Error title | [types/communications.types.ts:69](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L69) |
+| <a id="detail"></a> `detail?` | `string` | Error details | [types/communications.types.ts:71](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L71) |
+| <a id="requestid"></a> `requestId` | `string` | Request ID | [types/communications.types.ts:73](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L73) |
+| <a id="origin"></a> `origin` | `string` | Internal WB service ID | [types/communications.types.ts:75](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L75) |

@@ -2,7 +2,7 @@
 
 # Class: \_GlobalBudget
 
-Defined in: [client/rate-limiter.ts:303](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L303)
+Defined in: [client/rate-limiter.ts:303](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L303)
 
 Each rolling window needs only the timestamps of its most recent limit attempts.
 
@@ -14,7 +14,7 @@ Each rolling window needs only the timestamps of its most recent limit attempts.
 new _GlobalBudget(windows: RequestWindow[]): _GlobalBudget;
 ```
 
-Defined in: [client/rate-limiter.ts:308](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L308)
+Defined in: [client/rate-limiter.ts:308](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L308)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [client/rate-limiter.ts:308](https://github.com/salacoste/daytona-wi
 nextAvailableAt(now: number): number;
 ```
 
-Defined in: [client/rate-limiter.ts:313](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L313)
+Defined in: [client/rate-limiter.ts:313](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L313)
 
 #### Parameters
 
@@ -54,7 +54,7 @@ Defined in: [client/rate-limiter.ts:313](https://github.com/salacoste/daytona-wi
 consume(now: number): void;
 ```
 
-Defined in: [client/rate-limiter.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L322)
+Defined in: [client/rate-limiter.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L322)
 
 #### Parameters
 
@@ -74,7 +74,7 @@ Defined in: [client/rate-limiter.ts:322](https://github.com/salacoste/daytona-wi
 reset(): void;
 ```
 
-Defined in: [client/rate-limiter.ts:344](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L344)
+Defined in: [client/rate-limiter.ts:344](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L344)
 
 #### Returns
 

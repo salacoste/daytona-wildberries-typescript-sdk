@@ -2,7 +2,7 @@
 
 # Interface: GetDirectoryOkpdOptions
 
-Defined in: [types/products.types.ts:938](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L938)
+Defined in: [types/products.types.ts:938](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L938)
 
 Query parameters for GET /api/content/v2/directory/okpd.
 
@@ -10,6 +10,6 @@ Query parameters for GET /api/content/v2/directory/okpd.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="subjectid"></a> `subjectId` | `number` | WB subject ID. | [types/products.types.ts:940](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L940) |
-| <a id="search"></a> `search?` | `string` | OKPD2 code fragment, including dotted prefixes such as `61.06`. | [types/products.types.ts:942](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L942) |
-| <a id="locale"></a> `locale?` | `"ru"` | Response language. Defaults to `ru`. | [types/products.types.ts:944](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L944) |
+| <a id="subjectid"></a> `subjectId` | `number` | WB subject ID. | [types/products.types.ts:940](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L940) |
+| <a id="search"></a> `search?` | `string` | OKPD2 code fragment, including dotted prefixes such as `61.06`. | [types/products.types.ts:942](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L942) |
+| <a id="locale"></a> `locale?` | `"ru"` | Response language. Defaults to `ru`. | [types/products.types.ts:944](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L944) |

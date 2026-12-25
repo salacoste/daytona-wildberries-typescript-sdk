@@ -2,7 +2,7 @@
 
 # Interface: V0PutDailyLimitsResponse
 
-Defined in: [types/promotion.types.ts:3659](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3659)
+Defined in: [types/promotion.types.ts:3665](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3665)
 
 Ответ метода PUT /api/advert/v0/daily-limits — результаты установки
 дневных лимитов кампаний.
@@ -15,4 +15,4 @@ Defined in: [types/promotion.types.ts:3659](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="adverts"></a> `adverts` | [`V0PutDailyLimitsAdvertResult`](V0PutDailyLimitsAdvertResult.md)[] | Результаты по каждой запрошенной кампании | [types/promotion.types.ts:3661](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3661) |
+| <a id="adverts"></a> `adverts` | [`V0PutDailyLimitsAdvertResult`](V0PutDailyLimitsAdvertResult.md)[] | Результаты по каждой запрошенной кампании | [types/promotion.types.ts:3667](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3667) |

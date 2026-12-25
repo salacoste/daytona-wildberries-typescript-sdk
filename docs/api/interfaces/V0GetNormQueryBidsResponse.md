@@ -2,7 +2,7 @@
 
 # Interface: V0GetNormQueryBidsResponse
 
-Defined in: [types/promotion.types.ts:1277](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1277)
+Defined in: [types/promotion.types.ts:1279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1279)
 
 Ответ со списком ставок поисковых кластеров
 
@@ -10,5 +10,5 @@ Defined in: [types/promotion.types.ts:1277](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="bids"></a> `bids` | [`V0GetNormQueryBidsItem`](../-internal-/interfaces/V0GetNormQueryBidsItem.md)[] | Массив ставок | [types/promotion.types.ts:1279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1279) |
-| <a id="items"></a> `items?` | [`V0GetNormQueryBidsItem`](../-internal-/interfaces/V0GetNormQueryBidsItem.md)[] | Те же строки, что и в `bids` (SDK заполняет оба поля, если WB вернул любое из них). | [types/promotion.types.ts:1283](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1283) |
+| <a id="bids"></a> `bids` | [`V0GetNormQueryBidsItem`](../-internal-/interfaces/V0GetNormQueryBidsItem.md)[] | Массив ставок | [types/promotion.types.ts:1281](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1281) |
+| <a id="items"></a> `items?` | [`V0GetNormQueryBidsItem`](../-internal-/interfaces/V0GetNormQueryBidsItem.md)[] | Те же строки, что и в `bids` (SDK заполняет оба поля, если WB вернул любое из них). | [types/promotion.types.ts:1285](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1285) |

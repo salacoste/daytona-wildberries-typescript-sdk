@@ -2,7 +2,7 @@
 
 # Interface: CardDocumentsOverallVerdict
 
-Defined in: [types/products.types.ts:1323](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1323)
+Defined in: [types/products.types.ts:1323](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1323)
 
 Overall validation verdict of the card listing documents.
 Returned in `getCardsList()` responses when the validation is completed.
@@ -15,7 +15,7 @@ Returned in `getCardsList()` responses when the validation is completed.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="isfullychecked"></a> `isFullyChecked?` | `boolean` | `true` — the listing is validated, `false` — not validated | [types/products.types.ts:1325](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1325) |
-| <a id="status"></a> `status?` | `number` | Listing validation result: `1` — validation passed, `2` — validation rejected | [types/products.types.ts:1327](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1327) |
-| <a id="reason"></a> `reason?` | \| [`CardListingValidationReason`](../type-aliases/CardListingValidationReason.md) \| `null` | Validation error, returned for `status: 2`. See [CardListingValidationReason](../type-aliases/CardListingValidationReason.md) | [types/products.types.ts:1329](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1329) |
-| <a id="createdat"></a> `createdAt?` | `string` | Listing validation date and time (ISO 8601) | [types/products.types.ts:1331](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1331) |
+| <a id="isfullychecked"></a> `isFullyChecked?` | `boolean` | `true` — the listing is validated, `false` — not validated | [types/products.types.ts:1325](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1325) |
+| <a id="status"></a> `status?` | `number` | Listing validation result: `1` — validation passed, `2` — validation rejected | [types/products.types.ts:1327](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1327) |
+| <a id="reason"></a> `reason?` | \| [`CardListingValidationReason`](../type-aliases/CardListingValidationReason.md) \| `null` | Validation error, returned for `status: 2`. See [CardListingValidationReason](../type-aliases/CardListingValidationReason.md) | [types/products.types.ts:1329](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1329) |
+| <a id="createdat"></a> `createdAt?` | `string` | Listing validation date and time (ISO 8601) | [types/products.types.ts:1331](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1331) |

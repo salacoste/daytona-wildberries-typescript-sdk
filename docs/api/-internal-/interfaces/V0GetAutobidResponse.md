@@ -2,7 +2,7 @@
 
 # Interface: V0GetAutobidResponse
 
-Defined in: [types/promotion.types.ts:3568](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3568)
+Defined in: [types/promotion.types.ts:3574](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3574)
 
 Ответ метода GET /api/advert/v0/autobid — текущие настройки автобиддера.
 
@@ -14,4 +14,4 @@ Defined in: [types/promotion.types.ts:3568](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="settings"></a> `settings` | [`V0AutobidSetting`](V0AutobidSetting.md)[] | Настройки автобиддера по каждой запрошенной связке кампания + артикул | [types/promotion.types.ts:3570](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3570) |
+| <a id="settings"></a> `settings` | [`V0AutobidSetting`](V0AutobidSetting.md)[] | Настройки автобиддера по каждой запрошенной связке кампания + артикул | [types/promotion.types.ts:3576](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3576) |

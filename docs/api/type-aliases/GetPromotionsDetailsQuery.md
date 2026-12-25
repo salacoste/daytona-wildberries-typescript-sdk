@@ -8,7 +8,7 @@ type GetPromotionsDetailsQuery = {
 };
 ```
 
-Defined in: [types/promotion.types.ts:2066](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2066)
+Defined in: [types/promotion.types.ts:2068](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2068)
 
 WB requires 1–100 distinct integer IDs. Arrays use one promotionIDs key per ID.
 
@@ -20,4 +20,4 @@ WB requires 1–100 distinct integer IDs. Arrays use one promotionIDs key per ID
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="promotionids"></a> `promotionIDs` | `string` \| readonly `number`[] | [types/promotion.types.ts:2066](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2066) |
+| <a id="promotionids"></a> `promotionIDs` | `string` \| readonly `number`[] | [types/promotion.types.ts:2068](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2068) |

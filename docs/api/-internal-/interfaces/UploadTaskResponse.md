@@ -2,7 +2,7 @@
 
 # Interface: UploadTaskResponse
 
-Defined in: [types/products.types.ts:702](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L702)
+Defined in: [types/products.types.ts:702](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L702)
 
 Response for upload task creation (POST /api/v2/upload/task, /task/size, /task/club-discount)
 
@@ -10,8 +10,8 @@ Response for upload task creation (POST /api/v2/upload/task, /task/size, /task/c
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="data"></a> `data?` | \{ `id?`: `number`; `alreadyExists?`: `boolean`; \} | Upload task data | [types/products.types.ts:704](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L704) |
-| `data.id?` | `number` | Upload task ID | [types/products.types.ts:706](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L706) |
-| `data.alreadyExists?` | `boolean` | Whether this upload already exists | [types/products.types.ts:708](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L708) |
-| <a id="error"></a> `error?` | `boolean` | Error flag | [types/products.types.ts:711](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L711) |
-| <a id="errortext"></a> `errorText?` | `string` | Error description | [types/products.types.ts:713](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L713) |
+| <a id="data"></a> `data?` | \{ `id?`: `number`; `alreadyExists?`: `boolean`; \} | Upload task data | [types/products.types.ts:704](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L704) |
+| `data.id?` | `number` | Upload task ID | [types/products.types.ts:706](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L706) |
+| `data.alreadyExists?` | `boolean` | Whether this upload already exists | [types/products.types.ts:708](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L708) |
+| <a id="error"></a> `error?` | `boolean` | Error flag | [types/products.types.ts:711](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L711) |
+| <a id="errortext"></a> `errorText?` | `string` | Error description | [types/products.types.ts:713](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L713) |

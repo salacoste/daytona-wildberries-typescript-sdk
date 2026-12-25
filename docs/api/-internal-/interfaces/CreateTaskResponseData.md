@@ -2,10 +2,10 @@
 
 # Interface: CreateTaskResponseData
 
-Defined in: [types/reports.types.ts:452](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L452)
+Defined in: [types/reports.types.ts:452](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L452)
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="taskid"></a> `taskId?` | `string` | ID задания на генерацию | [types/reports.types.ts:454](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L454) |
+| <a id="taskid"></a> `taskId?` | `string` | ID задания на генерацию | [types/reports.types.ts:454](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L454) |

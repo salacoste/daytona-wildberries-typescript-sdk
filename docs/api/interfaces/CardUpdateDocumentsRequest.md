@@ -2,7 +2,7 @@
 
 # Interface: CardUpdateDocumentsRequest
 
-Defined in: [types/products.types.ts:1253](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1253)
+Defined in: [types/products.types.ts:1253](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1253)
 
 Documents block of a product card in update requests (`createCardsUpdate()`).
 
@@ -17,5 +17,5 @@ unchanged documents.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="items"></a> `items?` | [`CardUpdateDocumentInput`](CardUpdateDocumentInput.md)[] | Document list. Include ALL documents (update overwrites the card) | [types/products.types.ts:1255](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1255) |
-| <a id="excludedocuments"></a> `excludeDocuments?` | `boolean` | Whether to exclude the documents from listing validation. - `true` — do NOT check the documents when validating the listing. When `true`, all values passed to `documents` are replaced with empty values. - `false` (default) — check the documents when validating the listing. | [types/products.types.ts:1263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1263) |
+| <a id="items"></a> `items?` | [`CardUpdateDocumentInput`](CardUpdateDocumentInput.md)[] | Document list. Include ALL documents (update overwrites the card) | [types/products.types.ts:1255](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1255) |
+| <a id="excludedocuments"></a> `excludeDocuments?` | `boolean` | Whether to exclude the documents from listing validation. - `true` — do NOT check the documents when validating the listing. When `true`, all values passed to `documents` are replaced with empty values. - `false` (default) — check the documents when validating the listing. | [types/products.types.ts:1263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1263) |

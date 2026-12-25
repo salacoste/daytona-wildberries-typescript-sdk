@@ -8,7 +8,7 @@ type BudgetDepositParams = {
 };
 ```
 
-Defined in: [types/promotion.types.ts:3259](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3259)
+Defined in: [types/promotion.types.ts:3263](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3263)
 
 Query-параметры `POST /adv/v1/budget/deposit` ([PromotionModule.createBudgetDeposit](../classes/PromotionModule.md#createbudgetdeposit)).
 
@@ -20,4 +20,4 @@ Query-параметры `POST /adv/v1/budget/deposit` ([PromotionModule.createB
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="id"></a> `id` | `number` | ID кампании | [types/promotion.types.ts:3261](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3261) |
+| <a id="id"></a> `id` | `number` | ID кампании | [types/promotion.types.ts:3265](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3265) |

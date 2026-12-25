@@ -2,7 +2,7 @@
 
 # Interface: SellerMessageRequest
 
-Defined in: [types/communications.types.ts:726](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L726)
+Defined in: [types/communications.types.ts:726](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L726)
 
 Request body for [CommunicationsModule.createSellerMessage](../classes/CommunicationsModule.md#createsellermessage).
 
@@ -20,6 +20,6 @@ Refresh `replySign` via [CommunicationsModule.getSellerChats](../classes/Communi
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="replysign"></a> `replySign` | `string` | Chat signature from `getSellerChats()` (preferred) or from `getSellerEvents()` when `isNewChat: true`. Format `<version>:<UUID>:<crypto-signature>` (~135 chars). **Hard deadline 2026-06-04**: old-format values rejected by WB API. | [types/communications.types.ts:733](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L733) |
-| <a id="message"></a> `message?` | `string` | Message text. Max 1000 UTF-16 code units (BMP characters count as 1; surrogate-pair emoji count as 2). For most plain text and Cyrillic content this matches char count. | [types/communications.types.ts:738](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L738) |
-| <a id="file"></a> `file?` | ( \| `Blob` \| \{ `filename`: `string`; `content`: `Uint8Array`; \})[] | Attachment files. Each ≤ 5MB; total ≤ 30MB. Formats: JPEG, PDF, PNG. Accept either `Blob` or a `Uint8Array` with a filename hint via tuple shape. Node.js `Buffer` is supported because it extends `Uint8Array`. | [types/communications.types.ts:745](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/communications.types.ts#L745) |
+| <a id="replysign"></a> `replySign` | `string` | Chat signature from `getSellerChats()` (preferred) or from `getSellerEvents()` when `isNewChat: true`. Format `<version>:<UUID>:<crypto-signature>` (~135 chars). **Hard deadline 2026-06-04**: old-format values rejected by WB API. | [types/communications.types.ts:733](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L733) |
+| <a id="message"></a> `message?` | `string` | Message text. Max 1000 UTF-16 code units (BMP characters count as 1; surrogate-pair emoji count as 2). For most plain text and Cyrillic content this matches char count. | [types/communications.types.ts:738](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L738) |
+| <a id="file"></a> `file?` | ( \| `Blob` \| \{ `filename`: `string`; `content`: `Uint8Array`; \})[] | Attachment files. Each ≤ 5MB; total ≤ 30MB. Formats: JPEG, PDF, PNG. Accept either `Blob` or a `Uint8Array` with a filename hint via tuple shape. Node.js `Buffer` is supported because it extends `Uint8Array`. | [types/communications.types.ts:745](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/communications.types.ts#L745) |

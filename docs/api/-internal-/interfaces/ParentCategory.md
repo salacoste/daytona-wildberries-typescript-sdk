@@ -2,7 +2,7 @@
 
 # Interface: ParentCategory
 
-Defined in: [types/products.types.ts:843](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L843)
+Defined in: [types/products.types.ts:843](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L843)
 
 Родительская категория
 
@@ -12,6 +12,6 @@ Returned by GET /content/v2/object/parent/all
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="id"></a> `id` | `number` | ID родительской категории | [types/products.types.ts:845](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L845) |
-| <a id="name"></a> `name` | `string` | Название категории (e.g., "Электроника") | [types/products.types.ts:847](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L847) |
-| <a id="isvisible"></a> `isVisible` | `boolean` | Виден на сайте | [types/products.types.ts:849](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L849) |
+| <a id="id"></a> `id` | `number` | ID родительской категории | [types/products.types.ts:845](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L845) |
+| <a id="name"></a> `name` | `string` | Название категории (e.g., "Электроника") | [types/products.types.ts:847](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L847) |
+| <a id="isvisible"></a> `isVisible` | `boolean` | Виден на сайте | [types/products.types.ts:849](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L849) |

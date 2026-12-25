@@ -2,7 +2,7 @@
 
 # Interface: BrandShareBrandsResponse
 
-Defined in: [types/reports.types.ts:572](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L572)
+Defined in: [types/reports.types.ts:537](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L537)
 
 Response for getBrandShareBrands
 
@@ -16,4 +16,4 @@ brand-name strings (e.g. ["H&M", "WOW"]).
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="data"></a> `data?` | `string`[] | [types/reports.types.ts:573](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L573) |
+| <a id="data"></a> `data?` | `string`[] | [types/reports.types.ts:538](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L538) |

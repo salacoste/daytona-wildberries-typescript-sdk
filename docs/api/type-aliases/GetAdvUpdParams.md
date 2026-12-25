@@ -9,7 +9,7 @@ type GetAdvUpdParams = {
 };
 ```
 
-Defined in: [types/promotion.types.ts:3269](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3269)
+Defined in: [types/promotion.types.ts:3273](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3273)
 
 Query-параметры `GET /adv/v1/upd` — история затрат ([PromotionModule.getAdvUpd](../classes/PromotionModule.md#getadvupd)).
 
@@ -21,5 +21,5 @@ Query-параметры `GET /adv/v1/upd` — история затрат ([Pro
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="from"></a> `from` | `string` | Начало интервала, `YYYY-MM-DD` | [types/promotion.types.ts:3271](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3271) |
-| <a id="to"></a> `to` | `string` | Конец интервала, `YYYY-MM-DD`. Минимальный интервал — 1 день, максимальный — 31 | [types/promotion.types.ts:3273](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3273) |
+| <a id="from"></a> `from` | `string` | Начало интервала, `YYYY-MM-DD` | [types/promotion.types.ts:3275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3275) |
+| <a id="to"></a> `to` | `string` | Конец интервала, `YYYY-MM-DD`. Минимальный интервал — 1 день, максимальный — 31 | [types/promotion.types.ts:3277](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3277) |

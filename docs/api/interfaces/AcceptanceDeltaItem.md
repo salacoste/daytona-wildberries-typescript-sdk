@@ -2,7 +2,7 @@
 
 # Interface: AcceptanceDeltaItem
 
-Defined in: [utils/reconcileAcceptanceDelta.ts:8](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/reconcileAcceptanceDelta.ts#L8)
+Defined in: [utils/reconcileAcceptanceDelta.ts:8](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/reconcileAcceptanceDelta.ts#L8)
 
 Per-nmId acceptance delta (declared vs accepted).
 
@@ -14,8 +14,8 @@ v4.1.0
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="nmid"></a> `nmId` | `number` | - | [utils/reconcileAcceptanceDelta.ts:9](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/reconcileAcceptanceDelta.ts#L9) |
-| <a id="declared"></a> `declared` | `number` | - | [utils/reconcileAcceptanceDelta.ts:10](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/reconcileAcceptanceDelta.ts#L10) |
-| <a id="accepted"></a> `accepted` | `number` | - | [utils/reconcileAcceptanceDelta.ts:11](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/reconcileAcceptanceDelta.ts#L11) |
-| <a id="delta"></a> `delta` | `number` | declared - accepted (negative = over-accepted). | [utils/reconcileAcceptanceDelta.ts:13](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/reconcileAcceptanceDelta.ts#L13) |
-| <a id="hasdiscrepancy"></a> `hasDiscrepancy` | `boolean` | true when delta !== 0. | [utils/reconcileAcceptanceDelta.ts:15](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/reconcileAcceptanceDelta.ts#L15) |
+| <a id="nmid"></a> `nmId` | `number` | - | [utils/reconcileAcceptanceDelta.ts:9](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/reconcileAcceptanceDelta.ts#L9) |
+| <a id="declared"></a> `declared` | `number` | - | [utils/reconcileAcceptanceDelta.ts:10](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/reconcileAcceptanceDelta.ts#L10) |
+| <a id="accepted"></a> `accepted` | `number` | - | [utils/reconcileAcceptanceDelta.ts:11](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/reconcileAcceptanceDelta.ts#L11) |
+| <a id="delta"></a> `delta` | `number` | declared - accepted (negative = over-accepted). | [utils/reconcileAcceptanceDelta.ts:13](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/reconcileAcceptanceDelta.ts#L13) |
+| <a id="hasdiscrepancy"></a> `hasDiscrepancy` | `boolean` | true when delta !== 0. | [utils/reconcileAcceptanceDelta.ts:15](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/reconcileAcceptanceDelta.ts#L15) |

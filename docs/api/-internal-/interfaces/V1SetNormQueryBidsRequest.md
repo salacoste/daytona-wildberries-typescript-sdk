@@ -2,7 +2,7 @@
 
 # Interface: V1SetNormQueryBidsRequest
 
-Defined in: [types/promotion.types.ts:2660](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2660)
+Defined in: [types/promotion.types.ts:2662](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2662)
 
 Запрос на установку ставок для поисковых кластеров (V1, валюта кабинета).
 
@@ -14,4 +14,4 @@ Defined in: [types/promotion.types.ts:2660](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="bids"></a> `bids` | [`V1SetNormQueryBidsRequestItem`](V1SetNormQueryBidsRequestItem.md)[] | Массив ставок (макс. 100) | [types/promotion.types.ts:2662](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2662) |
+| <a id="bids"></a> `bids` | [`V1SetNormQueryBidsRequestItem`](V1SetNormQueryBidsRequestItem.md)[] | Массив ставок (макс. 100) | [types/promotion.types.ts:2664](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2664) |

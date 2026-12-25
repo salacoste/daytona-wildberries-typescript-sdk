@@ -2,7 +2,7 @@
 
 # Interface: GetDirectoryOkpdAllOptions
 
-Defined in: [types/products.types.ts:948](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L948)
+Defined in: [types/products.types.ts:948](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L948)
 
 Query parameters for GET /api/content/v2/directory/okpd/all.
 
@@ -10,5 +10,5 @@ Query parameters for GET /api/content/v2/directory/okpd/all.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="search"></a> `search?` | `number` | Numeric OKPD2 prefix as displayed by the official schema. The same official documentation describes dotted text prefixes, so the SDK preserves the displayed numeric type until WB resolves that ambiguity. | [types/products.types.ts:954](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L954) |
-| <a id="locale"></a> `locale?` | `"ru"` | Response language. Defaults to `ru`. | [types/products.types.ts:956](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L956) |
+| <a id="search"></a> `search?` | `number` | Numeric OKPD2 prefix as displayed by the official schema. The same official documentation describes dotted text prefixes, so the SDK preserves the displayed numeric type until WB resolves that ambiguity. | [types/products.types.ts:954](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L954) |
+| <a id="locale"></a> `locale?` | `"ru"` | Response language. Defaults to `ru`. | [types/products.types.ts:956](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L956) |

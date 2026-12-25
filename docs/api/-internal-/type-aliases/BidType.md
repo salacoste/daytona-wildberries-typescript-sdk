@@ -6,7 +6,7 @@
 type BidType = "manual" | "unified";
 ```
 
-Defined in: [types/promotion.types.ts:2377](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2377)
+Defined in: [types/promotion.types.ts:2379](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2379)
 
 Bid type for campaign (per WB OpenAPI etalon `08-promotion.yaml` enum).
 - `unified` — единая ставка (Type 8; ставкой управляет WB).

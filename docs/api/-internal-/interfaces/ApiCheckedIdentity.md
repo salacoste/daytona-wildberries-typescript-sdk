@@ -2,7 +2,7 @@
 
 # Interface: ApiCheckedIdentity
 
-Defined in: [types/in-store-pickup.types.ts:10](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L10)
+Defined in: [types/in-store-pickup.types.ts:10](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L10)
 
 Hand-maintained TypeScript types for in-store-pickup module
 OpenAPI reference: wildberries_api_doc/06-in-store-pickup.yaml
@@ -15,4 +15,4 @@ Original generation: 2025-12-14T23:02:33.784Z
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="ok"></a> `ok?` | `boolean` | Принадлежит ли заказ покупателю: - `true` — принадлежит - `false` — значение не применяется. Если заказ не принадлежит покупателю, вы получите ответ со статус-кодом `409` | [types/in-store-pickup.types.ts:12](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L12) |
+| <a id="ok"></a> `ok?` | `boolean` | Принадлежит ли заказ покупателю: - `true` — принадлежит - `false` — значение не применяется. Если заказ не принадлежит покупателю, вы получите ответ со статус-кодом `409` | [types/in-store-pickup.types.ts:12](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L12) |

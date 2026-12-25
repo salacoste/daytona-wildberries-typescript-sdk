@@ -6,7 +6,7 @@
 type DBWStatusSetResponse = StatusSetResponse;
 ```
 
-Defined in: [types/orders-fbw.types.ts:591](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbw.types.ts#L591)
+Defined in: [types/orders-fbw.types.ts:591](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbw.types.ts#L591)
 
 Per-order result item in a DBW bulk status-change response (alias for [StatusSetResponse](../-internal-/interfaces/StatusSetResponse-1.md)).
 

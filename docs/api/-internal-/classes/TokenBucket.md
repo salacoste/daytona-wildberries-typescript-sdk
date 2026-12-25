@@ -2,7 +2,7 @@
 
 # Class: \_TokenBucket
 
-Defined in: [client/rate-limiter.ts:203](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L203)
+Defined in: [client/rate-limiter.ts:203](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L203)
 
 **`Internal`**
 
@@ -27,7 +27,7 @@ This class is used internally by RateLimiter and not exported.
 new _TokenBucket(config: RateLimitConfig): _TokenBucket;
 ```
 
-Defined in: [client/rate-limiter.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L224)
+Defined in: [client/rate-limiter.ts:224](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L224)
 
 Creates a new token bucket with the specified rate limit configuration.
 
@@ -49,7 +49,7 @@ Creates a new token bucket with the specified rate limit configuration.
 nextAvailableAt(now: number): number;
 ```
 
-Defined in: [client/rate-limiter.ts:243](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L243)
+Defined in: [client/rate-limiter.ts:243](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L243)
 
 #### Parameters
 
@@ -69,7 +69,7 @@ Defined in: [client/rate-limiter.ts:243](https://github.com/salacoste/daytona-wi
 consume(): void;
 ```
 
-Defined in: [client/rate-limiter.ts:252](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L252)
+Defined in: [client/rate-limiter.ts:252](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L252)
 
 #### Returns
 
@@ -83,7 +83,7 @@ Defined in: [client/rate-limiter.ts:252](https://github.com/salacoste/daytona-wi
 applyCooldown(delayMs: number): void;
 ```
 
-Defined in: [client/rate-limiter.ts:256](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L256)
+Defined in: [client/rate-limiter.ts:256](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L256)
 
 #### Parameters
 
@@ -103,7 +103,7 @@ Defined in: [client/rate-limiter.ts:256](https://github.com/salacoste/daytona-wi
 chargeExtraTokens(tokens: number): void;
 ```
 
-Defined in: [client/rate-limiter.ts:260](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L260)
+Defined in: [client/rate-limiter.ts:260](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L260)
 
 #### Parameters
 
@@ -123,7 +123,7 @@ Defined in: [client/rate-limiter.ts:260](https://github.com/salacoste/daytona-wi
 getAvailableTokens(): number;
 ```
 
-Defined in: [client/rate-limiter.ts:275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L275)
+Defined in: [client/rate-limiter.ts:275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L275)
 
 **`Internal`**
 

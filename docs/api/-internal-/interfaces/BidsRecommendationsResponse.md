@@ -2,9 +2,9 @@
 
 # Interface: BidsRecommendationsResponse
 
-Defined in: [types/promotion.types.ts:2989](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2989)
+Defined in: [types/promotion.types.ts:2991](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2991)
 
-Response from GET /api/advert/v0/bids/recommendations
+Legacy 7.x response accepted by the bid range helpers.
 
 The response shape depends on the campaign payment type (discriminated by
 `paymentType`, WB news 2026-09):
@@ -23,9 +23,9 @@ objects in the WB schema see [V0BidsRecommendationsWireResponse](../../type-alia
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="advertid"></a> `advertId` | `number` | Campaign ID | [types/promotion.types.ts:2991](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2991) |
-| <a id="nmid"></a> `nmId` | `number` | WB article ID | [types/promotion.types.ts:2993](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2993) |
-| <a id="paymenttype"></a> `paymentType?` | `"cpm"` \| `"cpc"` | Payment type: `cpm` — for impressions; `cpc` — for clicks. **Since** 4.4.0 (WB news 2026-09) | [types/promotion.types.ts:2999](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2999) |
-| <a id="base"></a> `base?` | [`BaseBidRecommendation`](BaseBidRecommendation.md) | Recommended base bids for the product card (CPM campaigns) | [types/promotion.types.ts:3001](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3001) |
-| <a id="normqueries"></a> `normQueries?` | [`NormQueryBidRecommendation`](NormQueryBidRecommendation.md)[] | Recommended bids per search cluster (CPM campaigns) | [types/promotion.types.ts:3003](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3003) |
-| <a id="levels"></a> `levels?` | [`CpcBidRecommendationLevel`](CpcBidRecommendationLevel.md)[] | Recommended bids per listing position range (CPC campaigns). **Since** 4.4.0 (WB news 2026-09) | [types/promotion.types.ts:3009](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3009) |
+| <a id="advertid"></a> `advertId` | `number` | Campaign ID | [types/promotion.types.ts:2993](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2993) |
+| <a id="nmid"></a> `nmId` | `number` | WB article ID | [types/promotion.types.ts:2995](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2995) |
+| <a id="paymenttype"></a> `paymentType?` | `"cpm"` \| `"cpc"` | Payment type: `cpm` — for impressions; `cpc` — for clicks. **Since** 4.4.0 (WB news 2026-09) | [types/promotion.types.ts:3001](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3001) |
+| <a id="base"></a> `base?` | [`BaseBidRecommendation`](BaseBidRecommendation.md) | Recommended base bids for the product card (CPM campaigns) | [types/promotion.types.ts:3003](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3003) |
+| <a id="normqueries"></a> `normQueries?` | [`NormQueryBidRecommendation`](NormQueryBidRecommendation.md)[] | Recommended bids per search cluster (CPM campaigns) | [types/promotion.types.ts:3005](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3005) |
+| <a id="levels"></a> `levels?` | [`CpcBidRecommendationLevel`](CpcBidRecommendationLevel.md)[] | Recommended bids per listing position range (CPC campaigns). **Since** 4.4.0 (WB news 2026-09) | [types/promotion.types.ts:3011](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3011) |

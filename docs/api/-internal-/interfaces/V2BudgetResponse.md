@@ -2,7 +2,7 @@
 
 # Interface: V2BudgetResponse
 
-Defined in: [types/promotion.types.ts:3169](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3169)
+Defined in: [types/promotion.types.ts:3173](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3173)
 
 Ответ метода POST /api/advert/v2/budget — бюджеты кампаний.
 
@@ -19,4 +19,4 @@ Defined in: [types/promotion.types.ts:3169](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="adverts"></a> `adverts` | ([`V2BudgetAdvert`](V2BudgetAdvert.md) \| `null`)[] | Данные кампаний; элементы могут быть `null` | [types/promotion.types.ts:3171](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3171) |
+| <a id="adverts"></a> `adverts` | ([`V2BudgetAdvert`](V2BudgetAdvert.md) \| `null`)[] | Данные кампаний; элементы могут быть `null` | [types/promotion.types.ts:3175](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3175) |

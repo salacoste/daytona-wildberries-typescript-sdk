@@ -9,7 +9,7 @@ type ROASStatsInput =
   | V4FullStatsRow[];
 ```
 
-Defined in: [utils/roas.ts:11](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/roas.ts#L11)
+Defined in: [utils/roas.ts:11](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/roas.ts#L11)
 
 Input accepted by [computeROAS](../functions/computeROAS.md):
 - [FullStatsItem](../-internal-/interfaces/FullStatsItem.md) — one campaign of the deprecated v3 `getAdvFullstats()` response (uses its `.days`);

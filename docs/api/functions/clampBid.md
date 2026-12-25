@@ -3,10 +3,10 @@
 # Function: clampBid()
 
 ```ts
-function clampBid(recommendations: BidsRecommendationsResponse, bidKopecks: number): number;
+function clampBid(recommendations: BidRecommendations, bidKopecks: number): number;
 ```
 
-Defined in: [utils/bid-validation.ts:134](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/bid-validation.ts#L134)
+Defined in: [utils/bid-validation.ts:134](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/bid-validation.ts#L134)
 
 Clamp a desired bid into an article's recommendation range.
 
@@ -21,7 +21,7 @@ a hard failure (contrast with [validateBid](validateBid.md)). Strictly opt-in.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `recommendations` | [`BidsRecommendationsResponse`](../-internal-/interfaces/BidsRecommendationsResponse.md) | A `getBidsRecommendations` response for the article |
+| `recommendations` | [`BidRecommendations`](../-internal-/type-aliases/BidRecommendations.md) | A `getBidsRecommendations` response for the article |
 | `bidKopecks` | `number` | The desired bid in kopecks |
 
 ## Returns
@@ -34,7 +34,7 @@ The clamped bid in kopecks (within `[min, max]`, or unchanged if no range)
 
 ```typescript
 const reco = await sdk.promotion.getBidsRecommendations({ advertId: 1, nmId: 2 });
-const safe = clampBid(reco, 5); // -> range.min (the floor)
+const safe = clampBid(reco, 5); // Unchanged if no CPM range is available
 await sdk.promotion.updateBids({
   bids: [{ advert_id: 1, nm_bids: [{ nm_id: 2, bid_kopecks: safe, placement: 'search' }] }],
 });

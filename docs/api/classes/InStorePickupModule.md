@@ -2,7 +2,7 @@
 
 # Class: InStorePickupModule
 
-Defined in: [modules/in-store-pickup/index.ts:42](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L42)
+Defined in: [modules/in-store-pickup/index.ts:41](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L41)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/in-store-pickup/index.ts:42](https://github.com/salacoste/d
 new InStorePickupModule(client: BaseClient): InStorePickupModule;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:43](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L43)
+Defined in: [modules/in-store-pickup/index.ts:42](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L42)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [modules/in-store-pickup/index.ts:43](https://github.com/salacoste/d
 getOrdersNew(): Promise<ApiNewOrders>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:59](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L59)
+Defined in: [modules/in-store-pickup/index.ts:58](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L58)
 
 Получить список новых сборочных заданий
 
@@ -75,7 +75,7 @@ console.log(result);
 confirmBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:84](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L84)
+Defined in: [modules/in-store-pickup/index.ts:83](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L83)
 
 Перевести на сборку (batch)
 
@@ -128,7 +128,7 @@ const result = await sdk.inStorePickup.confirmBulk([123456, 234567]);
 prepareBulk(orderIds: number[]): Promise<PickupPrepareResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:118](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L118)
+Defined in: [modules/in-store-pickup/index.ts:117](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L117)
 
 Сообщить, что сборочное задание готово к выдаче (batch)
 
@@ -186,7 +186,7 @@ const result = await sdk.inStorePickup.prepareBulk([123456, 234567]);
 createOrdersClient(data: ApiOrdersRequest): Promise<ApiOrderClientInfoResp>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:148](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L148)
+Defined in: [modules/in-store-pickup/index.ts:147](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L147)
 
 Информация о покупателе
 
@@ -236,7 +236,7 @@ console.log(result);
 createClientIdentity(data: ApiCheckIdentityRequest): Promise<ApiCheckedIdentity>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:172](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L172)
+Defined in: [modules/in-store-pickup/index.ts:171](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L171)
 
 Проверить, что заказ принадлежит покупателю
 
@@ -286,7 +286,7 @@ console.log(result);
 receiveBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:200](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L200)
+Defined in: [modules/in-store-pickup/index.ts:199](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L199)
 
 Сообщить, что заказ принят покупателем (batch)
 
@@ -341,7 +341,7 @@ const result = await sdk.inStorePickup.receiveBulk([123456, 234567]);
 rejectBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:234](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L234)
+Defined in: [modules/in-store-pickup/index.ts:233](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L233)
 
 Сообщить, что покупатель отказался от заказа (batch)
 
@@ -396,7 +396,7 @@ const result = await sdk.inStorePickup.rejectBulk([123456, 234567]);
 getStatusesBulk(orderIds: number[]): Promise<GetStatusInfoResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:266](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L266)
+Defined in: [modules/in-store-pickup/index.ts:265](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L265)
 
 Получить статусы сборочных заданий (batch)
 
@@ -454,7 +454,7 @@ getClickCollectOrders(options?: {
 }): Promise<ApiOrders>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:296](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L296)
+Defined in: [modules/in-store-pickup/index.ts:295](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L295)
 
 Получить информацию о завершённых сборочных заданиях
 
@@ -508,7 +508,7 @@ console.log(result);
 cancelBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:326](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L326)
+Defined in: [modules/in-store-pickup/index.ts:325](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L325)
 
 Отменить сборочное задание (batch)
 
@@ -558,15 +558,15 @@ const result = await sdk.inStorePickup.cancelBulk([123456, 234567]);
 ### getMetaBulk()
 
 ```ts
-getMetaBulk(request: GetMetaBulkRequest): Promise<GetOrderMetaBulkResponse>;
+getMetaBulk(request: GetMetaBulkRequest): Promise<PickupMetaDetailsResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:361](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L361)
+Defined in: [modules/in-store-pickup/index.ts:362](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L362)
 
 Получить идентификаторы маркировки сборочных заданий (batch)
 
 WB returns the same nested metaDetails as checkMetaValidation for up to 1000 orders.
-The flat 7.x return type is historical. Use checkMetaValidation for values and decisions.
+Check isError first. Each detail has a string or null value and keys can repeat.
 Shares the marking quota with checkMetaValidation and deleteMetaBulk.
 The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
 
@@ -578,9 +578,9 @@ The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
 
 #### Returns
 
-`Promise`\<[`GetOrderMetaBulkResponse`](../-internal-/interfaces/GetOrderMetaBulkResponse.md)\>
+`Promise`\<[`PickupMetaDetailsResponse`](../interfaces/PickupMetaDetailsResponse.md)\>
 
-Unmodified WB response. Only rely on requestId and orderId via this 7.x type.
+Unmodified WB marking decisions and per-order errors.
 
 #### Throws
 
@@ -606,7 +606,9 @@ When network request fails or times out
 
 ```typescript
 const result = await sdk.inStorePickup.getMetaBulk({ ordersIds: [123456] });
-const returnedIds = result.orders.map(order => order.orderId);
+const order = result.orders.find(item => item.orderId === 123456);
+if (!order || order.isError) throw new Error('Cannot read markings');
+const codes = order.metaDetails.filter(detail => detail.key === 'sgtin');
 ```
 
 ***
@@ -617,7 +619,7 @@ const returnedIds = result.orders.map(order => order.orderId);
 deleteMetaBulk(request: DeleteMetaBulkRequest): Promise<DeleteMetaBulkResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:396](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L396)
+Defined in: [modules/in-store-pickup/index.ts:397](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L397)
 
 Удалить идентификаторы маркировки сборочных заданий (batch)
 
@@ -673,7 +675,7 @@ const result = await sdk.inStorePickup.deleteMetaBulk({ key: 'imei', ordersIds: 
 setSgtinBulk(request: SetSgtinBulkRequest): Promise<SetMetaBulkResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:430](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L430)
+Defined in: [modules/in-store-pickup/index.ts:431](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L431)
 
 Закрепить за сборочными заданиями коды маркировки SGTIN (batch)
 
@@ -728,7 +730,7 @@ const result = await sdk.inStorePickup.setSgtinBulk({
 setUinBulk(request: SetUinBulkRequest): Promise<SetMetaBulkResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:458](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L458)
+Defined in: [modules/in-store-pickup/index.ts:459](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L459)
 
 Закрепить за сборочными заданиями УИН (batch)
 
@@ -783,7 +785,7 @@ const result = await sdk.inStorePickup.setUinBulk({
 setImeiBulk(request: SetImeiBulkRequest): Promise<SetMetaBulkResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:486](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L486)
+Defined in: [modules/in-store-pickup/index.ts:487](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L487)
 
 Закрепить за сборочными заданиями IMEI (batch)
 
@@ -838,7 +840,7 @@ const result = await sdk.inStorePickup.setImeiBulk({
 setGtinBulk(request: SetGtinBulkRequest): Promise<SetMetaBulkResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:514](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L514)
+Defined in: [modules/in-store-pickup/index.ts:515](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L515)
 
 Закрепить за сборочными заданиями GTIN (batch)
 
@@ -890,10 +892,10 @@ const result = await sdk.inStorePickup.setGtinBulk({
 ### checkMetaValidation()
 
 ```ts
-checkMetaValidation(orders: number[]): Promise<CheckMetaValidationResponse>;
+checkMetaValidation(orders: number[]): Promise<PickupMetaDetailsResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:554](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L554)
+Defined in: [modules/in-store-pickup/index.ts:555](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L555)
 
 Check marking-metadata validation (B2B Chestny ZNAK pre-flight)
 
@@ -901,7 +903,7 @@ Returns label-identifier validation statuses for assembly orders. Call BEFORE
 transferring an order to `prepare` to identify orders that would get 409
 MetaValidationFail. WB deprecated bulk `POST .../meta/info` on July 15 —
 use this `meta/details` method instead. WB requires each detail's value (string or null).
-The 7.x type also allows undefined. Check isError and review decisions per key.
+Check isError and review every decision, including repeated keys.
 
 Shares the marking quota with getMetaBulk and deleteMetaBulk.
 The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
@@ -914,7 +916,7 @@ The default is 150 req/min, 400 ms per slot, burst 20. Each 4XX costs 10 slots.
 
 #### Returns
 
-`Promise`\<[`CheckMetaValidationResponse`](../-internal-/interfaces/CheckMetaValidationResponse.md)\>
+`Promise`\<[`PickupMetaDetailsResponse`](../interfaces/PickupMetaDetailsResponse.md)\>
 
 Per-order label identifiers + validation statuses
 
@@ -941,7 +943,7 @@ const result = await sdk.inStorePickup.checkMetaValidation([123456, 234567]);
 for (const order of result.orders) {
   if (order.isError) continue;
   for (const { key, value, decision } of order.metaDetails)
-    console.log(key, decision, value != null);
+    console.log(key, decision, value !== null);
 }
 ```
 
@@ -953,7 +955,7 @@ for (const order of result.orders) {
 setCustomsDeclarationBulk(request: SetCustomsDeclarationBulkRequest): Promise<CustomsDeclarationSetResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:594](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L594)
+Defined in: [modules/in-store-pickup/index.ts:595](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L595)
 
 Bulk add customs declaration numbers + country-of-origin codes (B2B)
 
@@ -1011,7 +1013,7 @@ const failed = result.results.filter(r => r.isError);
 getOrdersFinalPrice(request: OrdersFinalPriceRequest): Promise<OrdersFinalPriceResponse>;
 ```
 
-Defined in: [modules/in-store-pickup/index.ts:650](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/in-store-pickup/index.ts#L650)
+Defined in: [modules/in-store-pickup/index.ts:651](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/in-store-pickup/index.ts#L651)
 
 Get seller prices and amounts charged to the buyer (task-203)
 

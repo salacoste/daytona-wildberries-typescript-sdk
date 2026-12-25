@@ -2,7 +2,7 @@
 
 # Interface: OrdersFinalPriceRequest
 
-Defined in: [types/in-store-pickup.types.ts:442](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L442)
+Defined in: [types/in-store-pickup.types.ts:443](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L443)
 
 Request body for [InStorePickupModule.getOrdersFinalPrice](../../classes/InStorePickupModule.md#getordersfinalprice).
 
@@ -10,4 +10,4 @@ Request body for [InStorePickupModule.getOrdersFinalPrice](../../classes/InStore
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orders"></a> `orders?` | `number`[] | Assembly order IDs to get prices for. | [types/in-store-pickup.types.ts:444](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L444) |
+| <a id="orders"></a> `orders?` | `number`[] | Assembly order IDs to get prices for. | [types/in-store-pickup.types.ts:445](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L445) |

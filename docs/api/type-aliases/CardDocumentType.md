@@ -6,7 +6,7 @@
 type CardDocumentType = 1 | 2 | 3 | 4 | 5 | 7 | 8 | 9;
 ```
 
-Defined in: [types/products.types.ts:1164](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1164)
+Defined in: [types/products.types.ts:1164](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1164)
 
 Product card document type (WB register document kinds).
 

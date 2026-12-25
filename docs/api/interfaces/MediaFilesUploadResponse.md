@@ -2,7 +2,7 @@
 
 # Interface: MediaFilesUploadResponse
 
-Defined in: [types/products.types.ts:1536](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1536)
+Defined in: [types/products.types.ts:1536](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1536)
 
 Response from [ProductsModule.createMediaFile](../classes/ProductsModule.md#createmediafile) and
 [ProductsModule.createMediaSave](../classes/ProductsModule.md#createmediasave).
@@ -19,7 +19,7 @@ task ID (`components.responses.MediaFilesUpload` in the WB spec).
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="data"></a> `data` | [`MediaUploadTaskData`](MediaUploadTaskData.md) | Accepted upload task. `taskId` is required per the WB spec. | [types/products.types.ts:1538](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1538) |
-| <a id="error"></a> `error?` | `boolean` | Error flag | [types/products.types.ts:1540](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1540) |
-| <a id="errortext"></a> `errorText?` | `string` | Error description | [types/products.types.ts:1542](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1542) |
-| <a id="additionalerrors"></a> `additionalErrors?` | `Record`\<`string`, `string`\> \| `null` | Additional errors | [types/products.types.ts:1544](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1544) |
+| <a id="data"></a> `data` | [`MediaUploadTaskData`](MediaUploadTaskData.md) | Accepted upload task. `taskId` is required per the WB spec. | [types/products.types.ts:1538](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1538) |
+| <a id="error"></a> `error?` | `boolean` | Error flag | [types/products.types.ts:1540](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1540) |
+| <a id="errortext"></a> `errorText?` | `string` | Error description | [types/products.types.ts:1542](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1542) |
+| <a id="additionalerrors"></a> `additionalErrors?` | `Record`\<`string`, `string`\> \| `null` | Additional errors | [types/products.types.ts:1544](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1544) |

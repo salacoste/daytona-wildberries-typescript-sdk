@@ -2,7 +2,7 @@
 
 # Interface: Attribution
 
-Defined in: [types/promotion.types.ts:1737](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1737)
+Defined in: [types/promotion.types.ts:1739](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1739)
 
 Атрибуция по группам и креативам (без ДРР).
 
@@ -10,5 +10,5 @@ Defined in: [types/promotion.types.ts:1737](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="postclick"></a> `postClick` | [`AttributionMetrics`](AttributionMetrics.md) | Атрибуция по кликам | [types/promotion.types.ts:1739](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1739) |
-| <a id="postview"></a> `postView` | [`AttributionMetrics`](AttributionMetrics.md) | Атрибуция по просмотрам | [types/promotion.types.ts:1741](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L1741) |
+| <a id="postclick"></a> `postClick` | [`AttributionMetrics`](AttributionMetrics.md) | Атрибуция по кликам | [types/promotion.types.ts:1741](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1741) |
+| <a id="postview"></a> `postView` | [`AttributionMetrics`](AttributionMetrics.md) | Атрибуция по просмотрам | [types/promotion.types.ts:1743](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L1743) |

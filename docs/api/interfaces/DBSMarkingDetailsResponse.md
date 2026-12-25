@@ -2,7 +2,7 @@
 
 # Interface: DBSMarkingDetailsResponse
 
-Defined in: [types/orders-dbs.types.ts:275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L275)
+Defined in: [types/orders-dbs.types.ts:274](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L274)
 
 Response from [OrdersDbsModule.getMarkingDetails](../classes/OrdersDbsModule.md#getmarkingdetails) (POST .../meta/details).
 WB reports a decision for each marking identifier, including pending checks.
@@ -15,5 +15,5 @@ WB reports a decision for each marking identifier, including pending checks.
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="requestid"></a> `requestId` | `string` | [types/orders-dbs.types.ts:276](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L276) |
-| <a id="orders"></a> `orders` | \{ `orderId`: `number`; `isError`: `boolean`; `errors?`: \{ `code?`: `number`; `detail?`: `string`; \}[]; `metaDetails`: \{ `key`: `string`; `value`: `string` \| `null`; `decision`: `string`; \}[]; \}[] | [types/orders-dbs.types.ts:277](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L277) |
+| <a id="requestid"></a> `requestId` | `string` | [types/orders-dbs.types.ts:275](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L275) |
+| <a id="orders"></a> `orders` | \{ `orderId`: `number`; `isError`: `boolean`; `errors?`: \{ `code?`: `number`; `detail?`: `string`; \}[]; `metaDetails`: \{ `key`: `string`; `value`: `string` \| `null`; `decision`: `string`; \}[]; \}[] | [types/orders-dbs.types.ts:276](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L276) |

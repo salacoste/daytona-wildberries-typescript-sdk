@@ -63,7 +63,7 @@ Main entry point
 | [SearchReportTextReq](interfaces/SearchReportTextReq.md) | SEARCH_QUERIES_PREMIUM_REPORT_TEXT: С 2026-10-12 данные обновляются раз в 2 часа. Это свежесть данных, а не лимит запросов. С 2026-10-12 только SEARCH_QUERIES_PREMIUM_REPORT_TEXT не содержит колонок OpenCardPercentile, AddToCartPercentile, OpenToCartPercentile, OrdersPercentile, CartToOrderPercentile. Остальные поля и варианты отчёта сохраняются. Это параметры генерации, а не тип строки CSV; скачивание возвращает ArrayBuffer. |
 | [NmReportGetReportsResponse](interfaces/NmReportGetReportsResponse.md) | - |
 | [SalesFunnelProductsResponse](interfaces/SalesFunnelProductsResponse.md) | Ответ списка товаров воронки продаж v3 (Swagger: ProductsResponse) |
-| [SalesFunnelGroupedHistoryWireResponse](interfaces/SalesFunnelGroupedHistoryWireResponse.md) | Тело ответа HTTP 200 для /api/analytics/v3/sales-funnel/grouped/history. В SDK 7.x метод объявлен как возвращающий массив, но передаёт тело без изменений. |
+| [SalesFunnelGroupedHistoryWireResponse](interfaces/SalesFunnelGroupedHistoryWireResponse.md) | Тело ответа HTTP 200 для /api/analytics/v3/sales-funnel/grouped/history. В 8.x его возвращает getSalesFunnelGroupedHistory; строки лежат в поле data. |
 | [FeedbackItem](interfaces/FeedbackItem.md) | One customer review, as returned by `communications.feedbacks()` / `communications.getFeedbacksArchive()`. |
 | [QuestionAnswer](interfaces/QuestionAnswer.md) | Seller's answer to a customer question. |
 | [QuestionProductDetails](interfaces/QuestionProductDetails.md) | Product the question is about. |
@@ -79,7 +79,7 @@ Main entry point
 | [SellerMessageRequest](interfaces/SellerMessageRequest.md) | Request body for [CommunicationsModule.createSellerMessage](classes/CommunicationsModule.md#createsellermessage). |
 | [EventsResponse](interfaces/EventsResponse.md) | - |
 | [FeedbackListResponse](interfaces/FeedbackListResponse.md) | Response from the feedbacks() method - list of feedbacks |
-| [PickupMetaDetailsResponse](interfaces/PickupMetaDetailsResponse.md) | Documented WB 200 body for pickup POST orders/meta/details (api.OrdersMetaDetailsResponse). Both 7.x methods pass the body through. Their historical declarations differ from this schema. |
+| [PickupMetaDetailsResponse](interfaces/PickupMetaDetailsResponse.md) | Documented WB 200 body for pickup POST orders/meta/details (api.OrdersMetaDetailsResponse). Returned unchanged by both getMetaBulk and checkMetaValidation in 8.x. |
 | [PickupPrepareResponse](interfaces/PickupPrepareResponse.md) | HTTP 200 response from prepareBulk (api.MetaDetailsResponse). Check each result even when the request succeeds. |
 | [CreateTestDbsOrderItem](interfaces/CreateTestDbsOrderItem.md) | Product and quantity for one test DBS assembly order. |
 | [CreateTestDbsOrdersAddress](interfaces/CreateTestDbsOrdersAddress.md) | Delivery address for test DBS assembly orders. |
@@ -88,7 +88,7 @@ Main entry point
 | [MetaValidationDetail](interfaces/MetaValidationDetail.md) | Per-order metadata validation status returned in 409 MetaValidationFail responses. When `deliverBulk()` returns this for an order, the marking metadata (SGTIN/IMEI) failed WB's validation — fix the metadata before retrying. |
 | [DBSMarkingDetailsResponse](interfaces/DBSMarkingDetailsResponse.md) | Response from [OrdersDbsModule.getMarkingDetails](classes/OrdersDbsModule.md#getmarkingdetails) (POST .../meta/details). WB reports a decision for each marking identifier, including pending checks. |
 | [GetClientInfoResponse](interfaces/GetClientInfoResponse.md) | Response from getClientInfo |
-| [DBSBulkMetaWireResponse](interfaces/DBSBulkMetaWireResponse.md) | WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters. Check each requested order ID for an explicit isError === false before proceeding. The 7.x methods forward this body unchanged despite their legacy declarations. |
+| [DBSBulkMetaWireResponse](interfaces/DBSBulkMetaWireResponse.md) | WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters. Check each requested order ID for an explicit isError === false before proceeding. Returned by all six methods since 8.x. The 7.x methods forward the same body despite their legacy declarations. |
 | [OrderMetaResponse](interfaces/OrderMetaResponse.md) | Response containing metadata for a single order |
 | [OrdersMetaResponse](interfaces/OrdersMetaResponse.md) | Response containing metadata for multiple orders |
 | [OrderMetaItem](interfaces/OrderMetaItem.md) | A single order's metadata entry (used in bulk metadata responses) |
@@ -155,7 +155,7 @@ Main entry point
 | [CardUploadVariant](interfaces/CardUploadVariant.md) | One card (variant) to create, an element of [CardUploadGroup.variants](interfaces/CardUploadGroup.md#variants). |
 | [CardUploadGroup](interfaces/CardUploadGroup.md) | A group of cards sharing one subject: one merged card (imtID) of up to 30 cards. Element of [ProductsModule.createCardsUpload](classes/ProductsModule.md#createcardsupload). |
 | [PromotionsGoodsList](interfaces/PromotionsGoodsList.md) | - |
-| [V0GetNormQueryListWireResponse](interfaces/V0GetNormQueryListWireResponse.md) | Тело ответа HTTP 200 POST /adv/v0/normquery/list по схеме WB. Для фикстур и проверенных данных. В SDK 7.x метод возвращает V0GetNormQueryListResponse. |
+| [V0GetNormQueryListWireResponse](interfaces/V0GetNormQueryListWireResponse.md) | Тело ответа HTTP 200 POST /adv/v0/normquery/list по схеме WB. В 8.x его возвращает getNormqueryList. Поля items и active могут быть null. |
 | [V1GetNormQueryStatsWireResponse](interfaces/V1GetNormQueryStatsWireResponse.md) | Схема ответа WB для POST /adv/v1/normquery/stats. Для CPC значения views, ctr и cpm могут быть null. |
 | [V0GetNormQueryBidsResponse](interfaces/V0GetNormQueryBidsResponse.md) | Ответ со списком ставок поисковых кластеров |
 | [V0DeleteNormQueryBidsRequestItem](interfaces/V0DeleteNormQueryBidsRequestItem.md) | Ключ поискового кластера для удаления ставки v0 |
@@ -259,7 +259,7 @@ Main entry point
 | [GetPromotionsDetailsParams](type-aliases/GetPromotionsDetailsParams.md) | Legacy string query. A comma-separated string remains one parameter. |
 | [GetPromotionsDetailsQuery](type-aliases/GetPromotionsDetailsQuery.md) | WB requires 1–100 distinct integer IDs. Arrays use one promotionIDs key per ID. |
 | [GetPromotionsNomenclaturesParams](type-aliases/GetPromotionsNomenclaturesParams.md) | Query for getPromotionsNomenclatures (regular promotions only). |
-| [V0BidsRecommendationsWireResponse](type-aliases/V0BidsRecommendationsWireResponse.md) | WB HTTP 200 body for GET /api/advert/v0/bids/recommendations. The 7.x method still returns [BidsRecommendationsResponse](-internal-/interfaces/BidsRecommendationsResponse.md). Check each amount independently, including inside required CPC ranges. |
+| [V0BidsRecommendationsWireResponse](type-aliases/V0BidsRecommendationsWireResponse.md) | WB HTTP 200 body for GET /api/advert/v0/bids/recommendations. Result of getBidsRecommendations in 8.x. Narrow by paymentType. Check each amount independently, including inside required CPC ranges. |
 | [AdvBalanceCashback](type-aliases/AdvBalanceCashback.md) | Промо-бонусы в ответе [AdvBalanceResponse](type-aliases/AdvBalanceResponse.md). |
 | [AdvBalanceResponse](type-aliases/AdvBalanceResponse.md) | Ответ `GET /adv/v1/balance` — счёт, баланс и бонусы кабинета WB Продвижение ([PromotionModule.getAdvBalance](classes/PromotionModule.md#getadvbalance)). |
 | [BudgetDepositRequest](type-aliases/BudgetDepositRequest.md) | Тело запроса `POST /adv/v1/budget/deposit` — пополнение бюджета кампании ([PromotionModule.createBudgetDeposit](classes/PromotionModule.md#createbudgetdeposit)). |
@@ -268,7 +268,7 @@ Main entry point
 | [AdvUpdItem](type-aliases/AdvUpdItem.md) | Элемент ответа `GET /adv/v1/upd` — одно списание ([PromotionModule.getAdvUpd](classes/PromotionModule.md#getadvupd)). |
 | [GetAdvPaymentsParams](type-aliases/GetAdvPaymentsParams.md) | Query-параметры `GET /adv/v1/payments` — история пополнений счёта ([PromotionModule.getAdvPayments](classes/PromotionModule.md#getadvpayments)). |
 | [AdvPaymentItem](type-aliases/AdvPaymentItem.md) | Элемент ответа `GET /adv/v1/payments` — одно пополнение счёта ([PromotionModule.getAdvPayments](classes/PromotionModule.md#getadvpayments)). |
-| [AdvPaymentsResponse](type-aliases/AdvPaymentsResponse.md) | Node.js body of `GET /adv/v1/payments`: payment history (200) or an empty string (204). The 7.x method keeps its array-only declaration for compatibility. |
+| [AdvPaymentsResponse](type-aliases/AdvPaymentsResponse.md) | Node.js body of `GET /adv/v1/payments`: payment history (200) or an empty string (bodyless 204). An empty array is a valid 200 response. |
 | [BidsMinRequest](type-aliases/BidsMinRequest.md) | Тело запроса `POST /api/advert/v1/bids/min` — минимальные ставки для карточек товаров ([PromotionModule.getBidsMinV2](classes/PromotionModule.md#getbidsminv2)). |
 | [BidsMinPlacementBid](type-aliases/BidsMinPlacementBid.md) | Минимальная ставка для одного места размещения в [BidsMinItem](type-aliases/BidsMinItem.md). |
 | [BidsMinItem](type-aliases/BidsMinItem.md) | Карточка товара со ставками в [BidsMinResponse](type-aliases/BidsMinResponse.md). |

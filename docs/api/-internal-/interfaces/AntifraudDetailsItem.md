@@ -2,7 +2,7 @@
 
 # Interface: AntifraudDetailsItem
 
-Defined in: [types/reports.types.ts:477](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L477)
+Defined in: [types/reports.types.ts:477](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L477)
 
 Antifraud details report item (self-purchase deductions)
 
@@ -15,8 +15,8 @@ OpenAPI schema: `SuccessTaskResponse` in `12-reports.yaml`.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="nmid"></a> `nmID?` | `number` | Артикул Wildberries | [types/reports.types.ts:479](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L479) |
-| <a id="sum"></a> `sum?` | `number` | Сумма заказа | [types/reports.types.ts:481](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L481) |
-| <a id="currency"></a> `currency?` | `string` | Валюта | [types/reports.types.ts:483](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L483) |
-| <a id="datefrom"></a> `dateFrom?` | `string` | Дата начала отчёта | [types/reports.types.ts:485](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L485) |
-| <a id="dateto"></a> `dateTo?` | `string` | Дата окончания отчёта | [types/reports.types.ts:487](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L487) |
+| <a id="nmid"></a> `nmID?` | `number` | Артикул Wildberries | [types/reports.types.ts:479](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L479) |
+| <a id="sum"></a> `sum?` | `number` | Сумма заказа | [types/reports.types.ts:481](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L481) |
+| <a id="currency"></a> `currency?` | `string` | Валюта | [types/reports.types.ts:483](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L483) |
+| <a id="datefrom"></a> `dateFrom?` | `string` | Дата начала отчёта | [types/reports.types.ts:485](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L485) |
+| <a id="dateto"></a> `dateTo?` | `string` | Дата окончания отчёта | [types/reports.types.ts:487](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L487) |

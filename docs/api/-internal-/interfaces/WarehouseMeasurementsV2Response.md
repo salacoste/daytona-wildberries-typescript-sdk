@@ -2,7 +2,7 @@
 
 # Interface: WarehouseMeasurementsV2Response
 
-Defined in: [types/reports.types.ts:983](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L983)
+Defined in: [types/reports.types.ts:948](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L948)
 
 Response for getWarehouseMeasurementsV2
 Uses the Measurement interface for report items
@@ -15,6 +15,6 @@ EPIC 44 - Response type for getWarehouseMeasurementsV2
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="data"></a> `data?` | \{ `reports?`: [`Measurement`](Measurement.md)[]; `total?`: `number`; \} | [types/reports.types.ts:984](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L984) |
-| `data.reports?` | [`Measurement`](Measurement.md)[] | [types/reports.types.ts:985](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L985) |
-| `data.total?` | `number` | [types/reports.types.ts:986](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/reports.types.ts#L986) |
+| <a id="data"></a> `data?` | \{ `reports?`: [`Measurement`](Measurement.md)[]; `total?`: `number`; \} | [types/reports.types.ts:949](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L949) |
+| `data.reports?` | [`Measurement`](Measurement.md)[] | [types/reports.types.ts:950](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L950) |
+| `data.total?` | `number` | [types/reports.types.ts:951](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/reports.types.ts#L951) |

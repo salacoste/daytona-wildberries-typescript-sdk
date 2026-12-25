@@ -2,11 +2,11 @@
 
 # Interface: ClubDiscReq
 
-Defined in: [types/products.types.ts:211](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L211)
+Defined in: [types/products.types.ts:211](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L211)
 
 ## Properties
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="nmid"></a> `nmID` | `number` | Артикул WB | [types/products.types.ts:213](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L213) |
-| <a id="clubdiscount"></a> `clubDiscount` | `number` | Скидка WB Клуба, % | [types/products.types.ts:215](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L215) |
+| <a id="nmid"></a> `nmID` | `number` | Артикул WB | [types/products.types.ts:213](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L213) |
+| <a id="clubdiscount"></a> `clubDiscount` | `number` | Скидка WB Клуба, % | [types/products.types.ts:215](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L215) |

@@ -2,7 +2,7 @@
 
 # Interface: OrdersFinalPriceRequest
 
-Defined in: [types/orders-dbs.types.ts:728](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L728)
+Defined in: [types/orders-dbs.types.ts:729](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L729)
 
 Request body for [OrdersDbsModule.getOrdersFinalPrice](../../classes/OrdersDbsModule.md#getordersfinalprice).
 
@@ -10,4 +10,4 @@ Request body for [OrdersDbsModule.getOrdersFinalPrice](../../classes/OrdersDbsMo
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orders"></a> `orders?` | `number`[] | Assembly order IDs to get prices for. | [types/orders-dbs.types.ts:730](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-dbs.types.ts#L730) |
+| <a id="orders"></a> `orders?` | `number`[] | Assembly order IDs to get prices for. | [types/orders-dbs.types.ts:731](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-dbs.types.ts#L731) |

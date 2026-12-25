@@ -2,7 +2,7 @@
 
 # Interface: GetNotificationsParams
 
-Defined in: [types/general.types.ts:65](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L65)
+Defined in: [types/general.types.ts:65](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L65)
 
 Parameters for the seller-portal notifications request
 
@@ -14,6 +14,6 @@ task-239
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="from"></a> `from?` | `string` | Фильтр по дате и времени: в ответе только уведомления, полученные ДО указанного момента. Для пагинации передавайте `date` последнего уведомления из предыдущего ответа. Для самых свежих — не передавайте | [types/general.types.ts:71](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L71) |
-| <a id="timezone"></a> `timezone?` | `string` | Часовой пояс в формате IANA (по умолчанию Europe/Moscow) | [types/general.types.ts:73](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L73) |
-| <a id="limit"></a> `limit?` | `number` | Количество уведомлений в ответе (5–100, по умолчанию 10) | [types/general.types.ts:75](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L75) |
+| <a id="from"></a> `from?` | `string` | Фильтр по дате и времени: в ответе только уведомления, полученные ДО указанного момента. Для пагинации передавайте `date` последнего уведомления из предыдущего ответа. Для самых свежих — не передавайте | [types/general.types.ts:71](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L71) |
+| <a id="timezone"></a> `timezone?` | `string` | Часовой пояс в формате IANA (по умолчанию Europe/Moscow) | [types/general.types.ts:73](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L73) |
+| <a id="limit"></a> `limit?` | `number` | Количество уведомлений в ответе (5–100, по умолчанию 10) | [types/general.types.ts:75](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L75) |

@@ -2,7 +2,7 @@
 
 # Interface: StockItem
 
-Defined in: [types/products.types.ts:1397](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1397)
+Defined in: [types/products.types.ts:1397](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1397)
 
 A single stock record on a seller warehouse.
 
@@ -17,5 +17,5 @@ WB rejects `sku` since 2026-05-20. See `docs/guides/migration-v4.md`.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="chrtid"></a> `chrtId?` | `number` | Size ID returned by `POST /content/v2/get/cards/list`. **Casing note**: WB API uses `chrtID` (uppercase D) in Content endpoints (`/content/v2/get/cards/list`) but `chrtId` (lowercase d) in this Marketplace stocks endpoint. Pass the same numeric value, but the SDK property is `chrtId` (lowercase d) for stocks methods. **Since** 3.12.0 | [types/products.types.ts:1408](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1408) |
-| <a id="amount"></a> `amount?` | `number` | Stock amount. | [types/products.types.ts:1410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1410) |
+| <a id="chrtid"></a> `chrtId?` | `number` | Size ID returned by `POST /content/v2/get/cards/list`. **Casing note**: WB API uses `chrtID` (uppercase D) in Content endpoints (`/content/v2/get/cards/list`) but `chrtId` (lowercase d) in this Marketplace stocks endpoint. Pass the same numeric value, but the SDK property is `chrtId` (lowercase d) for stocks methods. **Since** 3.12.0 | [types/products.types.ts:1408](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1408) |
+| <a id="amount"></a> `amount?` | `number` | Stock amount. | [types/products.types.ts:1410](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1410) |

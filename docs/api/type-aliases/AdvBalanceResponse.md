@@ -12,7 +12,7 @@ type AdvBalanceResponse = {
 };
 ```
 
-Defined in: [types/promotion.types.ts:3208](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3208)
+Defined in: [types/promotion.types.ts:3212](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3212)
 
 Ответ `GET /adv/v1/balance` — счёт, баланс и бонусы кабинета WB Продвижение
 ([PromotionModule.getAdvBalance](../classes/PromotionModule.md#getadvbalance)).
@@ -25,8 +25,8 @@ Defined in: [types/promotion.types.ts:3208](https://github.com/salacoste/daytona
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="balance"></a> `balance?` | `number` | Счёт | [types/promotion.types.ts:3210](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3210) |
-| <a id="net"></a> `net?` | `number` | Баланс | [types/promotion.types.ts:3212](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3212) |
-| <a id="bonus"></a> `bonus?` | `number` | Бонусы | [types/promotion.types.ts:3214](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3214) |
-| <a id="currency"></a> `currency?` | `string` | Валюта кабинета продавца (ISO 4217, напр. 'RUB'). Поле добавлено в SDK в task-170; в схеме WB этого метода его нет. | [types/promotion.types.ts:3219](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3219) |
-| <a id="cashbacks"></a> `cashbacks?` | [`AdvBalanceCashback`](AdvBalanceCashback.md)[] | Промо-бонусы | [types/promotion.types.ts:3221](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3221) |
+| <a id="balance"></a> `balance?` | `number` | Счёт | [types/promotion.types.ts:3214](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3214) |
+| <a id="net"></a> `net?` | `number` | Баланс | [types/promotion.types.ts:3216](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3216) |
+| <a id="bonus"></a> `bonus?` | `number` | Бонусы | [types/promotion.types.ts:3218](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3218) |
+| <a id="currency"></a> `currency?` | `string` | Валюта кабинета продавца (ISO 4217, напр. 'RUB'). Поле добавлено в SDK в task-170; в схеме WB этого метода его нет. | [types/promotion.types.ts:3223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3223) |
+| <a id="cashbacks"></a> `cashbacks?` | [`AdvBalanceCashback`](AdvBalanceCashback.md)[] | Промо-бонусы | [types/promotion.types.ts:3225](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3225) |

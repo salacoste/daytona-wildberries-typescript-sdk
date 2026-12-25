@@ -2,7 +2,7 @@
 
 # Interface: PickupPrepareResult
 
-Defined in: [types/in-store-pickup.types.ts:321](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L321)
+Defined in: [types/in-store-pickup.types.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L322)
 
 ## Since
 
@@ -16,6 +16,6 @@ Defined in: [types/in-store-pickup.types.ts:321](https://github.com/salacoste/da
 
 | Property | Type | Description | Overrides | Inherited from | Defined in |
 | ------ | ------ | ------ | ------ | ------ | ------ |
-| <a id="orderid"></a> `orderId` | `number` | Assembly order ID. | - | [`StatusSetResponse`](StatusSetResponse.md).[`orderId`](StatusSetResponse.md#orderid) | [types/in-store-pickup.types.ts:299](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L299) |
-| <a id="iserror"></a> `isError` | `boolean` | Whether an error occurred for this order. | - | [`StatusSetResponse`](StatusSetResponse.md).[`isError`](StatusSetResponse.md#iserror) | [types/in-store-pickup.types.ts:301](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L301) |
-| <a id="errors"></a> `errors?` | [`PickupPrepareError`](PickupPrepareError.md)[] | Error details (present when `isError` is true). | [`StatusSetResponse`](StatusSetResponse.md).[`errors`](StatusSetResponse.md#errors) | - | [types/in-store-pickup.types.ts:322](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L322) |
+| <a id="orderid"></a> `orderId` | `number` | Assembly order ID. | - | [`StatusSetResponse`](StatusSetResponse.md).[`orderId`](StatusSetResponse.md#orderid) | [types/in-store-pickup.types.ts:300](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L300) |
+| <a id="iserror"></a> `isError` | `boolean` | Whether an error occurred for this order. | - | [`StatusSetResponse`](StatusSetResponse.md).[`isError`](StatusSetResponse.md#iserror) | [types/in-store-pickup.types.ts:302](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L302) |
+| <a id="errors"></a> `errors?` | [`PickupPrepareError`](PickupPrepareError.md)[] | Error details (present when `isError` is true). | [`StatusSetResponse`](StatusSetResponse.md).[`errors`](StatusSetResponse.md#errors) | - | [types/in-store-pickup.types.ts:323](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L323) |

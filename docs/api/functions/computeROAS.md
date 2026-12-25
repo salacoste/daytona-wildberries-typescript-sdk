@@ -6,7 +6,7 @@
 function computeROAS(stats: ROASStatsInput, options?: ComputeROASOptions): ROASResult;
 ```
 
-Defined in: [utils/roas.ts:174](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/roas.ts#L174)
+Defined in: [utils/roas.ts:174](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/roas.ts#L174)
 
 Compute ROAS (Return on Ad Spend) from WB fullstats per-day data (v3 or v4).
 

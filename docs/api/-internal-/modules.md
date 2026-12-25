@@ -193,9 +193,6 @@
 | [ApiOrderClientInfoResp](interfaces/ApiOrderClientInfoResp.md) | - |
 | [ApiOrders](interfaces/ApiOrders.md) | - |
 | [ApiOrdersRequest](interfaces/ApiOrdersRequest.md) | - |
-| [PickupMetaDetail](interfaces/PickupMetaDetail.md) | Per-order label-identifier validation detail (meta/details response). |
-| [PickupMetaDetailsOrder](interfaces/PickupMetaDetailsOrder.md) | Per-order result in the meta/details response. |
-| [CheckMetaValidationResponse](interfaces/CheckMetaValidationResponse.md) | Response from [InStorePickupModule.checkMetaValidation](../classes/InStorePickupModule.md#checkmetavalidation). |
 | [PickupCustomsDeclarationItem](interfaces/PickupCustomsDeclarationItem.md) | Per-order item in a setCustomsDeclarationBulk request. |
 | [SetCustomsDeclarationBulkRequest](interfaces/SetCustomsDeclarationBulkRequest.md) | Request body for [InStorePickupModule.setCustomsDeclarationBulk](../classes/InStorePickupModule.md#setcustomsdeclarationbulk). |
 | [PickupCustomsDeclarationResult](interfaces/PickupCustomsDeclarationResult.md) | Per-order result in the setCustomsDeclarationBulk response. |
@@ -208,8 +205,6 @@
 | [PickupOrderStatusBulk](interfaces/PickupOrderStatusBulk.md) | Per-order status in the batch status-info response. |
 | [GetStatusInfoResponse](interfaces/GetStatusInfoResponse.md) | Response from [InStorePickupModule.getStatusesBulk](../classes/InStorePickupModule.md#getstatusesbulk). |
 | [GetMetaBulkRequest](interfaces/GetMetaBulkRequest.md) | Request body for [InStorePickupModule.getMetaBulk](../classes/InStorePickupModule.md#getmetabulk). |
-| [OrderMetaV2](interfaces/OrderMetaV2.md) | Legacy 7.x declaration. WB documents metaDetails entries instead of these flat fields. |
-| [GetOrderMetaBulkResponse](interfaces/GetOrderMetaBulkResponse.md) | Historical 7.x return type of [InStorePickupModule.getMetaBulk](../classes/InStorePickupModule.md#getmetabulk). See [PickupMetaDetailsResponse](../interfaces/PickupMetaDetailsResponse.md) for the documented body. The SDK does no flattening. |
 | [DeleteMetaBulkRequest](interfaces/DeleteMetaBulkRequest.md) | Request body for [InStorePickupModule.deleteMetaBulk](../classes/InStorePickupModule.md#deletemetabulk). |
 | [DeleteMetaBulkResponse](interfaces/DeleteMetaBulkResponse.md) | Response from [InStorePickupModule.deleteMetaBulk](../classes/InStorePickupModule.md#deletemetabulk). |
 | [SetSgtinBulkRequest](interfaces/SetSgtinBulkRequest.md) | Request body for [InStorePickupModule.setSgtinBulk](../classes/InStorePickupModule.md#setsgtinbulk). |
@@ -226,7 +221,6 @@
 | [DBSOrderNew](interfaces/DBSOrderNew.md) | New DBS order (assembly task) awaiting processing Contains delivery window, customer address, and required metadata |
 | [DBSOrder](interfaces/DBSOrder.md) | Completed DBS order information Returned by getOrders for completed/cancelled orders |
 | [DBSOrderStatusBulk](interfaces/DBSOrderStatusBulk.md) | Order status from bulk status info endpoint |
-| [DBSCheckMetaValidationResponse](interfaces/DBSCheckMetaValidationResponse.md) | Historical 7.x declaration for [OrdersDbsModule.checkMetaValidation](../classes/OrdersDbsModule.md#checkmetavalidation). WB returns the raw body with orders[].metaDetails. Accessing top-level metaDetails is unsafe even when TypeScript accepts it. |
 | [StatusSetResponse](interfaces/StatusSetResponse-1.md) | Response item for bulk status change operations |
 | [OrderCodeRequest](interfaces/OrderCodeRequest.md) | Request item for receive/reject operations requiring confirmation code |
 | [B2BInfoResult](interfaces/B2BInfoResult.md) | B2B buyer information result |
@@ -244,15 +238,11 @@
 | [DeliveryDatesInfoResponse](interfaces/DeliveryDatesInfoResponse.md) | Response from getDeliveryDates |
 | [GetMetaBulkRequest](interfaces/GetMetaBulkRequest-1.md) | Public input for [OrdersDbsModule.getMarkingDetails](../classes/OrdersDbsModule.md#getmarkingdetails) and the legacy checkMetaValidation. |
 | [DeleteMetaBulkRequest](interfaces/DeleteMetaBulkRequest-1.md) | Request body for deleteMetaBulk |
-| [DeleteMetaBulkResponse](interfaces/DeleteMetaBulkResponse-1.md) | Legacy 7.x deleteMetaBulk declaration. See [DBSBulkMetaWireResponse](../interfaces/DBSBulkMetaWireResponse.md) for the WB body. The SDK does not synthesize orders or success flags. |
 | [SetSgtinBulkRequest](interfaces/SetSgtinBulkRequest-1.md) | Request body for setSgtinBulk |
 | [SetUinBulkRequest](interfaces/SetUinBulkRequest-1.md) | Request body for setUinBulk |
 | [SetImeiBulkRequest](interfaces/SetImeiBulkRequest-1.md) | Request body for setImeiBulk |
 | [SetGtinBulkRequest](interfaces/SetGtinBulkRequest-1.md) | Request body for setGtinBulk |
 | [SetCustomsDeclarationBulkRequest](interfaces/SetCustomsDeclarationBulkRequest-1.md) | Request body for setCustomsDeclarationBulk |
-| [BulkMetaResultItem](interfaces/BulkMetaResultItem.md) | Result item for a single order in bulk metadata set response |
-| [BulkMetaError](interfaces/BulkMetaError.md) | Error detail for a single order in bulk metadata operations |
-| [SetMetaBulkResponse](interfaces/SetMetaBulkResponse-1.md) | Legacy 7.x declaration for the five bulk marking setters, including customs. See [DBSBulkMetaWireResponse](../interfaces/DBSBulkMetaWireResponse.md) for the WB body with per-row errors. |
 | [StickerParams](interfaces/StickerParams.md) | Query parameters for sticker format and dimensions. |
 | [StickerRequest](interfaces/StickerRequest.md) | Request body for retrieving DBS order stickers (max 100 order IDs). |
 | [StickerItem](interfaces/StickerItem.md) | Individual DBS sticker data item. |
@@ -442,15 +432,8 @@
 | [V0GetNormQueryStatsItemStat](interfaces/V0GetNormQueryStatsItemStat.md) | Статистика по конкретному поисковому кластеру |
 | [V0GetNormQueryListRequest](interfaces/V0GetNormQueryListRequest.md) | Запрос списка активных и неактивных поисковых кластеров (v0) |
 | [V0GetNormQueryListRequestItem](interfaces/V0GetNormQueryListRequestItem.md) | Элемент запроса списка поисковых кластеров |
-| [V0GetNormQueryListResponse](interfaces/V0GetNormQueryListResponse.md) | Ответ со списком поисковых кластеров (v0). Сохраняет опциональные поля SDK 7.x. |
-| [V0GetNormQueryListResponseItem](interfaces/V0GetNormQueryListResponseItem.md) | Элемент ответа со списком поисковых кластеров |
-| [V0GetNormQueryListResponseItemNormQueries](interfaces/V0GetNormQueryListResponseItemNormQueries.md) | Поисковые кластеры по статусу |
 | [V1GetNormQueryStatsRequest](interfaces/V1GetNormQueryStatsRequest.md) | Запрос ежедневной статистики по поисковым кластерам (v1) |
 | [V1GetNormQueryStatsRequestItem](interfaces/V1GetNormQueryStatsRequestItem.md) | Элемент запроса ежедневной статистики по поисковым кластерам |
-| [V1GetNormQueryStatsResponse](interfaces/V1GetNormQueryStatsResponse.md) | Ответ с ежедневной статистикой по поисковым кластерам (v1) в SDK 7.x. Фактическая схема WB допускает пропуски и null, см. [V1GetNormQueryStatsWireResponse](../interfaces/V1GetNormQueryStatsWireResponse.md). |
-| [V1GetNormQueryStatsResponseItem](interfaces/V1GetNormQueryStatsResponseItem.md) | Элемент ответа с ежедневной статистикой |
-| [V1GetNormQueryStatsResponseItemDailyStat](interfaces/V1GetNormQueryStatsResponseItemDailyStat.md) | Статистика за конкретный день |
-| [V1GetNormQueryStatsResponseItemStat](interfaces/V1GetNormQueryStatsResponseItemStat.md) | Статистика по конкретному поисковому кластеру (v1) |
 | [V0SetNormQueryBidsRequest](interfaces/V0SetNormQueryBidsRequest.md) | Запрос на установку ставок для поисковых кластеров |
 | [V0SetNormQueryBidsRequestItem](interfaces/V0SetNormQueryBidsRequestItem.md) | Элемент запроса на установку ставки |
 | [V0GetNormQueryBidsRequest](interfaces/V0GetNormQueryBidsRequest.md) | Запрос на получение ставок поисковых кластеров |
@@ -528,7 +511,7 @@
 | [NormQueryBidRecommendation](interfaces/NormQueryBidRecommendation.md) | Recommended bids for a search cluster (norm query) |
 | [BaseBidRecommendation](interfaces/BaseBidRecommendation.md) | Recommended base bids for the product card |
 | [CpcBidRecommendationLevel](interfaces/CpcBidRecommendationLevel.md) | Recommended CPC bids per listing position range. |
-| [BidsRecommendationsResponse](interfaces/BidsRecommendationsResponse.md) | Response from GET /api/advert/v0/bids/recommendations |
+| [BidsRecommendationsResponse](interfaces/BidsRecommendationsResponse.md) | Legacy 7.x response accepted by the bid range helpers. |
 | [WireBid](interfaces/WireBid.md) | - |
 | [WireReachBid](interfaces/WireReachBid.md) | - |
 | [RecommendationError](interfaces/RecommendationError.md) | Per-item error returned in the `errors` array on partial success (HTTP 200). |
@@ -568,8 +551,6 @@
 | [AntifraudDetailsResponse](interfaces/AntifraudDetailsResponse.md) | Response for getAnalyticsAntifraudDetails |
 | [GoodsLabelingItem](interfaces/GoodsLabelingItem.md) | Goods labeling report item |
 | [GoodsLabelingResponse](interfaces/GoodsLabelingResponse.md) | Response for getAnalyticsGoodsLabeling |
-| [RegionSaleItem](interfaces/RegionSaleItem.md) | Region sale report item |
-| [RegionSaleResponse](interfaces/RegionSaleResponse.md) | Response for getAnalyticsRegionSale |
 | [BrandShareBrandsResponse](interfaces/BrandShareBrandsResponse.md) | Response for getBrandShareBrands |
 | [BrandShareParentSubjectsItem](interfaces/BrandShareParentSubjectsItem.md) | Brand share parent subjects item |
 | [BrandShareParentSubjectsResponse](interfaces/BrandShareParentSubjectsResponse.md) | Response for getBrandShareParentSubjects |
@@ -679,4 +660,5 @@
 | [ResponsePaidStorage](type-aliases/ResponsePaidStorage.md) | - |
 | [GoodsReturnStatus](type-aliases/GoodsReturnStatus.md) | Return status filter for the goods-return report (v1, analytics) |
 | [GoodsReturnLocale](type-aliases/GoodsReturnLocale.md) | Response language of the goods-return report (v1, analytics). |
+| [BidRecommendations](type-aliases/BidRecommendations.md) | Bid helper input for legacy 7.x and 8.x callers. |
 | [SupplyType](type-aliases/SupplyType.md) | Supply types offered by a warehouse, as used by the supply cost helpers |

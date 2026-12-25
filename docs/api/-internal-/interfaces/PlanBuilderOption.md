@@ -2,7 +2,7 @@
 
 # Interface: PlanBuilderOption
 
-Defined in: [types/general.types.ts:428](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L428)
+Defined in: [types/general.types.ts:428](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L428)
 
 An option activated in the Plan Builder outside of any package.
 
@@ -14,12 +14,12 @@ An option activated in the Plan Builder outside of any package.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="id"></a> `id` | `string` | Option ID | [types/general.types.ts:430](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L430) |
-| <a id="slug"></a> `slug` | `string` | Option code (slug) | [types/general.types.ts:432](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L432) |
-| <a id="name"></a> `name` | `string` | Option name in the language specified in the `locale` parameter | [types/general.types.ts:434](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L434) |
-| <a id="status"></a> `status` | [`PlanBuilderActivationStatus`](../type-aliases/PlanBuilderActivationStatus.md) | Option activation status | [types/general.types.ts:436](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L436) |
-| <a id="activatedat"></a> `activatedAt?` | `string` | Option activation date (ISO 8601) | [types/general.types.ts:438](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L438) |
-| <a id="expiresat"></a> `expiresAt?` | `string` | End date of the minimum duration period; the option cannot be deactivated before this date (ISO 8601) | [types/general.types.ts:440](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L440) |
-| <a id="commissionrate"></a> `commissionRate?` | `number` | Cost of activating the option, % of turnover. Returned if the response does not contain the `promotion` object | [types/general.types.ts:442](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L442) |
-| <a id="periodduration"></a> `periodDuration?` | `number` | Minimum duration of the option | [types/general.types.ts:444](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L444) |
-| <a id="promotion"></a> `promotion?` | [`PlanBuilderPromotion`](PlanBuilderPromotion.md) | Promo details. Present only if the option is activated via a promo whose period has not expired | [types/general.types.ts:446](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/general.types.ts#L446) |
+| <a id="id"></a> `id` | `string` | Option ID | [types/general.types.ts:430](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L430) |
+| <a id="slug"></a> `slug` | `string` | Option code (slug) | [types/general.types.ts:432](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L432) |
+| <a id="name"></a> `name` | `string` | Option name in the language specified in the `locale` parameter | [types/general.types.ts:434](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L434) |
+| <a id="status"></a> `status` | [`PlanBuilderActivationStatus`](../type-aliases/PlanBuilderActivationStatus.md) | Option activation status | [types/general.types.ts:436](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L436) |
+| <a id="activatedat"></a> `activatedAt?` | `string` | Option activation date (ISO 8601) | [types/general.types.ts:438](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L438) |
+| <a id="expiresat"></a> `expiresAt?` | `string` | End date of the minimum duration period; the option cannot be deactivated before this date (ISO 8601) | [types/general.types.ts:440](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L440) |
+| <a id="commissionrate"></a> `commissionRate?` | `number` | Cost of activating the option, % of turnover. Returned if the response does not contain the `promotion` object | [types/general.types.ts:442](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L442) |
+| <a id="periodduration"></a> `periodDuration?` | `number` | Minimum duration of the option | [types/general.types.ts:444](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L444) |
+| <a id="promotion"></a> `promotion?` | [`PlanBuilderPromotion`](PlanBuilderPromotion.md) | Promo details. Present only if the option is activated via a promo whose period has not expired | [types/general.types.ts:446](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/general.types.ts#L446) |

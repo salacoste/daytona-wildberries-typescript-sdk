@@ -2,7 +2,7 @@
 
 # Interface: FboReturnInput
 
-Defined in: [utils/enrichReturnsWithType.ts:60](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L60)
+Defined in: [utils/enrichReturnsWithType.ts:60](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L60)
 
 Minimal FBO return shape — what consumers should pass for FBO returns.
 Structural type: satisfies both the legacy goods-return report items (removed
@@ -18,10 +18,10 @@ v5.0.0
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="nmid"></a> `nmId?` | `number` | - | [utils/enrichReturnsWithType.ts:61](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L61) |
-| <a id="orderid"></a> `orderId?` | `number` | - | [utils/enrichReturnsWithType.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L62) |
-| <a id="completeddt"></a> `completedDt?` | `string` | Дата получения возврата продавцом (v1: completedDt) | [utils/enrichReturnsWithType.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L64) |
-| <a id="readytoreturndt"></a> `readyToReturnDt?` | `string` | Дата готовности к возврату (v1: readyToReturnDt) | [utils/enrichReturnsWithType.ts:66](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L66) |
-| <a id="orderdt"></a> `orderDt?` | `string` | Дата заказа на возврат (v1: orderDt) | [utils/enrichReturnsWithType.ts:68](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L68) |
-| <a id="reason"></a> `reason?` | `string` | Причина возврата (v1: returnReason) | [utils/enrichReturnsWithType.ts:70](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L70) |
-| <a id="dstofficeaddress"></a> `dstOfficeAddress?` | `string` | Адрес ПВЗ назначения (v1: dstOfficeAddress) | [utils/enrichReturnsWithType.ts:72](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/enrichReturnsWithType.ts#L72) |
+| <a id="nmid"></a> `nmId?` | `number` | - | [utils/enrichReturnsWithType.ts:61](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L61) |
+| <a id="orderid"></a> `orderId?` | `number` | - | [utils/enrichReturnsWithType.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L62) |
+| <a id="completeddt"></a> `completedDt?` | `string` | Дата получения возврата продавцом (v1: completedDt) | [utils/enrichReturnsWithType.ts:64](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L64) |
+| <a id="readytoreturndt"></a> `readyToReturnDt?` | `string` | Дата готовности к возврату (v1: readyToReturnDt) | [utils/enrichReturnsWithType.ts:66](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L66) |
+| <a id="orderdt"></a> `orderDt?` | `string` | Дата заказа на возврат (v1: orderDt) | [utils/enrichReturnsWithType.ts:68](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L68) |
+| <a id="reason"></a> `reason?` | `string` | Причина возврата (v1: returnReason) | [utils/enrichReturnsWithType.ts:70](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L70) |
+| <a id="dstofficeaddress"></a> `dstOfficeAddress?` | `string` | Адрес ПВЗ назначения (v1: dstOfficeAddress) | [utils/enrichReturnsWithType.ts:72](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/enrichReturnsWithType.ts#L72) |

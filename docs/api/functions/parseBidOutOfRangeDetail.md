@@ -6,7 +6,7 @@
 function parseBidOutOfRangeDetail(detail: unknown): ParsedBidRange | null;
 ```
 
-Defined in: [errors/bid-out-of-range-error.ts:73](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/errors/bid-out-of-range-error.ts#L73)
+Defined in: [errors/bid-out-of-range-error.ts:73](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/errors/bid-out-of-range-error.ts#L73)
 
 Parse a WB advert `detail` string for the bid-out-of-range format.
 

@@ -2,7 +2,7 @@
 
 # Interface: CardDimensions
 
-Defined in: [types/products.types.ts:1613](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1613)
+Defined in: [types/products.types.ts:1613](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1613)
 
 Card dimensions in create/update requests. Dimensions in cm, weight in kg.
 
@@ -18,7 +18,7 @@ Card dimensions in create/update requests. Dimensions in cm, weight in kg.
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="length"></a> `length?` | `number` | [types/products.types.ts:1614](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1614) |
-| <a id="width"></a> `width?` | `number` | [types/products.types.ts:1615](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1615) |
-| <a id="height"></a> `height?` | `number` | [types/products.types.ts:1616](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1616) |
-| <a id="weightbrutto"></a> `weightBrutto?` | `number` | [types/products.types.ts:1617](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/products.types.ts#L1617) |
+| <a id="length"></a> `length?` | `number` | [types/products.types.ts:1614](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1614) |
+| <a id="width"></a> `width?` | `number` | [types/products.types.ts:1615](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1615) |
+| <a id="height"></a> `height?` | `number` | [types/products.types.ts:1616](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1616) |
+| <a id="weightbrutto"></a> `weightBrutto?` | `number` | [types/products.types.ts:1617](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/products.types.ts#L1617) |

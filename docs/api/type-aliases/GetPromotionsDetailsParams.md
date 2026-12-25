@@ -8,7 +8,7 @@ type GetPromotionsDetailsParams = {
 };
 ```
 
-Defined in: [types/promotion.types.ts:2059](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2059)
+Defined in: [types/promotion.types.ts:2061](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2061)
 
 Legacy string query. A comma-separated string remains one parameter.
 
@@ -16,4 +16,4 @@ Legacy string query. A comma-separated string remains one parameter.
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="promotionids"></a> `promotionIDs` | `string` | [types/promotion.types.ts:2059](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2059) |
+| <a id="promotionids"></a> `promotionIDs` | `string` | [types/promotion.types.ts:2061](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2061) |

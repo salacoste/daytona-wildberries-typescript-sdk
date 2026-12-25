@@ -2,7 +2,7 @@
 
 # Interface: GetCampaignCountResponse
 
-Defined in: [types/promotion.types.ts:2354](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2354)
+Defined in: [types/promotion.types.ts:2356](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2356)
 
 Response from campaign count endpoint
 
@@ -10,5 +10,5 @@ Response from campaign count endpoint
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="adverts"></a> `adverts` | [`CampaignGroup`](CampaignGroup.md)[] \| `null` | Campaign groups by type/status | [types/promotion.types.ts:2356](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2356) |
-| <a id="all"></a> `all` | `number` | Total number of campaigns | [types/promotion.types.ts:2358](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L2358) |
+| <a id="adverts"></a> `adverts` | [`CampaignGroup`](CampaignGroup.md)[] \| `null` | Campaign groups by type/status | [types/promotion.types.ts:2358](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2358) |
+| <a id="all"></a> `all` | `number` | Total number of campaigns | [types/promotion.types.ts:2360](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L2360) |

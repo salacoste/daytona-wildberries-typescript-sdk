@@ -2,7 +2,7 @@
 
 # Class: OrdersFbwModule
 
-Defined in: [modules/orders-fbw/index.ts:43](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L43)
+Defined in: [modules/orders-fbw/index.ts:43](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L43)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/orders-fbw/index.ts:43](https://github.com/salacoste/dayton
 new OrdersFbwModule(client: BaseClient): OrdersFbwModule;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:44](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L44)
+Defined in: [modules/orders-fbw/index.ts:44](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L44)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ createAcceptanceOption(data: ModelsGood[], options?: {
 }): Promise<ModelsOptionsResultModel>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L62)
+Defined in: [modules/orders-fbw/index.ts:62](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L62)
 
 Опции приёмки
 
@@ -85,7 +85,7 @@ console.log(result);
 warehouses(): Promise<ModelsWarehousesResultItems[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:87](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L87)
+Defined in: [modules/orders-fbw/index.ts:87](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L87)
 
 Список складов
 
@@ -128,7 +128,7 @@ console.log(result);
 transitTariffs(): Promise<ModelsTransitTariff[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:108](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L108)
+Defined in: [modules/orders-fbw/index.ts:108](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L108)
 
 Транзитные направления
 
@@ -174,7 +174,7 @@ listSupplies(data: ModelsSuppliesFiltersRequest, options?: {
 }): Promise<ModelsSupply[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:131](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L131)
+Defined in: [modules/orders-fbw/index.ts:131](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L131)
 
 Список поставок
 
@@ -228,7 +228,7 @@ getSupply(ID: number, options?: {
 }): Promise<ModelsSupplyDetails>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:162](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L162)
+Defined in: [modules/orders-fbw/index.ts:162](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L162)
 
 Детали поставки
 
@@ -287,7 +287,7 @@ getSuppliesGood(ID: number, options?: {
 }): Promise<ModelsGoodInSupply[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:190](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L190)
+Defined in: [modules/orders-fbw/index.ts:190](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L190)
 
 Товары поставки
 
@@ -345,7 +345,7 @@ console.log(result);
 getSuppliesPackage(ID: number): Promise<ModelsBox[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L223)
+Defined in: [modules/orders-fbw/index.ts:223](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L223)
 
 Упаковка поставки
 
@@ -402,7 +402,7 @@ console.log(result);
 getSupplyDiscrepancies(supplyId: number): Promise<ModelsItemDiscrepancyResponse[]>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L279)
+Defined in: [modules/orders-fbw/index.ts:279](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L279)
 
 Расхождения при приёмке поставки
 
@@ -492,7 +492,7 @@ for (const pkg of discrepancies) {
 createDraft(): Promise<ModelsDraftCreateResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:308](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L308)
+Defined in: [modules/orders-fbw/index.ts:308](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L308)
 
 Создать черновик поставки
 
@@ -549,7 +549,7 @@ listDrafts(options?: {
 }): Promise<ModelsListDraftsResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:348](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L348)
+Defined in: [modules/orders-fbw/index.ts:348](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L348)
 
 Список черновиков поставок
 
@@ -619,7 +619,7 @@ for (const draft of drafts) {
 deleteDraft(draftId: string): Promise<void>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:384](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L384)
+Defined in: [modules/orders-fbw/index.ts:384](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L384)
 
 Удалить черновик поставки
 
@@ -683,7 +683,7 @@ console.log('Черновик удалён');
 getDraftItems(draftId: string): Promise<ModelsListDraftItemsResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:420](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L420)
+Defined in: [modules/orders-fbw/index.ts:420](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L420)
 
 Товары в черновике поставки
 
@@ -752,7 +752,7 @@ for (const item of items) {
 addDraftItems(draftId: string, data: ModelsDraftAdditemsRequest): Promise<ModelsDraftAddItemsErrorResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:470](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L470)
+Defined in: [modules/orders-fbw/index.ts:470](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L470)
 
 Добавить товары в черновик поставки
 
@@ -839,7 +839,7 @@ if (results.length > 0) {
 deleteDraftItems(draftId: string, data: ModelsDraftDeleteitemsRequest): Promise<ModelsDraftDeleteItemsErrorResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:516](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L516)
+Defined in: [modules/orders-fbw/index.ts:516](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L516)
 
 Удалить товары из черновика поставки
 
@@ -912,7 +912,7 @@ await sdk.ordersFBW.deleteDraftItems(draftId, { skus: ['2000000512907'] });
 getClientInfo(orderIds: number[]): Promise<GetDBWClientInfoResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:557](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L557)
+Defined in: [modules/orders-fbw/index.ts:557](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L557)
 
 Получение информации о покупателе для заказов DBW
 
@@ -977,7 +977,7 @@ for (const order of result.orders ?? []) {
 deleteMetaBulk(request: DBWDeleteMetaBulkRequest): Promise<DBWDeleteMetaBulkResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:595](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L595)
+Defined in: [modules/orders-fbw/index.ts:595](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L595)
 
 Удалить идентификаторы маркировки у нескольких заказов DBW (массовая операция).
 
@@ -1045,7 +1045,7 @@ for (const order of result.orders) {
 setSgtinBulk(request: DBWSetSgtinBulkRequest): Promise<DBWSetMetaBulkResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:636](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L636)
+Defined in: [modules/orders-fbw/index.ts:636](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L636)
 
 Задать SGTIN-коды для нескольких заказов DBW (массовая операция).
 
@@ -1115,7 +1115,7 @@ if (result.errors?.length) {
 deliverBulk(orderIds: number[]): Promise<BulkStatusChangeResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:694](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L694)
+Defined in: [modules/orders-fbw/index.ts:694](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L694)
 
 Передать несколько заказов DBW в доставку (массовая операция).
 
@@ -1202,7 +1202,7 @@ for (const order of result.results ?? []) {
 confirmBulk(orderIds: number[]): Promise<DBWStatusSetResponses>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:753](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L753)
+Defined in: [modules/orders-fbw/index.ts:753](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L753)
 
 Подтвердить несколько DBW-заказов (массовая операция).
 
@@ -1287,7 +1287,7 @@ for (const order of result.results) {
 cancelBulk(orderIds: number[]): Promise<DBWStatusSetResponses>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:802](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L802)
+Defined in: [modules/orders-fbw/index.ts:802](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L802)
 
 Отменить несколько DBW-заказов (массовая операция).
 
@@ -1368,7 +1368,7 @@ for (const order of failed) {
 checkMetaValidation(request: DBWCheckMetaValidationRequest): Promise<DBWCheckMetaValidationResponse>;
 ```
 
-Defined in: [modules/orders-fbw/index.ts:876](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/orders-fbw/index.ts#L876)
+Defined in: [modules/orders-fbw/index.ts:876](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/orders-fbw/index.ts#L876)
 
 Проверить идентификаторы маркировки DBW-заказов перед передачей в доставку (предварительная валидация).
 

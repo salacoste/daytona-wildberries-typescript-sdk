@@ -2,7 +2,7 @@
 
 # Interface: StatusSetResponse
 
-Defined in: [types/in-store-pickup.types.ts:297](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L297)
+Defined in: [types/in-store-pickup.types.ts:298](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L298)
 
 Per-order result in a batch status-change response.
 
@@ -14,6 +14,6 @@ Per-order result in a batch status-change response.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="orderid"></a> `orderId` | `number` | Assembly order ID. | [types/in-store-pickup.types.ts:299](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L299) |
-| <a id="iserror"></a> `isError` | `boolean` | Whether an error occurred for this order. | [types/in-store-pickup.types.ts:301](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L301) |
-| <a id="errors"></a> `errors?` | [`BatchError`](BatchError.md)[] | Error details (present when `isError` is true). | [types/in-store-pickup.types.ts:303](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/in-store-pickup.types.ts#L303) |
+| <a id="orderid"></a> `orderId` | `number` | Assembly order ID. | [types/in-store-pickup.types.ts:300](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L300) |
+| <a id="iserror"></a> `isError` | `boolean` | Whether an error occurred for this order. | [types/in-store-pickup.types.ts:302](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L302) |
+| <a id="errors"></a> `errors?` | [`BatchError`](BatchError.md)[] | Error details (present when `isError` is true). | [types/in-store-pickup.types.ts:304](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/in-store-pickup.types.ts#L304) |

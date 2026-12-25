@@ -8,7 +8,7 @@ function parseMetaValidationFail(err: unknown):
   | null;
 ```
 
-Defined in: [utils/parseMetaValidationFail.ts:48](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/utils/parseMetaValidationFail.ts#L48)
+Defined in: [utils/parseMetaValidationFail.ts:48](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/utils/parseMetaValidationFail.ts#L48)
 
 Extracts marking-code validation failure details from an unknown caught value.
 

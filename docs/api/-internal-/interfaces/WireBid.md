@@ -2,7 +2,7 @@
 
 # Interface: WireBid
 
-Defined in: [types/promotion.types.ts:3012](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3012)
+Defined in: [types/promotion.types.ts:3014](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3014)
 
 ## Extended by
 
@@ -12,4 +12,4 @@ Defined in: [types/promotion.types.ts:3012](https://github.com/salacoste/daytona
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="bidkopecks"></a> `bidKopecks?` | `number` | [types/promotion.types.ts:3013](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/promotion.types.ts#L3013) |
+| <a id="bidkopecks"></a> `bidKopecks?` | `number` | [types/promotion.types.ts:3015](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/promotion.types.ts#L3015) |

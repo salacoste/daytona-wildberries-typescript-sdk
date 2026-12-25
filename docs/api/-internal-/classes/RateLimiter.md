@@ -2,7 +2,7 @@
 
 # Class: RateLimiter
 
-Defined in: [client/rate-limiter.ts:404](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L404)
+Defined in: [client/rate-limiter.ts:404](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L404)
 
 Rate limiter for API endpoints using the token bucket algorithm.
 
@@ -73,7 +73,7 @@ new RateLimiter(
    options?: RateLimiterOptions): RateLimiter;
 ```
 
-Defined in: [client/rate-limiter.ts:446](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L446)
+Defined in: [client/rate-limiter.ts:446](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L446)
 
 Creates a new RateLimiter instance.
 
@@ -116,7 +116,7 @@ const limiter = new RateLimiter();
 waitForSlot(key: string | undefined, deadlineAt: number): Promise<void>;
 ```
 
-Defined in: [client/rate-limiter.ts:513](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L513)
+Defined in: [client/rate-limiter.ts:513](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L513)
 
 Waits for a rate limit slot to become available for the specified endpoint.
 
@@ -187,7 +187,7 @@ await Promise.all(promises);
 applyCooldown(key: string, delayMs: number): void;
 ```
 
-Defined in: [client/rate-limiter.ts:599](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L599)
+Defined in: [client/rate-limiter.ts:599](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L599)
 
 Defer admission for callers sharing a configured rate limit bucket.
 An existing cooldown can be extended by a new delay.
@@ -211,7 +211,7 @@ An existing cooldown can be extended by a new delay.
 applyConflictPenalty(key: string, status: number): void;
 ```
 
-Defined in: [client/rate-limiter.ts:619](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L619)
+Defined in: [client/rate-limiter.ts:619](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L619)
 
 Charge the remaining quota weight of a penalized HTTP response.
 The attempt already consumed one slot at admission.
@@ -238,7 +238,7 @@ Keys without `penaltyMultiplier` are never charged extra.
 configure(key: string, config: RateLimitConfig): void;
 ```
 
-Defined in: [client/rate-limiter.ts:684](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L684)
+Defined in: [client/rate-limiter.ts:684](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L684)
 
 Dynamically configure or update rate limit for an endpoint.
 
@@ -283,7 +283,7 @@ limiter.configure('products.create', {
 getConfiguration(key: string): RateLimitConfig | undefined;
 ```
 
-Defined in: [client/rate-limiter.ts:705](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L705)
+Defined in: [client/rate-limiter.ts:705](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L705)
 
 Get the current rate limit configuration for an endpoint.
 
@@ -316,7 +316,7 @@ if (config) {
 canProceed(key: string): boolean;
 ```
 
-Defined in: [client/rate-limiter.ts:733](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L733)
+Defined in: [client/rate-limiter.ts:733](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L733)
 
 Check if a request can proceed immediately without queueing.
 
@@ -356,7 +356,7 @@ await limiter.waitForSlot('products.create');
 getRemainingTokens(key: string): number;
 ```
 
-Defined in: [client/rate-limiter.ts:760](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L760)
+Defined in: [client/rate-limiter.ts:760](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L760)
 
 Get the number of tokens currently available for an endpoint.
 
@@ -390,7 +390,7 @@ console.log(`${remaining} requests can execute immediately`);
 reset(key?: string): void;
 ```
 
-Defined in: [client/rate-limiter.ts:791](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/client/rate-limiter.ts#L791)
+Defined in: [client/rate-limiter.ts:791](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/client/rate-limiter.ts#L791)
 
 Reset rate limiting state for an endpoint or all endpoints.
 

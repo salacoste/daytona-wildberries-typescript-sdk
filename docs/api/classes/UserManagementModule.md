@@ -2,7 +2,7 @@
 
 # Class: UserManagementModule
 
-Defined in: [modules/user-management/index.ts:16](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/user-management/index.ts#L16)
+Defined in: [modules/user-management/index.ts:16](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/user-management/index.ts#L16)
 
 ## Constructors
 
@@ -12,7 +12,7 @@ Defined in: [modules/user-management/index.ts:16](https://github.com/salacoste/d
 new UserManagementModule(client: BaseClient): UserManagementModule;
 ```
 
-Defined in: [modules/user-management/index.ts:17](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/user-management/index.ts#L17)
+Defined in: [modules/user-management/index.ts:17](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/user-management/index.ts#L17)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [modules/user-management/index.ts:17](https://github.com/salacoste/d
 createInvite(data: CreateInviteRequest): Promise<CreateInviteResponse>;
 ```
 
-Defined in: [modules/user-management/index.ts:55](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/user-management/index.ts#L55)
+Defined in: [modules/user-management/index.ts:55](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/user-management/index.ts#L55)
 
 Создание приглашения для пользователя
 
@@ -103,7 +103,7 @@ console.log(result.inviteID);
 getUsers(params?: GetUsersParams): Promise<GetUsersResponse>;
 ```
 
-Defined in: [modules/user-management/index.ts:102](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/user-management/index.ts#L102)
+Defined in: [modules/user-management/index.ts:102](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/user-management/index.ts#L102)
 
 Получение списка пользователей профиля продавца
 
@@ -171,7 +171,7 @@ for (const user of result.users) {
 updateUserAccess(data: UpdateUserAccessRequest): Promise<void>;
 ```
 
-Defined in: [modules/user-management/index.ts:146](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/user-management/index.ts#L146)
+Defined in: [modules/user-management/index.ts:146](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/user-management/index.ts#L146)
 
 Обновление настроек доступа пользователей
 
@@ -240,7 +240,7 @@ await sdk.userManagement.updateUserAccess({
 deleteUser(deletedUserID: number): Promise<void>;
 ```
 
-Defined in: [modules/user-management/index.ts:176](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/user-management/index.ts#L176)
+Defined in: [modules/user-management/index.ts:176](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/user-management/index.ts#L176)
 
 Удаление пользователя из профиля продавца
 

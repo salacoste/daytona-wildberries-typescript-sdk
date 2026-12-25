@@ -11,7 +11,7 @@ const COMMUNICATIONS_LIMITS: {
 };
 ```
 
-Defined in: [modules/communications/index.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L36)
+Defined in: [modules/communications/index.ts:36](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L36)
 
 Exported limits for external testability and documentation.
 
@@ -19,10 +19,10 @@ Exported limits for external testability and documentation.
 
 | Name | Type | Default value | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="max_message_length"></a> `MAX_MESSAGE_LENGTH` | `1000` | `1000` | [modules/communications/index.ts:37](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L37) |
-| <a id="max_total_file_size"></a> `MAX_TOTAL_FILE_SIZE` | `number` | - | [modules/communications/index.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L38) |
-| <a id="max_per_file_size"></a> `MAX_PER_FILE_SIZE` | `number` | - | [modules/communications/index.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L39) |
-| <a id="max_replysign_length"></a> `MAX_REPLYSIGN_LENGTH` | `255` | `255` | [modules/communications/index.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/modules/communications/index.ts#L40) |
+| <a id="max_message_length"></a> `MAX_MESSAGE_LENGTH` | `1000` | `1000` | [modules/communications/index.ts:37](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L37) |
+| <a id="max_total_file_size"></a> `MAX_TOTAL_FILE_SIZE` | `number` | - | [modules/communications/index.ts:38](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L38) |
+| <a id="max_per_file_size"></a> `MAX_PER_FILE_SIZE` | `number` | - | [modules/communications/index.ts:39](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L39) |
+| <a id="max_replysign_length"></a> `MAX_REPLYSIGN_LENGTH` | `255` | `255` | [modules/communications/index.ts:40](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/modules/communications/index.ts#L40) |
 
 ## Since
 

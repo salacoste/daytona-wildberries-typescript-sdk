@@ -2,7 +2,7 @@
 
 # Interface: SuppliesSpotListResponse
 
-Defined in: [types/orders-fbs.types.ts:1165](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1165)
+Defined in: [types/orders-fbs.types.ts:1165](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbs.types.ts#L1165)
 
 Response for POST /api/marketplace/v3/fbs/supplies/spot/list
 Maps to swagger schema: SupplySpotDataResponse
@@ -11,4 +11,4 @@ Maps to swagger schema: SupplySpotDataResponse
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="supplies"></a> `supplies` | [`SupplySpotItem`](SupplySpotItem.md)[] | SPOT data per requested supply | [types/orders-fbs.types.ts:1167](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/9165bf108530140b3ce2a677322a82de2899f7ed/src/types/orders-fbs.types.ts#L1167) |
+| <a id="supplies"></a> `supplies` | [`SupplySpotItem`](SupplySpotItem.md)[] | SPOT data per requested supply | [types/orders-fbs.types.ts:1167](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/eee779f3d53c062d664066ad143c14677103d2dc/src/types/orders-fbs.types.ts#L1167) |
