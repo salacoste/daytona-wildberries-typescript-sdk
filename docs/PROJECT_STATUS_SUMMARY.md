@@ -1,7 +1,7 @@
 # Wildberries TypeScript SDK — Project Status Summary
 
-**As of:** 2026-12-25
-**SDK Version:** 8.0.0
+**As of:** 2026-12-26
+**SDK Version:** 8.1.2
 **Status:** 🟢 Production Ready
 **Source of truth:** `package.json`, `src/index.ts`, `CHANGELOG.md`, `backlog/tasks/`
 
@@ -15,10 +15,10 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 
 | Metric | Value |
 |--------|-------|
-| **Current release** | 8.0.0 (2026-12-25) |
+| **Current release** | 8.1.2 (2026-12-26) |
 | **Public modules** | 14 (`sdk.*` properties) |
 | **Public module methods** | 318 |
-| **Test suite** | 4,343 tests across 131 test files (default Vitest config) |
+| **Test suite** | 4,326 tests across 132 test files (default Vitest config) |
 | **Work tracking** | Backlog.md (`backlog/tasks/`) |
 | **OpenAPI source specs** | 14 files in `wildberries_api_doc/` (read-only) |
 | **Build** | Vite (dual ESM/CJS) + `vite-plugin-dts` |
@@ -171,6 +171,18 @@ The CHANGELOG is the authoritative history; this is a short summary.
   2027-01-10), `getAdvFullstats()` (2027-02-08) and `createAdvStat()`
   (2027-02-15); 9.0.0 removes them. Adds named wire types for the next-major migration
   (`docs/guides/sdk-type-migration-next-major.md`).
+- **v8.0.0 (2026-12-25)** — **BREAKING type changes.** Methods declare the
+  response shapes WB returns (promotion `*WireResponse` types, DBS
+  `DBSBulkMetaWireResponse`, Pickup `PickupMetaDetailsResponse`, grouped
+  sales-funnel history as `{ data }`); `createPromotionsUpload(data)` requires a
+  body; `reports.getAnalyticsRegionSale()` is removed.
+- **v8.1.0 (2026-12-25)** — typed `TableSearchTextItem` rows; DBW
+  `deleteMetaBulk()` body fix (`{ key, ordersIds }`); WB-published DBW limits
+  with the any-4XX penalty; `DBWBulkMetaWireResponse`.
+- **v8.1.1 (2026-12-26)** — once-per-process warnings on the WB-disabled
+  `reports.getBannedProductsShadowed()` and `analytics.getItemRating()` (v1).
+- **v8.1.2 (2026-12-26)** — root exports of the `getAdvV4Fullstats()` types;
+  DBW JSDoc limits; guide code examples compile.
 
 Earlier 3.x minors added DBS support, the returns aggregator, normquery/v1-stats
 endpoints, batch click-collect migration, conformance audit fixes, supply
@@ -182,8 +194,8 @@ v3 sales-funnel migration.
 ## Test Suite
 
 - **Runner:** Vitest 4 + `@vitest/coverage-v8`; MSW 2 for integration (jsdom).
-- **Default config:** 4,343 tests across 131 test files (2026-12-25 run).
-- **TDD specs:** run separately via `npm run test:tdd` (~39 files, excluded
+- **Default config:** 4,326 tests across 132 test files (2026-12-26 run).
+- **TDD specs:** run separately via `npm run test:tdd` (36 files, excluded
   from the default config).
 - **Coverage thresholds:** ≥ 90% core infrastructure (`src/client/`),
   ≥ 80% modules.
@@ -234,7 +246,7 @@ optional work:
    backward-compatibility guarantee and is **not started**; it is a candidate
    for future work, not a committed next release.
 
-> Note: v1.0 is not "the next release" — the SDK is already at v7.1.0. Earlier
+> Note: v1.0 is not "the next release" — the SDK is already at v8.1.2. Earlier
 > "approved for v1.0 release" wording reflected a past milestone and is no
 > longer accurate.
 
@@ -245,7 +257,7 @@ optional work:
 The Wildberries TypeScript SDK is a stable, production-ready v8.0.0 library:
 
 - 14 public modules with 318 public methods covering the Wildberries marketplace API surface.
-- 4,343 tests across 131 files in the default suite, plus a separate TDD suite.
+- 4,326 tests across 132 files in the default suite, plus a separate TDD suite.
 - Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs
   (bilingual EN/RU).
