@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.2] - 2026-12-26
+
 ### Added
 
 - **task-418** — The package root exports the `getAdvV4Fullstats()` types
