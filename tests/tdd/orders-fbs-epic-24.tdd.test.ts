@@ -55,8 +55,9 @@ describe('EPIC 24: Orders FBS Rate Limits', () => {
       );
     });
 
-    it('should pass rateLimitKey when calling createOrdersStatu()', async () => {
-      await module.createOrdersStatu({ orders: [123] });
+    // createOrdersStatu() was removed in v3.0.0 (3f4f7463be); getOrderStatuses() replaces it.
+    it('should pass rateLimitKey when calling getOrderStatuses()', async () => {
+      await module.getOrderStatuses({ orders: [123] });
 
       expect(mockClient.post).toHaveBeenCalledWith(
         expect.any(String),
@@ -82,9 +83,10 @@ describe('EPIC 24: Orders FBS Rate Limits', () => {
     it('should pass rateLimitKey when calling updateOrdersCancel()', async () => {
       await module.updateOrdersCancel(12345);
 
+      // No request body (undefined); expect.anything() does not match undefined.
       expect(mockClient.patch).toHaveBeenCalledWith(
         expect.any(String),
-        expect.anything(),
+        undefined,
         expect.objectContaining({
           rateLimitKey: expect.stringContaining('orders-fbs'),
         })
@@ -114,8 +116,9 @@ describe('EPIC 24: Orders FBS Rate Limits', () => {
       );
     });
 
-    it('should pass rateLimitKey when calling updateSuppliesOrder()', async () => {
-      await module.updateSuppliesOrder('WB-GI-123', 456);
+    // updateSuppliesOrder() was removed in v3.0.0 (3f4f7463be); addOrdersToSupply() replaces it.
+    it('should pass rateLimitKey when calling addOrdersToSupply()', async () => {
+      await module.addOrdersToSupply('WB-GI-123', { orders: [456] });
 
       expect(mockClient.patch).toHaveBeenCalledWith(
         expect.any(String),
@@ -140,9 +143,10 @@ describe('EPIC 24: Orders FBS Rate Limits', () => {
     it('should pass rateLimitKey when calling updateSuppliesDeliver()', async () => {
       await module.updateSuppliesDeliver('WB-GI-123');
 
+      // No request body (undefined); expect.anything() does not match undefined.
       expect(mockClient.patch).toHaveBeenCalledWith(
         expect.any(String),
-        expect.anything(),
+        undefined,
         expect.objectContaining({
           rateLimitKey: expect.stringContaining('orders-fbs'),
         })

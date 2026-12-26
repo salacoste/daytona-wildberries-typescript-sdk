@@ -84,11 +84,10 @@ describe('EPIC 32: Orders FBW Type & Naming Fixes', () => {
       expect(typeof moduleRecord.listSupplies).toBe('function');
     });
 
-    it('should have deprecated createSupply alias', () => {
+    it('deprecated createSupply alias was removed in v3.0.0', () => {
+      // The alias was removed in v3.0.0 (3f4f7463be "feat!: remove 66 deprecated methods").
       const moduleRecord = module as unknown as Record<string, unknown>;
-      // createSupply should still exist as a deprecated alias
-      expect(moduleRecord).toHaveProperty('createSupply');
-      expect(typeof moduleRecord.createSupply).toBe('function');
+      expect(moduleRecord.createSupply).toBeUndefined();
     });
 
     it('listSupplies should call POST /api/v1/supplies', async () => {
@@ -98,17 +97,6 @@ describe('EPIC 32: Orders FBW Type & Naming Fixes', () => {
         (data: Record<string, unknown>, options: Record<string, unknown>) => Promise<unknown>
       >;
       await moduleRecord.listSupplies({}, {});
-      expect(mockClient.post).toHaveBeenCalledWith(
-        expect.stringContaining('/api/v1/supplies'),
-        expect.anything(),
-        expect.anything()
-      );
-    });
-
-    it('createSupply alias should delegate to listSupplies', async () => {
-      mockClient.post.mockResolvedValue([]);
-      await module.createSupply({ dates: [], statusIDs: [] });
-      // Verify it calls the same endpoint as listSupplies
       expect(mockClient.post).toHaveBeenCalledWith(
         expect.stringContaining('/api/v1/supplies'),
         expect.anything(),

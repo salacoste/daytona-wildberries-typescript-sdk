@@ -32,6 +32,8 @@ describe('EPIC 37: Communications New Endpoints', () => {
   describe('AC #1: Existing review endpoints (method naming verification)', () => {
     // NOTE: TDD tests originally expected different method names.
     // The actual API uses these method names from the swagger spec.
+    // rateLimitKey values follow src/config/communications-rate-limits.ts
+    // (renamed to match the config in a5709348dd "fix: update rateLimitKey names to match config").
 
     it('should have feedbacks method for listing reviews', async () => {
       expect(typeof (module as any).feedbacks).toBe('function');
@@ -54,7 +56,7 @@ describe('EPIC 37: Communications New Endpoints', () => {
       expect(mockClient.post).toHaveBeenCalledWith(
         expect.stringContaining('feedbacks'),
         expect.objectContaining({ id: 'feedback-123', text: 'Thank you!' }),
-        expect.objectContaining({ rateLimitKey: 'communications.createFeedbacksAnswer' })
+        expect.objectContaining({ rateLimitKey: 'communications.postFeedbacksAnswer' })
       );
     });
 
@@ -66,7 +68,7 @@ describe('EPIC 37: Communications New Endpoints', () => {
 
       expect(mockClient.get).toHaveBeenCalledWith(
         expect.stringContaining('feedbacks'),
-        expect.objectContaining({ rateLimitKey: 'communications.getFeedbacksCount' })
+        expect.objectContaining({ rateLimitKey: 'communications.feedbacksCount' })
       );
       expect(result).toEqual({ data: { count: 42 } });
     });
@@ -79,7 +81,7 @@ describe('EPIC 37: Communications New Endpoints', () => {
 
       expect(mockClient.get).toHaveBeenCalledWith(
         expect.stringContaining('archive'),
-        expect.objectContaining({ rateLimitKey: 'communications.getFeedbacksArchive' })
+        expect.objectContaining({ rateLimitKey: 'communications.feedbacksArchive' })
       );
     });
 

@@ -35,9 +35,9 @@ describe('EPIC 25: Orders FBS Testing - Method Completeness', () => {
 
   describe('AC: All critical methods exist on module', () => {
     describe('Order retrieval methods', () => {
-      it('should have getOrders method', () => {
-        // getOrders is the expected public API name (currently "orders")
-        expect(typeof module.getOrders).toBe('function');
+      it('should have orders method', () => {
+        // The spec's getOrders rename was not adopted; the swagger-derived name is orders().
+        expect(typeof module.orders).toBe('function');
       });
 
       it('should have getOrdersNew method', () => {
@@ -56,24 +56,19 @@ describe('EPIC 25: Orders FBS Testing - Method Completeness', () => {
     });
 
     describe('Order action methods', () => {
-      it('should have getOrdersStickers method', () => {
-        // Expected renamed from createOrdersSticker to getOrdersStickers
-        expect(typeof module.getOrdersStickers).toBe('function');
+      // TASK-421: the spec's renames were not adopted (EPIC 22 kept the swagger-derived names).
+      // FBS has no confirm endpoint: an order is confirmed by adding it to a supply.
+      it('should have createOrdersSticker method', () => {
+        expect(typeof module.createOrdersSticker).toBe('function');
       });
 
-      it('should have confirmOrder method', () => {
-        // confirmOrder should exist to transition order to confirm status
-        expect(typeof module.confirmOrder).toBe('function');
+      it('should have updateOrdersCancel method', () => {
+        expect(typeof module.updateOrdersCancel).toBe('function');
       });
 
-      it('should have cancelOrder method', () => {
-        // cancelOrder should exist (renamed from updateOrdersCancel)
-        expect(typeof module.cancelOrder).toBe('function');
-      });
-
-      it('should have getOrdersStatus method', () => {
-        // getOrdersStatus is the expected name (currently createOrdersStatu)
-        expect(typeof module.getOrdersStatus).toBe('function');
+      it('should have getOrderStatuses method', () => {
+        // Replaced createOrdersStatu(), which was removed in v3.0.0
+        expect(typeof module.getOrderStatuses).toBe('function');
       });
     });
 
@@ -95,19 +90,19 @@ describe('EPIC 25: Orders FBS Testing - Method Completeness', () => {
         expect(typeof module.deleteSupply).toBe('function');
       });
 
-      it('should have getSupplyOrders method', () => {
-        // Expected renamed from getSuppliesOrder to getSupplyOrders
-        expect(typeof module.getSupplyOrders).toBe('function');
+      it('should have getSupplyOrderIds method', () => {
+        // Replaced getSuppliesOrder(), which was removed in v3.0.0
+        expect(typeof module.getSupplyOrderIds).toBe('function');
       });
 
-      it('should have addOrderToSupply method', () => {
-        // Expected renamed from updateSuppliesOrder to addOrderToSupply
-        expect(typeof module.addOrderToSupply).toBe('function');
+      it('should have addOrdersToSupply method', () => {
+        // Replaced updateSuppliesOrder(), which was removed in v3.0.0
+        expect(typeof module.addOrdersToSupply).toBe('function');
       });
 
-      it('should have deliverSupply method', () => {
-        // Expected renamed from updateSuppliesDeliver to deliverSupply
-        expect(typeof module.deliverSupply).toBe('function');
+      it('should have updateSuppliesDeliver method', () => {
+        // The spec's deliverSupply rename was not adopted
+        expect(typeof module.updateSuppliesDeliver).toBe('function');
       });
     });
 
@@ -116,9 +111,9 @@ describe('EPIC 25: Orders FBS Testing - Method Completeness', () => {
         expect(typeof module.getPassesOffices).toBe('function');
       });
 
-      it('should have getPasses method', () => {
-        // Expected renamed from passes to getPasses
-        expect(typeof module.getPasses).toBe('function');
+      it('should have passes method', () => {
+        // The spec's getPasses rename was not adopted
+        expect(typeof module.passes).toBe('function');
       });
 
       it('should have createPass method', () => {
@@ -148,8 +143,9 @@ describe('EPIC 25: Orders FBS Testing - Method Completeness', () => {
       await result;
     });
 
-    it('createOrdersStatu() should return a promise', async () => {
-      const result = module.createOrdersStatu({ orders: [123] });
+    it('getOrderStatuses() should return a promise', async () => {
+      // Replaced createOrdersStatu(), which was removed in v3.0.0
+      const result = module.getOrderStatuses({ orders: [123] });
       expect(result).toBeInstanceOf(Promise);
       await result;
     });

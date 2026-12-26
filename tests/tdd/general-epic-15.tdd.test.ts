@@ -76,7 +76,8 @@ describe('EPIC 15: General -- Code Quality & Compliance', () => {
       const options = callArgs[1] as { rateLimitKey?: string; params?: unknown } | undefined;
       expect(options).toBeDefined();
       expect(options).toHaveProperty('rateLimitKey');
-      expect(options!.rateLimitKey).toMatch(/^general\.news$/);
+      // Key matches src/config/general-rate-limits.ts ('general.communicationsNews').
+      expect(options!.rateLimitKey).toBe('general.communicationsNews');
     });
 
     it('should pass rateLimitKey when calling sellerInfo', async () => {
@@ -105,7 +106,7 @@ describe('EPIC 15: General -- Code Quality & Compliance', () => {
       const options = callArgs[1] as { rateLimitKey?: string; params?: unknown } | undefined;
       expect(options).toBeDefined();
       // Both params and rateLimitKey should be present
-      expect(options).toHaveProperty('rateLimitKey', 'general.news');
+      expect(options).toHaveProperty('rateLimitKey', 'general.communicationsNews');
       expect(options).toHaveProperty('params', queryParams);
     });
   });
@@ -123,10 +124,8 @@ describe('EPIC 15: General -- Code Quality & Compliance', () => {
   });
 
   describe('AC #4: Seller info response uses named interface (not inline type)', () => {
-    it('should export SellerInfoResponse interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('SellerInfoResponse');
-    });
+    // A runtime "SellerInfoResponse is exported" check is impossible: TypeScript interfaces
+    // are erased at compile time. The named interface lives in src/types/general.types.ts.
 
     it('should return a value matching SellerInfoResponse shape from sellerInfo', async () => {
       const mockResponse = {
