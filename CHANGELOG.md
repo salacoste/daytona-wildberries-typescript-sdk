@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **task-418** — The package root exports the `getAdvV4Fullstats()` types
+  `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`,
+  `V4FullStatsPlacement` and `V4FullStatsConversionType`. Before, code that
+  annotated v4 statistics had to derive them with `ReturnType<…>`.
+
 ### Fixed
 
 - **task-417** — The JSDoc of the DBW methods `ordersFBW.getClientInfo()`,

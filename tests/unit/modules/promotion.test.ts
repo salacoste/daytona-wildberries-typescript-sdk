@@ -84,6 +84,11 @@ import type {
   V0BidsRecommendationsWireResponse,
   V0GetNormQueryListWireResponse,
   V1GetNormQueryStatsWireResponse,
+  GetV4FullStatsParams as RootGetV4FullStatsParams,
+  V4FullStatsConversionType as RootV4FullStatsConversionType,
+  V4FullStatsPlacement as RootV4FullStatsPlacement,
+  V4FullStatsResponse as RootV4FullStatsResponse,
+  V4FullStatsRow as RootV4FullStatsRow,
 } from '../../../src';
 import type {
   MediaCampaignStats,
@@ -439,6 +444,22 @@ describe('PromotionModule', () => {
       >();
       expectTypeOf<PromotionModule['getAdvertsV2']>().toEqualTypeOf<
         (options?: GetAdvertsV2Params) => Promise<GetAdvertsV2Response>
+      >();
+    });
+
+    it('exposes the getAdvV4Fullstats types from the package root (task-418)', () => {
+      expectTypeOf<PromotionModule['getAdvV4Fullstats']>().toEqualTypeOf<
+        (options: RootGetV4FullStatsParams) => Promise<RootV4FullStatsResponse>
+      >();
+      expectTypeOf<RootV4FullStatsResponse['rows']>().toEqualTypeOf<RootV4FullStatsRow[]>();
+      expectTypeOf<RootV4FullStatsRow>().toEqualTypeOf<V4FullStatsRow>();
+      expectTypeOf<RootV4FullStatsRow['placement']>().toEqualTypeOf<RootV4FullStatsPlacement>();
+      expectTypeOf<
+        RootV4FullStatsRow['conversionType']
+      >().toEqualTypeOf<RootV4FullStatsConversionType>();
+      expectTypeOf<RootV4FullStatsPlacement>().toEqualTypeOf<'search' | 'recommendation'>();
+      expectTypeOf<RootV4FullStatsConversionType>().toEqualTypeOf<
+        'direct' | 'multicard' | 'associated'
       >();
     });
 

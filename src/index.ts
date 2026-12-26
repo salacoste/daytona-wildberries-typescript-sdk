@@ -840,6 +840,21 @@ export type {
   /** `data` of the sdk.promotion.uploadPromotionProducts(data) response */
   PromotionUploadResponseData,
 } from './types/promotion.types';
+// Promotion v4 campaign statistics (task-418 — request, response and row types of
+// getAdvV4Fullstats, the replacement for the v3 getAdvFullstats)
+// @since task-418
+export type {
+  /** Request body of sdk.promotion.getAdvV4Fullstats() */
+  GetV4FullStatsParams,
+  /** sdk.promotion.getAdvV4Fullstats() response */
+  V4FullStatsResponse,
+  /** Item of `rows` in the sdk.promotion.getAdvV4Fullstats() response */
+  V4FullStatsRow,
+  /** `placement` of a V4FullStatsRow */
+  V4FullStatsPlacement,
+  /** `conversionType` of a V4FullStatsRow */
+  V4FullStatsConversionType,
+} from './types/promotion.types';
 // Promotion campaign management, media, statistics and calendar queries
 export type {
   AdvAdvertItem,
