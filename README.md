@@ -34,7 +34,7 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 - **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with a configurable timeout per SDK instance
 - **🛡️ Rich Error Handling** - Typed error hierarchy with detailed recovery guidance
 - **📦 Tree-Shakeable** - Dual ESM/CommonJS builds, import only what you need (<100KB gzipped)
-- **✅ Battle-Tested** - 4,343 tests passing across all modules
+- **✅ Battle-Tested** - 4,350 tests passing across all modules
 - **🎯 100% API Coverage** - All YAML endpoints implemented including v1 Finance Reports and Acquiring Reports
 - **📚 Comprehensive Documentation** - Complete API reference, 44 guides, tutorials, and working examples in English and Russian
 - **🔧 Zero Configuration** - Works out of the box with sensible defaults, configurable for advanced use
@@ -202,7 +202,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | ----------------- | ------------------------- |
 | **API Modules**   | 14 (100%)                 |
 | **API Methods**   | 323 implemented           |
-| **Test Suite**    | 4,343 tests passing       |
+| **Test Suite**    | 4,350 tests passing       |
 | **Documentation** | 45+ guides, 22 examples   |
 | **Bundle Size**   | ~110KB gzipped (ESM full) |
 
@@ -300,7 +300,7 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - **🔄 Умная Логика Повторов** - Экспоненциальная задержка для временных сбоев с поддержкой таймаута для каждого запроса
 - **🛡️ Богатая Обработка Ошибок** - Типизированная иерархия ошибок с подробными рекомендациями
 - **📦 Tree-Shakeable** - Двойная сборка ESM/CommonJS, импортируйте только то, что нужно (<100KB gzip)
-- **✅ Проверено в Бою** - 4 343 теста для всех модулей
+- **✅ Проверено в Бою** - 4 350 тестов для всех модулей
 - **🎯 100% Покрытие API** - Все эндпоинты YAML реализованы, включая Финансовые Отчеты v1 и Эквайринг
 - **📚 Полная Документация** - Справочник API, 44 руководства, примеры на английском и русском
 - **🔧 Без Настройки** - Работает из коробки с разумными значениями по умолчанию
@@ -468,7 +468,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | ----------------- | ------------------------------ |
 | **API модули**    | 14 (100%)                      |
 | **API методы**    | 323 реализовано                |
-| **Тесты**         | 4 343 теста проходят           |
+| **Тесты**         | 4 350 тестов проходят          |
 | **Документация**  | 45+ руководств, 22 примера     |
 | **Размер бандла** | ~110KB gzipped (ESM полностью) |
 

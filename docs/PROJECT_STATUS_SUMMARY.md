@@ -256,7 +256,7 @@ optional work:
 The Wildberries TypeScript SDK is a stable, production-ready v8.0.0 library:
 
 - 14 public modules with 323 public methods covering the Wildberries marketplace API surface.
-- 4,343 tests across 131 files in the default suite, plus a separate TDD suite.
+- 4,350 tests across 131 files in the default suite, plus a separate TDD suite.
 - Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs
   (bilingual EN/RU).
