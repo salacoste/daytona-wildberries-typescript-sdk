@@ -7,13 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- **task-418** — The package root exports the `getAdvV4Fullstats()` types
-  `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`,
-  `V4FullStatsPlacement` and `V4FullStatsConversionType`. Before, code that
-  annotated v4 statistics had to derive them with `ReturnType<…>`.
-
 ### Removed
 
 - **Breaking change (task-416)** — Removed `analytics.getItemRating()` (v1) and
@@ -90,6 +83,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   8.1.0, never returned by WB) are removed from the package root. Drop the
   `as unknown as DBWBulkMetaWireResponse` cast. See the
   [9.x migration](docs/guides/migration-v9.md#dbw-bulk-marking-results).
+
+## [8.1.2] - 2026-12-26
+
+### Added
+
+- **task-418** — The package root exports the `getAdvV4Fullstats()` types
+  `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`,
+  `V4FullStatsPlacement` and `V4FullStatsConversionType`. Before, code that
+  annotated v4 statistics had to derive them with `ReturnType<…>`.
 
 ### Fixed
 
