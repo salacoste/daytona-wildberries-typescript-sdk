@@ -179,15 +179,24 @@ for (const user of users) {
 }
 ```
 
-## Unused promotion rate limit entries
+## Unused rate limit entries
 
-`promotionRateLimits` (a root export) kept 17 entries for promotion methods the
-SDK removed before 3.1.0, for example `promotion.advStart`,
-`promotion.patchAdvBids` and `promotion.postAdvFullstats`. No SDK method uses
-them. 9.0.0 deletes them, so reading one returns `undefined`. The type is still
-`Record<string, RateLimitConfig>`, so code that reads them still compiles.
+Six root-exported rate limit tables kept 39 entries for methods the SDK removed
+in 3.0.0. No SDK method uses them. 9.0.0 deletes them, so reading one returns
+`undefined`. The tables are typed `Record<string, RateLimitConfig>`, so code
+that reads them still compiles.
 
-If your own HTTP client paced requests with one of these entries, copy the
-values into your own config. The full list and the 8.x values are in the
-[CHANGELOG](../../CHANGELOG.md) and in `src/config/promotion-rate-limits.ts` in
-8.x.
+| Table | Removed entries |
+|-------|-----------------|
+| `promotionRateLimits` | 17, for example `promotion.advStart`, `promotion.patchAdvBids`, `promotion.postAdvFullstats` |
+| `ordersDbsRateLimits` | 9: the single-order `orders-dbs.getStatuses`, `confirm`, `deliver`, `receive`, `reject`, `cancel`, and `orders-dbs.getMeta`, `deleteMeta`, `setMeta` |
+| `communicationsRateLimits` | 6: `communications.supplierValuations`, `postFeedbacksActions` and the four template keys |
+| `ordersFbsRateLimits` | 3: `orders-fbs.ordersMeta`, `suppliesOrders`, `patchSuppliesOrders` |
+| `reportsRateLimits` | 3: `reports.supplierIncomes`, `analyticsWarehouseMeasurements`, `analyticsIncorrectAttachments` |
+| `ordersFbwRateLimits` | 1: `orders-fbw.acceptanceCoefficients` |
+
+The current methods keep their own entries, for example
+`orders-dbs.confirmBulk`, `reports.warehouseMeasurementsV2` and
+`promotion.advV4Fullstats`. If your own HTTP client paced requests with a
+removed entry, copy its 8.x value into your own config. The full list is in the
+[CHANGELOG](../../CHANGELOG.md).

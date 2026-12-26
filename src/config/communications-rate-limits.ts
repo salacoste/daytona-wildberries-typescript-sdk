@@ -59,16 +59,6 @@ export const communicationsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.333,
     burstLimit: 6,
   },
-  'communications.supplierValuations': {
-    requestsPerMinute: 180,
-    intervalSeconds: 0.333,
-    burstLimit: 6,
-  },
-  'communications.postFeedbacksActions': {
-    requestsPerMinute: 180,
-    intervalSeconds: 0.333,
-    burstLimit: 6,
-  },
   'communications.postFeedbacksAnswer': {
     requestsPerMinute: 180,
     intervalSeconds: 0.333,
@@ -90,26 +80,6 @@ export const communicationsRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 6,
   },
   'communications.feedbacksArchive': {
-    requestsPerMinute: 180,
-    intervalSeconds: 0.333,
-    burstLimit: 6,
-  },
-  'communications.templates': {
-    requestsPerMinute: 180,
-    intervalSeconds: 0.333,
-    burstLimit: 6,
-  },
-  'communications.postTemplates': {
-    requestsPerMinute: 180,
-    intervalSeconds: 0.333,
-    burstLimit: 6,
-  },
-  'communications.patchTemplates': {
-    requestsPerMinute: 180,
-    intervalSeconds: 0.333,
-    burstLimit: 6,
-  },
-  'communications.deleteTemplates': {
     requestsPerMinute: 180,
     intervalSeconds: 0.333,
     burstLimit: 6,

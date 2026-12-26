@@ -51,7 +51,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   They were the limits of methods removed before 3.1.0, kept so the config did not change
   in a minor release. The historical operation metadata keys that name them remain, and
   `getOperationRateLimitKey()` still returns the same strings. `1_0_0.postAdvFullstats`
-  stays because `Type100Module.createAdvFullstat()` still uses it.
+  stays because `Type100Module.createAdvFullstat()` still uses it. See the
+  [9.x migration](docs/guides/migration-v9.md#unused-rate-limit-entries).
+- **Breaking change (task-422)** — Removed 22 more rate limit entries that no SDK
+  method used since 3.0.0 removed their methods: from `ordersDbsRateLimits`
+  `orders-dbs.getStatuses`, `orders-dbs.confirm`, `orders-dbs.deliver`,
+  `orders-dbs.receive`, `orders-dbs.reject`, `orders-dbs.cancel`, `orders-dbs.getMeta`,
+  `orders-dbs.deleteMeta` and `orders-dbs.setMeta`; from `communicationsRateLimits`
+  `communications.supplierValuations`, `communications.postFeedbacksActions`,
+  `communications.templates`, `communications.postTemplates`,
+  `communications.patchTemplates` and `communications.deleteTemplates`; from
+  `ordersFbsRateLimits` `orders-fbs.ordersMeta`, `orders-fbs.suppliesOrders` and
+  `orders-fbs.patchSuppliesOrders`; from `reportsRateLimits` `reports.supplierIncomes`,
+  `reports.analyticsWarehouseMeasurements` and `reports.analyticsIncorrectAttachments`;
+  from `ordersFbwRateLimits` `orders-fbw.acceptanceCoefficients`. Historical operation
+  metadata keys that name them remain. A new test fails when a
+  `src/config/*-rate-limits.ts` entry is not the `rateLimitKey` of a module method. See
+  the [9.x migration](docs/guides/migration-v9.md#unused-rate-limit-entries).
 - **Breaking change (task-416)** — Removed `firstName`, `secondName` and
   `patronymic` from `UserInfo` (root export, returned by `userManagement.getUsers()`)
   and from the duplicate `UserInfo` returned by `general.getUsers()`. WB has not returned them in

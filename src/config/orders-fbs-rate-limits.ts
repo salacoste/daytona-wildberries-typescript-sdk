@@ -63,12 +63,6 @@ export const ordersFbsRateLimits: Record<string, RateLimitConfig> = {
     burstLimit: 20,
     penaltyMultiplier: 10,
   },
-  'orders-fbs.ordersMeta': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
   'orders-fbs.deleteOrdersMeta': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
@@ -94,12 +88,6 @@ export const ordersFbsRateLimits: Record<string, RateLimitConfig> = {
     penaltyMultiplier: 10,
   },
   'orders-fbs.deleteSupplies': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
-  'orders-fbs.suppliesOrders': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 20,
@@ -162,12 +150,6 @@ export const ordersFbsRateLimits: Record<string, RateLimitConfig> = {
   'orders-fbs.deletePasses': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
-  'orders-fbs.patchSuppliesOrders': {
-    requestsPerMinute: 1000,
-    intervalSeconds: 0.06,
     burstLimit: 20,
     penaltyMultiplier: 10,
   },

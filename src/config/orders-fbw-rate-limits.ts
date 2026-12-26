@@ -14,11 +14,6 @@
 import type { RateLimitConfig } from '../client/rate-limiter';
 
 export const ordersFbwRateLimits: Record<string, RateLimitConfig> = {
-  'orders-fbw.acceptanceCoefficients': {
-    requestsPerMinute: 6,
-    intervalSeconds: 10,
-    burstLimit: 6,
-  },
   'orders-fbw.postAcceptanceOptions': {
     requestsPerMinute: 6,
     intervalSeconds: 10,

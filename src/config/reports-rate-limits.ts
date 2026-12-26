@@ -14,11 +14,6 @@
 import type { RateLimitConfig } from '../client/rate-limiter';
 
 export const reportsRateLimits: Record<string, RateLimitConfig> = {
-  'reports.supplierIncomes': {
-    requestsPerMinute: 1,
-    intervalSeconds: 60,
-    burstLimit: 1,
-  },
   'reports.supplierStocks': {
     requestsPerMinute: 1,
     intervalSeconds: 60,
@@ -54,19 +49,9 @@ export const reportsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 60,
     burstLimit: 1,
   },
-  'reports.analyticsWarehouseMeasurements': {
-    requestsPerMinute: 5,
-    intervalSeconds: 12,
-    burstLimit: 1,
-  },
   'reports.analyticsAntifraudDetails': {
     requestsPerMinute: 0,
     intervalSeconds: 600,
-    burstLimit: 10,
-  },
-  'reports.analyticsIncorrectAttachments': {
-    requestsPerMinute: 1,
-    intervalSeconds: 60,
     burstLimit: 10,
   },
   'reports.analyticsGoodsLabeling': {

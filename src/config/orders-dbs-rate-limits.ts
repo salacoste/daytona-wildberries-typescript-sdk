@@ -69,14 +69,6 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
     penaltyMultiplier: 10,
   },
 
-  /** Get order statuses (legacy, deprecated 13.04.2026) */
-  'orders-dbs.getStatuses': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
-
   /** Get B2B buyer information */
   'orders-dbs.getB2BInfo': {
     requestsPerMinute: 300,
@@ -87,7 +79,7 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
 
   // ============================================================================
   // T2: Status Write (60 req/min, 1s interval, burst 10)
-  // Bulk and legacy status mutation operations
+  // Bulk status mutation operations
   // ============================================================================
 
   /** Confirm multiple orders (bulk) */
@@ -127,81 +119,6 @@ export const ordersDbsRateLimits: Record<string, RateLimitConfig> = {
     requestsPerMinute: 60,
     intervalSeconds: 1,
     burstLimit: 10,
-    penaltyMultiplier: 10,
-  },
-
-  /** Confirm single order (legacy, deprecated 13.04.2026) */
-  'orders-dbs.confirm': {
-    requestsPerMinute: 60,
-    intervalSeconds: 1,
-    burstLimit: 10,
-    penaltyMultiplier: 10,
-  },
-
-  /** Mark single order as delivered (legacy, deprecated 13.04.2026) */
-  'orders-dbs.deliver': {
-    requestsPerMinute: 60,
-    intervalSeconds: 1,
-    burstLimit: 10,
-    penaltyMultiplier: 10,
-  },
-
-  /** Complete handover for single order (legacy, deprecated 13.04.2026) */
-  'orders-dbs.receive': {
-    requestsPerMinute: 60,
-    intervalSeconds: 1,
-    burstLimit: 10,
-    penaltyMultiplier: 10,
-  },
-
-  /** Reject single order (legacy, deprecated 13.04.2026) */
-  'orders-dbs.reject': {
-    requestsPerMinute: 60,
-    intervalSeconds: 1,
-    burstLimit: 10,
-    penaltyMultiplier: 10,
-  },
-
-  /** Cancel single order (legacy, deprecated 13.04.2026) */
-  'orders-dbs.cancel': {
-    requestsPerMinute: 60,
-    intervalSeconds: 1,
-    burstLimit: 10,
-    penaltyMultiplier: 10,
-  },
-
-  // ============================================================================
-  // T3: Meta Read/Delete (150 req/min, 400ms interval, burst 20)
-  // Metadata retrieval and deletion operations
-  // ============================================================================
-
-  /** Get order metadata */
-  'orders-dbs.getMeta': {
-    requestsPerMinute: 150,
-    intervalSeconds: 0.4,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
-
-  /** Delete order metadata */
-  'orders-dbs.deleteMeta': {
-    requestsPerMinute: 150,
-    intervalSeconds: 0.4,
-    burstLimit: 20,
-    penaltyMultiplier: 10,
-  },
-
-  // ============================================================================
-  // T4: Meta Set (500 req/min, 120ms interval, burst 20)
-  // Shared key for all metadata set operations:
-  //   setSgtin, setUin, setImei, setGtin, setCustomsDeclaration
-  // ============================================================================
-
-  /** Set order metadata (shared key for sgtin, uin, imei, gtin, customs declaration) */
-  'orders-dbs.setMeta': {
-    requestsPerMinute: 500,
-    intervalSeconds: 0.12,
-    burstLimit: 20,
     penaltyMultiplier: 10,
   },
 
