@@ -842,7 +842,7 @@ export type {
 } from './types/promotion.types';
 // Promotion v4 campaign statistics (task-418 — request, response and row types of
 // getAdvV4Fullstats, the replacement for the v3 getAdvFullstats)
-// @since task-418
+// @since 8.1.2
 export type {
   /** Request body of sdk.promotion.getAdvV4Fullstats() */
   GetV4FullStatsParams,
