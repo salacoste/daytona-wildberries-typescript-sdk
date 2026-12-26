@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **task-417** — The JSDoc of the DBW methods `ordersFBW.getClientInfo()`,
+  `deleteMetaBulk()`, `setSgtinBulk()`, `deliverBulk()` and
+  `checkMetaValidation()` now states the limits the SDK enforces since 8.1.0:
+  300 requests/min, 200 ms interval, burst 20, and any 4XX counts as 10 requests.
+
 ## [8.1.1] - 2026-12-26
 
 ### Deprecated
