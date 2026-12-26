@@ -166,6 +166,9 @@ jobs:
       - name: Build VitePress documentation
         env:
           NODE_ENV: production
+          # Same heap as the CI job's docs build: the default heap OOMs here
+          # intermittently (exit 134 on the v8.1.2 release commit, 2026-12-26)
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run docs:build
 
       - name: Validate documentation output
