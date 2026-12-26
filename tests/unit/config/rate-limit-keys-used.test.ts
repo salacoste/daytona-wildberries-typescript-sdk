@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 // Every entry in a src/config/*-rate-limits.ts table must be the rateLimitKey of a
 // method in src/modules. An entry no method passes is dead config: the limiter never
 // looks it up, but it is still exported from the package root as if it applied.
-// 9.0.0 removed 26 such leftovers of methods deleted in 3.0.0 (task-420, task-422).
+// 9.0.0 removed 39 such leftovers of methods deleted in 3.0.0 (task-420, task-422).
 
 const root = resolve(__dirname, '../../..');
 const configDir = join(root, 'src/config');
