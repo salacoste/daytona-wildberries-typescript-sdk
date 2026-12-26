@@ -17,8 +17,7 @@ import type {
   DBWCheckMetaValidationResponse,
   DBWStatusSetResponses,
   DBWDeleteMetaBulkRequest,
-  DBWDeleteMetaBulkResponse,
-  DBWSetMetaBulkResponse,
+  DBWBulkMetaWireResponse,
   DBWSetSgtinBulkRequest,
   GetDBWClientInfoResponse,
   ModelsBox,
@@ -570,14 +569,13 @@ export class OrdersFbwModule {
    *
    * Bulk-delete one marking identifier type (IMEI/UIN/GTIN/SGTIN) from up to 1000 DBW
    * orders in a single request. `request.orders` is sent to WB as `ordersIds`.
-   * WB returns `api.StatusSetResponses`; read the result as `DBWBulkMetaWireResponse`
-   * until the return type switches in 9.0.0.
+   * Returns WB's `api.StatusSetResponses` body unchanged.
    *
    * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
    * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param request - Orders array and metadata key to delete
-   * @returns Unmodified WB body (`DBWBulkMetaWireResponse`). The 8.x declaration is legacy.
+   * @returns Unmodified WB body: `requestId` plus one `results[]` row per order.
    *   Check `results[].isError` for every requested order before continuing.
    * @throws {ValidationError} When orders array is empty
    * @throws {ValidationError} When request body is malformed
@@ -588,25 +586,21 @@ export class OrdersFbwModule {
    * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
    * @example
    * ```typescript
-   * import type { DBWBulkMetaWireResponse } from 'daytona-wildberries-typescript-sdk';
-   *
-   * const result = (await sdk.ordersFBW.deleteMetaBulk({
+   * const result = await sdk.ordersFBW.deleteMetaBulk({
    *   orders: [123456],
    *   key: 'imei',
-   * })) as unknown as DBWBulkMetaWireResponse;
+   * });
    * for (const row of result.results) {
    *   console.log(`Order ${row.orderId}: ${row.isError ? JSON.stringify(row.errors) : 'deleted'}`);
    * }
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy 8.x declaration, switches in 9.0.0
-  async deleteMetaBulk(request: DBWDeleteMetaBulkRequest): Promise<DBWDeleteMetaBulkResponse> {
+  async deleteMetaBulk(request: DBWDeleteMetaBulkRequest): Promise<DBWBulkMetaWireResponse> {
     if (request.orders.length === 0) {
       throw new ValidationError('orders array cannot be empty');
     }
     // WB 04-orders-dbw.yaml requires { key, ordersIds } (checked 2026-12-25).
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- see the return type above
-    return this.client.post<DBWDeleteMetaBulkResponse>(
+    return this.client.post<DBWBulkMetaWireResponse>(
       'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbw/orders/meta/delete',
       { key: request.key, ordersIds: request.orders },
       { rateLimitKey: 'orders-fbw.deleteMetaBulkDBW' }
@@ -617,14 +611,13 @@ export class OrdersFbwModule {
    * Задать SGTIN-коды для нескольких заказов DBW (массовая операция).
    *
    * Bulk-assign SGTIN (Serial Global Trade Item Number) codes to up to N DBW orders
-   * in a single request. WB returns `api.StatusSetResponses`; read the result as
-   * `DBWBulkMetaWireResponse` until the return type switches in 9.0.0.
+   * in a single request. Returns WB's `api.StatusSetResponses` body unchanged.
    *
    * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
    * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param request - Per-order SGTIN assignments
-   * @returns Unmodified WB body (`DBWBulkMetaWireResponse`). The 8.x declaration is legacy.
+   * @returns Unmodified WB body: `requestId` plus one `results[]` row per order.
    *   Check `results[].isError` for every requested order before continuing.
    * @throws {ValidationError} When orders array is empty
    * @throws {ValidationError} When request body is malformed
@@ -635,25 +628,21 @@ export class OrdersFbwModule {
    * @see {@link https://dev.wildberries.ru/openapi/orders-dbw}
    * @example
    * ```typescript
-   * import type { DBWBulkMetaWireResponse } from 'daytona-wildberries-typescript-sdk';
-   *
-   * const result = (await sdk.ordersFBW.setSgtinBulk({
+   * const result = await sdk.ordersFBW.setSgtinBulk({
    *   orders: [{ orderId: 123456, sgtins: ['1234567890123456'] }],
-   * })) as unknown as DBWBulkMetaWireResponse;
+   * });
    * const failed = result.results.filter((row) => row.isError);
    * if (failed.length) {
    *   console.log('Some orders failed:', failed);
    * }
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy 8.x declaration, switches in 9.0.0
-  async setSgtinBulk(request: DBWSetSgtinBulkRequest): Promise<DBWSetMetaBulkResponse> {
+  async setSgtinBulk(request: DBWSetSgtinBulkRequest): Promise<DBWBulkMetaWireResponse> {
     if (request.orders.length === 0) {
       throw new ValidationError('orders array cannot be empty');
     }
     // Path confirmed: /api/marketplace/v3/dbw/orders/meta/sgtin (WB openapi fragment authoritative)
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- see the return type above
-    return this.client.post<DBWSetMetaBulkResponse>(
+    return this.client.post<DBWBulkMetaWireResponse>(
       'https://marketplace-api.wildberries.ru/api/marketplace/v3/dbw/orders/meta/sgtin',
       request,
       { rateLimitKey: 'orders-fbw.setSgtinBulkDBW' }

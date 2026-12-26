@@ -203,14 +203,14 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [OrdersFbwModule#warehouses](../src/modules/orders-fbw/index.ts#L87)
+- [OrdersFbwModule#warehouses](../src/modules/orders-fbw/index.ts#L86)
 - [TariffsModule#getAcceptanceCoefficients](../src/modules/tariffs/index.ts#L151)
-- [OrdersFbwModule#createAcceptanceOption](../src/modules/orders-fbw/index.ts#L62)
-- [OrdersFbwModule#transitTariffs](../src/modules/orders-fbw/index.ts#L108)
-- [OrdersFbwModule#listSupplies](../src/modules/orders-fbw/index.ts#L131)
-- [OrdersFbwModule#getSupply](../src/modules/orders-fbw/index.ts#L162)
-- [OrdersFbwModule#getSuppliesGood](../src/modules/orders-fbw/index.ts#L190)
-- [OrdersFbwModule#getSuppliesPackage](../src/modules/orders-fbw/index.ts#L223)
+- [OrdersFbwModule#createAcceptanceOption](../src/modules/orders-fbw/index.ts#L61)
+- [OrdersFbwModule#transitTariffs](../src/modules/orders-fbw/index.ts#L107)
+- [OrdersFbwModule#listSupplies](../src/modules/orders-fbw/index.ts#L130)
+- [OrdersFbwModule#getSupply](../src/modules/orders-fbw/index.ts#L161)
+- [OrdersFbwModule#getSuppliesGood](../src/modules/orders-fbw/index.ts#L189)
+- [OrdersFbwModule#getSuppliesPackage](../src/modules/orders-fbw/index.ts#L222)
 
 **Related examples**
 

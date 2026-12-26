@@ -918,11 +918,7 @@ export type {
 // Orders FBW / DBW bulk types (v3.11.0)
 export type {
   DBWDeleteMetaBulkRequest,
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy 8.x return type, kept until 9.0.0
-  DBWDeleteMetaBulkResponse,
   DBWSetSgtinBulkRequest,
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- legacy 8.x return type, kept until 9.0.0
-  DBWSetMetaBulkResponse,
   DBWBulkStatusChangeResponse,
   DBWStatusSetResponse,
   DBWMetaValidationDetail,

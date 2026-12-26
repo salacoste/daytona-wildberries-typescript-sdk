@@ -525,19 +525,6 @@ export interface DBWDeleteMetaBulkRequest {
 }
 
 /**
- * Legacy declaration of the DBW deleteMetaBulk response. WB never returns this shape:
- * the method forwards WB's `api.StatusSetResponses` body unchanged.
- *
- * @deprecated Read the result as {@link DBWBulkMetaWireResponse} (`requestId` plus one
- *   `results[]` row per order). The return type of `deleteMetaBulk` switches to it in 9.0.0.
- * @since 3.11.0
- */
-export interface DBWDeleteMetaBulkResponse {
-  /** Per-order deletion results */
-  orders: { orderId: number; success: boolean; error?: string }[];
-}
-
-/**
  * Request body for bulk SGTIN code assignment on DBW orders.
  * Mirrors DBS `SetSgtinBulkRequest`.
  *
@@ -546,21 +533,6 @@ export interface DBWDeleteMetaBulkResponse {
 export interface DBWSetSgtinBulkRequest {
   /** Array of per-order SGTIN assignments */
   orders: { orderId: number; sgtins: string[] }[];
-}
-
-/**
- * Legacy declaration of the DBW setSgtinBulk response. WB never returns this shape:
- * the method forwards WB's `api.StatusSetResponses` body unchanged.
- *
- * @deprecated Read the result as {@link DBWBulkMetaWireResponse} (`requestId` plus one
- *   `results[]` row per order). The return type of `setSgtinBulk` switches to it in 9.0.0.
- * @since 3.11.0
- */
-export interface DBWSetMetaBulkResponse {
-  /** Per-order set results */
-  orders: { orderId: number; success: boolean; error?: string }[];
-  /** Array of per-order errors (present when some orders failed) */
-  errors?: { orderId: number; message: string; code: string }[];
 }
 
 // Re-export DBS types for deliverBulk return type — single source of truth.
@@ -607,7 +579,7 @@ export type DBWMetaValidationDetail = MetaValidationDetail;
  * the DBS bulk marking envelope; per-row `errors[].detail` is a free string such as
  * `NotFound`, `StatusMismatch`, `ImeiIsNotFilled` or `FailedToUpdateMeta`.
  * Check each requested order ID for an explicit `isError === false` before proceeding.
- * The SDK forwards this body unchanged; the 8.x return declarations are legacy.
+ * The SDK forwards this body unchanged.
  * @since 8.1.0
  */
 export type DBWBulkMetaWireResponse = DBSBulkMetaWireResponse;

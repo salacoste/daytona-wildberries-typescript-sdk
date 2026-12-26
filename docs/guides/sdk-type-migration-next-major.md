@@ -544,8 +544,9 @@ so it accepts both the 7.x and 8.x declarations.
 ## DBW bulk marking results
 
 8.1.0 keeps the return types of `sdk.ordersFBW.deleteMetaBulk()` and
-`setSgtinBulk()` and deprecates them. 9.0.0 will switch both methods to
-`Promise<DBWBulkMetaWireResponse>`.
+`setSgtinBulk()` and deprecates them. 9.0.0 switches both methods to
+`Promise<DBWBulkMetaWireResponse>`; see the
+[9.x migration](/guides/migration-v9#dbw-bulk-marking-results).
 
 | Method on `sdk.ordersFBW` | 8.x return declaration | WB response |
 | --- | --- | --- |
@@ -582,6 +583,6 @@ const failed = ids.filter(id => {
 if (failed.length) throw new Error(`Reconcile orders ${failed.join(', ')}`);
 ```
 
-In 9.0.0 the cast becomes unnecessary. Code that reads the legacy fields will
-fail strict compilation there, and mocks must use `{ requestId, results }`.
+In 9.0.0 the cast is unnecessary. Code that reads the legacy fields fails
+strict compilation there, and mocks must use `{ requestId, results }`.
 

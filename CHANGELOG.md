@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking change (task-414)** — `ordersFBW.deleteMetaBulk()` and
+  `ordersFBW.setSgtinBulk()` return `Promise<DBWBulkMetaWireResponse>`, the
+  `requestId` + `results[]` body WB actually sends. The legacy
+  `DBWDeleteMetaBulkResponse` and `DBWSetMetaBulkResponse` types (deprecated in
+  8.1.0, never returned by WB) are removed from the package root. Drop the
+  `as unknown as DBWBulkMetaWireResponse` cast. See the
+  [9.x migration](docs/guides/migration-v9.md#dbw-bulk-marking-results).
+
 ### Fixed
 
 - **task-417** — The JSDoc of the DBW methods `ordersFBW.getClientInfo()`,

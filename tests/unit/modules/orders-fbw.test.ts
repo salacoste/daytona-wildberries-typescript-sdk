@@ -922,7 +922,8 @@ describe('OrdersFbwModule', () => {
       );
       expect(mockClient.post.mock.calls[0][1]).not.toHaveProperty('orders');
       expect(result).toEqual(wireBody);
-      expect((result as unknown as DBWBulkMetaWireResponse).results[1].isError).toBe(true);
+      expect(result.results[1].isError).toBe(true);
+      expectTypeOf(result).toEqualTypeOf<DBWBulkMetaWireResponse>();
     });
 
     it('should honour rateLimitKey orders-fbw.deleteMetaBulkDBW', async () => {
@@ -998,9 +999,10 @@ describe('OrdersFbwModule', () => {
       };
       mockClient.post.mockResolvedValue(wireBody);
 
-      const result = (await ordersFbw.setSgtinBulk({
+      const result = await ordersFbw.setSgtinBulk({
         orders: [{ orderId: 123, sgtins: ['bad'] }],
-      })) as unknown as DBWBulkMetaWireResponse;
+      });
+      expectTypeOf(result).toEqualTypeOf<DBWBulkMetaWireResponse>();
 
       const failed = result.results.filter((row) => row.isError);
       expect(failed).toHaveLength(1);

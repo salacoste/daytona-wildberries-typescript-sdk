@@ -297,19 +297,17 @@ for (const order of result.orders ?? []) {
 
 `deleteMetaBulk()` and `setSgtinBulk()` forward WB's `api.StatusSetResponses`
 body unchanged: a `requestId` and one `results[]` row per order with `orderId`,
-`isError` and optional `errors[]` (`code`, `detail`). Their 8.x return types
-(`DBWDeleteMetaBulkResponse`, `DBWSetMetaBulkResponse`) are legacy declarations
-that WB never returns, so read the result as `DBWBulkMetaWireResponse`. The return
-types switch to it in 9.0.0.
+`isError` and optional `errors[]` (`code`, `detail`). Both return
+`Promise<DBWBulkMetaWireResponse>`. In 8.x they declared the legacy
+`DBWDeleteMetaBulkResponse` / `DBWSetMetaBulkResponse` shapes, which 9.0.0 removed
+([migration](../guides/migration-v9.md#dbw-bulk-marking-results)).
 
 ```typescript
-import type { DBWBulkMetaWireResponse } from 'daytona-wildberries-typescript-sdk';
-
 const ids = [123456, 234567];
-const result = (await sdk.ordersFBW.deleteMetaBulk({
+const result = await sdk.ordersFBW.deleteMetaBulk({
   orders: ids,
   key: 'imei',
-})) as unknown as DBWBulkMetaWireResponse;
+});
 
 const failed = ids.filter((id) => {
   const rows = result.results.filter((row) => row.orderId === id);
