@@ -58,7 +58,7 @@ console.log(`Всего кампаний: ${campaigns.all}`);
 | `9` | Единая или ручная ставка | **Текущий** |
 
 ::: warning Важно: получение списка кампаний
-Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). В релизе 7.1.0 используйте `getAdvertsV3()`. В SDK 7.0.0 доступен `getAdvertsV2()`, который WB отключит 10 января 2027 года.
+Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4). Используйте `getAdvertsV3()`. В SDK 9.0.0 метод `getAdvertsV2()` удалён (WB отключает `GET /api/advert/v2/adverts` 2027-01-10).
 :::
 
 ### Типы ставок
@@ -134,8 +134,8 @@ const specificCampaigns = await sdk.promotion.getAdvertsV3({
 });
 ```
 
-::: tip getAdvertsV2() депрекирован — дедлайн 2027-01-10
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Для новых интеграций используйте `getAdvertsV3()`: `ids` становится `advertIds` (в обоих случаях ID передаются строкой через запятую), `payment_type` — `paymentType`, ответ постраничный (курсор `next`, `limit` 1–50), поля в camelCase (`advertId`, `settings.name`, `settings.placements`).
+::: tip Миграция с getAdvertsV2() (удалён в SDK 9.0.0)
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**, поэтому в SDK 9.0.0 метод `getAdvertsV2()` удалён. В `getAdvertsV3()` `ids` становится `advertIds` (в обоих случаях ID передаются строкой через запятую), `payment_type` — `paymentType`, ответ постраничный (курсор `next`, `limit` 1–50), поля в camelCase (`advertId`, `settings.name`, `settings.placements`).
 :::
 
 #### Полный воркфлоу: получение ВСЕХ деталей кампаний
@@ -346,48 +346,43 @@ const mp = await sdk.promotion.getMinusPhrases({
 
 ### Фиксированные фразы (удалены в v3.0.0)
 
-Методы управления фиксированными фразами (`createSearchSetPlu()`, `getSearchSetPlus()`) **удалены в v3.0.0** — WB отключил соответствующие эндпоинты search-phrase v1. Прямой замены нет. Для статистики по ключевым словам используйте `getAdvFullstats()` (см. раздел [Статистика кампаний](#статистика-кампаний)).
+Методы управления фиксированными фразами (`createSearchSetPlu()`, `getSearchSetPlus()`) **удалены в v3.0.0** — WB отключил соответствующие эндпоинты search-phrase v1. Прямой замены нет. Для статистики по кластерам ключевых слов используйте `getNormqueryStats()`, по артикулам — `getAdvV4Fullstats()` (см. раздел [Статистика кампаний](#статистика-кампаний)).
 
 ## Статистика кампаний
 
 ### Статистика по ключевым словам (последние 7 дней)
 
-> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` для статистики по ключевым словам и артикулам — он возвращает разбивку по дням, платформам и артикулам.
+> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvV4Fullstats()` для статистики по артикулам — он возвращает по строке на день, артикул, размещение и тип конверсии. Для кластеров ключевых слов используйте `getNormqueryStats()`.
 
 ```typescript
 const to = new Date();
 const from = new Date();
 from.setDate(from.getDate() - 7);
 
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: from.toISOString().split('T')[0],
   endDate: to.toISOString().split('T')[0]  // макс 31 день
 });
 
-stats.forEach(campaign => {
-  console.log(`Кампания ${campaign.advertId}: ${campaign.views} показов, ${campaign.clicks} кликов, CTR ${campaign.ctr}%`);
-  campaign.days.forEach(day => {
-    console.log(`  ${day.date}: показы=${day.views}, клики=${day.clicks}, расход=${day.sum}`);
-    day.apps?.forEach(app => {
-      app.nms?.forEach(nm => {
-        console.log(`    Арт. ${nm.nmId}: ${nm.clicks} кликов, ${nm.orders} заказов`);
-      });
-    });
-  });
-});
+for (const row of rows) {
+  console.log(
+    `${row.date} арт. ${row.nmId} ${row.placement}/${row.conversionType}: ` +
+      `показы=${row.views}, клики=${row.clicks}, заказы=${row.orders}, расход=${row.sum} ${row.currency}`
+  );
+}
 ```
 
-> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний в SDK 7.0.0 используйте `getAdvFullstats()`, а начиная с релиза 7.1.0 — `getAdvV4Fullstats()`.
+> В **v3.0.0** удалили `getStatWords()` (ручная ставка) и `getAutoStatWords()` (единая ставка). Для статистики кампаний используйте `getAdvV4Fullstats()`.
 
-### Полная статистика кампании (getAdvFullstats)
+### Полная статистика кампании (getAdvV4Fullstats)
 
-::: danger getAdvFullstats() депрекирован — дедлайн 2027-02-08
-Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Примеры в этом разделе работают до этой даты и выводят одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()`: `ids` (строка через запятую) становится `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` становится плоскими строками с измерениями `date`, `nmId`, `placement`, `conversionType`. Таблица соответствия: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+::: warning getAdvFullstats() удалён в SDK 9.0.0
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**, поэтому в SDK 9.0.0 метод `getAdvFullstats()` удалён. Используйте `getAdvV4Fullstats()`: `ids` (строка через запятую) становится `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[] → apps[] → nms[]` становится плоскими строками с измерениями `date`, `nmId`, `placement`, `conversionType` (разбивки по платформам `appType` нет). Таблица соответствия: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
 ::: warning Строгий лимит запросов
-У этого эндпоинта очень строгие лимиты: **3 запроса в минуту** с интервалом **20 секунд**.
+У этого эндпоинта очень строгие лимиты: **3 запроса в минуту** с интервалом **20 секунд** (для класса токенов Base — 1 запрос в час).
 При более частых вызовах получите ошибку 429.
 :::
 
@@ -396,77 +391,75 @@ const end = new Date();
 const begin = new Date();
 begin.setDate(begin.getDate() - 7);
 
-const fullStats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),  // Можно передать несколько: "123,456,789" (макс 100)
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],  // 1–50 ID кампаний
   beginDate: begin.toISOString().split('T')[0],
   endDate: end.toISOString().split('T')[0]  // Макс 31 день от beginDate
 });
 
-fullStats.forEach(stat => {
-  console.log(`Кампания ${stat.advertId}:`);
-  console.log(`  Показы: ${stat.views}`);
-  console.log(`  Клики: ${stat.clicks}`);
-  console.log(`  CTR: ${stat.ctr}%`);
-  console.log(`  CPC: ${stat.cpc}₽`);
-  console.log(`  Заказы: ${stat.orders}`);
-  console.log(`  Расход: ${stat.sum}₽`);
-
-  // Детализация по дням и платформам
-  stat.days.forEach(day => {
-    console.log(`  ${day.date}:`);
-    day.apps?.forEach(app => {
-      console.log(`    Платформа ${app.appType}: ${app.clicks} кликов, ${app.orders} заказов`);
-    });
-  });
-});
+// Итоги по кампании. clicks и sum заполняются только для conversionType 'direct'.
+const totals = { views: 0, clicks: 0, orders: 0, sum: 0, sumPrice: 0 };
+for (const row of rows) {
+  totals.views += row.views;
+  totals.clicks += row.clicks;
+  totals.orders += row.orders;
+  totals.sum += row.sum;
+  totals.sumPrice += row.sumPrice;
+}
+console.log(`Кампания ${campaignId}:`, totals);
 ```
 
 #### Пакетный запрос (несколько кампаний)
 
-Можно запросить статистику до 100 кампаний за один вызов:
+Можно запросить статистику до 50 кампаний за один вызов:
 
 ```typescript
-// Получить статистику по нескольким кампаниям сразу
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '24483511,23332267,27052565',  // ID через запятую
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [24483511, 23332267, 27052565],
   beginDate: '2025-12-16',
   endDate: '2025-12-22'
 });
 
-// Возвращает массив с данными по каждой кампании
-stats.forEach(s => {
-  console.log(`Кампания ${s.advertId}: ${s.clicks} кликов, ${s.sum}₽ потрачено`);
-});
+// Строки всех кампаний приходят одним плоским массивом — группируем по advertId
+const spendByCampaign = new Map<number, number>();
+for (const row of rows) {
+  spendByCampaign.set(row.advertId, (spendByCampaign.get(row.advertId) ?? 0) + row.sum);
+}
+for (const [advertId, sum] of spendByCampaign) {
+  console.log(`Кампания ${advertId}: потрачено ${sum}`);
+}
 ```
 
 #### С обработкой rate limit
 
 ```typescript
-import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
+import { RateLimitError, WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+type V4Row = Awaited<ReturnType<WildberriesSDK['promotion']['getAdvV4Fullstats']>>['rows'][number];
 
 const RATE_LIMIT_DELAY = 21000; // 21 секунда между запросами
 
 async function getStatsForCampaigns(campaignIds: number[]) {
-  const results = [];
+  const results: V4Row[] = [];
 
-  for (const id of campaignIds) {
+  // До 50 кампаний в одном запросе
+  for (let i = 0; i < campaignIds.length; i += 50) {
+    const advertIds = campaignIds.slice(i, i + 50);
     try {
-      const stats = await sdk.promotion.getAdvFullstats({
-        ids: String(id),
+      const { rows } = await sdk.promotion.getAdvV4Fullstats({
+        advertIds,
         beginDate: '2025-12-16',
         endDate: '2025-12-22'
       });
-      results.push(...stats);
+      results.push(...rows);
 
       // Ждём перед следующим запросом
       await new Promise(r => setTimeout(r, RATE_LIMIT_DELAY));
-
     } catch (error) {
       if (error instanceof RateLimitError) {
         console.log(`Превышен лимит, ждём ${error.retryAfter}мс`);
         await new Promise(r => setTimeout(r, error.retryAfter));
-        // Повторяем для этой кампании
-        campaignIds.push(id);
+        i -= 50; // Повторяем этот пакет
       } else {
         throw error;
       }
@@ -479,58 +472,44 @@ async function getStatsForCampaigns(campaignIds: number[]) {
 
 #### Структура ответа
 
+`getAdvV4Fullstats()` возвращает `{ rows }`. Каждая строка — кампания × артикул × дата × размещение × тип конверсии:
+
 ```typescript
-interface FullStatsResponse {
-  advertId: number;      // ID кампании
-  clicks: number;        // Всего кликов
-  views: number;         // Всего показов
-  ctr: number;           // Click-through rate %
-  cpc: number;           // Цена за клик ₽
-  orders: number;        // Всего заказов
-  sum: number;           // Всего потрачено ₽
-  atbs: number;          // Добавлений в корзину
-  cr: number;            // Конверсия
-  days: Array<{
-    date: string;        // "2025-12-17T00:00:00Z"
-    clicks: number;
-    views: number;
-    orders: number;
-    sum: number;
-    apps: Array<{        // Разбивка по платформам
-      appType: number;   // 1=сайт, 32=android, 64=ios
-      clicks: number;
-      views: number;
-      orders: number;
-      sum: number;
-      nms: Array<{       // Разбивка по товарам
-        nmId: number;
-        name: string;
-        clicks: number;
-        views: number;
-        orders: number;
-        sum: number;
-      }>;
-    }>;
-  }>;
+interface V4FullStatsRow {
+  advertId: number;        // ID кампании
+  nmId: number;            // Артикул WB
+  date: string;            // "2025-12-17" (YYYY-MM-DD)
+  placement: 'search' | 'recommendation';
+  conversionType: 'direct' | 'multicard' | 'associated';
+  currency: string;        // ISO 4217, напр. "RUB"
+  views: number;           // 0 для multicard/associated, если показ засчитан на другом товаре
+  clicks: number;          // заполняется только для conversionType 'direct'
+  ctr: number;             // Click-through rate
+  cpc: number;             // Цена за клик в валюте currency
+  sum: number;             // Расход в валюте currency (только для 'direct')
+  atbs: number;            // Добавлений в корзину
+  orders: number;          // Заказы
+  cr: number;              // Конверсия
+  shks: number;            // Заказано товаров, шт.
+  sumPrice: number;        // Сумма заказов в валюте currency
+  canceled: number;        // Отмены, шт.
+  avgPos?: number;         // Только для placement 'search' + conversionType 'direct'
 }
 ```
 
 #### Извлечение статистики по SKU (nmId)
 
-Данные `nmId` находятся во вложенной структуре `days → apps → nms`. Вот как их извлечь:
+Строки уже разбиты по артикулам — агрегируйте их по `nmId`:
 
 ```typescript
-// Получаем полную статистику
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: '2025-12-16',
   endDate: '2025-12-22'
 });
 
-// Извлекаем статистику по SKU за все дни и платформы
 interface SkuStats {
   nmId: number;
-  name: string;
   totalClicks: number;
   totalViews: number;
   totalOrders: number;
@@ -539,81 +518,49 @@ interface SkuStats {
 
 const skuMap = new Map<number, SkuStats>();
 
-for (const campaign of stats) {
-  for (const day of campaign.days) {
-    for (const app of day.apps) {
-      for (const nm of app.nms) {
-        const existing = skuMap.get(nm.nmId) || {
-          nmId: nm.nmId,
-          name: nm.name,
-          totalClicks: 0,
-          totalViews: 0,
-          totalOrders: 0,
-          totalSpent: 0
-        };
+for (const row of rows) {
+  const existing = skuMap.get(row.nmId) ?? {
+    nmId: row.nmId,
+    totalClicks: 0,
+    totalViews: 0,
+    totalOrders: 0,
+    totalSpent: 0
+  };
 
-        existing.totalClicks += nm.clicks;
-        existing.totalViews += nm.views;
-        existing.totalOrders += nm.orders;
-        existing.totalSpent += nm.sum;
+  existing.totalClicks += row.clicks;
+  existing.totalViews += row.views;
+  existing.totalOrders += row.orders;
+  existing.totalSpent += row.sum;
 
-        skuMap.set(nm.nmId, existing);
-      }
-    }
-  }
+  skuMap.set(row.nmId, existing);
 }
 
-// Выводим разбивку по SKU
 for (const [nmId, stats] of skuMap) {
-  console.log(`Артикул ${nmId} (${stats.name}):`);
-  console.log(`  Клики: ${stats.totalClicks}`);
-  console.log(`  Показы: ${stats.totalViews}`);
-  console.log(`  Заказы: ${stats.totalOrders}`);
-  console.log(`  Потрачено: ${stats.totalSpent}₽`);
+  console.log(`Артикул ${nmId}: ${stats.totalClicks} кликов, ${stats.totalViews} показов, ${stats.totalOrders} заказов, потрачено ${stats.totalSpent}`);
 }
 ```
 
-#### Статистика по платформам и SKU
+#### Статистика по размещениям и SKU
 
 ```typescript
-// Названия платформ для отображения
-const PLATFORMS: Record<number, string> = {
-  1: 'Сайт',
-  32: 'Android',
-  64: 'iOS'
-};
-
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: '2025-12-16',
   endDate: '2025-12-22'
 });
 
-for (const campaign of stats) {
-  console.log(`\n=== Кампания ${campaign.advertId} ===`);
-
-  for (const day of campaign.days) {
-    console.log(`\nДата: ${day.date}`);
-
-    for (const app of day.apps) {
-      console.log(`  ${PLATFORMS[app.appType] || app.appType}:`);
-
-      for (const nm of app.nms) {
-        console.log(`    Арт. ${nm.nmId}: ${nm.clicks} кликов, ${nm.orders} заказов, ${nm.sum}₽`);
-      }
-    }
-  }
+for (const row of rows) {
+  if (row.conversionType !== 'direct') continue; // клики и расход — только для direct
+  const position = row.avgPos !== undefined ? `, средняя позиция ${row.avgPos}` : '';
+  console.log(
+    `${row.date} ${row.placement} арт. ${row.nmId}: ${row.clicks} кликов, ${row.orders} заказов, ` +
+      `${row.sum} ${row.currency}${position}`
+  );
 }
 ```
 
 ::: tip Типы TypeScript
-Тип возвращаемого значения `getAdvFullstats()` полностью описан, поэтому `day.apps`, `app.nms`, `nm.nmId` и `nm.clicks` выше проверяются компилятором:
-- элемент массива — кампания (`advertId`, `views`, `clicks`, `orders`, `sum`, `days`)
-- `days[]` — статистика по дням с массивом `apps`
-- `days[].apps[]` — статистика по платформам (`appType`) с массивом `nms`
-- `days[].apps[].nms[]` — статистика по артикулам (`nmId`, `name`, `clicks`, `views`, `orders`, `sum`)
-
-Эти интерфейсы внутренние: SDK **не** реэкспортирует их из корня пакета — импортировать их не нужно, типы выводятся из возвращаемого значения метода.
+Тип возвращаемого значения `getAdvV4Fullstats()` полностью описан, поэтому `row.nmId`, `row.placement` и `row.sum` выше проверяются компилятором. Интерфейсы строк SDK **не** реэкспортирует из корня пакета — типы выводятся из возвращаемого значения метода. `computeROAS()` принимает `rows` напрямую.
 :::
 
 ## Полный пример рабочего процесса
@@ -746,14 +693,13 @@ try {
 ### Список и детали кампаний
 
 ::: tip Получение списка кампаний
-Начиная с релиза 7.1.0 используйте `getAdvertsV3()` для постраничного получения кампаний. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4).
+Используйте `getAdvertsV3()` для постраничного получения кампаний. В SDK 9.0.0 `getAdvertsV2()` удалён. Отдельные методы получения списка кампаний типа 9 и типов 4–8 удалены в [v4.0.0](/guides/migration-v4).
 :::
 
 | Метод | Эндпоинт API | Типы кампаний | Описание |
 |-------|--------------|---------------|----------|
 | `getCampaignCount()` | `GET /adv/v1/promotion/count` | **Все** | Все кампании с ID, сгруппированные по типу и статусу |
-| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **Все** | Устарел, отключение 2027-01-10 |
-| `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **Все** | Детали кампаний (V3, постранично) — замена `getAdvertsV2()` |
+| `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **Все** | Детали кампаний (V3, постранично) — замена `getAdvertsV2()` (удалён в 9.0.0) |
 
 ### Управление кампаниями
 
@@ -795,7 +741,10 @@ try {
 
 | Метод | Описание |
 |-------|----------|
-| `getAdvFullstats()` | Полная статистика кампании (универсальный метод — замена `getStatsKeywords`, `getStatWords`, `getAutoStatWords`) |
+| `getAdvV4Fullstats()` | Полная статистика кампании, плоские строки (универсальный метод — замена `getStatsKeywords`, `getStatWords`, `getAutoStatWords`, `getAdvFullstats`) |
+| `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | Статистика WB Медиа по кампаниям, группам или креативам (замена `createAdvStat`) |
+
+> Удалены в 9.0.0 — `getAdvFullstats` (WB отключает `GET /adv/v3/fullstats` 2027-02-08) и `createAdvStat` (WB отключает `POST /adv/v1/stats` 2027-02-15).
 
 ## Устранение неполадок
 
@@ -821,13 +770,13 @@ try {
    - Удалить можно только кампании в статусе 4 (готова)
    - Для завершения остальных кампаний используйте `getAdvStop()`
 
-6. **getAdvFullstats возвращает null/undefined или зависает**
+6. **getAdvV4Fullstats возвращает null/undefined или зависает**
 
    ::: danger Частая ошибка
    Использование optional chaining с nullish coalescing скрывает ошибки:
    ```typescript
    // ❌ НЕПРАВИЛЬНО - Это поглощает ошибки и возвращает null
-   const response = await (sdk.promotion as any).getAdvFullstats?.({...})
+   const response = await (sdk.promotion as any).getAdvV4Fullstats?.({...})
      ?? Promise.resolve(null);
    ```
    :::
@@ -842,12 +791,12 @@ try {
    ```typescript
    // ✅ ПРАВИЛЬНО - Прямой вызов с обработкой ошибок
    try {
-     const stats = await sdk.promotion.getAdvFullstats({
-       ids: String(campaignId),
+     const { rows } = await sdk.promotion.getAdvV4Fullstats({
+       advertIds: [campaignId],
        beginDate: '2025-12-16',
        endDate: '2025-12-22'
      });
-     console.log('Статистика:', stats);
+     console.log('Статистика:', rows);
    } catch (error) {
      if (error instanceof RateLimitError) {
        console.log('Превышен лимит, ожидание...');
@@ -860,7 +809,7 @@ try {
    }
    ```
 
-   **Помните:** У `getAdvFullstats` очень строгий лимит: 3 запроса в минуту с интервалом 20 секунд.
+   **Помните:** У `getAdvV4Fullstats` очень строгий лимит: 3 запроса в минуту с интервалом 20 секунд.
 
 ## Акции маркетплейса WB (Calendar API)
 

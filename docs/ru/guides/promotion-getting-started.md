@@ -8,7 +8,7 @@ layout: doc
 
 Это руководство охватывает всё, что нужно знать для работы с рекламными кампаниями и продвижением в TypeScript SDK для Wildberries.
 
-> **Версии SDK** — В 7.0.0 для получения данных кампаний используйте `getAdvertsV2()` до отключения 10 января 2027 года. Для примеров с `getAdvertsV3()` и `getAdvV4Fullstats()` нужен релиз 7.1.0. См. [миграцию на v4.0.0](/guides/migration-v4) и [переход с типа 8 на тип 9](/guides/migration-v2.4-promotion-deprecation).
+> **Версии SDK** — В SDK 9.0.0 удалены `getAdvertsV2()`, `getAdvFullstats()` и `createAdvStat()`, потому что WB отключает их эндпоинты (см. [Управление кампаниями](#управление-кампаниями) и [Статистика и аналитика](#статистика-и-аналитика)). Замены `getAdvertsV3()`, `getAdvV4Fullstats()` и `getMedia*Stats()` доступны с релиза 7.1.0. См. [миграцию на v4.0.0](/guides/migration-v4) и [переход с типа 8 на тип 9](/guides/migration-v2.4-promotion-deprecation).
 
 ## Содержание
 
@@ -42,13 +42,13 @@ layout: doc
 
 | Функция | Описание | Ключевые методы |
 |---------|----------|-----------------|
-| **Список кампаний** | Получение всех кампаний с фильтрацией | `getAdvertsV3()` (`getAdvertsV2()` депрекирован), `getCampaignCount()` |
+| **Список кампаний** | Получение всех кампаний с фильтрацией | `getAdvertsV3()`, `getCampaignCount()` |
 | **Управление кампаниями** | Запуск, пауза, остановка, удаление | `startCampaign()`, `pauseCampaign()`, `getAdvStop()`, `getAdvDelete()` |
 | **Ставки** | Управление ставками в копейках | `getBidsMinV2()`, `updateBids()` |
 | **Поисковые кластеры** | Таргетирование кластеров ключевых слов | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Управление негативными ключевыми словами | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Финансы** | Управление балансом и бюджетом | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
-| **Статистика** | Метрики эффективности | `getAdvFullstats()`, `getAdvV4Fullstats()`, `getNormqueryStats()` |
+| **Статистика** | Метрики эффективности | `getAdvV4Fullstats()`, `getMediaCampaignsStats()`, `getNormqueryStats()` |
 
 ## Предварительные требования
 
@@ -106,9 +106,9 @@ main();
 
 ## Управление кампаниями
 
-### Получение списка кампаний (V3 — рекомендуется)
+### Получение списка кампаний (V3)
 
-Используйте `getAdvertsV3()` для современного получения кампаний с фильтрацией и пагинацией (`getAdvertsV2()` устарел — WB отключает его 2027-01-10):
+Используйте `getAdvertsV3()` для получения кампаний с фильтрацией и пагинацией:
 
 ```typescript
 // Получаем страницу кампаний (по умолчанию 50; page.next === '' — все кампании получены)
@@ -130,8 +130,8 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV3({
 });
 ```
 
-::: warning getAdvertsV2() устарел — WB отключает его 2027-01-10
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). В релизе 7.1.0 вызов `getAdvertsV2()` выводит предупреждение один раз за процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+::: warning getAdvertsV2() удалён в SDK 9.0.0
+Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)), поэтому в SDK 9.0.0 метод `getAdvertsV2()` удалён. Используйте **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Примечание |
 |------------------|------------------|-----------|
@@ -156,10 +156,8 @@ do {
 Лимит: 5 req/s (интервал 200 мс, всплеск 5) для токенов Personal / Service / Base with secret; для класса токенов **Base** — всего 1 req/час.
 :::
 
-Примеры с `getAdvertsV2()` ниже рассчитаны на SDK 7.0.0 и работают до 10 января 2027 года.
-
-::: warning createAdvStat() устарел — WB отключает его 2027-02-15
-Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. До этой даты `createAdvStat()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на новую статистику WB Медиа — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** или **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
+::: warning createAdvStat() удалён в SDK 9.0.0
+Wildberries отключает `POST /adv/v1/stats` **2027-02-15**, поэтому в SDK 9.0.0 метод `createAdvStat()` удалён. Используйте статистику WB Медиа — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** или **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
 
 | `createAdvStat()` | `getMedia*Stats()` | Примечание |
 |-------------------|--------------------|------------|
@@ -508,30 +506,17 @@ for (const payment of payments) {
 
 ## Статистика и аналитика
 
-### Полная статистика кампаний
+### Полная статистика кампаний (V4)
 
-::: warning getAdvFullstats() депрекирован — дедлайн 2027-02-08
-Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()`: `ids: string` становится `advertIds: number[]`, `beginDate` / `endDate` не меняются, а вложенный ответ `days[]` / `boosterStats[]` становится плоскими строками с измерениями `date`, `nmId`, `placement` и `conversionType`. Полная таблица соответствия: [Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+`getAdvV4Fullstats()` возвращает плоские строки — кампания × товар × дата × размещение (`search` / `recommendation`) × тип конверсии (`direct` / `multicard` / `associated`).
+
+::: warning getAdvFullstats() удалён в SDK 9.0.0
+Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**, поэтому в SDK 9.0.0 метод `getAdvFullstats()` удалён. Используйте `getAdvV4Fullstats()`: `ids: string` становится `advertIds: number[]`, `beginDate` / `endDate` не меняются, а вложенный ответ `days[]` / `boosterStats[]` становится плоскими строками с измерениями `date`, `nmId`, `placement` и `conversionType`. Полная таблица соответствия: [Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
 ```typescript
-// Получаем комплексную статистику по кампаниям (v3 — депрекирован, до 2027-02-08 перейдите на getAdvV4Fullstats())
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345,23456',  // ID кампаний
-  beginDate: '2025-01-01',
-  endDate: '2025-01-31'
-});
-
-console.log('Эффективность кампаний:', stats);
-```
-
-### Плоская статистика кампаний (V4 — рекомендуется для новых интеграций)
-
-`getAdvV4Fullstats()` возвращает плоские строки — кампания × товар × дата × размещение (`search` / `recommendation`) × тип конверсии (`direct` / `multicard` / `associated`) — вместо вложенной структуры `days[]`. Заменяет `getAdvFullstats()` (v3), который Wildberries отключает **2027-02-08**.
-
-```typescript
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
-  advertIds: [12345, 23456],  // массив, 1–50 ID (в v3 — строка через запятую)
+  advertIds: [12345, 23456],  // массив, 1–50 ID
   beginDate: '2025-01-01',
   endDate: '2025-01-31'       // макс. 31 день
 });
@@ -546,18 +531,18 @@ for (const row of rows) {
 
 ### Статистика по ключевым словам
 
-> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0** (Wildberries отключил базовый v0/v1 advert API). Для оценки эффективности кампаний используйте `getAdvFullstats()` — он возвращает разбивку по дням, площадкам и артикулам, включая показы, клики, CTR и расход.
+> Отдельный метод `getStatsKeywords()` **удалён в v4.0.0** (Wildberries отключил базовый v0/v1 advert API). Для оценки эффективности кампаний используйте `getAdvV4Fullstats()` — он возвращает строки по дням, размещениям и артикулам, включая показы, клики, CTR и расход. Для кластеров ключевых слов используйте `getNormqueryStats()` (см. [Поисковые кластеры](#поисковые-кластеры-normquery)).
 
 ```typescript
-// Статистика по кампании (используется для оценки эффективности на уровне ключевых слов/артикулов)
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345',
+// Эффективность по артикулам для одной кампании
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345],
   beginDate: '2025-01-01',
-  endDate: '2025-01-07'  // максимум 7 дней
+  endDate: '2025-01-07'
 });
 
-for (const campaign of stats) {
-  console.log(`Кампания ${campaign.advertId}: показов ${campaign.views}, кликов ${campaign.clicks}, CTR ${campaign.ctr}%`);
+for (const row of rows.filter((r) => r.conversionType === 'direct')) {
+  console.log(`${row.date} товар ${row.nmId} (${row.placement}): показов ${row.views}, кликов ${row.clicks}, CTR ${row.ctr}%`);
 }
 ```
 
@@ -574,13 +559,13 @@ for (const campaign of stats) {
 | `getAdvPause()` | `pauseCampaign(id)` | Переименован |
 | `createSeacatSaveAd()` | `createCampaign(data)` | Переименован |
 | `getAutoGetnmtoadd()` | `getSupplierNms(subjectIds)` | Кампании типа 9 |
-| `getAutoStatWords()` | `getAdvFullstats()` | Универсальная статистика |
-| `getStatWords()` | `getAdvFullstats()` | Статистика через полную статистику |
-| `createAdvFullstat()` | `getAdvFullstats()` | v2 POST → v3 GET |
+| `getAutoStatWords()` | `getAdvV4Fullstats()` | Универсальная статистика (до 9.0.0 — `getAdvFullstats()`) |
+| `getStatWords()` | `getAdvV4Fullstats()` | Статистика через полную статистику (до 9.0.0 — `getAdvFullstats()`) |
+| `createAdvFullstat()` | `getAdvV4Fullstats()` | v2 POST → v3 GET → v4 GET (`getAdvFullstats()` удалён в 9.0.0) |
 
 ## Удалённые методы (v4.0.0)
 
-В SDK 7.0.0 запрашивайте данные кампаний через `getAdvertsV2({ ids: '12345,23456' })` до отключения 10 января 2027 года. В релизе 7.1.0 появился `getAdvertsV3({ advertIds: '12345,23456' })`.
+Данные кампаний запрашивайте через `getAdvertsV3({ advertIds: '12345,23456' })` (`getAdvertsV2()` удалён в 9.0.0).
 
 | Удалённый метод | Замена | Примечания |
 |-------------------|-------------|-------|
@@ -590,7 +575,7 @@ for (const campaign of stats) {
 | `updateAuctionBid()` | `updateBids()` | Рубли → копейки |
 | `createAutoUpdatenm()` | `updateCampaignProducts()` | Кампании типа 9 |
 | `createAutoSetExcluded()` | `setMinusPhrases()` | Управление минус-фразами |
-| `getStatsKeywords()` | `getAdvFullstats()` | Статистика через полную статистику |
+| `getStatsKeywords()` | `getAdvV4Fullstats()` | Статистика через полную статистику (`getAdvFullstats()` удалён в 9.0.0) |
 
 ### Пример миграции
 
@@ -600,7 +585,7 @@ for (const campaign of stats) {
 
 // Количество кампаний
 const counts = await sdk.promotion.getCampaignCount();
-// Данные кампаний в релизе 7.1.0
+// Данные кампаний
 const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: '12345,23456' });
 ```
 
@@ -640,7 +625,7 @@ import {
 
 async function manageCampaign(campaignId: number) {
   try {
-    const campaigns = await sdk.promotion.getAdvertsV2({ ids: String(campaignId) });
+    const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: String(campaignId) });
     // Обрабатываем кампании...
   } catch (error) {
     if (error instanceof RateLimitError) {
@@ -695,7 +680,6 @@ API рекламы использует различные лимиты запр
 |-----------|-------------|----------|---------|--------|
 | **Управление кампаниями** | 300 | 200 мс | 5 | `startCampaign`, `pauseCampaign`, `getAdvStop`, `getAdvDelete` |
 | **Информация о кампаниях (V3)** | 300 | 200 мс | 5 | `getAdvertsV3`, `getCampaignCount` (класс токена Base — 1 req/час) |
-| **Информация о кампаниях (V2, устарел)** | 300 | 200 мс | 5 | `getAdvertsV2` |
 | **Обновление ставок** | 300 | 200 мс | 5 | `updateBids` |
 | **Минимальные ставки** | 20 | 3 с | 5 | `getBidsMinV2` |
 | **Баланс** | 60 | 1 с | 5 | `getAdvBalance` |
@@ -703,34 +687,34 @@ API рекламы использует различные лимиты запр
 | **Статистика NormQuery** | 10 | 6 с | 20 | `getNormqueryStats` |
 | **Ставки NormQuery** | 300 | 200 мс | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **Установка ставок NormQuery** | 120 | 500 мс | 4 | `setNormqueryBids` |
-| **Полная статистика** | 3 | 20 с | 1 | `getAdvFullstats`, `getAdvV4Fullstats` (класс токена Base — 1 req/час) |
-| **Статистика WB Медиа** | 10 | 6 с | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (замена устаревшего `createAdvStat`) |
+| **Полная статистика** | 3 | 20 с | 1 | `getAdvV4Fullstats` (класс токена Base — 1 req/час) |
+| **Статистика WB Медиа** | 10 | 6 с | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (замена `createAdvStat`, удалённого в 9.0.0) |
 
 ### Советы по лимитам
 
 - SDK автоматически управляет лимитами с помощью очередей и повторных попыток
-- **Методы статистики самые медленные** — `getAdvFullstats()` и `getAdvV4Fullstats()` допускают всего 3 запроса в минуту
+- **Методы статистики самые медленные** — `getAdvV4Fullstats()` допускает всего 3 запроса в минуту
 - **Статистика NormQuery** также ограничена 10 запросами в минуту
 - **Объединяйте операции в пакеты** по возможности для сокращения обращений к API
-- Фильтруйте кампании на сервере. Пример для SDK 7.0.0 использует `getAdvertsV2()`. В релизе 7.1.0 используйте `getAdvertsV3()` с параметром `paymentType`.
+- Фильтруйте кампании на сервере через `statuses` и `paymentType`.
 
 ```typescript
 // Эффективно: фильтрация на стороне сервера
-const activeCampaigns = await sdk.promotion.getAdvertsV2({
+const activeCampaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9', // Только активные
-  payment_type: 'cpm'
+  paymentType: 'cpm'
 });
 
 // Неэффективно: получаем всё и фильтруем локально
-const allCampaigns = await sdk.promotion.getAdvertsV2();
-const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
+const allCampaigns = await sdk.promotion.getAdvertsV3();
+const filtered = allCampaigns.adverts.filter(c => c.status === 9);
 ```
 
 ## Лучшие практики
 
 ### 1. Используйте актуальные методы
 
-Начиная с релиза 7.1.0 получайте данные кампаний через `getAdvertsV3()`.
+Получайте данные кампаний через `getAdvertsV3()`.
 
 ```typescript
 // ✅ Рекомендуется
@@ -753,7 +737,7 @@ const campaigns = await sdk.promotion.getAdvertsV3({
 });
 
 // Не запрашивайте статистику слишком часто
-// getAdvFullstats и getAdvV4Fullstats имеют интервал 20 секунд
+// getAdvV4Fullstats имеет интервал 20 секунд
 ```
 
 ### 3. Работайте с кампаниями типа 9
@@ -775,9 +759,9 @@ const campaignId = await sdk.promotion.createCampaign({
 
 ```typescript
 async function monitorCampaigns() {
-  const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
+  const campaigns = await sdk.promotion.getAdvertsV3({ statuses: '9' });
 
-  const advertIds = (campaigns.adverts ?? []).map(campaign => campaign.id);
+  const advertIds = campaigns.adverts.map(campaign => campaign.advertId);
   if (advertIds.length === 0) return;
 
   // Проверяем бюджеты одним запросом (до 50 ID за вызов)

@@ -28,7 +28,6 @@ function minusClusterKeys(request: {
 
 import { BaseClient } from '../../client/base-client';
 import { ValidationError } from '../../errors/validation-error';
-import { warnOnce } from '../../utils/deprecation';
 import type { PromotionClusterKey } from '../../errors/promotion-mutation-error';
 import { assertNoMutationFailures } from './mutation-response';
 import { decodeNormqueryBids, validateNormqueryBids } from './normquery-contract';
@@ -48,11 +47,8 @@ import type {
   CampaignProductsUpdate,
   CreateCampaignRequest,
   GetAdvAdvertsParams,
-  GetAdvFullstatsParams,
-  GetAdvertsV2Response,
   GetAdvPaymentsParams,
   GetAdvUpdParams,
-  GetAdvertsV2Params,
   GetCalendarPromotionsParams,
   GetV3AdvertsParams,
   GetBidsRecommendationsParams,
@@ -79,17 +75,10 @@ import type {
   PromotionSupplierTaskRequest,
   PromotionUploadResponse,
   PromotionsDetailsResponse,
-  RequestWithCampaignID,
-  RequestWithDate,
-  RequestWithInterval,
-  ResponseFullStats,
   ResponseWithReturn,
   SetMinusPhrasesRequest,
   SetRecommendationsRequest,
   SetRecommendationsResponse,
-  Stat,
-  StatDate,
-  StatInterval,
   SupplierNmItem,
   SupplierSubject,
   UpdateAuctionNmRequest,
@@ -480,55 +469,12 @@ export class PromotionModule {
   }
 
   /**
-   * Статистика кампаний
-   *
-   * Метод формирует статистику для кампаний независимо от типа. <br><br> Максимальный период в запросе — 31 день. <br><br> Для кампаний в статусах `7`, `9` и `11`. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 минута | 3 запроса | 20 секунд | 1 запрос | </div>
-   *
-   * @param [options] - Query parameters
-   * @returns Успешно
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
-   * @throws {NetworkError} When network request fails or times out
-   * @deprecated Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**.
-   * Метод остаётся на месте до этой даты и выводит одно предупреждение о
-   * депрекации на процесс; удаление запланировано в следующем мажорном релизе.
-   * Переходите на {@link PromotionModule.getAdvV4Fullstats}
-   * (`GET /api/advert/v4/fullstats`): `ids` (строка) → `advertIds` (массив),
-   * вместо вложенной статистики `days[]` — плоские строки с полями `date`,
-   * `placement`, `conversionType`.
-   * @example
-   * ```typescript
-   * // Deprecated: use getAdvV4Fullstats() before 2027-02-08
-   * const stats = await sdk.promotion.getAdvFullstats({
-   *   ids: '123,456',
-   *   beginDate: '2026-12-01',
-   *   endDate: '2026-12-21',
-   * });
-   * console.log(stats);
-   * ```
-   * @see {@link PromotionModule.getAdvV4Fullstats}
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v3~1fullstats/get}
-   */
-  async getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats> {
-    warnOnce(
-      'promotion.getAdvFullstats:deprecated',
-      'promotion.getAdvFullstats (GET /adv/v3/fullstats) is deprecated — WB disables the ' +
-        'endpoint on 2027-02-08. Migrate to sdk.promotion.getAdvV4Fullstats().'
-    );
-    return this.client.get<ResponseFullStats>(
-      'https://advert-api.wildberries.ru/adv/v3/fullstats',
-      { params: options, rateLimitKey: 'promotion.advFullstats' }
-    );
-  }
-
-  /**
    * Статистика кампаний (V4, плоский формат)
    *
    * Метод формирует статистику для кампаний независимо от типа — по одной строке
    * на комбинацию кампания × артикул × дата × размещение (`placement`) × тип конверсии
-   * (`conversionType`). Это цель миграции для {@link PromotionModule.getAdvFullstats}
-   * (`GET /adv/v3/fullstats`), который Wildberries отключает 2027-02-08.
+   * (`conversionType`). Заменяет `getAdvFullstats()` (`GET /adv/v3/fullstats`): Wildberries
+   * отключает его 2027-02-08, SDK 9.0.0 удалил метод.
    *
    * Отличия от v3 `getAdvFullstats()`:
    * - `ids` (строка) → `advertIds` (массив, 1–50 значений)
@@ -585,58 +531,11 @@ export class PromotionModule {
   }
 
   /**
-   * Статистика медиакампаний
-   *
-   * Метод формирует статистику кампаний сервиса [WB Медиа](https://cmp.wildberries.ru/cmpf/statistics). Статистику можно группировать по датам и/или интервалам. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
-   *
-   * @deprecated Wildberries отключает `POST /adv/v1/stats` **2027-02-15**.
-   * Метод остаётся на месте до этой даты и выводит одно предупреждение о
-   * депрекации на процесс; удаление запланировано в следующем мажорном релизе.
-   * Переходите на новую статистику WB Медиа:
-   * {@link PromotionModule.getMediaCampaignsStats} (кампании),
-   * {@link PromotionModule.getMediaGroupsStats} (группы),
-   * {@link PromotionModule.getMediaCreativesStats} (креативы).
-   * Это POST-запросы с телом `{ dateFrom, dateTo, campaignIds? }` и постраничной
-   * выдачей `{ data, next }`; денежные поля приходят строками.
-   *
-   * @param data - Массив от 1 до 100 запросов; каждый элемент — `{ id, dates }`,
-   *   `{ id, interval }` или `{ id }`. Одиночный объект `{ id, dates }` / `{ id, interval }`
-   *   принимается типом только для совместимости с прежней сигнатурой: WB ожидает массив.
-   * @returns Успешно
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
-   * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v1~1stats/post}
-   * @example
-  const result = await sdk.promotion.createAdvStat([{ id: 12345 }]);
-  console.log(result);
-   */
-  async createAdvStat(
-    data:
-      | RequestWithDate
-      | RequestWithInterval
-      | (RequestWithDate | RequestWithInterval | RequestWithCampaignID)[]
-  ): Promise<StatInterval | StatDate | Stat[]> {
-    warnOnce(
-      'promotion.createAdvStat:deprecated',
-      'promotion.createAdvStat (POST /adv/v1/stats) is deprecated — WB disables the ' +
-        'endpoint on 2027-02-15. Migrate to sdk.promotion.getMediaCampaignsStats(), ' +
-        'getMediaGroupsStats() or getMediaCreativesStats().'
-    );
-    return this.client.post<StatInterval | StatDate | Stat[]>(
-      'https://advert-media-api.wildberries.ru/adv/v1/stats',
-      data,
-      { rateLimitKey: 'promotion.postAdvStats' }
-    );
-  }
-
-  /**
    * Статистика WB Медиа по кампаниям
    *
    * Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
-   * по кампаниям за период. Заменяет устаревший {@link PromotionModule.createAdvStat}
-   * (`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+   * по кампаниям за период. Заменяет `createAdvStat()`
+   * (`POST /adv/v1/stats`): Wildberries отключает его 2027-02-15, SDK 9.0.0 удалил метод.
    *
    * Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
    * пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
@@ -688,8 +587,8 @@ export class PromotionModule {
    * Статистика WB Медиа по группам
    *
    * Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
-   * по группам за период. Заменяет устаревший {@link PromotionModule.createAdvStat}
-   * (`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+   * по группам за период. Заменяет `createAdvStat()`
+   * (`POST /adv/v1/stats`): Wildberries отключает его 2027-02-15, SDK 9.0.0 удалил метод.
    *
    * Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
    * пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
@@ -739,8 +638,8 @@ export class PromotionModule {
    * Статистика WB Медиа по креативам
    *
    * Метод возвращает статистику [медиакампаний](https://cmp.wildberries.ru/cmpf/statistics)
-   * по креативам за период. Заменяет устаревший {@link PromotionModule.createAdvStat}
-   * (`POST /adv/v1/stats`), который Wildberries отключает 2027-02-15.
+   * по креативам за период. Заменяет `createAdvStat()`
+   * (`POST /adv/v1/stats`): Wildberries отключает его 2027-02-15, SDK 9.0.0 удалил метод.
    *
    * Ответ постраничный: передавайте курсор `next` из ответа, пока он не станет
    * пустой строкой. В каждом запросе серии передавайте то же тело (`dateFrom`,
@@ -1377,7 +1276,7 @@ export class PromotionModule {
    * Информация о кампаниях (V3)
    *
    * Метод возвращает информацию о рекламных кампаниях по их ID, статусам и типу оплаты.
-   * Заменяет `getAdvertsV2()`, который Wildberries отключает 2027-01-10.
+   * Заменяет `getAdvertsV2()`: Wildberries отключает его 2027-01-10, SDK 9.0.0 удалил метод.
    *
    * Данные синхронизируются с базой раз в 3 минуты. Статусы кампаний меняются раз в минуту.
    * Ставки кампаний меняются раз в 30 секунд.
@@ -1433,65 +1332,6 @@ export class PromotionModule {
       {
         params: options ? { ...options } : undefined,
         rateLimitKey: 'promotion.advertsV3',
-      }
-    );
-  }
-
-  /**
-   * Информация о кампаниях (V2)
-   *
-   * @deprecated Wildberries отключает `GET /api/advert/v2/adverts` 2027-01-10
-   * ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
-   * Используйте `getAdvertsV3()`: `ids` → `advertIds`, `payment_type` → `paymentType`,
-   * `adverts[].id` → `advertId`, статусы `-1`/`8` больше не возвращаются,
-   * `nm_settings[].bids_kopecks` → `nms[].bids`, добавлена пагинация `limit`/`next`.
-   *
-   * Метод возвращает информацию о рекламных кампаниях с единой или ручной ставкой
-   * по их статусам, типам оплаты и ID. Replaces deprecated v1 endpoints.
-   *
-   * Данные синхронизируются с базой раз в 3 минуты. Статусы кампаний меняются раз в минуту.
-   * Ставки кампаний меняются раз в 30 секунд.
-   *
-   * Rate limit: 5 requests per second, 200ms interval, burst 5
-   *
-   * @param options - Query parameters for filtering campaigns
-   * @param options.ids - Campaign IDs, comma-separated (max 50)
-   * @param options.statuses - Campaign statuses: -1 (deleted), 4 (ready), 7 (finished), 8 (cancelled), 9 (active), 11 (paused)
-   * @param options.payment_type - Payment type: cpm (per impressions) or cpc (per click)
-   * @returns List of campaigns with bid_type (unified/manual) and bids in kopecks
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
-   * @throws {NetworkError} When network request fails or times out
-   * @since 3.4.0 — Return type changed from GetAdverts to GetAdvertsV2Response
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v2~1adverts/get}
-   * @example
-   * ```typescript
-   * // Deprecated: use getAdvertsV3() before 2027-01-10
-   * const campaigns = await sdk.promotion.getAdvertsV2({
-   *   ids: '12345,23456',
-   *   statuses: '9,11',
-   *   payment_type: 'cpm',
-   * });
-   * for (const advert of campaigns.adverts) {
-   *   console.log(advert.id, advert.bid_type, advert.status);
-   *   for (const nm of advert.nm_settings) {
-   *     console.log(`  nmId=${nm.nm_id} search=${nm.bids_kopecks.search} reco=${nm.bids_kopecks.recommendations}`);
-   *   }
-   * }
-   * ```
-   */
-  async getAdvertsV2(options?: GetAdvertsV2Params): Promise<GetAdvertsV2Response> {
-    warnOnce(
-      'promotion.getAdvertsV2:deprecated',
-      'promotion.getAdvertsV2 (GET /api/advert/v2/adverts) is deprecated — WB disables the ' +
-        'endpoint on 2027-01-10. Migrate to sdk.promotion.getAdvertsV3().'
-    );
-    return this.client.get<GetAdvertsV2Response>(
-      'https://advert-api.wildberries.ru/api/advert/v2/adverts',
-      {
-        params: options,
-        rateLimitKey: 'promotion.advertsV2',
       }
     );
   }

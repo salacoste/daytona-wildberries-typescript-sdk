@@ -186,7 +186,7 @@ The SDK implements per-endpoint rate limiting based on Wildberries API specifica
 | Orders (FBS) | `getOrdersNew` | 300/min | 0.2 s |
 | Orders (FBS) | `getOrderStatuses` | 300/min | 0.2 s |
 | Analytics | `getSalesFunnelProducts` | 3/min | 20 s |
-| Promotion | `getAdvertsV2` | 300/min | 0.2 s |
+| Promotion | `getAdvertsV3` | 300/min | 0.2 s |
 | Finances | `getAccountBalance` | 1/min | 60 s |
 | Tariffs | `getTariffsCommission` | 1/min | 60 s |
 

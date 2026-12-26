@@ -8,7 +8,7 @@ layout: doc
 
 This guide covers everything you need to know to work with advertising campaigns and promotion features in the Wildberries TypeScript SDK.
 
-> **SDK versions** — In 7.0.0, use `getAdvertsV2()` for campaign details until WB disables it on 2027-01-10. The examples using `getAdvertsV3()` and `getAdvV4Fullstats()` require 7.1.0. See the [v4.0.0 Migration Guide](/guides/migration-v4) and the [Type 8→9 Migration Guide](/guides/migration-v2.4-promotion-deprecation).
+> **SDK versions** — SDK 9.0.0 removed `getAdvertsV2()`, `getAdvFullstats()` and `createAdvStat()` because WB disables their endpoints (see [Campaign Management](#campaign-management) and [Statistics and Analytics](#statistics-and-analytics)). Their replacements `getAdvertsV3()`, `getAdvV4Fullstats()` and `getMedia*Stats()` are available since 7.1.0. See the [v4.0.0 Migration Guide](/guides/migration-v4) and the [Type 8→9 Migration Guide](/guides/migration-v2.4-promotion-deprecation).
 
 ## Table of Contents
 
@@ -42,13 +42,13 @@ The **Promotion module** provides complete control over Wildberries advertising 
 
 | Feature | Description | Key Methods |
 |---------|-------------|-------------|
-| **Campaign Listing** | Get all campaigns with filtering | `getAdvertsV3()` (`getAdvertsV2()` is deprecated), `getCampaignCount()` |
+| **Campaign Listing** | Get all campaigns with filtering | `getAdvertsV3()`, `getCampaignCount()` |
 | **Campaign Control** | Start, pause, stop, delete | `startCampaign()`, `pauseCampaign()`, `getAdvStop()`, `getAdvDelete()` |
 | **Bidding** | Bid management in kopecks | `getBidsMinV2()`, `updateBids()` |
 | **Search Clusters** | Keyword cluster targeting | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Minus-Phrases** | Negative keyword management | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Finances** | Balance and budget management | `getAdvBalance()`, `postV2Budget()`, `createBudgetDeposit()` |
-| **Statistics** | Performance metrics | `getAdvFullstats()`, `getAdvV4Fullstats()`, `getNormqueryStats()` |
+| **Statistics** | Performance metrics | `getAdvV4Fullstats()`, `getMediaCampaignsStats()`, `getNormqueryStats()` |
 
 ## Prerequisites
 
@@ -106,9 +106,9 @@ main();
 
 ## Campaign Management
 
-### Listing Campaigns (V3 - Recommended)
+### Listing Campaigns (V3)
 
-Use `getAdvertsV3()` for modern campaign retrieval with filtering and pagination (`getAdvertsV2()` is deprecated — WB disables it on 2027-01-10):
+Use `getAdvertsV3()` to retrieve campaigns with filtering and pagination:
 
 ```typescript
 // Get a page of campaigns (50 per page by default; page.next === '' means all campaigns received)
@@ -130,8 +130,8 @@ const cpmCampaigns = await sdk.promotion.getAdvertsV3({
 });
 ```
 
-::: warning getAdvertsV2() is deprecated — WB disables it on 2027-01-10
-`GET /api/advert/v2/adverts` is switched off by Wildberries on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). 7.1.0 warns once per process when you call `getAdvertsV2()`. Migrate to **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+::: warning getAdvertsV2() was removed in SDK 9.0.0
+Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)), so SDK 9.0.0 removed `getAdvertsV2()`. Use **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Notes |
 |------------------|------------------|-------|
@@ -156,10 +156,8 @@ do {
 Rate limit: 5 req/s (200ms interval, burst 5) for Personal / Service / Base-with-secret tokens; the **Base token class** gets only 1 req/hour. Details: [Promotion module — getAdvertsV3()](/modules/promotion#getadvertsV3-get-campaigns-info-v3).
 :::
 
-The remaining `getAdvertsV2()` examples target SDK 7.0.0 and work until 2027-01-10.
-
-::: warning createAdvStat() is deprecated — WB disables it on 2027-02-15
-`POST /adv/v1/stats` is switched off by Wildberries on **2027-02-15**. Until then `createAdvStat()` keeps working and logs a once-per-process deprecation warning. Migrate to the new WB Media statistics API — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** or **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
+::: warning createAdvStat() was removed in SDK 9.0.0
+Wildberries disables `POST /adv/v1/stats` on **2027-02-15**, so SDK 9.0.0 removed `createAdvStat()`. Use the WB Media statistics API — **`getMediaCampaignsStats()`**, **`getMediaGroupsStats()`** or **`getMediaCreativesStats()`** (`POST /advert/v1/media/{campaigns|groups|creatives}/stats`).
 
 | `createAdvStat()` | `getMedia*Stats()` | Notes |
 |-------------------|--------------------|-------|
@@ -183,6 +181,7 @@ do {
 
 Rate limit: 10 req/min (6s interval, burst 10) for each method. Details: [Promotion module — WB Media Statistics](/modules/promotion#wb-media-statistics-getmedia-stats).
 :::
+
 ### Campaign Count
 
 > **Note**: `getCampaignCount()` returns counts grouped by type and status. For filtered campaign details, use `getAdvertsV3()`.
@@ -506,30 +505,17 @@ for (const payment of payments) {
 
 ## Statistics and Analytics
 
-### Full Campaign Statistics
+### Full Campaign Statistics (V4)
 
-::: warning getAdvFullstats() is deprecated — deadline 2027-02-08
-Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. `getAdvFullstats()` keeps working until then and logs a once-per-process deprecation warning. Migrate to [`getAdvV4Fullstats()`](#flat-campaign-statistics-v4---recommended-for-new-integrations): `ids: string` becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` / `boosterStats[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Full mapping: [Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+`getAdvV4Fullstats()` returns one flat row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`).
+
+::: warning getAdvFullstats() was removed in SDK 9.0.0
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**, so SDK 9.0.0 removed `getAdvFullstats()`. Use `getAdvV4Fullstats()`: `ids: string` becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` / `boosterStats[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Full mapping: [Migrating from getAdvFullstats() (v3) to getAdvV4Fullstats()](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
 ```typescript
-// Get comprehensive statistics for campaigns (v3 — deprecated, use getAdvV4Fullstats() before 2027-02-08)
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345,23456',  // Campaign IDs
-  beginDate: '2025-01-01',
-  endDate: '2025-01-31'
-});
-
-console.log('Campaign performance:', stats);
-```
-
-### Flat Campaign Statistics (V4 - Recommended for New Integrations)
-
-`getAdvV4Fullstats()` returns one flat row per campaign × item × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`) instead of the nested `days[]` structure. It replaces `getAdvFullstats()` (v3), which WB disables on **2027-02-08**.
-
-```typescript
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
-  advertIds: [12345, 23456],  // array, 1-50 IDs (v3 takes a comma-separated string)
+  advertIds: [12345, 23456],  // array, 1-50 IDs
   beginDate: '2025-01-01',
   endDate: '2025-01-31'       // max 31 days
 });
@@ -544,18 +530,18 @@ for (const row of rows) {
 
 ### Keyword Statistics
 
-> The standalone `getStatsKeywords()` method was **removed in v4.0.0** (WB disabled the underlying v0/v1 advert API). Use `getAdvFullstats()` for campaign performance — it returns per-day, per-platform, and per-SKU breakdowns including clicks, views, CTR, and spend.
+> The standalone `getStatsKeywords()` method was **removed in v4.0.0** (WB disabled the underlying v0/v1 advert API). Use `getAdvV4Fullstats()` for campaign performance — it returns per-day, per-placement, and per-SKU rows including clicks, views, CTR, and spend. For keyword clusters, use `getNormqueryStats()` (see [Search Clusters](#search-clusters-normquery)).
 
 ```typescript
-// Get campaign statistics (use for keyword/SKU-level performance)
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345',
+// Per-SKU performance for one campaign
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345],
   beginDate: '2025-01-01',
-  endDate: '2025-01-07'  // max 7 days for keyword-level granularity
+  endDate: '2025-01-07'
 });
 
-for (const campaign of stats) {
-  console.log(`Campaign ${campaign.advertId}: ${campaign.views} views, ${campaign.clicks} clicks, CTR ${campaign.ctr}%`);
+for (const row of rows.filter((r) => r.conversionType === 'direct')) {
+  console.log(`${row.date} item ${row.nmId} (${row.placement}): ${row.views} views, ${row.clicks} clicks, CTR ${row.ctr}%`);
 }
 ```
 
@@ -572,13 +558,13 @@ The table lists replacements for methods removed in v3.0.0. The SDK also removed
 | `getAdvPause()` | `pauseCampaign(id)` | Renamed |
 | `createSeacatSaveAd()` | `createCampaign(data)` | Renamed |
 | `getAutoGetnmtoadd()` | `getSupplierNms(subjectIds)` | Type 9 campaigns |
-| `getAutoStatWords()` | `getAdvFullstats()` | Universal statistics |
-| `getStatWords()` | `getAdvFullstats()` | Keyword stats via full stats |
-| `createAdvFullstat()` | `getAdvFullstats()` | v2 POST → v3 GET |
+| `getAutoStatWords()` | `getAdvV4Fullstats()` | Universal statistics (`getAdvFullstats()` until 9.0.0) |
+| `getStatWords()` | `getAdvV4Fullstats()` | Keyword stats via full stats (`getAdvFullstats()` until 9.0.0) |
+| `createAdvFullstat()` | `getAdvV4Fullstats()` | v2 POST → v3 GET → v4 GET (`getAdvFullstats()` removed in 9.0.0) |
 
 ## Removed Methods (v4.0.0)
 
-For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until WB disables it on 2027-01-10. 7.1.0 adds `getAdvertsV3({ advertIds: '12345,23456' })`.
+For campaign details, use `getAdvertsV3({ advertIds: '12345,23456' })` (`getAdvertsV2()` was removed in 9.0.0).
 
 | Removed Method | Replacement | Notes |
 |-------------------|-------------|-------|
@@ -588,7 +574,7 @@ For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until 
 | `updateAuctionBid()` | `updateBids()` | Rubles→kopecks |
 | `createAutoUpdatenm()` | `updateCampaignProducts()` | Type 9 campaigns |
 | `createAutoSetExcluded()` | `setMinusPhrases()` | Minus-phrase management |
-| `getStatsKeywords()` | `getAdvFullstats()` | Keyword stats via full stats |
+| `getStatsKeywords()` | `getAdvV4Fullstats()` | Keyword stats via full stats (`getAdvFullstats()` removed in 9.0.0) |
 
 ### Migration Example
 
@@ -598,7 +584,7 @@ For campaign details on 7.0.0, use `getAdvertsV2({ ids: '12345,23456' })` until 
 
 // Campaign counts
 const counts = await sdk.promotion.getCampaignCount();
-// Campaign details in 7.1.0
+// Campaign details
 const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: '12345,23456' });
 ```
 
@@ -638,7 +624,7 @@ import {
 
 async function manageCampaign(campaignId: number) {
   try {
-    const campaigns = await sdk.promotion.getAdvertsV2({ ids: String(campaignId) });
+    const campaigns = await sdk.promotion.getAdvertsV3({ advertIds: String(campaignId) });
     // Process campaigns...
   } catch (error) {
     if (error instanceof RateLimitError) {
@@ -693,7 +679,6 @@ The Promotion API uses different rate limits for different endpoint categories:
 |----------|-------------|----------|-------|---------|
 | **Campaign Control** | 300 | 200ms | 5 | `startCampaign`, `pauseCampaign`, `getAdvStop`, `getAdvDelete` |
 | **Campaign Info (V3)** | 300 | 200ms | 5 | `getAdvertsV3`, `getCampaignCount` (Base token class: 1 req/hour) |
-| **Campaign Info (V2, deprecated)** | 300 | 200ms | 5 | `getAdvertsV2` |
 | **Bid Updates** | 300 | 200ms | 5 | `updateBids` |
 | **Min Bids** | 20 | 3s | 5 | `getBidsMinV2` |
 | **Balance** | 60 | 1s | 5 | `getAdvBalance` |
@@ -701,34 +686,34 @@ The Promotion API uses different rate limits for different endpoint categories:
 | **NormQuery Stats** | 10 | 6s | 20 | `getNormqueryStats` |
 | **NormQuery Bids** | 300 | 200ms | 10 | `getNormqueryBids`, `deleteNormqueryBids` |
 | **NormQuery Set Bids** | 120 | 500ms | 4 | `setNormqueryBids` |
-| **Full Statistics** | 3 | 20s | 1 | `getAdvFullstats`, `getAdvV4Fullstats` (Base token class: 1 req/hour) |
-| **WB Media Statistics** | 10 | 6s | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (replace deprecated `createAdvStat`) |
+| **Full Statistics** | 3 | 20s | 1 | `getAdvV4Fullstats` (Base token class: 1 req/hour) |
+| **WB Media Statistics** | 10 | 6s | 10 | `getMediaCampaignsStats`, `getMediaGroupsStats`, `getMediaCreativesStats` (replace `createAdvStat`, removed in 9.0.0) |
 
 ### Rate Limit Tips
 
 - The SDK handles rate limiting automatically with queuing and retry
-- **Statistics methods are slowest** - `getAdvFullstats()` and `getAdvV4Fullstats()` allow only 3 requests per minute
+- **Statistics methods are slowest** - `getAdvV4Fullstats()` allows only 3 requests per minute
 - **NormQuery stats** are also limited at 10 requests per minute
 - **Batch your operations** when possible to reduce API calls
-- Filter campaigns on the server. This example uses `getAdvertsV2()` on SDK 7.0.0. In 7.1.0, use `getAdvertsV3()` with `paymentType`.
+- Filter campaigns on the server with `statuses` and `paymentType`.
 
 ```typescript
 // Efficient: Filter on server side
-const activeCampaigns = await sdk.promotion.getAdvertsV2({
+const activeCampaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9', // Only active
-  payment_type: 'cpm'
+  paymentType: 'cpm'
 });
 
 // Inefficient: Fetch all and filter locally
-const allCampaigns = await sdk.promotion.getAdvertsV2();
-const filtered = allCampaigns.adverts?.filter(c => c.status === 9);
+const allCampaigns = await sdk.promotion.getAdvertsV3();
+const filtered = allCampaigns.adverts.filter(c => c.status === 9);
 ```
 
 ## Best Practices
 
 ### 1. Use Current Methods
 
-Use `getAdvertsV3()` for campaign details starting with 7.1.0.
+Use `getAdvertsV3()` for campaign details.
 
 ```typescript
 // ✅ Recommended
@@ -751,7 +736,7 @@ const campaigns = await sdk.promotion.getAdvertsV3({
 });
 
 // Don't poll statistics too frequently
-// getAdvFullstats and getAdvV4Fullstats have a 20-second interval limit
+// getAdvV4Fullstats has a 20-second interval limit
 ```
 
 ### 3. Handle Type 9 Campaigns
@@ -773,15 +758,15 @@ const campaignId = await sdk.promotion.createCampaign({
 
 ```typescript
 async function monitorCampaigns() {
-  const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
+  const campaigns = await sdk.promotion.getAdvertsV3({ statuses: '9' });
 
-  for (const campaign of campaigns.adverts ?? []) {
+  for (const campaign of campaigns.adverts) {
     // Check budget
-    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaign.id] });
+    const budgets = await sdk.promotion.postV2Budget({ advertIds: [campaign.advertId] });
     const budget = budgets.adverts[0];
 
     if ((budget?.total ?? 0) < 1000) {
-      console.warn(`Campaign ${campaign.id} has low budget: ${budget?.total} rubles`);
+      console.warn(`Campaign ${campaign.advertId} has low budget: ${budget?.total} rubles`);
     }
   }
 }

@@ -94,14 +94,8 @@ const METHODS: Row[] = [
   row('getAdvCount', 'GET', '/adv/v1/count', 'advCount', 'read'),
   row('getAdvAdverts', 'GET', '/adv/v1/adverts', 'advAdverts', 'read'),
   row('getAdvAdvert', 'GET', '/adv/v1/advert', 'advAdvert', 'read', [{ id: 1 }]),
-  row('getAdvFullstats', 'GET', '/adv/v3/fullstats', 'advFullstats', 'read', [
-    { ids: '1', ...period },
-  ]),
   row('getAdvV4Fullstats', 'GET', '/api/advert/v4/fullstats', 'advV4Fullstats', 'read', [
     { advertIds: [1], nmIds: [1], ...period },
-  ]),
-  row('createAdvStat', 'POST', '/adv/v1/stats', 'postAdvStats', 'read', [
-    [{ id: 1, dates: ['2026-01-01'] }],
   ]),
   row(
     'getMediaCampaignsStats',
@@ -186,7 +180,6 @@ const METHODS: Row[] = [
     { ...cluster, norm_queries: ['x'] },
   ]),
   row('getAdvertsV3', 'GET', '/api/advert/v3/adverts', 'advertsV3', 'read'),
-  row('getAdvertsV2', 'GET', '/api/advert/v2/adverts', 'advertsV2', 'read'),
   row('getBidsMinV2', 'POST', '/api/advert/v1/bids/min', 'bidsMinV1', 'read', [
     { advert_id: 1, nm_ids: [1], payment_type: 'cpm', placement_types: ['search'] },
   ]),
@@ -293,7 +286,8 @@ const STATE_CHANGING = [
 ];
 
 /**
- * Registry keys for methods removed before v3.1.0. They stay in the public registry
+ * Registry keys for removed methods: those removed before v3.1.0, and the three
+ * WB-disabled methods 9.0.0 removed (task-416). They stay in the public registry
  * with the values they had, so `operationMetadata['promotion.<old>']` keeps answering.
  */
 const HISTORICAL: Record<string, { readonly: boolean; rateLimitKey: string }> = {
@@ -326,6 +320,10 @@ const HISTORICAL: Record<string, { readonly: boolean; rateLimitKey: string }> = 
   'promotion.createAdvFullstat': { readonly: true, rateLimitKey: 'promotion.postAdvFullstats' },
   'promotion.getAutoStatWords': { readonly: true, rateLimitKey: 'promotion.advAutoStatWords' },
   'promotion.getStatWords': { readonly: true, rateLimitKey: 'promotion.advStatWords' },
+  // Removed in 9.0.0 (task-416)
+  'promotion.getAdvFullstats': { readonly: true, rateLimitKey: 'promotion.advFullstats' },
+  'promotion.createAdvStat': { readonly: true, rateLimitKey: 'promotion.postAdvStats' },
+  'promotion.getAdvertsV2': { readonly: true, rateLimitKey: 'promotion.advertsV2' },
 };
 
 type AnyMethod = (...args: unknown[]) => Promise<unknown>;
@@ -564,7 +562,7 @@ describe('Promotion retry classification (task-297)', () => {
         expect(operationMetadata[key], key).toEqual({ ...pinned, category: 'advert' });
         expect(current.has(pinned.rateLimitKey), key).toBe(false);
       }
-      expect(Object.keys(HISTORICAL)).toHaveLength(17);
+      expect(Object.keys(HISTORICAL)).toHaveLength(20);
     });
 
     it('no rateLimitKey in the whole registry is shared by a read and a write', () => {

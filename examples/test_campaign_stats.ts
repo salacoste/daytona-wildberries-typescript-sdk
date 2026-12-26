@@ -48,7 +48,7 @@ async function main() {
     console.log('\n📊 2. Full Stats (Last 7 days):');
     console.log('-'.repeat(40));
     try {
-      // getAdvFullstats() is deprecated (WB disables it on 2027-02-08) — use the
+      // SDK 9.0.0 removed getAdvFullstats() (WB disables it on 2027-02-08) — use the
       // v4 endpoint: up to 50 campaign IDs, period of at most 31 days.
       const fullStats = await sdk.promotion.getAdvV4Fullstats({
         advertIds: [CAMPAIGN_ID],

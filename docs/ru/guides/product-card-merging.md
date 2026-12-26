@@ -508,30 +508,26 @@ console.log(`Общая Конверсия: ${(totals.orders / totals.views * 10
 
 ```typescript
 // Получить статистику кампании для рекламируемого варианта
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(123456), // ID кампании
+const campaignId = 123456; // ID кампании
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: '2026-01-01',
-  endDate: '2026-01-07'
+  endDate: '2026-01-07',
 });
-const campaign = stats[0];
 
-if (campaign) {
-  console.log(`Производительность кампании ${campaign.advertId}:`);
-  console.log(`  Клики: ${campaign.clicks}`);
-  console.log(`  Показы: ${campaign.views}`);
-  console.log(`  CTR: ${campaign.ctr}%`);
-  console.log(`  Заказы: ${campaign.orders}`);
-  console.log(`  Расход: ${campaign.sum}₽`);
+const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
+const views = rows.reduce((sum, row) => sum + row.views, 0);
+console.log(`Производительность кампании ${campaignId}:`);
+console.log(`  Клики: ${clicks}`);
+console.log(`  Показы: ${views}`);
+console.log(`  CTR: ${views > 0 ? ((clicks / views) * 100).toFixed(2) : 0}%`);
+console.log(`  Заказы: ${rows.reduce((sum, row) => sum + row.orders, 0)}`);
+console.log(`  Расход: ${rows.reduce((sum, row) => sum + row.sum, 0)}₽`);
 
-  // Разбивка по SKU (день -> платформа -> nmID): какой вариант получил трафик
-  for (const day of campaign.days ?? []) {
-    for (const app of day.apps ?? []) {
-      for (const nm of app.nms ?? []) {
-        console.log(`${day.date} nmID ${nm.nmId} (платформа ${app.appType}): ` +
-          `${nm.views} показов, ${nm.clicks} кликов, ${nm.orders} заказов`);
-      }
-    }
-  }
+// Строки по SKU (дата × размещение × nmID): какой вариант получил трафик
+for (const row of rows) {
+  console.log(`${row.date} nmID ${row.nmId} (${row.placement}, ${row.conversionType}): ` +
+    `${row.views} показов, ${row.clicks} кликов, ${row.orders} заказов`);
 }
 ```
 
@@ -573,20 +569,18 @@ async function getComprehensiveAdAnalytics(
 ): Promise<AdvertisingAnalytics> {
 
   // 1. Получить производительность кампании
-  const stats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
+  const { rows } = await sdk.promotion.getAdvV4Fullstats({
+    advertIds: [campaignId],
     beginDate: dateRange.begin,
-    endDate: dateRange.end
+    endDate: dateRange.end,
   });
-  const campaign = stats[0];
-  if (!campaign) throw new Error(`Нет статистики по кампании ${campaignId}`);
+  if (rows.length === 0) throw new Error(`Нет статистики по кампании ${campaignId}`);
 
-  const campaignMetrics = {
-    clicks: campaign.clicks,
-    impressions: campaign.views,
-    spend: campaign.sum,
-    attributedOrders: campaign.orders
-  };
+  const campaignMetrics = rows.reduce((acc, row) => ({
+    clicks: acc.clicks + row.clicks,
+    impressions: acc.impressions + row.views,
+    spend: acc.spend + row.sum,
+    attributedOrders: acc.attributedOrders + row.orders,
   }), { clicks: 0, impressions: 0, spend: 0, attributedOrders: 0 });
 
   // 2. Получить все варианты в склеенной карточке
@@ -815,18 +809,16 @@ const tests: VariantTest[] = [
 async function analyzeABTest() {
   for (const test of tests) {
     // Получить статистику кампании
-    const stats = await sdk.promotion.getAdvFullstats({
-      ids: String(test.campaignId),
+    const { rows } = await sdk.promotion.getAdvV4Fullstats({
+      advertIds: [test.campaignId],
       beginDate: '2026-01-01',
-      endDate: '2026-01-07'
+      endDate: '2026-01-07',
     });
-    const campaign = stats[0];
 
-    const metrics = {
-      impressions: campaign?.views ?? 0,
-      clicks: campaign?.clicks ?? 0,
-      spend: campaign?.sum ?? 0
-    };
+    const metrics = rows.reduce((acc, row) => ({
+      impressions: acc.impressions + row.views,
+      clicks: acc.clicks + row.clicks,
+      spend: acc.spend + row.sum,
     }), { impressions: 0, clicks: 0, spend: 0 });
 
     // Получить продажи склеенной карточки (v3 API)
@@ -1338,12 +1330,12 @@ async function generateFinancialReport(
 ): Promise<ComprehensiveFinancialReport> {
 
   // Получить данные кампании
-  const campaignStats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
+  const { rows: campaignRows } = await sdk.promotion.getAdvV4Fullstats({
+    advertIds: [campaignId],
     beginDate: dateRange.begin,
-    endDate: dateRange.end
+    endDate: dateRange.end,
   });
-  const totalAdSpend = campaignStats.reduce((sum, s) => sum + s.sum, 0);
+  const totalAdSpend = campaignRows.reduce((sum, row) => sum + row.sum, 0);
 
   // Получить варианты склеенной карточки
   const mergedCard = await sdk.products.getCardsList({
@@ -1675,15 +1667,15 @@ async function optimizeMergedCardAds(imtID: number, campaignId: number) {
   });
 
   // Получить производительность кампании
-  const campaignStats = await sdk.promotion.getAdvFullstats({
-    ids: String(campaignId),
+  const { rows: campaignRows } = await sdk.promotion.getAdvV4Fullstats({
+    advertIds: [campaignId],
     beginDate: dateRange.begin,
-    endDate: dateRange.end
+    endDate: dateRange.end,
   });
 
-  const totalSpend = campaignStats.reduce((sum, s) => sum + s.sum, 0);
-  const totalClicks = campaignStats.reduce((sum, s) => sum + s.clicks, 0);
-  const totalImpressions = campaignStats.reduce((sum, s) => sum + s.views, 0);
+  const totalSpend = campaignRows.reduce((sum, row) => sum + row.sum, 0);
+  const totalClicks = campaignRows.reduce((sum, row) => sum + row.clicks, 0);
+  const totalImpressions = campaignRows.reduce((sum, row) => sum + row.views, 0);
 
   const totalRevenue = (sales.data || []).reduce((sum, v) =>
     sum + (v.ordersCount || 0) * (v.avgPriceRub || 0), 0);

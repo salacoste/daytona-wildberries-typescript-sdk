@@ -277,74 +277,77 @@ This endpoint is useful for category-level trend analysis without loading indivi
 
 Advertising funnel data comes from the Promotion module. While the Analytics module tracks all organic traffic, the Promotion module provides metrics specifically for paid advertising campaigns.
 
-### Full Campaign Statistics: getAdvFullstats()
+### Full Campaign Statistics: getAdvV4Fullstats()
 
-::: danger getAdvFullstats() is deprecated — deadline 2027-02-08
-Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. The examples in this section keep working until then and log a once-per-process deprecation warning. Migrate to `getAdvV4Fullstats()`: `ids` (comma-separated string) becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Mapping table: [Promotion module — migrating from v3 to v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+::: info Removed in SDK 9.0.0
+SDK 9.0.0 removed `getAdvFullstats()` (WB disables `GET /adv/v3/fullstats` on 2027-02-08); use `getAdvV4Fullstats()`. Mapping table: [Promotion module — migrating from v3 to v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
-The primary method for retrieving advertising performance data (v3; deprecated — see above).
+The primary method for retrieving advertising performance data. It returns flat rows — one per campaign × product (`nmId`) × date × placement × conversion type.
 
 **Rate limit**: 3 requests/minute, 20-second interval
 
 ```typescript
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '24483511,23332267',   // Campaign IDs as comma-separated string
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [24483511, 23332267], // Campaign IDs as a number array
   beginDate: '2026-01-01',
-  endDate: '2026-01-31'
+  endDate: '2026-01-31',
 });
 
-for (const campaign of stats) {
-  console.log(`Campaign ${campaign.advertId}:`);
-  console.log(`  Views: ${campaign.views}, Clicks: ${campaign.clicks}`);
-  console.log(`  CTR: ${campaign.ctr}%, CPC: ${campaign.cpc} RUB`);
-  console.log(`  Orders: ${campaign.orders}, Revenue: ${campaign.sum_price} RUB`);
-  console.log(`  Spent: ${campaign.sum} RUB`);
-  console.log(`  Add to basket: ${campaign.atbs}`);
-  console.log(`  Conversion rate: ${campaign.cr}%`);
-  console.log(`  Canceled: ${campaign.canceled}`);
+for (const row of rows) {
+  console.log(`Campaign ${row.advertId}, SKU ${row.nmId}, ${row.date} (${row.placement}, ${row.conversionType}):`);
+  console.log(`  Views: ${row.views}, Clicks: ${row.clicks}`);
+  console.log(`  CTR: ${row.ctr}%, CPC: ${row.cpc} ${row.currency}`);
+  console.log(`  Orders: ${row.orders}, Revenue: ${row.sumPrice} ${row.currency}`);
+  console.log(`  Spent: ${row.sum} ${row.currency}`);
+  console.log(`  Add to basket: ${row.atbs}`);
+  console.log(`  Conversion rate: ${row.cr}%`);
+  console.log(`  Canceled: ${row.canceled}`);
 }
 ```
 
 ::: warning
-- Campaign IDs are passed as a **string** (comma-separated), not an array
-- Maximum **100** campaign IDs per request
-- Maximum period: **31 days** from `beginDate`
+- Campaign IDs are passed as a **number array** (`advertIds`); the SDK joins them with commas
+- From **1 to 50** campaign IDs per request
+- Maximum period: **31 days** from `beginDate` (not checked client-side)
 - Only works for campaigns in statuses: 7 (completed), 9 (active), 11 (paused)
 :::
 
-#### Nested Data Structure
+#### Flat Row Structure
 
-The response includes a nested breakdown: `days[] -> apps[] -> nms[]`
+Each row carries its own dimensions, so there is no nested `days[] -> apps[] -> nms[]` tree to walk:
 
-- **days**: Daily breakdown of stats
-- **apps**: Platform breakdown (1 = Website, 32 = Android, 64 = iOS)
-- **nms**: SKU-level (nmId) breakdown within each platform
+- **date**: the day the row covers (`YYYY-MM-DD`)
+- **nmId**: the SKU (WB article number)
+- **placement**: `search` or `recommendation`
+- **conversionType**: `direct`, `multicard` or `associated` — `clicks` and `sum` are filled only for `direct`
 
-This allows drill-down from campaign totals to individual product performance per platform per day.
+Group rows by any combination of these fields to drill down from campaign totals to individual product performance per placement per day.
 
-### Keyword & SKU Performance: getAdvFullstats()
+### SKU Performance: getAdvV4Fullstats()
 
-> The standalone `getStatsKeywords()`, `getStatWords()`, and `getAutoStatWords()` methods were **removed in v4.0.0**. Use `getAdvFullstats()` for all advertising performance data — it returns per-day, per-platform, and per-SKU breakdowns.
+> The standalone `getStatsKeywords()`, `getStatWords()`, and `getAutoStatWords()` methods were **removed in v4.0.0**. Use `getAdvV4Fullstats()` for advertising performance data — it returns per-day, per-SKU and per-placement rows.
 
 **Rate limit**: 3 requests/minute, 20s interval
 
 ```typescript
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '24483511',
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [24483511],
   beginDate: '2026-01-01',
-  endDate: '2026-01-07'
+  endDate: '2026-01-07',
 });
 
-// SKU-level aggregation across days and platforms
-for (const campaign of stats) {
-  for (const day of campaign.days ?? []) {
-    for (const app of day.apps ?? []) {
-      for (const nm of app.nms ?? []) {
-        console.log(`SKU ${nm.nmId}: ${nm.views} views, ${nm.clicks} clicks, ${nm.orders} orders`);
-      }
-    }
-  }
+// SKU-level aggregation across days and placements
+const bySku = new Map<number, { views: number; clicks: number; orders: number }>();
+for (const row of rows) {
+  const sku = bySku.get(row.nmId) ?? { views: 0, clicks: 0, orders: 0 };
+  sku.views += row.views;
+  sku.clicks += row.clicks;
+  sku.orders += row.orders;
+  bySku.set(row.nmId, sku);
+}
+for (const [nmId, sku] of bySku) {
+  console.log(`SKU ${nmId}: ${sku.views} views, ${sku.clicks} clicks, ${sku.orders} orders`);
 }
 ```
 
@@ -361,7 +364,7 @@ This is the most valuable analytical pattern -- combining organic funnel data fr
 │   Analytics Module   │     │   Promotion Module   │
 │   (Organic Funnel)   │     │   (Advertising)      │
 │                      │     │                      │
-│  getSalesFunnel      │     │  getAdvFullstats()   │
+│  getSalesFunnel      │     │  getAdvV4Fullstats() │
 │  Products()          │     │  (universal stats)   │
 │  ProductsHistory()   │     │                      │
 │  GroupedHistory()    │     │                      │
@@ -410,13 +413,13 @@ async function crossChannelAnalysis(
     ?.flatMap(g => g.advert_list?.map(a => a.advertId) ?? [])
     .filter((id): id is number => id !== undefined);
 
-  // Step 3: Get advertising stats (max 100 IDs per request)
-  const adStats = campaignIds && campaignIds.length > 0
-    ? await sdk.promotion.getAdvFullstats({
-        ids: campaignIds.slice(0, 100).join(','),
+  // Step 3: Get advertising stats (max 50 IDs per request)
+  const adRows = campaignIds && campaignIds.length > 0
+    ? (await sdk.promotion.getAdvV4Fullstats({
+        advertIds: campaignIds.slice(0, 50),
         beginDate: period.start,
         endDate: period.end,
-      })
+      })).rows
     : [];
 
   // Step 4: Build SKU-level advertising metrics map
@@ -424,22 +427,16 @@ async function crossChannelAnalysis(
     clicks: number; views: number; orders: number; spent: number;
   }>();
 
-  for (const campaign of adStats) {
-    if (!campaign.days) continue;
-    for (const day of campaign.days as any[]) {
-      for (const app of day.apps ?? []) {
-        for (const nm of app.nms ?? []) {
-          const existing = adMetrics.get(nm.nmId) ?? {
-            clicks: 0, views: 0, orders: 0, spent: 0,
-          };
-          existing.clicks += nm.clicks ?? 0;
-          existing.views += nm.views ?? 0;
-          existing.orders += nm.orders ?? 0;
-          existing.spent += nm.sum ?? 0;
-          adMetrics.set(nm.nmId, existing);
-        }
-      }
-    }
+  // Rows are flat: each one already carries nmId
+  for (const row of adRows) {
+    const existing = adMetrics.get(row.nmId) ?? {
+      clicks: 0, views: 0, orders: 0, spent: 0,
+    };
+    existing.clicks += row.clicks;
+    existing.views += row.views;
+    existing.orders += row.orders;
+    existing.spent += row.sum;
+    adMetrics.set(row.nmId, existing);
   }
 
   // Step 5: Combine organic + advertising data per product
@@ -854,10 +851,10 @@ function checkStockHealth(products: Array<{ product: any; statistic: any }>) {
 | `getSalesFunnelProducts()` | Analytics | 3 req/min | 20s between requests |
 | `getSalesFunnelProductsHistory()` | Analytics | 3 req/min | 20s between requests |
 | `getSalesFunnelGroupedHistory()` | Analytics | 3 req/min | 20s between requests |
-| `getAdvFullstats()` | Promotion | 3 req/min | 20s between requests |
+| `getAdvV4Fullstats()` | Promotion | 3 req/min | 20s between requests |
 
 ::: warning Removed in v4.0.0
-The standalone `getStatsKeywords()`, `getStatWords()`, and `getAutoStatWords()` methods were **removed in v4.0.0** (WB disabled the underlying v0/v1 advert API). They are no longer available — use `getAdvFullstats()` for all advertising performance data. See `docs/guides/migration-v4.md` for the full replacement table.
+The standalone `getStatsKeywords()`, `getStatWords()`, and `getAutoStatWords()` methods were **removed in v4.0.0** (WB disabled the underlying v0/v1 advert API). They are no longer available — use `getAdvV4Fullstats()` for advertising performance data (its v3 predecessor `getAdvFullstats()` was removed in v9.0.0). See `docs/guides/migration-v4.md` for the full replacement table.
 :::
 
 ### Sequential Polling with Rate Limit Safety
@@ -891,20 +888,20 @@ async function safeFunnelRequest<T>(
 
 ### Batch Campaign IDs
 
-When fetching advertising stats, batch up to 100 campaign IDs per request:
+When fetching advertising stats, batch up to 50 campaign IDs per request:
 
 ```typescript
 async function batchAdStats(sdk: WildberriesSDK, ids: number[], period: { start: string; end: string }) {
   const results = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    const batch = ids.slice(i, i + 100);
-    const stats = await sdk.promotion.getAdvFullstats({
-      ids: batch.join(','),
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    const { rows } = await sdk.promotion.getAdvV4Fullstats({
+      advertIds: batch,
       beginDate: period.start,
       endDate: period.end,
     });
-    results.push(...stats);
-    if (i + 100 < ids.length) await delay(21_000);
+    results.push(...rows);
+    if (i + 50 < ids.length) await delay(21_000);
   }
   return results;
 }
@@ -1017,32 +1014,26 @@ async function analyticsDashboard() {
     await delay(21_000);
 
     // 3. Fetch advertising stats
-    let adStats: any[] = [];
+    let adRows: Awaited<ReturnType<typeof sdk.promotion.getAdvV4Fullstats>>['rows'] = [];
     if (activeIds.length > 0) {
       console.log(`Fetching ad stats for ${activeIds.length} campaigns...`);
-      adStats = await sdk.promotion.getAdvFullstats({
-        ids: activeIds.slice(0, 100).join(','),
+      const response = await sdk.promotion.getAdvV4Fullstats({
+        advertIds: activeIds.slice(0, 50),
         beginDate: period.start,
         endDate: period.end,
       });
+      adRows = response.rows;
     }
 
     // 4. Build ad metrics map by nmId
     const adMap = new Map<number, { clicks: number; views: number; orders: number; spent: number }>();
-    for (const c of adStats) {
-      if (!c.days) continue;
-      for (const day of c.days as any[]) {
-        for (const app of day.apps ?? []) {
-          for (const nm of app.nms ?? []) {
-            const e = adMap.get(nm.nmId) ?? { clicks: 0, views: 0, orders: 0, spent: 0 };
-            e.clicks += nm.clicks ?? 0;
-            e.views += nm.views ?? 0;
-            e.orders += nm.orders ?? 0;
-            e.spent += nm.sum ?? 0;
-            adMap.set(nm.nmId, e);
-          }
-        }
-      }
+    for (const row of adRows) {
+      const e = adMap.get(row.nmId) ?? { clicks: 0, views: 0, orders: 0, spent: 0 };
+      e.clicks += row.clicks;
+      e.views += row.views;
+      e.orders += row.orders;
+      e.spent += row.sum;
+      adMap.set(row.nmId, e);
     }
 
     // 5. Print dashboard

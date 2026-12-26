@@ -13,7 +13,7 @@ const sdk = new WildberriesSDK({ apiKey: 'ваш-api-ключ' });
 const balance = await sdk.promotion.getAdvBalance();
 ```
 
-**Всего методов**: 56 (с релиза 7.1.0)
+**Всего методов**: 53 (с релиза 9.0.0)
 **Базовый URL**: `https://advert-api.wildberries.ru`
 
 ::: tip Именованные типы
@@ -21,7 +21,7 @@ const balance = await sdk.promotion.getAdvBalance();
 
 В релизе 7.1.0 формы запросов и ответов `getAdvBalance()`, `createBudgetDeposit()`, `getAdvUpd()`, `getAdvPayments()`, `getBidsMinV2()` и `getCalendarPromotions()` получили имена и импортируются из корня пакета: `AdvBalanceResponse`, `AdvBalanceCashback`, `BudgetDepositRequest`, `BudgetDepositParams`, `GetAdvUpdParams`, `AdvUpdItem`, `GetAdvPaymentsParams`, `AdvPaymentItem`, `BidsMinRequest`, `BidsMinResponse`, `BidsMinItem`, `BidsMinPlacementBid`, `GetCalendarPromotionsParams`, `PromotionsListResponse`, `PromotionsListResponseData`, `PromotionItem`. В версии 7.0.0 эти имена из корня пакета не экспортируются.
 
-В том же релизе из корня доступны типы управления кампаниями (`AdvIdParams`, `AdvRenameRequest`, `UpdateAuctionPlacementRequest`, `UpdateAuctionNmRequest`, `UpdateAuctionNmResponse`), медиакампаний (`AdvCountResponse`, `GetAdvAdvertsParams`, `AdvAdvertItem`, `AdvAdvertResponse`), статистики (`GetAdvFullstatsParams`, `ResponseFullStats`) и V2 (`GetAdvertsV2Params`, `GetAdvertsV2Response`).
+В том же релизе из корня доступны типы управления кампаниями (`AdvIdParams`, `AdvRenameRequest`, `UpdateAuctionPlacementRequest`, `UpdateAuctionNmRequest`, `UpdateAuctionNmResponse`), медиакампаний (`AdvCountResponse`, `GetAdvAdvertsParams`, `AdvAdvertItem`, `AdvAdvertResponse`). Типы удалённых в 9.0.0 методов (`GetAdvFullstatsParams`, `ResponseFullStats`, `GetAdvertsV2Params`, `GetAdvertsV2Response` и связанные с ними) из SDK удалены; `FullStatsItem` и `DaysV3Item` остались, чтобы `computeROAS()` принимал сохранённые данные v3.
 :::
 
 ---
@@ -49,7 +49,6 @@ const balance = await sdk.promotion.getAdvBalance();
 |-------|--------------|------------|
 | `getCampaignCount()` | `GET /adv/v1/promotion/count` | Список всех кампаний с ID, сгруппированный по типу и статусу |
 | `getAdvertsV3()` | `GET /api/advert/v3/adverts` | Детали кампаний: настройки, товары, ставки (постранично) |
-| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | Детали кампаний (V2). **Устарел** — WB отключает эндпоинт 2027-01-10 |
 
 ::: warning Удалённые методы получения кампаний
 Отдельных методов для типа 9 и для типов 4–8 больше нет: `createPromotionAdvert()` удалён в v3.0.0, `getAuctionAdverts()` — в v4.0.0. Вместо них используйте `getAdvertsV3()`. Полный список — в разделе [Удалённые методы](#удалённые-методы).
@@ -216,49 +215,6 @@ for (const campaign of page.adverts) {
 // Конкретные кампании по ID (без других фильтров)
 const byIds = await sdk.promotion.getAdvertsV3({ advertIds: '32129132,32129133' });
 ```
-
----
-
-### getAdvertsV2()
-
-::: warning Устарел
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10**. Используйте [`getAdvertsV3()`](#getadvertsv3): `ids` → `advertIds`, `payment_type` → `paymentType`, `adverts[].id` → `advertId`, добавлена пагинация `limit` / `next`.
-:::
-
-Возвращает информацию о кампаниях с единой или ручной ставкой по их статусам, типам оплаты и ID.
-
-```typescript
-async getAdvertsV2(options?: GetAdvertsV2Params): Promise<GetAdvertsV2Response>
-
-type GetAdvertsV2Params = {
-  ids?: string;                  // ID кампаний через запятую (макс. 50)
-  statuses?: string;             // -1, 4, 7, 8, 9, 11
-  payment_type?: 'cpm' | 'cpc';
-};
-
-interface GetAdvertsV2Response {
-  adverts: {
-    id: number;
-    bid_type: 'manual' | 'unified';
-    status: -1 | 4 | 7 | 8 | 9 | 11;
-    settings: {
-      payment_type: 'cpm' | 'cpc';
-      name: string;
-      placements: { search: boolean; recommendations: boolean };
-    };
-    // ...а также nm_settings (ставки в копейках), timestamps, currency
-  }[];
-}
-```
-
-**Лимит запросов**: 5 запр/сек (интервал 200мс)
-
-**Параметры**:
-| Параметр | Тип | Обязательный | Описание |
-|----------|-----|--------------|----------|
-| `ids` | string | Нет | ID кампаний через запятую (макс. 50) |
-| `statuses` | string | Нет | Фильтр по статусу |
-| `payment_type` | string | Нет | Фильтр по типу оплаты (cpm/cpc) |
 
 ---
 
@@ -828,50 +784,6 @@ for (const row of stats.rows) {
 
 ---
 
-### getAdvFullstats()
-
-::: warning Устарел
-Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Используйте [`getAdvV4Fullstats()`](#getadvv4fullstats): `ids` (строка) → `advertIds` (массив), вместо вложенной статистики `days[]` — плоские строки. При первом вызове метод выводит предупреждение об устаревании.
-:::
-
-Возвращает полную статистику кампаний.
-
-```typescript
-async getAdvFullstats(options?: GetAdvFullstatsParams): Promise<ResponseFullStats>
-
-type GetAdvFullstatsParams = {
-  ids: string;           // ID кампаний через запятую
-  beginDate: string;     // YYYY-MM-DD
-  endDate: string;       // YYYY-MM-DD
-};
-
-// Сокращённая форма результата
-type ResponseFullStats = {
-  advertId: number;
-  views: number;
-  clicks: number;
-  ctr: number;
-  cpc: number;
-  sum: number;
-  atbs: number;
-  orders: number;
-  cr: number;
-  shks: number;
-  sum_price: number;
-  canceled: number;
-  currency?: string;
-  // ...а также days (статистика по дням) и boosterStats
-}[];
-```
-
-**Лимит запросов**: 3 запр/мин (интервал 20с)
-
-**Требования**:
-- Максимальный период: 31 день
-- Кампания в статусе `7`, `9` или `11`
-
----
-
 ### getSearchClusterStats()
 
 Возвращает статистику по поисковым кластерам кампании за период. Используйте этот метод вместо удалённых методов статистики по ключевым словам (см. [Удалённые методы](#удалённые-методы)).
@@ -1254,7 +1166,6 @@ console.log(`Валюта: ${config.currency}, шаг CPM-ставки: ${config
 | `getMediaCampaignsStats(data, options?)` | Статистика WB Медиа по кампаниям |
 | `getMediaGroupsStats(data, options?)` | Статистика WB Медиа по группам |
 | `getMediaCreativesStats(data, options?)` | Статистика WB Медиа по креативам |
-| `createAdvStat(data)` | Статистика медиакампаний. **Устарел** — WB отключает `POST /adv/v1/stats` 2027-02-15, используйте методы `getMedia*Stats()` |
 
 **Рекомендации товаров в карточке**:
 | Метод | Назначение |
@@ -1288,8 +1199,11 @@ console.log(`Валюта: ${config.currency}, шаг CPM-ставки: ${config
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
 | `getStatsKeywords()` | v4.0.0 | `getSearchClusterStats()`; сводная статистика кампаний — `getAdvV4Fullstats()` |
 | `getAdvBudget()` | v7.0.0 | `postV2Budget()` |
+| `getAdvertsV2()` | 9.0.0 | `getAdvertsV3()` — WB отключает `GET /api/advert/v2/adverts` 2027-01-10 |
+| `getAdvFullstats()` | 9.0.0 | `getAdvV4Fullstats()` — WB отключает `GET /adv/v3/fullstats` 2027-02-08 |
+| `createAdvStat()` | 9.0.0 | `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` — WB отключает `POST /adv/v1/stats` 2027-02-15 |
 
-Подробности переноса: [руководство по миграции на v3.0](/ru/guides/migration-v3) и [руководство по миграции на v4.0.0](/guides/migration-v4) (на английском).
+Подробности переноса: [руководство по миграции на v3.0](/ru/guides/migration-v3), руководства по миграции на [v4.0.0](/guides/migration-v4) и [v9.0.0](/guides/migration-v9) (на английском).
 
 ---
 
@@ -1345,7 +1259,7 @@ try {
 | Категория | Лимит |
 |-----------|-------|
 | Списки и детали кампаний, управление кампаниями, ставки, минус-фразы | 5 запр/сек |
-| Статистика кампаний (`getAdvV4Fullstats()`, `getAdvFullstats()`) | 3 запр/мин |
+| Статистика кампаний (`getAdvV4Fullstats()`) | 3 запр/мин |
 | Статистика поисковых кластеров | 10 запр/мин |
 | Создание кампаний | 5 запр/мин |
 | Минимальные ставки (`getBidsMinV2()`) | 20 запр/мин |

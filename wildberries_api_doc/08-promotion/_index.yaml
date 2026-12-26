@@ -6,7 +6,7 @@ _base_url: N/A
 _shards:
   - file: kampanii.yaml
     domain: Кампании
-    endpoints: 5
+    endpoints: 4
     description: Campaign listing and info
   - file: sozdanie-kampaniy.yaml
     domain: Создание кампаний
@@ -34,8 +34,8 @@ _shards:
     description: Media campaign count, list, details; WB Media stats by campaigns, groups, creatives
   - file: statistika.yaml
     domain: Статистика
-    endpoints: 10
-    description: Campaign statistics (full stats, keyword stats, daily search cluster stats, media stats, search positions)
+    endpoints: 8
+    description: Campaign statistics (full stats, keyword stats, daily search cluster stats, search positions)
   - file: kalendar-aktsiy.yaml
     domain: Календарь акций
     endpoints: 4
@@ -45,8 +45,8 @@ _shards:
     endpoints: 2
     description: Seller recommendations on product cards (list and set)
 _shared_schemas: _schemas.yaml
-_total_endpoints: 68
-_deprecated_endpoints: 20
+_total_endpoints: 65
+_deprecated_endpoints: 17
 _new_endpoints_feb_2026: 9
 _base_urls:
   - https://advert-api.wildberries.ru

@@ -13,10 +13,10 @@ const sdkPackage = 'daytona-wildberries-typescript-sdk';
 // Pin the historical and checked call counts separately, including the old pickup shim.
 const pages: [string, number, number][] = [
   ['guides/in-store-pickup-batch-migration', 6, 8],
-  ['guides/migration-type8-to-type9', 2, 19],
+  ['guides/migration-type8-to-type9', 7, 14],
   ['guides/migration-v2.7-analytics-v3', 4, 3],
-  ['guides/migration-v3', 24, 23],
-  ['ru/guides/migration-v3', 6, 8],
+  ['guides/migration-v3', 25, 22],
+  ['ru/guides/migration-v3', 7, 7],
   ['modules/orders-fbs', 5, 6],
 ];
 for (const root of ['guides', 'ru/guides']) {
@@ -24,7 +24,7 @@ for (const root of ['guides', 'ru/guides']) {
     [root + '/migration-dbs-legacy-to-bulk', 16, 16],
     [root + '/migration-finance-reports-v5-to-v1', 3, 11],
     [root + '/migration-v2.3', 10, 8],
-    [root + '/migration-v2.4-promotion-deprecation', 23, 10]
+    [root + '/migration-v2.4-promotion-deprecation', 27, 6]
   );
 }
 
@@ -49,9 +49,16 @@ it.each(['guides', 'ru/guides'])('keeps the v2.4 campaign workflow connected in 
   const start = blocks.findIndex((block) => block.content.includes('function testMigration('));
   expect(start).toBeGreaterThanOrEqual(0);
   expect(blocks[start].content).toContain('await testUpdates(sdk)');
+  expect(blocks[start].content).toContain('await testStats(sdk)');
+  // The current-SDK update stays checked; the 9.0.0-removed statistics call is isolated.
   expect(blocks[start + 1].content).toContain('function testUpdates(sdk: WildberriesSDK)');
+  expect(blocks[start + 1].content).not.toContain(marker);
   expect(sdkCalls(blocks[start + 1].content).map((call) => call.method)).toEqual([
     'updateAuctionNm',
+  ]);
+  expect(blocks[start + 2].content.startsWith(marker + '\n')).toBe(true);
+  expect(blocks[start + 2].content).toContain('function testStats(sdk: WildberriesSDK)');
+  expect(sdkCalls(blocks[start + 2].content).map((call) => call.method)).toEqual([
     'getAdvFullstats',
   ]);
 });

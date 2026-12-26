@@ -75,3 +75,70 @@ const hidden = await sdk.analytics.getItemRatingV2({
 });
 for (const item of hidden.data.items) console.log(item.nmId, item.isShadowed);
 ```
+
+## Disabled promotion campaign list and statistics
+
+7.1.0 deprecated these methods, and WB disables their endpoints before 9.0.0 ships.
+9.0.0 removes them, their rate limits and the types only they used.
+
+| Removed in 9.0.0 | WB endpoint (disabled) | Use instead |
+| --- | --- | --- |
+| `sdk.promotion.getAdvertsV2()` | `GET /api/advert/v2/adverts` (2027-01-10) | `sdk.promotion.getAdvertsV3()` |
+| `sdk.promotion.getAdvFullstats()` | `GET /adv/v3/fullstats` (2027-02-08) | `sdk.promotion.getAdvV4Fullstats()` |
+| `Type100Module.getAdvFullstats()` | `GET /adv/v3/fullstats` (2027-02-08) | `sdk.promotion.getAdvV4Fullstats()` |
+| `sdk.promotion.createAdvStat()` | `POST /adv/v1/stats` (2027-02-15) | `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` |
+
+Removed root exports: `GetAdvertsV2Params`, `GetAdvertsV2Response`,
+`GetAdvFullstatsParams`, `ResponseFullStats`. Removed from `/promotion`:
+`AdvertV2`, `NmSettingV2`, `BidsKopecks`, `AdvertSettings`, `AdvertTimestamps`,
+`AdvertPlacements`, `Stat`, `StatDate`, `StatInterval`, `RequestWithCampaignID`,
+`RequestWithDate`, `RequestWithInterval`, `StatsBlok1`, `StatsBlok2`,
+`DailyStats1`, `DailyStats2`, `Stats1`, `Stats2`. The rate-limit keys
+`promotion.advertsV2`, `promotion.advFullstats`, `promotion.postAdvStats` and
+`1_0_0.advFullstats` are gone; the operation metadata keys stay.
+
+`FullStatsItem` and `DaysV3Item` remain, so `computeROAS()` still accepts v3
+statistics you saved before the upgrade.
+
+**Campaign list.** `getAdvertsV3()` is paginated: pass `next` from each response
+until it is an empty string. `ids` becomes `advertIds`, `payment_type` becomes
+`paymentType`, response fields are camelCase (`adverts[].advertId`), statuses
+`-1` and `8` are gone, and `nm_settings[].bids_kopecks` becomes `nms[].bids[]`
+with one `{ type, value }` entry per placement.
+
+```typescript
+const adverts = [];
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', next, limit: 50 });
+  adverts.push(...page.adverts);
+  next = page.next;
+} while (next !== '');
+```
+
+**Campaign statistics.** `getAdvV4Fullstats()` takes `advertIds` as an array of
+1–50 IDs and a period of at most 31 days. It returns flat `rows` (campaign ×
+product × date × `placement` × `conversionType`) instead of nested `days[]`;
+`sum_price` becomes `sumPrice`.
+
+```typescript
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [1234567],
+  beginDate: '2026-12-01',
+  endDate: '2026-12-21',
+});
+const spend = rows.reduce((total, row) => total + row.sum, 0);
+```
+
+**Media statistics.** The three `getMedia*Stats()` methods take a period
+(`dateFrom`, `dateTo`) and optional IDs in the body, and page with `next`:
+
+```typescript
+const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
+let cursor = '';
+do {
+  const page = await sdk.promotion.getMediaCampaignsStats(request, { next: cursor, limit: 50 });
+  for (const row of page.data) console.log(row.campaignId, row.sum, row.currency);
+  cursor = page.next;
+} while (cursor !== '');
+```

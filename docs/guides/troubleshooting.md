@@ -173,14 +173,14 @@ Quick lookup table for common operations and their actual SDK methods. Copy thes
 | Operation | Actual SDK Method | Notes |
 |-----------|-------------------|-------|
 | Get promotion count | `sdk.promotion.getCampaignCount()` | Active campaigns summary |
-| List campaigns | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB retires v2 on 2027-01-10. 7.1.0 adds getAdvertsV3. |
+| List campaigns | `sdk.promotion.getAdvertsV3({ statuses?, paymentType?, next?, limit? })` | Paginated: repeat with `next` until it is `''`. 9.0.0 removed `getAdvertsV2()` |
 | Create ad campaign | `sdk.promotion.createCampaign(data)` | New ad campaign |
 | Get adv balance | `sdk.promotion.getAdvBalance()` | Advertising balance |
 | Get adv budget | `sdk.promotion.postV2Budget({ advertIds })` | Campaign budgets (1–50 IDs per request) |
 | Deposit budget | `sdk.promotion.createBudgetDeposit(data, { id })` | Add funds to campaign |
 | Start campaign | `sdk.promotion.startCampaign(id)` | Start/resume campaign |
 | Pause campaign | `sdk.promotion.pauseCampaign(id)` | Pause campaign |
-| Get full stats | `sdk.promotion.getAdvV4Fullstats({ advertIds, beginDate, endDate })` | Flat campaign statistics. `getAdvFullstats()` (v3) is deprecated — WB disables it on 2027-02-08 |
+| Get full stats | `sdk.promotion.getAdvV4Fullstats({ advertIds, beginDate, endDate })` | Flat campaign statistics. 9.0.0 removed `getAdvFullstats()` (v3) |
 
 ### Tariffs
 

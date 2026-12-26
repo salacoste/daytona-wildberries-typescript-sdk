@@ -29,7 +29,6 @@ const mediaStats = quota(10, 60, 10);
 // The published Basic-with-secret rows use the Personal/Service quota.
 const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.getCampaignCount': [fivePerSecond, 4],
-  'promotion.advertsV2': [fivePerSecond, 1],
   'promotion.advertsV3': [fivePerSecond, 1],
   'promotion.bidsMinV1': [quota(20, 60, 5), 5],
   'promotion.createCampaign': [fivePerMinute, 5],
@@ -64,10 +63,8 @@ const promotionQuotas: Record<string, [PublishedQuota, number?]> = {
   'promotion.advCount': [tenPerSecond, 1],
   'promotion.advAdverts': [tenPerSecond, 1],
   'promotion.advAdvert': [tenPerSecond, 5],
-  'promotion.advFullstats': [quota(3, 60, 1), 1],
-  // GET /api/advert/v4/fullstats — same published quota as v3 (task-255)
+  // GET /api/advert/v4/fullstats — same published quota as the removed v3 (task-255)
   'promotion.advV4Fullstats': [quota(3, 60, 1), 1],
-  'promotion.postAdvStats': [tenPerSecond, 1],
   'promotion.mediaCampaignsStats': [mediaStats],
   'promotion.mediaGroupsStats': [mediaStats],
   'promotion.mediaCreativesStats': [mediaStats],
@@ -114,6 +111,4 @@ export const basicRateLimits: ReadonlyMap<string, readonly [RateLimitConfig, Rat
     ),
     // wildberries_api_doc/11-analytics.yaml and 12-reports.yaml
     ['analytics.postV1OrderFeed', [quota(1, 10_800, 1), quota(1, 60, 1)]],
-    // wildberries_api_doc/99-supplemental.yaml — same published row as promotion.advFullstats
-    ['1_0_0.advFullstats', [quota(1, 3600, 1), quota(3, 60, 1)]],
   ]);

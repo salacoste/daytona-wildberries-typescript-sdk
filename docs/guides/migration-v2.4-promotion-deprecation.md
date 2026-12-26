@@ -11,7 +11,7 @@ The steps below describe the v2.4 migration. For code targeting 7.0.0 or later, 
 **Source**: [Wildberries Release Notes #429](https://dev.wildberries.ru/en/release-notes?id=429)
 
 ::: warning Campaign statistics by SDK version
-SDK 7.0.0 provides `getAdvFullstats()`. **7.1.0** deprecates it and adds `getAdvV4Fullstats()`. WB scheduled the v3 endpoint shutdown for 2027-02-08. The v4 method accepts `advertIds: number[]` and returns flat `rows`. See the [Advertising Statistics Guide](./advertising-statistics-guide.md).
+SDK 7.0.0 provides `getAdvFullstats()`. **7.1.0** deprecates it and adds `getAdvV4Fullstats()`. WB scheduled the v3 endpoint shutdown for 2027-02-08. The v4 method accepts `advertIds: number[]` and returns flat `rows`. **SDK 9.0.0 removed `getAdvFullstats()`**, so its examples below are kept as history; use `getAdvV4Fullstats({ advertIds, beginDate, endDate })`. See the [Advertising Statistics Guide](./advertising-statistics-guide.md).
 :::
 
 ::: warning Updated for the current SDK
@@ -20,10 +20,10 @@ This guide describes the v2.4 surface and is kept as migration history. The four
 | Method in this guide | Removed in | Current SDK method |
 |----------------------|------------|--------------------|
 | `getPromotionCount()` | v3.0.0 | `getCampaignCount()` |
-| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (7.1.0). WB plans to retire V2 on 2027-01-10. |
-| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0) or `getAdvertsV3()` (7.1.0). Change them with `updateCampaignProducts()`. |
+| `getAuctionAdverts({ ids: String(campaignId) })` | v3.0.0, restored in v3.1.0, removed again in v4.0.0 | `getAdvertsV2({ ids: String(campaignId) })` (7.0.0) → `getAdvertsV3({ advertIds: String(campaignId) })` (7.1.0). WB plans to retire V2 on 2027-01-10. SDK 9.0.0 removed `getAdvertsV2()`; use `getAdvertsV3()`. |
+| `getAutoGetnmtoadd()` | v3.0.0 | Read assigned products with `getAdvertsV2()` (7.0.0, removed in 9.0.0) or `getAdvertsV3()` (7.1.0). Change them with `updateCampaignProducts()`. |
 | `createAutoUpdatenm()` | v4.0.0 | `updateCampaignProducts()` or `updateAuctionNm()` (as in this guide) |
-| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (7.1.0) |
+| `getAutoStatWords()` | v3.0.0 | `getAdvFullstats()` (7.0.0, removed in 9.0.0) → `getAdvV4Fullstats()` (7.1.0) |
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` |
 
 Later steps: [v3.0 Migration Guide](/guides/migration-v3), [v4.0.0 Migration Guide](/guides/migration-v4).
@@ -94,12 +94,12 @@ grep -r "getAutoGetnmtoadd\|createAutoUpdatenm\|getAutoStatWords\|createAutoSetE
 |-------------------|--------------|---------------|
 | `getAutoGetnmtoadd()` | `getAuctionAdverts()` | 2 min |
 | `createAutoUpdatenm()` | `updateAuctionNm()` | 5 min |
-| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0) → `getAdvV4Fullstats()` (7.1.0) | 10 min |
+| `getAutoStatWords()` | `getAdvFullstats()` (7.0.0, removed in 9.0.0) → `getAdvV4Fullstats()` (7.1.0) | 10 min |
 | `createAutoSetExcluded()` | Type 9 campaign creation | 15 min |
 
 ### Step 3: Test and Deploy (15 minutes)
 
-The v2.4.0 example calls `testUpdates` after fetching campaign details. You can reuse `testUpdates` with SDK 7.0.0.
+The v2.4.0 example calls `testUpdates` and `testStats` after fetching campaign details. You can reuse `testUpdates` with the current SDK. `testStats` uses `getAdvFullstats()`, which SDK 9.0.0 removed.
 
 ```typescript
 // sdk-call-check: historical
@@ -113,6 +113,7 @@ async function testMigration() {
   });
   console.log('✅ Campaign fetch works:', campaigns.adverts.settings.name);
   await testUpdates(sdk);
+  await testStats(sdk);
 }
 ```
 
@@ -126,7 +127,12 @@ async function testUpdates(sdk: WildberriesSDK) {
     }]
   });
   console.log('✅ Product update works');
+}
+```
 
+```typescript
+// sdk-call-check: historical
+async function testStats(sdk: WildberriesSDK) {
   // ✅ Test: Get statistics (replaces getAutoStatWords)
   const stats = await sdk.promotion.getAdvFullstats({
     ids: String(your_campaign_id),
@@ -220,6 +226,7 @@ console.log('Excluded:', stats.excluded);
 ```
 
 ```typescript
+// sdk-call-check: historical
 // ✅ RECOMMENDED: Use universal statistics method
 const fullStats = await sdk.promotion.getAdvFullstats({
   ids: String(campaignId),
@@ -235,6 +242,8 @@ if (result) {
   console.warn('No statistics for this campaign');
 }
 ```
+
+SDK 9.0.0 removed `getAdvFullstats()`. Use `getAdvV4Fullstats({ advertIds, beginDate, endDate })` instead.
 
 **Phrase reports** — `getAdvFullstats()` breaks down campaign metrics by day, platform and product. It provides no keyword or phrase breakdown. The following `getAutoStatWords()` fields have no equivalent in the response.
 - `excluded` — excluded phrases
@@ -320,7 +329,7 @@ for (const group of campaigns.adverts ?? []) {
 
 - [ ] **Migrate to type 9 alternatives**:
   - Replace `createAutoUpdatenm()` → `updateAuctionNm()`
-  - Replace `getAutoStatWords()` → `getAdvFullstats()`
+  - Replace `getAutoStatWords()` → `getAdvFullstats()` (SDK 9.0.0 removed it; use `getAdvV4Fullstats()`)
   - Update campaign creation logic to use type 9
 
 - [ ] **Test migration** in staging environment
@@ -480,9 +489,10 @@ async function getCampaignStats(campaignId: number) {
 }
 ```
 
-In v2.4.0, `getAdvFullstats()` returns an array. Match `advertId` even when requesting one campaign. The SDK types `days` as `unknown`, so check each level before displaying any SKU rows.
+In v2.4.0, `getAdvFullstats()` returns an array. Match `advertId` even when requesting one campaign. The SDK types `days` as `unknown`, so check each level before displaying any SKU rows. SDK 9.0.0 removed `getAdvFullstats()`. Use `getAdvV4Fullstats({ advertIds, beginDate, endDate })`, which returns flat `rows` with `nmId` on each row.
 
 ```typescript
+// sdk-call-check: historical
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -655,7 +665,7 @@ const campaign = campaigns.adverts;
 console.log('Campaign products:', campaign.nm_settings.map(item => item.nm_id));
 ```
 
-Continue with the same `sdk` and `campaignId`. Both methods below are also available in 7.0.0.
+Continue with the same `sdk` and `campaignId`. `updateAuctionNm()` is also available in 7.0.0.
 
 ```typescript
 // Update products in campaign
@@ -668,7 +678,12 @@ await sdk.promotion.updateAuctionNm({
     }
   }]
 });
+```
 
+The v2.4 statistics call below uses `getAdvFullstats()`, which SDK 9.0.0 removed. Use `getAdvV4Fullstats({ advertIds, beginDate, endDate })` instead.
+
+```typescript
+// sdk-call-check: historical
 // Get comprehensive statistics (supports all campaign types)
 const fullStats = await sdk.promotion.getAdvFullstats({
   ids: String(campaignId),

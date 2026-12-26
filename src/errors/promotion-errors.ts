@@ -428,7 +428,7 @@ export class InvalidCampaignStateError extends WBAPIError {
       '  - Paused (11) → Active (9): Use startCampaign()',
       '  - Active/Paused → Completed (7): Use getAdvStop({ id })',
       '\nTo resolve this issue:',
-      '1. Check current campaign state using getAdvertsV2()',
+      '1. Check current campaign state using getAdvertsV3()',
       '2. Ensure campaign is in a valid state for this operation',
       '3. Review campaign lifecycle documentation',
     ].join('\n');

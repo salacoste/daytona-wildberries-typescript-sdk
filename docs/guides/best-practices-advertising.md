@@ -43,7 +43,7 @@ Complete guide to managing Wildberries advertising campaigns using the SDK — f
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Types 4–8 Are Legacy
-All new campaigns should use type `9`. Types 4–8 are deprecated. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in 7.1.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
+All new campaigns should use type `9`. Types 4–8 are deprecated. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). List campaigns with `getAdvertsV3()` (SDK 9.0.0 removed `getAdvertsV2()`, whose endpoint WB disables on 2027-01-10).
 :::
 
 ### Campaign Statuses
@@ -427,7 +427,7 @@ await sdk.promotion.setMinusPhrases({
 
 ### Fixed Phrases (Removed in v3.0.0)
 
-The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v3.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-level performance, use `getAdvFullstats()`.
+The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v3.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For search-cluster performance use `getNormqueryStats()`; for SKU-level performance use `getAdvV4Fullstats()`.
 
 ### Managing Products in Campaign
 
@@ -461,48 +461,38 @@ await sdk.promotion.updateCampaignProducts({
 
 ### Full Campaign Statistics
 
-::: warning getAdvFullstats() is deprecated — WB disables it on 2027-02-08
-Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. Until then `getAdvFullstats()` keeps working and logs a once-per-process deprecation warning. For new integrations use **`getAdvV4Fullstats()`** (`GET /api/advert/v4/fullstats`: `advertIds: number[]` instead of `ids: string`, flat rows instead of the nested `days[]`) — see the [Advertising Statistics Guide](./advertising-statistics-guide.md) (written in Russian). The `getAdvFullstats()` calls on this page are legacy examples that keep working until the deadline.
+`getAdvV4Fullstats()` (`GET /api/advert/v4/fullstats`) returns **flat rows**: one per campaign × SKU × date × placement (`search` / `recommendation`) × conversion type (`direct` / `multicard` / `associated`). Up to 50 campaigns per request, max 31 days. Money fields (`sum`, `cpc`, `sumPrice`) are numbers in `currency`. More in the [Advertising Statistics Guide](./advertising-statistics-guide.md) (written in Russian).
+
+::: info Removed in SDK 9.0.0
+SDK 9.0.0 removed `getAdvFullstats()` — WB disables `GET /adv/v3/fullstats` on **2027-02-08**. In `getAdvV4Fullstats()`, `ids: string` became `advertIds: number[]` and the nested `days[]` became flat rows.
 :::
 
 ::: danger Strict Rate Limit
-`getAdvFullstats()` and its replacement `getAdvV4Fullstats()` allow only **3 requests per minute** with **20-second intervals**. Exceeding this will result in 429 errors.
+`getAdvV4Fullstats()` allows only **3 requests per minute** with **20-second intervals**. Exceeding this will result in 429 errors.
 :::
 
 ```typescript
-const fullStats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),     // Comma-separated, max 100 IDs
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],     // 1–50 IDs
   beginDate: '2026-01-01',
   endDate: '2026-01-31'        // Max 31 days from beginDate
 });
 
-fullStats.forEach(stat => {
-  console.log(`Campaign ${stat.advertId}:`);
-  console.log(`  Views: ${stat.views}`);
-  console.log(`  Clicks: ${stat.clicks}`);
-  console.log(`  CTR: ${stat.ctr}%`);
-  console.log(`  CPC: ${stat.cpc}₽`);
-  console.log(`  Orders: ${stat.orders}`);
-  console.log(`  Add to cart: ${stat.atbs}`);
-  console.log(`  Conversion: ${stat.cr}%`);
-  console.log(`  Total spent: ${stat.sum}₽`);
+rows.forEach(row => {
+  console.log(`${row.date} campaign ${row.advertId}, SKU ${row.nmId} (${row.placement}/${row.conversionType}):`);
+  console.log(`  Views: ${row.views}, Clicks: ${row.clicks}, CTR: ${row.ctr}%`);
+  console.log(`  CPC: ${row.cpc} ${row.currency}, Orders: ${row.orders}, Add to cart: ${row.atbs}`);
+  console.log(`  Conversion: ${row.cr}%, Spent: ${row.sum} ${row.currency}`);
 });
 ```
 
 ### SKU-Level Performance Drill-Down
 
-The response has a nested structure: `campaign → days[] → apps[] → nms[]`.
+Every row already carries `nmId`, so a per-SKU rollup is a single pass. `clicks` and `sum` are filled only for `conversionType = 'direct'`.
 
 ```typescript
-const PLATFORMS: Record<number, string> = {
-  1: 'Website',
-  32: 'Android',
-  64: 'iOS'
-};
-
 interface SkuMetrics {
   nmId: number;
-  name: string;
   clicks: number;
   views: number;
   orders: number;
@@ -511,52 +501,45 @@ interface SkuMetrics {
 
 const skuMap = new Map<number, SkuMetrics>();
 
-for (const campaign of fullStats) {
-  for (const day of campaign.days) {
-    for (const app of day.apps) {
-      for (const nm of app.nms) {
-        const existing = skuMap.get(nm.nmId) || {
-          nmId: nm.nmId,
-          name: nm.name,
-          clicks: 0, views: 0, orders: 0, spent: 0
-        };
-        existing.clicks += nm.clicks;
-        existing.views += nm.views;
-        existing.orders += nm.orders;
-        existing.spent += nm.sum;
-        skuMap.set(nm.nmId, existing);
-      }
-    }
-  }
+for (const row of rows) {
+  const existing = skuMap.get(row.nmId) ?? { nmId: row.nmId, clicks: 0, views: 0, orders: 0, spent: 0 };
+  existing.clicks += row.clicks;
+  existing.views += row.views;
+  existing.orders += row.orders;
+  existing.spent += row.sum;
+  skuMap.set(row.nmId, existing);
 }
 
 for (const [nmId, metrics] of skuMap) {
   const cpa = metrics.orders > 0 ? (metrics.spent / metrics.orders).toFixed(2) : 'N/A';
-  console.log(`SKU ${nmId} (${metrics.name}): ${metrics.clicks} clicks, ${metrics.orders} orders, ${metrics.spent}₽ spent, CPA=${cpa}₽`);
+  console.log(`SKU ${nmId}: ${metrics.clicks} clicks, ${metrics.orders} orders, ${metrics.spent} spent, CPA=${cpa}`);
 }
 ```
 
 ### Keyword Statistics
 
-> The standalone `getStatsKeywords()` method was **removed in v4.0.0**. Use `getAdvFullstats()` (deprecated — WB disables it on 2027-02-08; for new integrations `getAdvV4Fullstats()`) for keyword/SKU-level performance — it returns per-day, per-platform, and per-SKU breakdowns including clicks, views, CTR, and spend.
+> The standalone `getStatsKeywords()` method was **removed in v4.0.0**, and `getStatWords()` (manual bids) / `getAutoStatWords()` (unified bids) in **v3.0.0**. For search-cluster (keyword) performance use `getNormqueryStats()`; for per-day, per-placement and per-SKU performance use `getAdvV4Fullstats()`.
 
 ```typescript
-// Campaign performance for last 7 days
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+// Campaign performance for last 7 days, rolled up by date
+const { rows: weekRows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: '2026-01-25',
   endDate: '2026-01-31'     // Max 31 days range
 });
 
-stats.forEach(campaign => {
-  console.log(`Campaign ${campaign.advertId}: ${campaign.views} views, ${campaign.clicks} clicks, spend=${campaign.sum}₽`);
-  campaign.days.forEach(day => {
-    console.log(`  ${day.date}: views=${day.views}, clicks=${day.clicks}, spend=${day.sum}₽`);
-  });
-});
+const byDate = new Map<string, { views: number; clicks: number; spend: number }>();
+for (const row of weekRows) {
+  const day = byDate.get(row.date) ?? { views: 0, clicks: 0, spend: 0 };
+  day.views += row.views;
+  day.clicks += row.clicks;
+  day.spend += row.sum;
+  byDate.set(row.date, day);
+}
+for (const [date, day] of byDate) {
+  console.log(`  ${date}: views=${day.views}, clicks=${day.clicks}, spend=${day.spend}`);
+}
 ```
-
-> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with 7.1.0.
 
 ### Rate-Limit-Safe Polling Pattern
 
@@ -566,29 +549,29 @@ const SAFE_DELAY = 21000; // 21 seconds between requests
 async function getStatsForCampaigns(sdk: WildberriesSDK, campaignIds: number[], period: { start: string; end: string }) {
   const results = [];
 
-  // Batch: up to 100 IDs per request
-  for (let i = 0; i < campaignIds.length; i += 100) {
-    const batch = campaignIds.slice(i, i + 100);
+  // Batch: up to 50 IDs per request
+  for (let i = 0; i < campaignIds.length; i += 50) {
+    const batch = campaignIds.slice(i, i + 50);
 
     try {
-      const stats = await sdk.promotion.getAdvFullstats({
-        ids: batch.join(','),
+      const { rows } = await sdk.promotion.getAdvV4Fullstats({
+        advertIds: batch,
         beginDate: period.start,
         endDate: period.end
       });
-      results.push(...stats);
+      results.push(...rows);
     } catch (error) {
       if (error instanceof RateLimitError) {
         console.log(`Rate limited, waiting ${error.retryAfter}ms`);
         await delay(error.retryAfter);
-        i -= 100; // Retry this batch
+        i -= 50; // Retry this batch
         continue;
       }
       throw error;
     }
 
     // Wait between batches
-    if (i + 100 < campaignIds.length) {
+    if (i + 50 < campaignIds.length) {
       await delay(SAFE_DELAY);
     }
   }
@@ -709,16 +692,13 @@ Participating in WB marketplace promotions while running advertising campaigns c
 | Most campaign operations | 5 req/sec | 200ms |
 | `createCampaign()` | 5 req/min | 12s |
 | `createBudgetDeposit()` | 1 req/sec | 1s |
-| `getAdvFullstats()` (deprecated, disabled 2027-02-08) | 3 req/min | 20s |
 | `getAdvV4Fullstats()` | 3 req/min | 20s |
 | `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | 10 req/min | 6s |
-| `createAdvStat()` (deprecated, disabled 2027-02-15) | 600 req/min | 100ms |
 | `getBidsMinV2()` | 20 req/min | 3s |
 | `getAdvBalance()` | 60 req/min | — |
 | `postV2Budget()` | 20 req/min | 3s |
 | `getCampaignCount()` | 300 req/min | — |
 | `getAdvertsV3()` | 300 req/min | 200ms |
-| `getAdvertsV2()` (deprecated, disabled 2027-01-10) | 300 req/min | 200ms |
 
 ### Rate Limit Error Handling
 
@@ -744,8 +724,8 @@ async function safeApiCall<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> 
 
 // Usage
 const stats = await safeApiCall(() =>
-  sdk.promotion.getAdvFullstats({
-    ids: '12345',
+  sdk.promotion.getAdvV4Fullstats({
+    advertIds: [12345],
     beginDate: '2026-01-01',
     endDate: '2026-01-31'
   })
@@ -765,7 +745,7 @@ const stats = await safeApiCall(() =>
 | Auth error on write operations | API key lacks advertising permissions | Request elevated permissions from WB portal |
 | Campaign created with status 7 | Product not eligible for advertising | Check product availability and stock |
 | Cannot delete campaign | Campaign not in status 4 | Use `getAdvStop()` first |
-| `getAdvFullstats()` returns empty array | Campaign had no activity in period | Verify dates and campaign status (7/9/11) |
+| `getAdvV4Fullstats()` returns empty `rows` | Campaign had no activity in period | Verify dates and campaign status (7/9/11) |
 | Rate limit 429 errors | Too many requests | Implement delays (see Rate Limit Strategy) |
 
 ### Comprehensive Error Handling
@@ -905,23 +885,36 @@ async function runCampaignWorkflow() {
     // ── Step 8: Monitor Performance ──
     console.log(`\n=== Campaign Performance ===`);
     // Wait for campaign to accumulate data (in production, poll periodically)
-    const stats = await sdk.promotion.getAdvFullstats({
-      ids: String(campaignId),
+    const { rows } = await sdk.promotion.getAdvV4Fullstats({
+      advertIds: [campaignId],
       beginDate: new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0],
       endDate: new Date().toISOString().split('T')[0]
     });
 
-    if (stats.length > 0) {
-      const s = stats[0];
-      console.log(`Views: ${s.views}, Clicks: ${s.clicks}, CTR: ${s.ctr}%`);
-      console.log(`Orders: ${s.orders}, Spent: ${s.sum}₽`);
-      console.log(`CPC: ${s.cpc}₽, Conversion: ${s.cr}%`);
+    if (rows.length > 0) {
+      // Roll up the flat rows (clicks and sum are filled only for conversionType = 'direct')
+      const t = rows.reduce(
+        (acc, r) => ({
+          views: acc.views + r.views,
+          clicks: acc.clicks + r.clicks,
+          orders: acc.orders + r.orders,
+          sum: acc.sum + r.sum
+        }),
+        { views: 0, clicks: 0, orders: 0, sum: 0 }
+      );
+      const ctr = t.views > 0 ? (t.clicks / t.views) * 100 : 0;
+      const cpc = t.clicks > 0 ? t.sum / t.clicks : 0;
+      const cr = t.clicks > 0 ? (t.orders / t.clicks) * 100 : 0;
+      const currency = rows[0].currency;
+      console.log(`Views: ${t.views}, Clicks: ${t.clicks}, CTR: ${ctr.toFixed(2)}%`);
+      console.log(`Orders: ${t.orders}, Spent: ${t.sum} ${currency}`);
+      console.log(`CPC: ${cpc.toFixed(2)} ${currency}, Conversion: ${cr.toFixed(2)}%`);
 
       // ── Step 9: Optimize Based on Data ──
-      if (s.ctr < 1.0) {
+      if (ctr < 1.0) {
         console.log('\n⚠️ Low CTR — consider adjusting bid or adding excluded phrases');
       }
-      if (s.orders > 0 && s.sum / s.orders > 500) {
+      if (t.orders > 0 && t.sum / t.orders > 500) {
         console.log('\n⚠️ High CPA — consider reducing bid');
       }
     }

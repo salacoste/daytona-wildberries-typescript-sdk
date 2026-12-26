@@ -17,7 +17,7 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 |--------|-------|
 | **Current release** | 8.0.0 (2026-12-25) |
 | **Public modules** | 14 (`sdk.*` properties) |
-| **Public module methods** | 323 |
+| **Public module methods** | 318 |
 | **Test suite** | 4,343 tests across 131 test files (default Vitest config) |
 | **Work tracking** | Backlog.md (`backlog/tasks/`) |
 | **OpenAPI source specs** | 14 files in `wildberries_api_doc/` (read-only) |
@@ -62,9 +62,9 @@ outside the published docs site.
   and use [SalesReportDetailedItem.deliveryMethod](./api/-internal-/interfaces/SalesReportDetailedItem.md#deliverymethod)
   for the old `delivery_method` field.
 - **Story 8.3, campaign statistics** (`/docs/guides/campaign-statistics.md`).
-  The [advertising statistics guide](./guides/advertising-statistics-guide.md#getadvfullstats)
-  covers `getAdvFullstats()` in SDK 7.0.0. Its replacement, `getAdvV4Fullstats()`,
-  ships in 7.1.0.
+  The [advertising statistics guide](./guides/advertising-statistics-guide.md)
+  covers `getAdvV4Fullstats()` (since 7.1.0). SDK 9.0.0 removed the v3
+  `getAdvFullstats()` it replaces.
 
 The offline check counts each distinct URL once per source file. Of 77
 historical references, **35 have missing targets**. The four above are
@@ -94,20 +94,21 @@ methods of each module class as seen by the TypeScript checker on
 | 4 | `sdk.ordersFBW` | OrdersFbwModule | supplies-api / marketplace-api | 21 |
 | 5 | `sdk.ordersDBS` | OrdersDbsModule | marketplace-api | 23 |
 | 6 | `sdk.finances` | FinancesModule | finance-api / statistics-api | 11 |
-| 7 | `sdk.analytics` | AnalyticsModule | seller-analytics-api | 21 |
+| 7 | `sdk.analytics` | AnalyticsModule | seller-analytics-api | 20 |
 | 8 | `sdk.communications` | CommunicationsModule | common-api | 25 |
-| 9 | `sdk.reports` | ReportsModule | statistics-api | 24 |
-| 10 | `sdk.promotion` | PromotionModule | advert-api / advert-media-api | 56 |
+| 9 | `sdk.reports` | ReportsModule | statistics-api | 23 |
+| 10 | `sdk.promotion` | PromotionModule | advert-api / advert-media-api | 53 |
 | 11 | `sdk.tariffs` | TariffsModule | — | 5 |
 | 12 | `sdk.inStorePickup` | InStorePickupModule | click & collect | 19 |
 | 13 | `sdk.userManagement` | UserManagementModule | common-api | 4 |
 | 14 | `sdk.returns` | ReturnsModule | aggregator (since v3.10.0) | 3 |
 
-**Total: 323 public methods across the 14 modules.**
+**Total: 318 public methods across the 14 modules.**
 
 **Supplemental (not a public `sdk.*` property):** `src/modules/1_0_0/` exposes a
 handful of legacy methods (`getContentTags`, `getAdvAdvert`, `createAdvFullstat`,
-`getAdvFullstats`, `getCalendarPromotions`) used internally/by examples.
+`getCalendarPromotions`) used internally/by examples. SDK 9.0.0 removed its
+`getAdvFullstats`.
 
 **Domain base URLs in use:** common-api, content-api, marketplace-api,
 finance-api, statistics-api, seller-analytics-api, advert-api.
@@ -168,7 +169,7 @@ The CHANGELOG is the authoritative history; this is a short summary.
   `cancelBulk()`, `getSuppliesWaybillStatus()`, `getMediaUploadStatus()` and
   DBS `getMarkingDetails()`. Deprecated `getAdvertsV2()` (WB disables it on
   2027-01-10), `getAdvFullstats()` (2027-02-08) and `createAdvStat()`
-  (2027-02-15). Adds named wire types for the next-major migration
+  (2027-02-15); 9.0.0 removes them. Adds named wire types for the next-major migration
   (`docs/guides/sdk-type-migration-next-major.md`).
 
 Earlier 3.x minors added DBS support, the returns aggregator, normquery/v1-stats
@@ -243,7 +244,7 @@ optional work:
 
 The Wildberries TypeScript SDK is a stable, production-ready v8.0.0 library:
 
-- 14 public modules with 323 public methods covering the Wildberries marketplace API surface.
+- 14 public modules with 318 public methods covering the Wildberries marketplace API surface.
 - 4,343 tests across 131 files in the default suite, plus a separate TDD suite.
 - Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs

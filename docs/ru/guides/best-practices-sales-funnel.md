@@ -277,74 +277,77 @@ for (const entry of readGroups(grouped)) {
 
 Данные рекламной воронки поступают из модуля Продвижения. В то время как модуль Аналитики отслеживает весь органический трафик, модуль Продвижения предоставляет метрики именно для платных рекламных кампаний.
 
-### Полная статистика кампаний: getAdvFullstats()
+### Полная статистика кампаний: getAdvV4Fullstats()
 
-::: danger getAdvFullstats() депрекирован — дедлайн 2027-02-08
-Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Примеры в этом разделе работают до этой даты и выводят одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()`: `ids` (строка через запятую) становится `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` становится плоскими строками с измерениями `date`, `nmId`, `placement`, `conversionType`. Таблица соответствия: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+::: info Удалено в SDK 9.0.0
+SDK 9.0.0 удалил `getAdvFullstats()` (WB отключает `GET /adv/v3/fullstats` 2027-02-08); используйте `getAdvV4Fullstats()`. Таблица соответствия: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
-Основной метод получения данных по эффективности рекламы (v3; депрекирован — см. выше).
+Основной метод получения данных по эффективности рекламы. Возвращает плоские строки — по одной на комбинацию кампания × товар (`nmId`) × дата × размещение × тип конверсии.
 
 **Rate-лимит**: 3 запроса/мин, интервал 20 секунд
 
 ```typescript
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '24483511,23332267',   // ID кампаний через запятую (строка)
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [24483511, 23332267], // ID кампаний — массив чисел
   beginDate: '2026-01-01',
-  endDate: '2026-01-31'
+  endDate: '2026-01-31',
 });
 
-for (const campaign of stats) {
-  console.log(`Кампания ${campaign.advertId}:`);
-  console.log(`  Показы: ${campaign.views}, Клики: ${campaign.clicks}`);
-  console.log(`  CTR: ${campaign.ctr}%, CPC: ${campaign.cpc} руб.`);
-  console.log(`  Заказы: ${campaign.orders}, Выручка: ${campaign.sum_price} руб.`);
-  console.log(`  Расход: ${campaign.sum} руб.`);
-  console.log(`  В корзину: ${campaign.atbs}`);
-  console.log(`  CR: ${campaign.cr}%`);
-  console.log(`  Отмены: ${campaign.canceled}`);
+for (const row of rows) {
+  console.log(`Кампания ${row.advertId}, SKU ${row.nmId}, ${row.date} (${row.placement}, ${row.conversionType}):`);
+  console.log(`  Показы: ${row.views}, Клики: ${row.clicks}`);
+  console.log(`  CTR: ${row.ctr}%, CPC: ${row.cpc} ${row.currency}`);
+  console.log(`  Заказы: ${row.orders}, Выручка: ${row.sumPrice} ${row.currency}`);
+  console.log(`  Расход: ${row.sum} ${row.currency}`);
+  console.log(`  В корзину: ${row.atbs}`);
+  console.log(`  CR: ${row.cr}%`);
+  console.log(`  Отмены: ${row.canceled}`);
 }
 ```
 
 ::: warning
-- ID кампаний передаются как **строка** (через запятую), не массив
-- Максимум **100** ID кампаний за запрос
-- Максимальный период: **31 день** от `beginDate`
+- ID кампаний передаются как **массив чисел** (`advertIds`); SDK склеивает их через запятую
+- От **1 до 50** ID кампаний за запрос
+- Максимальный период: **31 день** от `beginDate` (SDK не проверяет на клиенте)
 - Работает только для кампаний в статусах: 7 (завершена), 9 (активна), 11 (на паузе)
 :::
 
-#### Вложенная структура данных
+#### Плоская структура строк
 
-Ответ содержит вложенную разбивку: `days[] -> apps[] -> nms[]`
+Каждая строка несёт свои измерения, поэтому обходить вложенное дерево `days[] -> apps[] -> nms[]` не нужно:
 
-- **days**: разбивка по дням
-- **apps**: разбивка по платформам (1 = Сайт, 32 = Android, 64 = iOS)
-- **nms**: разбивка по SKU (nmId) внутри каждой платформы
+- **date**: день, к которому относится строка (`YYYY-MM-DD`)
+- **nmId**: SKU (артикул WB)
+- **placement**: `search` или `recommendation`
+- **conversionType**: `direct`, `multicard` или `associated` — `clicks` и `sum` заполняются только для `direct`
 
-Это позволяет детализировать данные от общих показателей кампании до эффективности отдельного товара на конкретной платформе в конкретный день.
+Группируйте строки по любому сочетанию этих полей, чтобы детализировать данные от общих показателей кампании до эффективности отдельного товара по размещению и дню.
 
-### Эффективность ключевых слов и SKU: getAdvFullstats()
+### Эффективность SKU: getAdvV4Fullstats()
 
-> Отдельные методы статистики по ключевым словам для кампаний с ручной и единой ставкой **удалены в v4.0.0** (см. [руководство по миграции на v4.0.0](/guides/migration-v4)). Для всех рекламных данных используйте `getAdvFullstats()` — он возвращает разбивку по дням, платформам и SKU.
+> Отдельные методы статистики по ключевым словам для кампаний с ручной и единой ставкой **удалены в v4.0.0** (см. [руководство по миграции на v4.0.0](/guides/migration-v4)). Для рекламных данных используйте `getAdvV4Fullstats()` — он возвращает строки по дням, SKU и размещениям.
 
 **Rate-лимит**: 3 запроса/мин, интервал 20с
 
 ```typescript
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '24483511',
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [24483511],
   beginDate: '2026-01-01',
-  endDate: '2026-01-07'
+  endDate: '2026-01-07',
 });
 
-// Агрегация на уровне SKU по дням и платформам
-for (const campaign of stats) {
-  for (const day of campaign.days ?? []) {
-    for (const app of day.apps ?? []) {
-      for (const nm of app.nms ?? []) {
-        console.log(`SKU ${nm.nmId}: показов ${nm.views}, кликов ${nm.clicks}, заказов ${nm.orders}`);
-      }
-    }
-  }
+// Агрегация на уровне SKU по дням и размещениям
+const bySku = new Map<number, { views: number; clicks: number; orders: number }>();
+for (const row of rows) {
+  const sku = bySku.get(row.nmId) ?? { views: 0, clicks: 0, orders: 0 };
+  sku.views += row.views;
+  sku.clicks += row.clicks;
+  sku.orders += row.orders;
+  bySku.set(row.nmId, sku);
+}
+for (const [nmId, sku] of bySku) {
+  console.log(`SKU ${nmId}: показов ${sku.views}, кликов ${sku.clicks}, заказов ${sku.orders}`);
 }
 ```
 
@@ -361,7 +364,7 @@ for (const campaign of stats) {
 │   Модуль Аналитики   │     │  Модуль Продвижения  │
 │   (Органика)         │     │  (Реклама)           │
 │                      │     │                      │
-│  getSalesFunnel      │     │  getAdvFullstats()   │
+│  getSalesFunnel      │     │  getAdvV4Fullstats() │
 │  Products()          │     │  (universal stats)   │
 │  ProductsHistory()   │     │                      │
 │  GroupedHistory()    │     │                      │
@@ -410,13 +413,13 @@ async function crossChannelAnalysis(
     ?.flatMap(g => g.advert_list?.map(a => a.advertId) ?? [])
     .filter((id): id is number => id !== undefined);
 
-  // Шаг 3: Получаем рекламную статистику (макс. 100 ID за запрос)
-  const adStats = campaignIds && campaignIds.length > 0
-    ? await sdk.promotion.getAdvFullstats({
-        ids: campaignIds.slice(0, 100).join(','),
+  // Шаг 3: Получаем рекламную статистику (макс. 50 ID за запрос)
+  const adRows = campaignIds && campaignIds.length > 0
+    ? (await sdk.promotion.getAdvV4Fullstats({
+        advertIds: campaignIds.slice(0, 50),
         beginDate: period.start,
         endDate: period.end,
-      })
+      })).rows
     : [];
 
   // Шаг 4: Строим карту рекламных метрик по nmId
@@ -424,22 +427,16 @@ async function crossChannelAnalysis(
     clicks: number; views: number; orders: number; spent: number;
   }>();
 
-  for (const campaign of adStats) {
-    if (!campaign.days) continue;
-    for (const day of campaign.days as any[]) {
-      for (const app of day.apps ?? []) {
-        for (const nm of app.nms ?? []) {
-          const existing = adMetrics.get(nm.nmId) ?? {
-            clicks: 0, views: 0, orders: 0, spent: 0,
-          };
-          existing.clicks += nm.clicks ?? 0;
-          existing.views += nm.views ?? 0;
-          existing.orders += nm.orders ?? 0;
-          existing.spent += nm.sum ?? 0;
-          adMetrics.set(nm.nmId, existing);
-        }
-      }
-    }
+  // Строки плоские: в каждой уже есть nmId
+  for (const row of adRows) {
+    const existing = adMetrics.get(row.nmId) ?? {
+      clicks: 0, views: 0, orders: 0, spent: 0,
+    };
+    existing.clicks += row.clicks;
+    existing.views += row.views;
+    existing.orders += row.orders;
+    existing.spent += row.sum;
+    adMetrics.set(row.nmId, existing);
   }
 
   // Шаг 5: Объединяем органику + рекламу по каждому товару
@@ -848,10 +845,10 @@ function checkStockHealth(products: Array<{ product: any; statistic: any }>) {
 | `getSalesFunnelProducts()` | Аналитика | 3 зап./мин | 20с между запросами |
 | `getSalesFunnelProductsHistory()` | Аналитика | 3 зап./мин | 20с между запросами |
 | `getSalesFunnelGroupedHistory()` | Аналитика | 3 зап./мин | 20с между запросами |
-| `getAdvFullstats()` | Продвижение | 3 зап./мин | 20с между запросами |
+| `getAdvV4Fullstats()` | Продвижение | 3 зап./мин | 20с между запросами |
 
 ::: warning Удалено в v4.0.0
-Отдельные методы статистики по ключевым словам для кампаний с ручной и единой ставкой **удалены в v4.0.0** (Wildberries отключил базовый v0/v1 advert API). Они больше недоступны — для всех рекламных данных используйте `getAdvFullstats()`. Полная таблица замен: [руководство по миграции на v4.0.0](/guides/migration-v4).
+Отдельные методы статистики по ключевым словам для кампаний с ручной и единой ставкой **удалены в v4.0.0** (Wildberries отключил базовый v0/v1 advert API). Они больше недоступны — для рекламных данных используйте `getAdvV4Fullstats()` (его v3-предшественник `getAdvFullstats()` удалён в v9.0.0). Полная таблица замен: [руководство по миграции на v4.0.0](/guides/migration-v4).
 :::
 
 ### Последовательный опрос с защитой от rate-лимитов
@@ -885,20 +882,20 @@ async function safeFunnelRequest<T>(
 
 ### Пакетная отправка ID кампаний
 
-При получении рекламной статистики отправляйте до 100 ID кампаний за запрос:
+При получении рекламной статистики отправляйте до 50 ID кампаний за запрос:
 
 ```typescript
 async function batchAdStats(sdk: WildberriesSDK, ids: number[], period: { start: string; end: string }) {
   const results = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    const batch = ids.slice(i, i + 100);
-    const stats = await sdk.promotion.getAdvFullstats({
-      ids: batch.join(','),
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    const { rows } = await sdk.promotion.getAdvV4Fullstats({
+      advertIds: batch,
       beginDate: period.start,
       endDate: period.end,
     });
-    results.push(...stats);
-    if (i + 100 < ids.length) await delay(21_000);
+    results.push(...rows);
+    if (i + 50 < ids.length) await delay(21_000);
   }
   return results;
 }
@@ -1011,32 +1008,26 @@ async function analyticsDashboard() {
     await delay(21_000);
 
     // 3. Загружаем рекламную статистику
-    let adStats: any[] = [];
+    let adRows: Awaited<ReturnType<typeof sdk.promotion.getAdvV4Fullstats>>['rows'] = [];
     if (activeIds.length > 0) {
       console.log(`Загрузка рекламной статистики для ${activeIds.length} кампаний...`);
-      adStats = await sdk.promotion.getAdvFullstats({
-        ids: activeIds.slice(0, 100).join(','),
+      const response = await sdk.promotion.getAdvV4Fullstats({
+        advertIds: activeIds.slice(0, 50),
         beginDate: period.start,
         endDate: period.end,
       });
+      adRows = response.rows;
     }
 
     // 4. Строим карту рекламных метрик по nmId
     const adMap = new Map<number, { clicks: number; views: number; orders: number; spent: number }>();
-    for (const c of adStats) {
-      if (!c.days) continue;
-      for (const day of c.days as any[]) {
-        for (const app of day.apps ?? []) {
-          for (const nm of app.nms ?? []) {
-            const e = adMap.get(nm.nmId) ?? { clicks: 0, views: 0, orders: 0, spent: 0 };
-            e.clicks += nm.clicks ?? 0;
-            e.views += nm.views ?? 0;
-            e.orders += nm.orders ?? 0;
-            e.spent += nm.sum ?? 0;
-            adMap.set(nm.nmId, e);
-          }
-        }
-      }
+    for (const row of adRows) {
+      const e = adMap.get(row.nmId) ?? { clicks: 0, views: 0, orders: 0, spent: 0 };
+      e.clicks += row.clicks;
+      e.views += row.views;
+      e.orders += row.orders;
+      e.spent += row.sum;
+      adMap.set(row.nmId, e);
     }
 
     // 5. Выводим дашборд

@@ -162,7 +162,7 @@ async function main() {
     console.log('📍 Step 2: Checking existing campaigns...\n');
 
     // getAdvertsV3() is paginated: pass the `next` cursor back until it is empty.
-    // (getAdvertsV2() still exists but is deprecated — WB disables it on 2027-01-10.)
+    // (SDK 9.0.0 removed getAdvertsV2(); WB disables it on 2027-01-10.)
     const adverts: Awaited<ReturnType<typeof sdk.promotion.getAdvertsV3>>['adverts'] = [];
     let next = '';
 
@@ -232,8 +232,8 @@ async function main() {
     console.log('     - Budget remaining\n');
 
     // UNCOMMENT TO GET REAL STATISTICS:
-    // NOTE: createAdvFullstat() was removed in v3.0.0 and getAdvFullstats() is
-    // deprecated (WB disables it on 2027-02-08) — use getAdvV4Fullstats().
+    // NOTE: createAdvFullstat() was removed in v3.0.0 and getAdvFullstats() in 9.0.0
+    // (WB disables it on 2027-02-08) — use getAdvV4Fullstats().
     /*
     const { rows } = await sdk.promotion.getAdvV4Fullstats({
       advertIds: [parseInt(campaignId)],

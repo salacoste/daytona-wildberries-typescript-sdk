@@ -3,14 +3,12 @@
  * OpenAPI reference: wildberries_api_doc/99-supplemental.yaml
  * Protected from SDK generator writes.
  *
- * Compatibility note (task-271): `getAdvFullstats` carries a `@deprecated` JSDoc and a
- * `warnOnce()` call that the generator does not emit. Keep both when updating this file.
- * Preserve all five supplemental rateLimitKey options when updating this module (task-305).
+ * 9.0.0 removed `getAdvFullstats` (GET /adv/v3/fullstats, disabled by WB on 2027-02-08;
+ * task-416). Do not regenerate it. Preserve the four remaining supplemental rateLimitKey
+ * options when updating this module (task-305).
  */
 
 import { BaseClient } from '../../client/base-client';
-import type { ResponseFullStats } from '../../types/promotion.types';
-import { warnOnce } from '../../utils/deprecation';
 
 /**
  * Supplemental legacy module (based on `wildberries_api_doc/99-supplemental.yaml`).
@@ -90,58 +88,6 @@ export class Type100Module {
   async createAdvFullstat(data?: Record<string, never>[]): Promise<unknown> {
     return this.client.post<unknown>('https://api.wildberries.ru/adv/v2/fullstats', data, {
       rateLimitKey: '1_0_0.postAdvFullstats',
-    });
-  }
-
-  /**
-   * Статистика кампаний (v3)
-   *
-   * Получение полной статистики по кампаниям (v3).
-   *
-   * Rate limit: 3 requests per minute, 20 second interval, burst 1 (own SDK bucket, key
-   * `1_0_0.advFullstats`). Wildberries applies one per-seller quota to this endpoint, shared
-   * with `sdk.promotion.getAdvFullstats()`.
-   * Для токенов класса Base (без секретного ключа) — 1 request per hour.
-   *
-   * @param options - Query parameters
-   * @param options.ids - Campaign IDs, comma-separated (max 50)
-   * @param options.beginDate - Start of the period, `YYYY-MM-DD`
-   * @param options.endDate - End of the period, `YYYY-MM-DD` (max 31 days per request)
-   * @returns Campaign statistics with nested `days` / `boosterStats`
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
-   * @throws {NetworkError} When network request fails or times out
-   * @deprecated Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**.
-   * Метод остаётся на месте до этой даты и выводит одно предупреждение о
-   * депрекации на процесс. Переходите на `sdk.promotion.getAdvV4Fullstats()`
-   * (`GET /api/advert/v4/fullstats`): `ids` (строка) → `advertIds` (массив),
-   * вместо вложенной статистики `days[]` — плоские строки с полями `date`,
-   * `placement`, `conversionType`.
-   * @example
-   * ```typescript
-   * // Deprecated: use sdk.promotion.getAdvV4Fullstats() before 2027-02-08
-  const stats = await legacy.getAdvFullstats({
-    ids: '123,456',
-    beginDate: '2026-12-01',
-    endDate: '2026-12-21',
-  });
-  console.log(stats);
-   * ```
-   */
-  async getAdvFullstats(options: {
-    ids: string;
-    beginDate: string;
-    endDate: string;
-  }): Promise<ResponseFullStats> {
-    warnOnce(
-      '1_0_0.getAdvFullstats:deprecated',
-      'Type100Module.getAdvFullstats (GET /adv/v3/fullstats) is deprecated — WB disables the ' +
-        'endpoint on 2027-02-08. Migrate to sdk.promotion.getAdvV4Fullstats().'
-    );
-    return this.client.get<ResponseFullStats>('https://api.wildberries.ru/adv/v3/fullstats', {
-      params: options,
-      rateLimitKey: '1_0_0.advFullstats',
     });
   }
 

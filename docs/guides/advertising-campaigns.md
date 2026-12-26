@@ -30,12 +30,12 @@ SDK предоставляет полный доступ к рекламным �
 
 | Функция | Описание | Ключевые методы |
 |---------|----------|-----------------|
-| **Кампании** | Создание, запуск, пауза, остановка | `getAdvertsV2()`, `startCampaign()`, `pauseCampaign()` |
+| **Кампании** | Создание, запуск, пауза, остановка | `getAdvertsV3()`, `startCampaign()`, `pauseCampaign()` |
 | **Ставки** | Управление ставками по товарам | `updateBids()`, `getBidsMinV2()` |
 | **Поисковые кластеры** | Таргетинг по ключевым фразам | `getNormqueryStats()`, `setNormqueryBids()` |
 | **Минус-фразы** | Исключение нежелательных запросов | `getNormqueryMinus()`, `setNormqueryMinus()` |
 | **Финансы** | Баланс, бюджеты, пополнения | `getAdvBalance()`, `postV2Budget()` |
-| **Статистика** | Аналитика эффективности | `getAdvFullstats()`, `getAdvV4Fullstats()` | |
+| **Статистика** | Аналитика эффективности | `getAdvV4Fullstats()`, `getMediaCampaignsStats()` |
 | **Акции** | Участие в акциях WB | `getCalendarPromotions()` |
 
 ### Типы кампаний
@@ -51,10 +51,10 @@ SDK предоставляет полный доступ к рекламным �
 |-----|--------|----------|
 | `4` | Готова | Готова к запуску |
 | `7` | Завершена | Кампания окончена |
-| `8` | Отменена | Кампания отменена |
+| `8` | Отменена | Кампания отменена (V3 не возвращает) |
 | `9` | Активна | Кампания работает |
 | `11` | Пауза | Кампания приостановлена |
-| `-1` | Удаление | В процессе удаления (3-10 мин) |
+| `-1` | Удаление | В процессе удаления (3-10 мин; V3 не возвращает) |
 
 ---
 
@@ -70,13 +70,13 @@ const balance = await sdk.promotion.getAdvBalance();
 console.log(`Баланс: ${balance.net}₽`);
 console.log(`Бонусы: ${balance.bonus}₽`);
 
-// Получить список активных кампаний
-const campaigns = await sdk.promotion.getAdvertsV2({
+// Получить первую страницу активных кампаний (до 50 шт.)
+const campaigns = await sdk.promotion.getAdvertsV3({
   statuses: '9', // Только активные
-  payment_type: 'cpm'
+  paymentType: 'cpm'
 });
 
-console.log(`Активных кампаний: ${campaigns.adverts?.length ?? 0}`);
+console.log(`Активных кампаний на странице: ${campaigns.adverts.length}`);
 ```
 
 ---
@@ -85,8 +85,33 @@ console.log(`Активных кампаний: ${campaigns.adverts?.length ?? 0
 
 ### Получение списка кампаний
 
-::: warning getAdvertsV2() устарел — WB отключает его 2027-01-10
-Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)). До этой даты `getAdvertsV2()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на **`getAdvertsV3()`** — `GET /api/advert/v3/adverts`.
+`getAdvertsV3()` — `GET /api/advert/v3/adverts`. Ответ постраничный: не более `limit` (1–50) кампаний и курсор `next`; повторяйте вызов, пока `next` не станет пустой строкой.
+
+```typescript
+let next = '';
+do {
+  const page = await sdk.promotion.getAdvertsV3({
+    statuses: '9,11',     // Активные и на паузе (через запятую)
+    paymentType: 'cpm',   // cpm или cpc
+    next,
+    limit: 50
+  });
+  for (const advert of page.adverts) {
+    console.log(`ID: ${advert.advertId}`);
+    console.log(`Название: ${advert.settings.name}`);
+    console.log(`Статус: ${advert.status}`);
+    console.log(`Тип оплаты: ${advert.settings.paymentType}`);
+  }
+  next = page.next;
+} while (next !== ''); // '' — все кампании получены
+```
+
+Чтобы получить конкретные кампании, передайте `advertIds: '12345,23456'` — без `statuses` / `paymentType` (иначе 400 `ConflictingModes`).
+
+Лимит: 5 req/s (интервал 200 мс, всплеск 5) для токенов Personal / Service / Base with secret; для класса токенов **Base** — всего 1 req/час.
+
+::: info Миграция с getAdvertsV2()
+SDK 9.0.0 удалил `getAdvertsV2()` — Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([release-notes id 597](https://dev.wildberries.ru/en/release-notes?id=597)).
 
 | `getAdvertsV2()` | `getAdvertsV3()` | Примечание |
 |------------------|------------------|-----------|
@@ -96,38 +121,7 @@ Wildberries отключает `GET /api/advert/v2/adverts` **2027-01-10** ([rel
 | статусы `-1`, `8` | — | Удалены; V3 возвращает только `4`, `7`, `9`, `11` |
 | `nm_settings[].bids_kopecks.search` / `.recommendations` | `nms[].bids[]` | Массив `{ type: 'search' \| 'recommendations' \| 'combined', value }` |
 | один вызов возвращает всё | `limit` (1–50) + `next` | Цикл до `next === ''` |
-
-```typescript
-let next = '';
-do {
-  const page = await sdk.promotion.getAdvertsV3({ statuses: '9,11', paymentType: 'cpm', next, limit: 50 });
-  for (const advert of page.adverts) {
-    console.log(advert.advertId, advert.status, advert.settings.name);
-  }
-  next = page.next;
-} while (next !== ''); // '' — все кампании получены
-```
-
-Лимит: 5 req/s (интервал 200 мс, всплеск 5) для токенов Personal / Service / Base with secret; для класса токенов **Base** — всего 1 req/час.
 :::
-
-Примеры ниже с `getAdvertsV2()` остаются рабочими до 2027-01-10.
-
-```typescript
-// Получить все кампании с фильтрацией (V2 API — устарел, WB отключает 2027-01-10)
-const campaigns = await sdk.promotion.getAdvertsV2({
-  ids: '12345,23456',           // Конкретные ID (опционально)
-  statuses: '9,11',             // Активные и на паузе
-  payment_type: 'cpm'           // cpm или cpc
-});
-
-for (const campaign of campaigns.adverts ?? []) {
-  console.log(`ID: ${campaign.id}`);
-  console.log(`Название: ${campaign.settings.name}`);
-  console.log(`Статус: ${campaign.status}`);
-  console.log(`Тип оплаты: ${campaign.settings.payment_type}`);
-}
-```
 
 ### Создание кампании
 
@@ -440,37 +434,7 @@ for (const payment of payments) {
 
 ### Полная статистика кампаний
 
-::: warning getAdvFullstats() депрекирован — дедлайн 2027-02-08
-Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. До этой даты `getAdvFullstats()` работает и выводит одно предупреждение о депрекации на процесс. Переходите на `getAdvV4Fullstats()` (следующий раздел): `ids: string` → `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` → плоские строки с измерениями `date`, `nmId`, `placement`, `conversionType`. Полная таблица: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
-:::
-
-```typescript
-// Получить статистику за период (макс. 31 день) — v3, депрекирован
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345,23456',
-  beginDate: '2025-01-01',
-  endDate: '2025-01-31'
-});
-
-for (const campaign of stats) {
-  console.log(`\n=== Кампания ${campaign.advertId} ===`);
-
-  for (const day of campaign.days ?? []) {
-    console.log(`${day.date}:`);
-    console.log(`  Показы: ${day.views}`);
-    console.log(`  Клики: ${day.clicks}`);
-    console.log(`  CTR: ${day.ctr}%`);
-    console.log(`  CPC: ${day.cpc}₽`);
-    console.log(`  Расход: ${day.sum}₽`);
-    console.log(`  Заказы: ${day.orders}`);
-    console.log(`  CR: ${day.cr}%`);
-  }
-}
-```
-
-### Статистика кампаний в плоском формате (V4)
-
-`getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats`. Возвращает плоские строки вместо вложенных `days[]`: кампания × товар × дата × размещение (`placement`) × тип конверсии (`conversionType`). Заменяет `getAdvFullstats()` (v3), который Wildberries отключает **2027-02-08**.
+`getAdvV4Fullstats()` — `GET /api/advert/v4/fullstats`. Возвращает плоские строки: кампания × товар × дата × размещение (`placement`) × тип конверсии (`conversionType`). До 50 кампаний за запрос, период — не более 31 дня. Денежные поля (`sum`, `cpc`, `sumPrice`) — числа в валюте `currency`.
 
 ```typescript
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
@@ -483,28 +447,36 @@ for (const row of rows) {
   console.log(
     `${row.date} кампания=${row.advertId} товар=${row.nmId} ` +
     `${row.placement}/${row.conversionType}: показы=${row.views} клики=${row.clicks} ` +
-    `заказы=${row.orders} расход=${row.sum} ${row.currency}`
+    `CTR=${row.ctr}% заказы=${row.orders} CR=${row.cr}% расход=${row.sum} ${row.currency}`
   );
 }
 ```
 
+::: info Миграция с getAdvFullstats()
+SDK 9.0.0 удалил `getAdvFullstats()` — Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. В `getAdvV4Fullstats()`: `ids: string` → `advertIds: number[]`, `beginDate` / `endDate` без изменений, вложенный ответ `days[]` → плоские строки с измерениями `date`, `nmId`, `placement`, `conversionType`; `sum_price` → `sumPrice`. Полная таблица: [Модуль Promotion — миграция v3 → v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+:::
 
-### Статистика по ключевым фразам
+### Статистика по товарам
 
-> Метод `getStatsKeywords()` **удалён в v4.0.0**. Используйте `getAdvFullstats()` (сам метод депрекирован — для новых интеграций `getAdvV4Fullstats()`, см. раздел выше) — он возвращает данные по дням, платформам и SKU (включая показы, клики, CTR и расход).
+> Метод `getStatsKeywords()` **удалён в v4.0.0**. Разбивку по товарам и размещениям даёт `getAdvV4Fullstats()` (в каждой строке есть `nmId` и `placement`); статистика по поисковым кластерам — `getNormqueryStats()`, см. [Поисковые кластеры](#поисковые-кластеры).
 
 ```typescript
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '12345',
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [12345],
   beginDate: '2025-01-01',
   endDate: '2025-01-07'
 });
 
-for (const campaign of stats) {
-  console.log(`Кампания ${campaign.advertId}: ${campaign.views} показов, ${campaign.clicks} кликов`);
-  for (const day of campaign.days ?? []) {
-    console.log(`  ${day.date}: показы=${day.views}, клики=${day.clicks}`);
-  }
+// Суммировать показы и клики по товарам (clicks заполняются только для conversionType = 'direct')
+const byNm = new Map<number, { views: number; clicks: number }>();
+for (const row of rows) {
+  const acc = byNm.get(row.nmId) ?? { views: 0, clicks: 0 };
+  acc.views += row.views;
+  acc.clicks += row.clicks;
+  byNm.set(row.nmId, acc);
+}
+for (const [nmId, t] of byNm) {
+  console.log(`Товар ${nmId}: ${t.views} показов, ${t.clicks} кликов`);
 }
 ```
 
@@ -628,7 +600,7 @@ for (const item of mediaAd.items ?? []) {
 
 ### Статистика медиакампаний
 
-Wildberries отключает `POST /adv/v1/stats` (метод `createAdvStat()`) **2027-02-15**. До этой даты метод работает и выводит одно предупреждение о депрекации на процесс. Используйте новую статистику WB Медиа — по кампаниям, группам или креативам:
+Статистика WB Медиа — по кампаниям (`getMediaCampaignsStats()`), группам (`getMediaGroupsStats()`) или креативам (`getMediaCreativesStats()`). SDK 9.0.0 удалил `createAdvStat()` — Wildberries отключает `POST /adv/v1/stats` **2027-02-15**.
 
 ```typescript
 // Тело и limit не меняются внутри одной серии запросов — меняется только next
@@ -657,7 +629,6 @@ do {
 |-------|-------|----------|
 | **Кампании** | | |
 | `getAdvertsV3()` | 300 req/min | 200 мс (класс токена Base — 1 req/час) |
-| `getAdvertsV2()` (устарел, WB отключает 2027-01-10) | 300 req/min | 200 мс |
 | `startCampaign()`, `pauseCampaign()`, `getAdvStop()` | 300 req/min | 200 мс |
 | `createCampaign()` | 5 req/min | 12 сек |
 | `getAdvDelete()` | 300 req/min | 200 мс |
@@ -677,28 +648,27 @@ do {
 | `createBudgetDeposit()` | 60 req/min | 1 сек |
 | `getAdvUpd()`, `getAdvPayments()` | 60 req/min | 1 сек |
 | **Статистика** | | |
-| `getAdvFullstats()` | 3 req/min | 20 сек |
 | `getAdvV4Fullstats()` | 3 req/min | 20 сек (класс токена Base — 1 req/час) |
 | **Акции** | | |
 | `getCalendarPromotions()` | 100 req/min | 600 мс |
 | **Медиа** | | |
 | `getAdvCount()`, `getAdvAdverts()`, `getAdvAdvert()` | 600 req/min | 100 мс |
 | `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | 10 req/min | 6 сек (всплеск 10) |
-| `createAdvStat()` (устарел, WB отключает 2027-02-15) | 600 req/min | 100 мс |
 
 ---
 
 ## Лучшие практики
 
-### 1. Используйте V2 API
+### 1. Используйте актуальные методы
 
 ```typescript
-// ✅ Правильно: V2 методы
-const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
+// ✅ Правильно: актуальные методы
+const campaigns = await sdk.promotion.getAdvertsV3({ statuses: '9' });
 const minBids = await sdk.promotion.getBidsMinV2({ ... });
 await sdk.promotion.updateBids({ ... });
 
 // ❌ Удалены в v4.0.0: методы V0/V1 (см. /guides/migration-v4)
+// ❌ Удалены в 9.0.0: getAdvertsV2(), getAdvFullstats(), createAdvStat()
 ```
 
 ### 2. Проверяйте баланс перед запуском
@@ -758,30 +728,27 @@ interface CampaignMetrics {
 }
 
 async function analyzeCampaigns(): Promise<CampaignMetrics[]> {
-  const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
-  const metrics: CampaignMetrics[] = [];
+  const page = await sdk.promotion.getAdvertsV3({ statuses: '9', limit: 50 });
+  if (page.adverts.length === 0) return [];
 
-  for (const campaign of campaigns.adverts ?? []) {
-    const stats = await sdk.promotion.getAdvFullstats({
-      ids: String(campaign.id),
-      beginDate: getLastWeekDate(),
-      endDate: getTodayDate()
-    });
+  // Один запрос на все кампании страницы (до 50 ID) — лимит 3 req/min
+  const { rows } = await sdk.promotion.getAdvV4Fullstats({
+    advertIds: page.adverts.map(a => a.advertId),
+    beginDate: getLastWeekDate(),
+    endDate: getTodayDate()
+  });
 
-    const totals = aggregateStats(stats);
-
-    metrics.push({
-      id: campaign.id,
-      name: campaign.settings.name,
+  const metrics = page.adverts.map(advert => {
+    const totals = aggregateStats(rows.filter(r => r.advertId === advert.advertId));
+    return {
+      id: advert.advertId,
+      name: advert.settings.name,
       roi: calculateROI(totals),
       ctr: totals.ctr,
       cpc: totals.cpc,
       orders: totals.orders
-    });
-
-    // Соблюдение rate limit
-    await new Promise(r => setTimeout(r, 21000)); // 3 req/min
-  }
+    };
+  });
 
   return metrics.sort((a, b) => b.roi - a.roi);
 }

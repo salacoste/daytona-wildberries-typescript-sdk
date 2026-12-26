@@ -30,6 +30,8 @@ v3.0.0 — мажорный релиз, в котором удалены все 
 В таблице приведены методы, удалённые в v3.0.0, и их замены в **7.0.0**. Методы управления кампаниями, включая `createCampaign()` и `getCampaignCount()`, появились в v3.1.0. Метод `getAuctionAdverts()` вернули в v3.1.0 и снова удалили в v4.0.0.
 
 В **7.1.0** добавлены `getAdvertsV3()` (данные кампаний) и `getAdvV4Fullstats()` (статистика кампаний). Методы `getAdvertsV2()` и `getAdvFullstats()` помечены устаревшими. WB запланировал их отключение на 10 января и 8 февраля 2027 года соответственно. См. [руководство по миграции на v4](/guides/migration-v4).
+
+В **9.0.0** методы `getAdvertsV2()` и `getAdvFullstats()` удалены. Там, где они указаны в таблице ниже, используйте `getAdvertsV3()` и `getAdvV4Fullstats()`.
 :::
 
 #### Управление кампаниями
@@ -70,7 +72,8 @@ const oldStats = await sdk.promotion.createAdvFullstat({
 ```
 
 ```typescript
-// С v3.0.0 по 7.0.0
+// sdk-call-check: historical
+// С v3.0.0 по 7.0.0 (удалён в 9.0.0)
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345',
   beginDate: '2026-01-01',

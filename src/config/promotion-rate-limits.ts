@@ -156,14 +156,9 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 60,
     burstLimit: 5,
   },
-  'promotion.advFullstats': {
-    requestsPerMinute: 3,
-    intervalSeconds: 20,
-    burstLimit: 1,
-  },
   /**
-   * GET /api/advert/v4/fullstats - Campaign full stats, flat format (V4; migration target
-   * for `getAdvFullstats`, whose v3 endpoint WB disables on 2027-02-08)
+   * GET /api/advert/v4/fullstats - Campaign full stats, flat format (V4; replaces the v3
+   * `getAdvFullstats`, whose endpoint WB disables on 2027-02-08 — removed in 9.0.0)
    *
    * Personal / Service / Base-with-secret tokens: 3 req/min, 20 s interval, burst 1.
    * Base token class (no secret): only 1 req/hour — see `promotionQuotas` in
@@ -183,11 +178,6 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     requestsPerMinute: 240,
     intervalSeconds: 0.25,
     burstLimit: 4,
-  },
-  'promotion.postAdvStats': {
-    requestsPerMinute: 600,
-    intervalSeconds: 0.1,
-    burstLimit: 10,
   },
   'promotion.calendarPromotions': {
     requestsPerMinute: 100,
@@ -292,15 +282,9 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
   // V2 Replacement Endpoints Rate Limits - NEW in Feb 2026
   // ============================================================================
 
-  /** GET /api/advert/v2/adverts - Get adverts (replaces deprecated v1) */
-  'promotion.advertsV2': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 5,
-  },
-
   /**
-   * GET /api/advert/v3/adverts - Get adverts (V3, replaces v2; WB disables v2 on 2027-01-10)
+   * GET /api/advert/v3/adverts - Get adverts (V3, replaces v2; WB disables v2 on 2027-01-10,
+   * removed in 9.0.0)
    *
    * Personal / Service / Base-with-secret tokens: 5 req/s (200ms interval, burst 5).
    * Base token class (no secret): only 1 req/hour — see `promotionQuotas` in
@@ -314,7 +298,7 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
 
   /**
    * POST /advert/v1/media/{campaigns|groups|creatives}/stats - WB Media stats
-   * (replaces `promotion.postAdvStats`; WB disables POST /adv/v1/stats on 2027-02-15)
+   * (replaces `createAdvStat`; WB disables POST /adv/v1/stats on 2027-02-15, removed in 9.0.0)
    *
    * Published quota: 10 req/min, 6 s interval, burst 10 (all three methods).
    */

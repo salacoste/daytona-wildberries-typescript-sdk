@@ -2,7 +2,8 @@ import type { DaysV3Item, FullStatsItem, V4FullStatsRow } from '../types/promoti
 
 /**
  * Input accepted by {@link computeROAS}:
- * - {@link FullStatsItem} — one campaign of the deprecated v3 `getAdvFullstats()` response (uses its `.days`);
+ * - {@link FullStatsItem} — one campaign of a v3 `/adv/v3/fullstats` response saved before 9.0.0
+ *   removed `getAdvFullstats()` (uses its `.days`);
  * - `DaysV3Item[]` — v3 per-day rows (e.g. `FullStatsItem.days`);
  * - `V4FullStatsRow[]` — flat rows of the v4 `getAdvV4Fullstats()` response.
  *
@@ -125,10 +126,10 @@ function toDayTotals(rows: readonly (DaysV3Item | V4FullStatsRow)[]): DayTotals[
  * not lag — but the freshest day is where the undercount concentrates.)
  *
  * **Input shapes**
- * - v3 ({@link FullStatsItem} or `DaysV3Item[]`, from the deprecated `getAdvFullstats()`): one
- *   row per day, used as is.
- * - v4 (`V4FullStatsRow[]`, from `getAdvV4Fullstats()` — the only shape left after WB disables
- *   v3 on 2027-02-08): the rows are flat (campaign × item × date × placement × conversion type),
+ * - v3 ({@link FullStatsItem} or `DaysV3Item[]`, saved from `/adv/v3/fullstats`; 9.0.0 removed
+ *   `getAdvFullstats()`): one row per day, used as is.
+ * - v4 (`V4FullStatsRow[]`, from `getAdvV4Fullstats()` — the only shape WB serves after it
+ *   disables v3 on 2027-02-08): the rows are flat (campaign × item × date × placement × conversion type),
  *   so rows sharing a `date` are folded into one day before the window is applied. Spend is the
  *   Σ `sum` of the `direct` rows (WB populates `sum` on those only); revenue is the Σ `sumPrice`
  *   of every row. Pass the rows of ONE campaign (and, for a per-item figure, ONE `nmId`) — the
@@ -146,7 +147,7 @@ function toDayTotals(rows: readonly (DaysV3Item | V4FullStatsRow)[]): DayTotals[
  * @see {@link PromotionModule.getAdvV4Fullstats} for the source data.
  * @example
  * ```typescript
- * // v4 — the replacement for the deprecated getAdvFullstats()
+ * // v4 — the replacement for the removed getAdvFullstats()
  * const { rows } = await sdk.promotion.getAdvV4Fullstats({
  *   advertIds: [36508180],
  *   beginDate: '2026-06-28',
@@ -160,13 +161,9 @@ function toDayTotals(rows: readonly (DaysV3Item | V4FullStatsRow)[]): DayTotals[
  * ```
  * @example
  * ```typescript
- * // v3 — deprecated, disabled by WB on 2027-02-08
- * const stats = await sdk.promotion.getAdvFullstats({
- *   ids: '36508180',
- *   beginDate: '2026-06-28',
- *   endDate: '2026-07-11',
- * });
- * const { roas } = computeROAS(stats[0]);
+ * // v3 — a campaign saved from /adv/v3/fullstats before 9.0.0 removed getAdvFullstats()
+ * declare const savedCampaign: FullStatsItem;
+ * const { roas } = computeROAS(savedCampaign);
  * ```
  *
  * @public

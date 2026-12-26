@@ -18,7 +18,7 @@
 Текущая версия — **7.1.0** (2026-12-25).
 
 - **7.1.0:** `promotion.getAdvertsV3()`, `promotion.getAdvV4Fullstats()`, статистика WB Медиа (`getMediaCampaignsStats()` и др.), автобиддер CPC (`getAutobidSettings()`, `manageAutobidder()`), `promotion.getV0Positions()`, `promotion.uploadPromotionProducts()`, массовые `ordersFBW.confirmBulk()` / `cancelBulk()` для DBW, `ordersFBS.getSuppliesWaybillStatus()`, `products.getMediaUploadStatus()`, `ordersDBS.getMarkingDetails()` и именованные типы в корне пакета.
-- **Устаревшие в 7.1.0:** `getAdvertsV2()` (WB отключает 2027-01-10), `getAdvFullstats()` (2027-02-08), `createAdvStat()` (2027-02-15), `createPromotionsUpload()`.
+- **Устаревшие в 7.1.0:** `getAdvertsV2()` (WB отключает 2027-01-10), `getAdvFullstats()` (2027-02-08), `createAdvStat()` (2027-02-15) — удалены в 9.0.0 ([руководство по миграции v9.0.0](../guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics), English); `createPromotionsUpload()` — снова не устаревший с 8.0.0.
 - **7.0.0:** удалены `promotion.getAdvBudget()` (замена — `postV2Budget()`) и `ordersFBS.getShippingPoints()` (замена — `getSupplyShippingPoints()`); клиент учитывает `X-Ratelimit-Retry` при ответе 429.
 - **Переход с 5.x:** 6.0.0 по умолчанию не повторяет записи после 5xx и таймаутов (`retryConfig.retryWrites`).
 

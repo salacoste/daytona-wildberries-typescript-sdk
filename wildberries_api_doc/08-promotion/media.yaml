@@ -526,7 +526,7 @@ paths:
 
   # POST /advert/v1/media/{campaigns|groups|creatives}/stats — task-270 mirror of the monolithic 08-promotion.yaml
   # (synced there from the live-spec capture in task-262, 2026-12-21).
-  # Replaces POST /adv/v1/stats, which WB disables on 2027-02-15.
+  # Replaces the v1 media-campaign stats POST, which WB disables on 2027-02-15 (pruned from this snapshot in task-416).
   /advert/v1/media/campaigns/stats:
     servers:
       - url: https://advert-media-api.wildberries.ru

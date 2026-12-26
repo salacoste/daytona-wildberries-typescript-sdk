@@ -83,8 +83,8 @@ are unchanged, so most upgrades are compile-time fixes.
 - **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on
   **2027-01-10**); `getAdvV4Fullstats()` replaces `getAdvFullstats()` (disabled on **2027-02-08**);
   `getMediaCampaignsStats()`, `getMediaGroupsStats()` and `getMediaCreativesStats()` replace
-  `createAdvStat()` (disabled on **2027-02-15**). The deprecated methods still work and log a
-  once-per-process warning. [Migration notes](/modules/promotion#migrating-from-getadvertsv2-to-getadvertsv3)
+  `createAdvStat()` (disabled on **2027-02-15**). 9.0.0 removes the replaced methods.
+  [Migration notes](/guides/migration-v9#disabled-promotion-campaign-list-and-statistics)
 - **Autobidder and search positions** — `getAutobidSettings()` / `manageAutobidder()` for CPC
   campaigns (a bidding write) and `getV0Positions()` for median search positions with and without
   boost. [Autobidder](/modules/promotion#cpc-campaign-autobidder)
@@ -221,7 +221,7 @@ All 14 Wildberries API modules are supported:
 | **Analytics** | 100% | Sales funnel, search queries, CSV exports, WB warehouse inventory |
 | **Reports** | 100% | Income reports, sales reports, data exports |
 | **Communications** | 100% | Customer chat, Q&A, reviews management |
-| **Promotion** | 100% | Campaign lifecycle, bidding, autobidder, v4 and WB Media statistics, search clusters and positions, bid recommendations — **[2027 deadlines](/modules/promotion#what-s-new-7-1-0)** |
+| **Promotion** | 100% | Campaign lifecycle, bidding, autobidder, v4 and WB Media statistics, search clusters and positions, bid recommendations — **[9.0.0 removals](/modules/promotion#what-s-new-9-0-0)** |
 | **Tariffs** | 100% | Commission rates, fee schedules |
 | **In-Store Pickup** | 100% | Pickup point orders and management |
 | **Orders DBS** | 100% | Delivery-by-Seller orders, bulk status ops, B2B, marking metadata |

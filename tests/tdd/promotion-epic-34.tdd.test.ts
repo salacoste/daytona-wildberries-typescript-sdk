@@ -121,22 +121,9 @@ describe('EPIC 34: Promotion New Endpoints', () => {
   });
 
   describe('AC #2: New statistics endpoints consolidated', () => {
-    it('should have getAdvFullstats (v3) method', () => {
-      // This method already exists but should use consolidated statistics YAML
-      expect(typeof module.getAdvFullstats).toBe('function');
-    });
-
-    it('getAdvFullstats should call GET /adv/v3/fullstats', async () => {
-      mockClient.get.mockResolvedValue([]);
-      await module.getAdvFullstats({
-        ids: '123',
-        beginDate: '2025-01-01',
-        endDate: '2025-01-31',
-      });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.stringContaining('/adv/v3/fullstats'),
-        expect.anything()
-      );
+    it('getAdvFullstats (v3) was removed in 9.0.0; v4 statistics remain (task-416)', () => {
+      expect(module).not.toHaveProperty('getAdvFullstats');
+      expect(typeof module.getAdvV4Fullstats).toBe('function');
     });
 
     it.todo(

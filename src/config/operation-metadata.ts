@@ -1878,7 +1878,8 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
-   * Get campaigns V2 (deprecated: WB disables it on 2027-01-10, use promotion.getAdvertsV3)
+   * Get campaigns V2 — historical key: 9.0.0 removed the method (WB disables it on 2027-01-10,
+   * use promotion.getAdvertsV3; task-416)
    * x-readonly-method: true, x-category: advert
    */
   'promotion.getAdvertsV2': {
@@ -2210,7 +2211,8 @@ export const operationMetadata: Record<string, OperationMetadata> = {
   },
 
   /**
-   * Get campaign full stats (V3) — deprecated, WB disables the endpoint on 2027-02-08
+   * Get campaign full stats (V3) — historical key: 9.0.0 removed the method (WB disables the
+   * endpoint on 2027-02-08; task-416)
    * x-readonly-method: true, x-category: advert
    */
   'promotion.getAdvFullstats': {
@@ -2291,8 +2293,8 @@ export const operationMetadata: Record<string, OperationMetadata> = {
    * Get media campaign statistics (POST /adv/v1/stats)
    * x-readonly-method: true, x-category: advert
    *
-   * Deprecated: WB disables the endpoint on 2027-02-15. Use
-   * `promotion.getMediaCampaignsStats` / `getMediaGroupsStats` / `getMediaCreativesStats`.
+   * Historical key: 9.0.0 removed the method (WB disables the endpoint on 2027-02-15; task-416).
+   * Use `promotion.getMediaCampaignsStats` / `getMediaGroupsStats` / `getMediaCreativesStats`.
    */
   'promotion.createAdvStat': {
     readonly: true,
@@ -3855,7 +3857,7 @@ export const operationMetadata: Record<string, OperationMetadata> = {
     rateLimitKey: '1_0_0.postAdvFullstats',
   },
 
-  // GET /adv/v3/fullstats
+  // GET /adv/v3/fullstats — historical key: 9.0.0 removed the method (task-416)
   '1_0_0.getAdvFullstats': {
     readonly: true,
     category: 'advert',

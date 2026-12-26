@@ -52,7 +52,7 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 
 ## 7.1.0 — 2026-12-25
 
-- **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on **2027-01-10**), `getAdvV4Fullstats()` replaces `getAdvFullstats()` (**2027-02-08**), and `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` replace `createAdvStat()` (**2027-02-15**). The deprecated methods keep working and log a once-per-process warning. [Migration notes](./docs/modules/promotion.md#migrating-from-getadvertsv2-to-getadvertsv3)
+- **Promotion v3/v4 endpoints** — `getAdvertsV3()` replaces `getAdvertsV2()` (WB disables v2 on **2027-01-10**), `getAdvV4Fullstats()` replaces `getAdvFullstats()` (**2027-02-08**), and `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` replace `createAdvStat()` (**2027-02-15**). 9.0.0 removes the replaced methods. [Migration notes](./docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics)
 - **Autobidder and search positions** — `getAutobidSettings()` / `manageAutobidder()` for CPC campaigns (a bidding write that moves real money) and `getV0Positions()` for median search positions with and without boost. [Autobidder](./docs/modules/promotion.md#cpc-campaign-autobidder)
 - **Calendar promotions** — `uploadPromotionProducts(data)` adds products to a promotion and **changes prices**; it replaces the zero-argument `createPromotionsUpload()`.
 - **Orders** — DBW `sdk.ordersFBW.confirmBulk()` / `cancelBulk()`, FBS `getSuppliesWaybillStatus()` (electronic waybills) and DBS `getMarkingDetails()`. Bulk methods resolve with HTTP 200 even when some orders fail — check `isError` per order.
@@ -88,7 +88,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 - `createAutoSetExcluded()` - Set/Remove Minus-Phrases (type 8 campaigns)
 - `getStatsKeywords()` / `updateAuctionBid()` - keyword stats & manual bidding (v0/v1)
 
-**Action Required:** Migrate to the current advert methods (e.g. `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` is deprecated — WB disables it on 2027-01-10. `getAdvertsV3()` ships in 7.1.0; on 7.0.0 use `getAdvertsV2()` until you upgrade.
+**Action Required:** Migrate to the current advert methods (e.g. `getAdvertsV3()`, `updateBids()`). 9.0.0 also removes `getAdvertsV2()`, `getAdvFullstats()` and `createAdvStat()` — see the [v9.0.0 migration guide](./docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics).
 
 📖 **[v4.0.0 Migration Guide](./docs/guides/migration-v4.md)**
 
@@ -310,7 +310,7 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 
 ## 7.1.0 — 25.12.2026
 
-- **Promotion: эндпоинты v3/v4** — `getAdvertsV3()` заменяет `getAdvertsV2()` (WB отключает v2 **10.01.2027**), `getAdvV4Fullstats()` заменяет `getAdvFullstats()` (**08.02.2027**), а `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` заменяют `createAdvStat()` (**15.02.2027**). Устаревшие методы продолжают работать и один раз за процесс выводят предупреждение. [Заметки по миграции](./docs/modules/promotion.md#migrating-from-getadvertsv2-to-getadvertsv3)
+- **Promotion: эндпоинты v3/v4** — `getAdvertsV3()` заменяет `getAdvertsV2()` (WB отключает v2 **10.01.2027**), `getAdvV4Fullstats()` заменяет `getAdvFullstats()` (**08.02.2027**), а `getMediaCampaignsStats()` / `getMediaGroupsStats()` / `getMediaCreativesStats()` заменяют `createAdvStat()` (**15.02.2027**). В 9.0.0 заменённые методы удалены. [Заметки по миграции](./docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics) (English)
 - **Автобиддер и позиции в поиске** — `getAutobidSettings()` / `manageAutobidder()` для CPC-кампаний (запись ставок, двигает реальные деньги) и `getV0Positions()` — медианные позиции в поиске с бустом и без. [Автобиддер](./docs/modules/promotion.md#cpc-campaign-autobidder)
 - **Календарь акций** — `uploadPromotionProducts(data)` добавляет товары в акцию и **меняет цены**; заменяет `createPromotionsUpload()` без аргументов.
 - **Заказы** — DBW `sdk.ordersFBW.confirmBulk()` / `cancelBulk()`, FBS `getSuppliesWaybillStatus()` (электронные транспортные накладные) и DBS `getMarkingDetails()`. Массовые методы возвращают HTTP 200, даже если часть заказов не обработана, — проверяйте `isError` по каждому заказу.
@@ -346,7 +346,7 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - `createAutoSetExcluded()` - Установка/удаление минус-фраз (кампании type 8)
 - `getStatsKeywords()` / `updateAuctionBid()` - статистика по ключевым словам и ручные ставки (v0/v1)
 
-**Требуется действие:** Перейдите на актуальные методы (например, `getAdvertsV3()`, `updateBids()`). `getAdvertsV2()` устарел — WB отключает его 10.01.2027. `getAdvertsV3()` появился в релизе 7.1.0; на 7.0.0 используйте `getAdvertsV2()` до обновления.
+**Требуется действие:** Перейдите на актуальные методы (например, `getAdvertsV3()`, `updateBids()`). В 9.0.0 также удалены `getAdvertsV2()`, `getAdvFullstats()` и `createAdvStat()` — см. [руководство по миграции v9.0.0](./docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics) (English).
 
 📖 **[Руководство по миграции v4.0.0](./docs/guides/migration-v4.md)**
 

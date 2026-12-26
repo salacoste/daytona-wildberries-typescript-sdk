@@ -18,32 +18,31 @@ description: Получение и анализ статистики рекла�
 
 | Метод | Описание |
 |-------|----------|
-| `getAdvFullstats()` | Полная статистика кампаний (v3). **Deprecated** — WB отключает метод 2027-02-08; используйте `getAdvV4Fullstats()` |
-| `getAdvV4Fullstats()` | Статистика кампаний в плоском формате (`GET /api/advert/v4/fullstats`): кампания × товар × дата × размещение × тип конверсии. Замена для `getAdvFullstats()` |
+| `getAdvV4Fullstats()` | Статистика кампаний в плоском формате (`GET /api/advert/v4/fullstats`): кампания × товар × дата × размещение × тип конверсии |
 | `getSearchClusterStats()` | Статистика поисковых кластеров |
 | `getMediaCampaignsStats()` | Статистика медиакампаний WB Медиа по кампаниям |
 | `getMediaGroupsStats()` | Статистика медиакампаний WB Медиа по группам |
 | `getMediaCreativesStats()` | Статистика медиакампаний WB Медиа по креативам |
 
-::: danger getAdvFullstats() отключается 2027-02-08
-Wildberries отключает `GET /adv/v3/fullstats` **2027-02-08**. Метод `getAdvFullstats()` работает до этой даты и выводит предупреждение о депрекации. Переходите на `getAdvV4Fullstats()`:
+::: info Удалено в SDK 9.0.0
+- `getAdvFullstats()` (WB отключает `GET /adv/v3/fullstats` 2027-02-08) → используйте `getAdvV4Fullstats()`.
+- `createAdvStat()` (WB отключает `POST /adv/v1/stats` 2027-02-15) → используйте `getMediaCampaignsStats()`, `getMediaGroupsStats()` или `getMediaCreativesStats()`.
+:::
+
+### Статистика кампаний (v4)
+
+`advertIds` — массив (1–50 ID), период `beginDate` / `endDate` — не больше 31 дня, ответ — плоские строки:
 
 ```typescript
-// До (v3): ids — строка через запятую, вложенные days[]
-const stats = await sdk.promotion.getAdvFullstats({ ids: '1234567', beginDate: '2026-12-01', endDate: '2026-12-21' });
-
-// После (v4): advertIds — массив, beginDate / endDate без изменений, плоские строки
 const { rows } = await sdk.promotion.getAdvV4Fullstats({ advertIds: [1234567], beginDate: '2026-12-01', endDate: '2026-12-21' });
 for (const row of rows) {
-  // row.advertId, row.nmId, row.date, row.placement, row.conversionType — новая гранулярность
+  console.log(row.advertId, row.nmId, row.date, row.placement, row.conversionType, row.sum);
 }
 ```
 
-Полная таблица соответствия — в [руководстве по статистике](/guides/advertising-statistics-guide#отличия-от-getadvfullstats-v3) и в [Promotion Module](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
-:::
+Полная таблица соответствия v3 → v4 — в [руководстве по статистике](/guides/advertising-statistics-guide#отличия-от-getadvfullstats-v3) и в [Promotion Module](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 
-::: danger createAdvStat() отключается 2027-02-15
-Wildberries отключает `POST /adv/v1/stats` **2027-02-15**. Метод `createAdvStat()` работает до этой даты и выводит предупреждение о депрекации. Переходите на `getMediaCampaignsStats()`, `getMediaGroupsStats()` или `getMediaCreativesStats()`:
+### Статистика WB Медиа
 
 ```typescript
 const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
@@ -56,7 +55,6 @@ do {
   next = page.next; // '' — все данные получены
 } while (next !== '');
 ```
-:::
 
 ### Пример
 

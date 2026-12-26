@@ -186,7 +186,7 @@ SDK реализует лимиты запросов для каждой кон�
 | Orders (FBS) | `getOrdersNew` | 300/мин | 0.2 с |
 | Orders (FBS) | `getOrderStatuses` | 300/мин | 0.2 с |
 | Analytics | `getSalesFunnelProducts` | 3/мин | 20 с |
-| Promotion | `getAdvertsV2` | 300/мин | 0.2 с |
+| Promotion | `getAdvertsV3` | 300/мин | 0.2 с |
 | Finances | `getAccountBalance` | 1/мин | 60 с |
 | Tariffs | `getTariffsCommission` | 1/мин | 60 с |
 

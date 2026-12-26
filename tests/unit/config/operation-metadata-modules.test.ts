@@ -23,7 +23,7 @@ const contracts: Record<string, ModuleContract> = {
   '1_0_0': {
     Module: Type100Module,
     directory: '1_0_0',
-    reads: ['getContentTags', 'getAdvAdvert', 'getAdvFullstats', 'getCalendarPromotions'],
+    reads: ['getContentTags', 'getAdvAdvert', 'getCalendarPromotions'],
     writes: ['createAdvFullstat'],
   },
   analytics: {
@@ -330,9 +330,7 @@ const contracts: Record<string, ModuleContract> = {
       'getAdvCount',
       'getAdvAdverts',
       'getAdvAdvert',
-      'getAdvFullstats',
       'getAdvV4Fullstats',
-      'createAdvStat',
       'getMediaCampaignsStats',
       'getMediaGroupsStats',
       'getMediaCreativesStats',
@@ -346,7 +344,6 @@ const contracts: Record<string, ModuleContract> = {
       'getV1Config',
       'getNormqueryMinus',
       'getAdvertsV3',
-      'getAdvertsV2',
       'getBidsMinV2',
       'getBidsRecommendations',
       'getCampaignCount',
@@ -433,6 +430,7 @@ const contracts: Record<string, ModuleContract> = {
 
 // Promotion's historical values are pinned in operation-metadata-promotion.test.ts.
 const historical = [
+  '1_0_0.getAdvFullstats',
   'ordersFBS.createOrdersStatu',
   'ordersFBS.createOrdersExternalSticker',
   'ordersFBS.getOrdersMeta',

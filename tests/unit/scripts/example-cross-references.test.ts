@@ -85,15 +85,13 @@ it('allows only read-only GETs in the manual promotion checks', () => {
   }
 });
 
-it('restricts both fullstats checks to eligible campaign IDs', () => {
+it('restricts the fullstats check to eligible campaign IDs', () => {
   const script = read('scripts/validate-promotion-all-methods.ts').replace(/\s+/g, ' ');
   expect(script).toContain('const fullstatsStatuses = [7, 9, 11]');
   expect(script).toContain("getAdvertsV3({ statuses: fullstatsStatuses.join(',')");
   expect(script).toContain(
     'const advertIds = adverts .filter((advert) => fullstatsStatuses.includes(advert.status)) .slice(0, 5) .map((advert) => advert.advertId)'
   );
-  expect(script).toContain(
-    "advertIds.length ? () => promotion.getAdvFullstats({ ids: advertIds.join(',')"
-  );
+  expect(script).not.toContain('promotion.getAdvFullstats(');
   expect(script).toContain('advertIds.length ? () => promotion.getAdvV4Fullstats({ advertIds,');
 });

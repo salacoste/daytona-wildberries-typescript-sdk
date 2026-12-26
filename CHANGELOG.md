@@ -19,6 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The historical operation metadata keys remain. Use `analytics.getItemRatingV2()`,
   with `onlyShadowedNms: true` for catalog-hidden products. See the
   [9.x migration](docs/guides/migration-v9.md#disabled-item-rating-and-shadowed-products-reports).
+- **Breaking change (task-416)** — Removed the promotion methods deprecated in
+  7.1.0 whose WB endpoints shut down before this release:
+  `promotion.getAdvertsV2()` (`GET /api/advert/v2/adverts`, disabled 2027-01-10),
+  `promotion.getAdvFullstats()` and `Type100Module.getAdvFullstats()`
+  (`GET /adv/v3/fullstats`, disabled 2027-02-08) and `promotion.createAdvStat()`
+  (`POST /adv/v1/stats`, disabled 2027-02-15). Their rate limits
+  (`promotion.advertsV2`, `promotion.advFullstats`, `promotion.postAdvStats`,
+  `1_0_0.advFullstats`) and the types only they used are removed, including the
+  root exports `GetAdvertsV2Params`, `GetAdvertsV2Response`,
+  `GetAdvFullstatsParams` and `ResponseFullStats`. The historical operation
+  metadata keys remain. `FullStatsItem` and `DaysV3Item` stay, so `computeROAS()`
+  still accepts saved v3 statistics. Use `getAdvertsV3()`, `getAdvV4Fullstats()`
+  and the `getMedia*Stats()` methods. See the
+  [9.x migration](docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics).
 
 ### Changed
 

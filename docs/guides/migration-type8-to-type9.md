@@ -8,7 +8,7 @@ layout: doc
 
 This guide helps SDK users migrate from deprecated Type 8 campaigns (unified bidding) to the current Type 9 campaigns (manual bidding).
 
-> The WB deadline for legacy Type 8 endpoints was **February 2, 2026**. The V2 campaign examples below target **SDK 7.0.0**. For **7.1.0**, see [replacement methods](#6-deprecated-methods-and-replacements) for the V3 campaign and V4 statistics APIs.
+> The WB deadline for legacy Type 8 endpoints was **February 2, 2026**. The V2 campaign examples below target **SDK 7.0.0**. For **7.1.0**, see [replacement methods](#6-deprecated-methods-and-replacements) for the V3 campaign and V4 statistics APIs. **SDK 9.0.0 removed `getAdvertsV2()` and `getAdvFullstats()`**: the V2 examples are kept as history; use `getAdvertsV3()` and `getAdvV4Fullstats()`.
 
 ## Table of Contents
 
@@ -57,6 +57,8 @@ SDK v3.1.0 used `'auto'` for unified bidding. SDK v3.16.0 corrected the V2 type 
 ### Migration Steps
 
 ```typescript
+// sdk-call-check: historical
+// SDK 7.0.0 (getAdvertsV2() removed in 9.0.0)
 // Check campaign type
 const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
 
@@ -144,6 +146,8 @@ console.log(kopecksToRubles(11200));   // 112.00
 ### Reading Bids from V2 Response
 
 ```typescript
+// sdk-call-check: historical
+// SDK 7.0.0 (getAdvertsV2() removed in 9.0.0)
 // Response from getAdvertsV2() uses bids_kopecks structure
 const campaigns = await sdk.promotion.getAdvertsV2({ statuses: '9' });
 
@@ -192,8 +196,27 @@ await sdk.promotion.setMinusPhrases({
 
 ### Migration Pattern for nm_id
 
+Set minus-phrases for each article individually:
+
 ```typescript
-// Get campaign details to find all articles
+async function setMinusPhrasesPerArticle(advertId: number, articleIds: number[]) {
+  for (const nmId of articleIds) {
+    await sdk.promotion.setMinusPhrases({
+      advert_id: advertId,
+      nm_id: nmId,               // Use actual article ID
+      norm_queries: ['unwanted phrase']
+    });
+
+    console.log(`Set minus-phrases for article ${nmId}`);
+  }
+}
+```
+
+In SDK 7.0.0, the article IDs came from `getAdvertsV2()`, which SDK 9.0.0 removed. Use `getAdvertsV3()` instead.
+
+```typescript
+// sdk-call-check: historical
+// SDK 7.0.0: get campaign details to find all articles
 const campaigns = await sdk.promotion.getAdvertsV2({
   ids: '123456'
 });
@@ -201,16 +224,10 @@ const campaigns = await sdk.promotion.getAdvertsV2({
 const campaign = campaigns.adverts?.[0];
 if (!campaign) throw new Error('Campaign not found');
 
-// Set minus-phrases for EACH article individually
-for (const nmSetting of campaign.nm_settings ?? []) {
-  await sdk.promotion.setMinusPhrases({
-    advert_id: campaign.id,
-    nm_id: nmSetting.nm_id,    // Use actual article ID
-    norm_queries: ['unwanted phrase']
-  });
-
-  console.log(`Set minus-phrases for article ${nmSetting.nm_id}`);
-}
+await setMinusPhrasesPerArticle(
+  campaign.id,
+  (campaign.nm_settings ?? []).map((nmSetting) => nmSetting.nm_id)
+);
 ```
 
 ---
@@ -267,11 +284,11 @@ await sdk.promotion.setNormqueryBids({
 
 ## 5. New SDK Methods
 
-These methods are available in SDK 7.0.0. For the successor to `getAdvertsV2()`, see [replacement methods](#6-deprecated-methods-and-replacements).
+These methods are available in SDK 7.0.0. SDK 9.0.0 removed `getAdvertsV2()`; for its successor, see [replacement methods](#6-deprecated-methods-and-replacements).
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `getAdvertsV2()` | GET /api/advert/v2/adverts | Get campaigns with `bid_type` field |
+| `getAdvertsV2()` | GET /api/advert/v2/adverts | Get campaigns with `bid_type` field (removed in 9.0.0) |
 | `updateBids()` | PATCH /api/advert/v1/bids | Update bids in kopecks |
 | `updateCampaignProducts()` | PATCH /adv/v0/auction/nms | Add/remove products from campaigns |
 | `getMinusPhrases()` | POST /adv/v0/normquery/get-minus | Get minus-phrases by article |
@@ -325,7 +342,7 @@ The WB cutoff and the SDK removal versions differ. The table shows the 7.0.0 mig
 | `createAutoSetExcluded()` | v4.0.0 | `setMinusPhrases()` | Same |
 | `updateAdvBid()` | v3.0.0 | `updateBids()` | Same |
 
-SDK 7.1.0 deprecates `getAdvertsV2()` and `getAdvFullstats()`. WB scheduled their shutdowns for 2027-01-10 and 2027-02-08 respectively. Use `getSearchClusterStats()` for per-article search clusters.
+SDK 7.1.0 deprecates `getAdvertsV2()` and `getAdvFullstats()`. WB scheduled their shutdowns for 2027-01-10 and 2027-02-08 respectively. SDK 9.0.0 removed both, so use the SDK 7.1.0 column. Use `getSearchClusterStats()` for per-article search clusters.
 
 ```typescript
 // 7.1.0
@@ -400,16 +417,47 @@ Use this checklist when migrating your integration:
 
 ### Complete Migration Example
 
+The bid and minus-phrase helpers work with the current SDK:
+
 ```typescript
 import { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
-
-type UpdateBidsRequest = Parameters<WildberriesSDK['promotion']['updateBids']>[0];
-type SetMinusPhrasesRequest = Parameters<WildberriesSDK['promotion']['setMinusPhrases']>[0];
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
 // Helper functions
 const rublesToKopecks = (rubles: number): number => Math.round(rubles * 100);
+
+// Update the search bid of one article
+async function updateSearchBid(advertId: number, nmId: number, bidRubles: number) {
+  await sdk.promotion.updateBids({
+    bids: [{
+      advert_id: advertId,
+      nm_bids: [{
+        nm_id: nmId,
+        bid_kopecks: rublesToKopecks(bidRubles),
+        placement: 'search'
+      }]
+    }]
+  });
+  console.log(`    Updated search bid to ${bidRubles} RUB`);
+}
+
+// Set minus-phrases for one article
+async function setArticleMinusPhrases(advertId: number, nmId: number, minusPhrases: string[]) {
+  await sdk.promotion.setMinusPhrases({
+    advert_id: advertId,
+    nm_id: nmId,
+    norm_queries: minusPhrases
+  });
+  console.log(`  Set minus-phrases for article ${nmId}`);
+}
+```
+
+In SDK 7.0.0, the campaign walk read article IDs and bids from `getAdvertsV2()`, which SDK 9.0.0 removed. Use `getAdvertsV3()` instead.
+
+```typescript
+// sdk-call-check: historical
+// SDK 7.0.0
 const kopecksToRubles = (kopecks: number): number => kopecks / 100;
 
 async function migrateCampaign(campaignId: number) {
@@ -431,32 +479,14 @@ async function migrateCampaign(campaignId: number) {
   for (const nmSetting of campaign.nm_settings ?? []) {
     console.log(`  Article ${nmSetting.nm_id}:`);
     console.log(`    Current search bid: ${kopecksToRubles(nmSetting.bids_kopecks.search)} RUB`);
-
-    // Example: set a new bid
-    const newBidRubles = 15.00;
-    await sdk.promotion.updateBids({
-      bids: [{
-        advert_id: campaign.id,
-        nm_bids: [{
-          nm_id: nmSetting.nm_id,
-          bid_kopecks: rublesToKopecks(newBidRubles),
-          placement: 'search'
-        }]
-      }]
-    });
-    console.log(`    Updated search bid to ${newBidRubles} RUB`);
+    await updateSearchBid(campaign.id, nmSetting.nm_id, 15.00);
   }
 
   // 3. Set minus-phrases per article
   const minusPhrases = ['unwanted term 1', 'unwanted term 2'];
 
   for (const nmSetting of campaign.nm_settings ?? []) {
-    await sdk.promotion.setMinusPhrases({
-      advert_id: campaign.id,
-      nm_id: nmSetting.nm_id,
-      norm_queries: minusPhrases
-    });
-    console.log(`  Set minus-phrases for article ${nmSetting.nm_id}`);
+    await setArticleMinusPhrases(campaign.id, nmSetting.nm_id, minusPhrases);
   }
 
   console.log('Migration complete!');
@@ -468,7 +498,10 @@ migrateCampaign(123456).catch(console.error);
 
 ### Reading Campaign Data (V2 API)
 
+SDK 9.0.0 removed `getAdvertsV2()`; this SDK 7.0.0 example is kept as history. Use `getAdvertsV3()` instead.
+
 ```typescript
+// sdk-call-check: historical
 async function analyzeCampaigns() {
   // Get all active campaigns
   const campaigns = await sdk.promotion.getAdvertsV2({

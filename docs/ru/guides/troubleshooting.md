@@ -170,14 +170,14 @@ layout: doc
 | Операция | Фактический метод SDK | Примечания |
 |----------|----------------------|------------|
 | Получить количество кампаний | `sdk.promotion.getCampaignCount()` | Сводка по кампаниям |
-| Список кампаний | `sdk.promotion.getAdvertsV2({ statuses?, payment_type? })` | 7.0.0. WB отключит v2 10.01.2027. В релизе 7.1.0 появился getAdvertsV3. |
+| Список кампаний | `sdk.promotion.getAdvertsV3({ statuses?, paymentType?, next?, limit? })` | Постранично: повторяйте с `next`, пока он не станет `''`. В 9.0.0 `getAdvertsV2()` удалён |
 | Создать рекламную кампанию | `sdk.promotion.createCampaign(data)` | Новая рекламная кампания |
 | Получить баланс рекламы | `sdk.promotion.getAdvBalance()` | Рекламный баланс |
 | Получить бюджет рекламы | `sdk.promotion.postV2Budget({ advertIds })` | Бюджеты кампаний (1–50 ID за запрос) |
 | Пополнить бюджет | `sdk.promotion.createBudgetDeposit(data, { id })` | Добавить средства в кампанию |
 | Запустить кампанию | `sdk.promotion.startCampaign(id)` | Запуск / возобновление кампании |
 | Приостановить кампанию | `sdk.promotion.pauseCampaign(id)` | Пауза кампании |
-| Получить полную статистику | `sdk.promotion.getAdvV4Fullstats({ advertIds, beginDate, endDate })` | Плоская статистика по кампаниям. `getAdvFullstats()` (v3) депрекирован — WB отключает его 2027-02-08 |
+| Получить полную статистику | `sdk.promotion.getAdvV4Fullstats({ advertIds, beginDate, endDate })` | Плоская статистика по кампаниям. В 9.0.0 `getAdvFullstats()` (v3) удалён |
 
 ### Тарифы
 

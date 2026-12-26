@@ -357,190 +357,6 @@ export interface Timestamps {
   deleted: string;
 }
 
-export interface StatInterval {
-  /** Период */
-  interval: {
-    /** Начало периода */
-    begin?: string;
-    /** Конец периода */
-    end?: string;
-  };
-  /** Блок статистики */
-  stats?: StatsBlok1[];
-}
-
-export interface StatDate {
-  /** Даты, за которые нужно получить информацию */
-  dates: string[];
-  /** Блок статистики */
-  stats?: StatsBlok2[];
-}
-
-export interface Stat {
-  /** Блок статистики */
-  stats?: StatsBlok1[];
-}
-
-export interface StatsBlok1 {
-  /** ID баннера */
-  item_id?: number;
-  /** Бренд */
-  item_name?: string;
-  /** Название категории */
-  category_name?: string;
-  /** Тип медиакампании: - `1` — размещение по дням - `2` — размещение по просмотрам */
-  advert_type?: number;
-  /** Место на странице */
-  place?: number;
-  /** Количество просмотров */
-  views?: number;
-  /** Количество кликов */
-  clicks?: number;
-  /** CR(conversion rate) — это отношение количества заказов к общему количеству посещений медиакампании */
-  cr?: number;
-  /** CTR (click-through rate) — показатель кликабельности, отношение числа кликов к количеству показов в рамках медиакампании */
-  ctr?: number;
-  /** Время начала размещения */
-  date_from?: string;
-  /** Время завершения размещения */
-  date_to?: string;
-  /** Родительская категория предмета */
-  subject_name?: string;
-  /** Количество добавлений товаров в корзину */
-  atbs?: number;
-  /** Количество заказов */
-  orders?: number;
-  /** Стоимость размещения */
-  price?: number;
-  /** (cost per click) — цена клика по продвигаемому товару */
-  cpc?: number;
-  /** Статус медиакампании */
-  status?: number;
-  daily_stats?: DailyStats1;
-  /** Стоимость размещения баннера */
-  expenses?: number;
-  /** Отношение количества добавлений в корзину к количеству кликов */
-  cr1?: number;
-  /** Отношение количества заказов к количеству добавлений в корзину */
-  cr2?: number;
-}
-
-export type DailyStats1 = {
-  /** Дата */
-  date?: string;
-  /** Статистика по платформам */
-  app_type_stats?: {
-    /** Тип платформы: - `1` — сайт - `32` — Android - `64` — IOS */
-    app_type?: number;
-    stats?: Stats1;
-  }[];
-}[];
-
-export type Stats1 = {
-  /** Количество просмотров */
-  views?: number;
-  /** Количество кликов */
-  clicks?: number;
-  /** Количество добавлений товаров в корзину */
-  atbs?: number;
-  /** CTR (click-through rate) — показатель кликабельности, отношение числа кликов к количеству показов в рамках медиакампании */
-  ctr?: number;
-}[];
-
-export interface StatsBlok2 {
-  /** ID баннера */
-  item_id?: number;
-  /** Бренд */
-  item_name?: string;
-  /** Название категории */
-  category_name?: string;
-  /** Тип медиакампании: - `1` — размещение по дням - `2` — размещение по просмотрам */
-  advert_type?: number;
-  /** Место на странице */
-  place?: number;
-  /** Количество просмотров */
-  views?: number;
-  /** Количество кликов */
-  clicks?: number;
-  /** CR(conversion rate) — это отношение количества заказов к общему количеству посещений медиакампании */
-  cr?: number;
-  /** CTR (click-through rate) — показатель кликабельности, отношение числа кликов к количеству показов в рамках медиакампании */
-  ctr?: number;
-  /** Время начала размещения */
-  date_from?: string;
-  /** Время завершения размещения */
-  date_to?: string;
-  /** Родительская категория предмета */
-  subject_name?: string;
-  /** Количество добавлений товаров в корзину */
-  atbs?: number;
-  /** Количество заказов */
-  orders?: number;
-  /** Стоимость размещения */
-  price?: number;
-  /** (cost per click) — цена клика по продвигаемому товару */
-  cpc?: number;
-  /** Статус медиакампании */
-  status?: number;
-  daily_stats?: DailyStats2;
-  /** Стоимость размещения баннера */
-  expenses?: number;
-  /** Отношение количества добавлений в корзину к количеству кликов */
-  cr1?: number;
-  /** Отношение количества заказов к количеству добавлений в корзину */
-  cr2?: number;
-}
-
-export type DailyStats2 = {
-  /** Дата */
-  date?: string;
-  /** Статистика по платформам */
-  app_type_stats?: {
-    /** Тип платформы: - `1` — сайт - `32` — Android - `64` — IOS */
-    app_type?: number;
-    stats?: Stats2;
-  }[];
-}[];
-
-export type Stats2 = {
-  /** Количество просмотров */
-  views?: number;
-  /** Количество кликов */
-  clicks?: number;
-  /** Количество добавлений товаров в корзину */
-  atbs?: number;
-  /** Количество заказов */
-  orders?: number;
-  /** CR(conversion rate) — отношение количества заказов к общему количеству посещений медиакампании */
-  cr?: number;
-  /** CTR (click-through rate) — показатель кликабельности, отношение числа кликов к количеству показов в рамках медиакампании */
-  ctr?: number;
-}[];
-
-export interface RequestWithDate {
-  /** ID кампании */
-  id: number;
-  /** Даты, за которые нужно получить информацию */
-  dates: string[];
-}
-
-export interface RequestWithCampaignID {
-  /** ID кампании */
-  id: number;
-}
-
-export interface RequestWithInterval {
-  /** ID кампании */
-  id: number;
-  /** Временной диапазон, за который необходимо выдать данные */
-  interval: {
-    /** Начало запрашиваемого периода */
-    begin?: string;
-    /** Конец запрашиваемого периода */
-    end?: string;
-  };
-}
-
 /**
  * Статистка по дням
  */
@@ -706,11 +522,6 @@ export interface ErrorResponse {
   type: string;
   message: string;
 }
-
-/**
- * Статистика по кампаниям за период, указанный в запросе. По всем артикулам WB и платформам
- */
-export type ResponseFullStats = FullStatsItem[];
 
 // ============================================================================
 // V4 Fullstats Types - NEW in task-255
@@ -1387,23 +1198,6 @@ export interface V0GetNormQueryMinusResponseItem {
 // ============================================================================
 
 /**
- * Ставки в копейках для поиска и рекомендаций.
- * Ставка в копейках (например, 250 = 2.50 RUB)
- */
-export interface BidsKopecks {
-  /**
-   * Ставка для поиска в копейках.
-   * Например, 1100 = 11.00 RUB
-   */
-  search: number;
-  /**
-   * Ставка для рекомендаций в копейках.
-   * Например, 2500 = 25.00 RUB
-   */
-  recommendations: number;
-}
-
-/**
  * Предмет/категория товара
  */
 export interface Subject {
@@ -1411,108 +1205,6 @@ export interface Subject {
   id: number;
   /** Название предмета */
   name: string;
-}
-
-/**
- * Настройки артикула для V2 API.
- * Использует ставки в копейках (bids_kopecks) вместо устаревшего bid.
- */
-export interface NmSettingV2 {
-  /**
-   * Ставки в копейках.
-   * Ставка в копейках (например, 250 = 2.50 RUB)
-   */
-  bids_kopecks: BidsKopecks;
-  /** Артикул WB */
-  nm_id: number;
-  /** Предмет/категория */
-  subject: Subject;
-}
-
-/**
- * Временные метки кампании
- */
-export interface AdvertTimestamps {
-  /** Время создания кампании */
-  created: string;
-  /** Время последнего изменения кампании */
-  updated: string;
-  /** Время последнего запуска кампании (null если не запускалась) */
-  started: string | null;
-  /** Время удаления кампании. Если кампания не удалена, время указывается в будущем */
-  deleted: string;
-}
-
-/**
- * Настройки кампании
- */
-export interface AdvertSettings {
-  /** Тип оплаты: cpm — за показы, cpc — за клик */
-  payment_type: 'cpm' | 'cpc';
-  /** Название кампании */
-  name: string;
-  /** Места размещения */
-  placements: AdvertPlacements;
-}
-
-/**
- * Места размещения кампании
- */
-export interface AdvertPlacements {
-  /** Размещение в поиске */
-  search: boolean;
-  /** Размещение в рекомендациях */
-  recommendations: boolean;
-}
-
-/**
- * Информация о кампании из V2 API.
- * Использует bid_type: 'unified' | 'manual' и ставки в копейках.
- */
-export interface AdvertV2 {
-  /**
-   * Тип ставки:
-   * - `unified` — единая ставка (Type 8; ставкой управляет WB)
-   * - `manual` — ручная ставка (Type 9)
-   */
-  bid_type: BidType;
-  /** ID кампании */
-  id: number;
-  /** Настройки артикулов (с ставками в копейках) */
-  nm_settings: NmSettingV2[];
-  /** Настройки кампании */
-  settings: AdvertSettings;
-  /**
-   * Статус кампании:
-   * - `-1` — удалена
-   * - `4` — готова к запуску
-   * - `7` — завершена
-   * - `8` — отменена
-   * - `9` — активна
-   * - `11` — на паузе
-   */
-  status: -1 | 4 | 7 | 8 | 9 | 11;
-  /** Временные метки */
-  timestamps: AdvertTimestamps;
-  /**
-   * Валюта [кабинета продавца](https://cmp.wildberries.ru/campaigns/finances) (ISO 4217, напр. 'RUB').
-   * @since 4.0.0
-   */
-  currency?: string;
-}
-
-/**
- * Ответ метода getAdvertsV2 (GET /adv/v2/adverts).
- * Содержит список кампаний с типизированным bid_type и ставками в копейках.
- */
-/**
- * Тип ответа устаревшего метода getAdvertsV2: Wildberries отключает
- * `GET /api/advert/v2/adverts` 2027-01-10. Для новых интеграций используйте
- * `getAdvertsV3()` и типы `V3GetAdverts*`.
- */
-export interface GetAdvertsV2Response {
-  /** Список кампаний */
-  adverts: AdvertV2[];
 }
 
 // ============================================================================
@@ -1592,7 +1284,7 @@ export interface V3AdvertBidsKopecks {
 
 /**
  * Товар (артикул) кампании в V3.
- * Заменяет `NmSettingV2` из V2: `nm_id` → `nmId`, `bids_kopecks` → `bids`.
+ * Заменяет `NmSettingV2` из V2 (удалён в 9.0.0): `nm_id` → `nmId`, `bids_kopecks` → `bids`.
  */
 export interface V3AdvertNm {
   /** Артикул WB */
@@ -1978,17 +1670,6 @@ export type AdvAdvertResponse = {
   }[];
 };
 
-export type GetAdvFullstatsParams = {
-  ids: string;
-  beginDate: string;
-  endDate: string;
-};
-
-export type GetAdvertsV2Params = {
-  ids?: string;
-  statuses?: string;
-  payment_type?: 'cpm' | 'cpc';
-};
 /* eslint-enable @typescript-eslint/consistent-type-definitions */
 
 // ============================================================================

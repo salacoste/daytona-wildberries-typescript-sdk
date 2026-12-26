@@ -17,7 +17,7 @@ pointing at the replacement. Fix each call site (usually a one-line rename or fi
 | orders-dbs | `getMetaBulk` | `checkMetaValidation` (POST `…/meta/details` — returns marking values and decisions by order) |
 | general | `getJamSubscriptionStatus` | `getJamSubscription` (direct `GET /api/common/v1/subscriptions`) |
 | promotion | `updateBidsV2` | `updateBids` (kopeck-based) |
-| promotion | `createAutoSetExcluded`, `createAutoUpdatenm`, `getAuctionAdverts`, `getPromotionAdverts`, `getStatsKeywords`, `updateAuctionBid` | v0/v1 advert API (WB-disabled 2026-02-02). Use the v2 methods, e.g. `getAdvertsV2` |
+| promotion | `createAutoSetExcluded`, `createAutoUpdatenm`, `getAuctionAdverts`, `getPromotionAdverts`, `getStatsKeywords`, `updateAuctionBid` | v0/v1 advert API (WB-disabled 2026-02-02). Use the v2 methods, e.g. `getAdvertsV2` (itself removed in 9.0.0 — use `getAdvertsV3`) |
 | in-store-pickup | `updateOrdersConfirm` / `Prepare` / `Receive` / `Reject` / `Cancel`, `createOrdersStatus`, `getOrdersMeta`, `deleteOrdersMeta`, `updateMetaSgtin` / `Uin` / `Imei` / `Gtin` (12 single-order shims) | the batch methods: `confirmBulk` / `prepareBulk` / `receiveBulk` / `rejectBulk` / `cancelBulk`, `getStatusesBulk`, `getMetaBulk`, `deleteMetaBulk`, `setSgtinBulk` / `setUinBulk` / `setImeiBulk` / `setGtinBulk` |
 
 > Note: `in-store-pickup.getMetaBulk` is **kept** — it is the live batch-API method (the
@@ -45,7 +45,7 @@ nullable `value` and the original WB `decision` string. Decisions such as
 | communications `GoodCard` | `needRefund` | the `/api/v1/claims` endpoint |
 | communications `GoodCard` | `statusID` | (WB-removed Feb 10 — no replacement) |
 | general | `JamSubscriptionStatus`, `JamSubscriptionTier`, `GetJamSubscriptionStatusParams` | `JamSubscriptionDetails` (from `getJamSubscription`) |
-| promotion | `GetAdverts` family, `V0KeywordsStatistics*` | v2 types (`AdvertV2` / `GetAdvertsV2Response`, etc.) |
+| promotion | `GetAdverts` family, `V0KeywordsStatistics*` | v2 types (`AdvertV2` / `GetAdvertsV2Response`, etc.; removed in 9.0.0 — use the `getAdvertsV3()` response types) |
 | in-store-pickup | `ApiGTINRequest`, `ApiIMEIRequest`, `ApiOrderStatus(es)`, `ApiOrdersMeta`, `ApiBaseMeta`, `ApiSGTINsRequest`, `ApiUINRequest` | the `…Bulk` request types |
 | orders-fbs `OrderMetaResponse` / `OrderMetaItem` / `OrderMetaAPI` | `.meta` (`Meta` interface) | `.metaDetails` (`MetaDetail[]` — `{key, value, decision}`) |
 

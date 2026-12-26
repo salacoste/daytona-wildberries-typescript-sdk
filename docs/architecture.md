@@ -531,7 +531,7 @@ class RetryHandler {
 
 **Total: 283 public methods across the 14 modules.**
 
-**Supplemental module.** `src/modules/1_0_0/` retains five legacy methods for compatibility. `Type100Module` is internal and has no public `sdk.*` property. See [Type100 rate limits](#type100-rate-limits).
+**Supplemental module.** `src/modules/1_0_0/` retains four legacy methods for compatibility (9.0.0 removed `getAdvFullstats`). `Type100Module` is internal and has no public `sdk.*` property. See [Type100 rate limits](#type100-rate-limits).
 
 **Module responsibilities:**
 1. GeneralModule — Ping, server time, news, seller info
@@ -576,11 +576,10 @@ omits the v2 POST. That omission establishes neither shutdown nor a current quot
 Despite the historical mirror's read-only flag, the SDK keeps write protection for the
 legacy POST. By default it can retry HTTP 429 but does not replay a timeout or 5xx.
 
-The fifth method, `getAdvFullstats` (`GET /adv/v3/fullstats`), has an explicit supplemental
-quota. 7.1.0 keeps `1_0_0.advFullstats` separate from `promotion.advFullstats`
-even though both consume one WB seller quota (3/min, 20 s, burst 1, Basic without secret
-1/hour). The hand-maintained `@deprecated` annotation and once-per-process warning
-direct callers to `sdk.promotion.getAdvV4Fullstats()` before WB disables v3 on 2027-02-08.
+SDK 9.0.0 removed the former fifth legacy method, `getAdvFullstats` (`GET /adv/v3/fullstats`,
+which WB disables on 2027-02-08), together with `sdk.promotion.getAdvFullstats()` and
+the `1_0_0.advFullstats` / `promotion.advFullstats` rate-limit keys. Use
+`sdk.promotion.getAdvV4Fullstats()`.
 
 ### Tariffs & Supply-Logistics — Extended Architecture
 

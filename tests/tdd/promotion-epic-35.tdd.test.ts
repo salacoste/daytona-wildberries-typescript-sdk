@@ -77,7 +77,6 @@ describe('EPIC 35: Promotion Code Quality', () => {
         'getAdvCount',
         'getAdvAdverts',
         'getAdvAdvert',
-        'getAdvertsV2',
         'getAdvertsV3',
         // Bids
         'getV1Config',
@@ -111,9 +110,7 @@ describe('EPIC 35: Promotion Code Quality', () => {
         'setMinusPhrases',
         'getSearchClusterStats',
         // Statistics
-        'getAdvFullstats',
         'getAdvV4Fullstats',
-        'createAdvStat',
         'getMediaCampaignsStats',
         'getMediaGroupsStats',
         'getMediaCreativesStats',

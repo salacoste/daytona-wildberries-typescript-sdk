@@ -7,13 +7,13 @@
  * - Statistics methods
  * - Calendar promotion methods
  * - Search cluster (NormQuery) methods
- * - V2 API replacement methods (getAdvertsV2 is deprecated — WB disables it 2027-01-10)
+ * - V2 API replacement methods (9.0.0 removed getAdvertsV2 — task-416)
  * - V3 API: getAdvertsV3 with limit/next pagination
- * - V4 fullstats: getAdvV4Fullstats (flat rows; migration target for the v3 getAdvFullstats)
+ * - V4 fullstats: getAdvV4Fullstats (flat rows; replaces the removed v3 getAdvFullstats)
  * - Autobidder: getAutobidSettings / manageAutobidder (task-264)
  * - Search positions: getV0Positions (task-256)
  * - WB Media stats: getMediaCampaignsStats / getMediaGroupsStats / getMediaCreativesStats
- *   (createAdvStat is deprecated — WB disables POST /adv/v1/stats on 2027-02-15)
+ *   (replace createAdvStat, removed in 9.0.0)
  */
 
 import axios from 'axios';
@@ -54,11 +54,8 @@ import type {
   BudgetDepositParams,
   BudgetDepositRequest,
   GetAdvAdvertsParams,
-  GetAdvFullstatsParams,
   GetAdvPaymentsParams,
   GetAdvUpdParams,
-  GetAdvertsV2Params,
-  GetAdvertsV2Response,
   GetCalendarPromotionsParams,
   GetPromotionsDetailsParams,
   GetPromotionsDetailsQuery,
@@ -70,7 +67,6 @@ import type {
   PromotionsListResponseData,
   PromotionsNomenclaturesResponse,
   PromotionsNomenclaturesResponseData,
-  ResponseFullStats,
   UpdateAuctionNmRequest,
   UpdateAuctionNmResponse,
   UpdateAuctionPlacementRequest,
@@ -295,47 +291,21 @@ describe('PromotionModule', () => {
     });
   });
 
-  describe('Statistics Methods', () => {
-    it('getAdvFullstats - should get campaign statistics', async () => {
-      resetDeprecationWarnings();
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.get.mockResolvedValue([]);
-        await module.getAdvFullstats({
-          ids: '123,456',
-          beginDate: '2025-01-01',
-          endDate: '2025-01-31',
-        });
-        // Deprecated in task-263: WB disables GET /adv/v3/fullstats on 2027-02-08
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-      } finally {
-        warnSpy.mockRestore();
-      }
-      expect(mockClient.get).toHaveBeenCalledWith(
-        'https://advert-api.wildberries.ru/adv/v3/fullstats',
-        expect.objectContaining({
-          params: { ids: '123,456', beginDate: '2025-01-01', endDate: '2025-01-31' },
-          rateLimitKey: 'promotion.advFullstats',
-        })
-      );
+  describe('Removed statistics and campaign-list methods (task-416)', () => {
+    it.each([
+      ['getAdvFullstats', 'promotion.advFullstats'],
+      ['createAdvStat', 'promotion.postAdvStats'],
+      ['getAdvertsV2', 'promotion.advertsV2'],
+    ] as const)('omits %s and its %s limiter', (method, rateLimitKey) => {
+      expect(module).not.toHaveProperty(method);
+      expect(rateLimitKey in promotionRateLimits).toBe(false);
+      expect(basicRateLimits.has(rateLimitKey)).toBe(false);
     });
 
-    it('createAdvStat - should get media campaign statistics', async () => {
-      resetDeprecationWarnings();
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.post.mockResolvedValue([]);
-        await module.createAdvStat({ dates: ['2025-01-01'], id: 123 });
-        expect(mockClient.post).toHaveBeenCalledWith(
-          'https://advert-media-api.wildberries.ru/adv/v1/stats',
-          { dates: ['2025-01-01'], id: 123 },
-          expect.objectContaining({ rateLimitKey: 'promotion.postAdvStats' })
-        );
-        // Deprecated in task-262: WB disables POST /adv/v1/stats on 2027-02-15
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-      } finally {
-        warnSpy.mockRestore();
-      }
+    it('removes them from the PromotionModule type', () => {
+      expectTypeOf<PromotionModule>().not.toHaveProperty('getAdvFullstats');
+      expectTypeOf<PromotionModule>().not.toHaveProperty('createAdvStat');
+      expectTypeOf<PromotionModule>().not.toHaveProperty('getAdvertsV2');
     });
   });
 
@@ -427,18 +397,12 @@ describe('PromotionModule', () => {
       expectTypeOf<PromotionModule['getAdvAdvert']>().toEqualTypeOf<
         (options?: AdvIdParams) => Promise<AdvAdvertResponse>
       >();
-      expectTypeOf<PromotionModule['getAdvFullstats']>().toEqualTypeOf<
-        (options?: GetAdvFullstatsParams) => Promise<ResponseFullStats>
-      >();
       expectTypeOf<GetPromotionsDetailsParams>().toEqualTypeOf<{ promotionIDs: string }>();
       expectTypeOf<PromotionModule['getPromotionsDetails']>().toEqualTypeOf<
         (options?: GetPromotionsDetailsQuery) => Promise<PromotionsDetailsResponse>
       >();
       expectTypeOf<PromotionModule['getPromotionsNomenclatures']>().toEqualTypeOf<
         (options?: GetPromotionsNomenclaturesParams) => Promise<PromotionsNomenclaturesResponse>
-      >();
-      expectTypeOf<PromotionModule['getAdvertsV2']>().toEqualTypeOf<
-        (options?: GetAdvertsV2Params) => Promise<GetAdvertsV2Response>
       >();
     });
 
@@ -1057,57 +1021,6 @@ describe('PromotionModule', () => {
   });
 
   describe('V2 API Methods', () => {
-    it('getAdvertsV2 - should get campaigns with V2 API', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      const mockResponse = {
-        adverts: [
-          {
-            id: 567456457,
-            bid_type: 'manual' as const,
-            status: 9 as const,
-            timestamps: {
-              created: '2024-06-28T15:49:02Z',
-              updated: '2025-07-30T10:23:55Z',
-              started: '2024-07-01T23:32:09Z',
-              deleted: '2099-01-01T00:00:00Z',
-            },
-            settings: {
-              name: 'Campaign 34',
-              payment_type: 'cpc' as const,
-              placements: { recommendations: false, search: true },
-            },
-            nm_settings: [
-              {
-                bids_kopecks: { search: 15000, recommendations: 0 },
-                nm_id: 139312996,
-                subject: { id: 69, name: 'платья' },
-              },
-            ],
-          },
-        ],
-      };
-      mockClient.get.mockResolvedValue(mockResponse);
-
-      const result = await module.getAdvertsV2({
-        ids: '123,456',
-        statuses: '9,11',
-        payment_type: 'cpm',
-      });
-
-      expect(mockClient.get).toHaveBeenCalledWith(
-        'https://advert-api.wildberries.ru/api/advert/v2/adverts',
-        expect.objectContaining({
-          params: { ids: '123,456', statuses: '9,11', payment_type: 'cpm' },
-          rateLimitKey: 'promotion.advertsV2',
-        })
-      );
-      expect(result.adverts).toHaveLength(1);
-      expect(result.adverts[0].bid_type).toBe('manual');
-      expect(result.adverts[0].nm_settings[0].bids_kopecks.search).toBe(15000);
-      expect(warnSpy).toHaveBeenCalledTimes(1);
-      warnSpy.mockRestore();
-    });
-
     it('getBidsMinV2 - preserves the currency on each placement bid', async () => {
       mockClient.post.mockResolvedValue({
         bids: [{ nm_id: 456, bids: [{ type: 'search', value: 250, currency: 'UZS' }] }],
@@ -1689,85 +1602,18 @@ describe('PromotionModule', () => {
       expect(basicWithSecret?.burstLimit).toBe(1);
     });
 
-    it('keeps the deprecated v3 fullstats method, its rate-limit key and config entry (removal is a separate task)', () => {
+    it('keeps the historical v3 fullstats metadata but drops its limiter (task-416)', () => {
       expect(operationMetadata['promotion.getAdvFullstats']).toEqual({
         readonly: true,
         category: 'advert',
         rateLimitKey: 'promotion.advFullstats',
       });
-      expect(promotionRateLimits['promotion.advFullstats'].window).toEqual({
-        requests: 3,
-        seconds: 60,
-      });
+      expect('promotion.advFullstats' in promotionRateLimits).toBe(false);
     });
   });
 
-  describe('getAdvFullstats deprecation (task-263)', () => {
-    beforeEach(() => {
-      resetDeprecationWarnings();
-    });
-
-    it('warns once per process that WB disables the endpoint on 2027-02-08 and points to getAdvV4Fullstats', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        const options = { ids: '123,456', beginDate: '2026-12-01', endDate: '2026-12-21' };
-        await module.getAdvFullstats(options);
-        await module.getAdvFullstats(options);
-
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvFullstats'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('/adv/v3/fullstats'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('2027-02-08'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvV4Fullstats'));
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
-    it('still calls the v3 endpoint with its original params and rate-limit key, returning the response untouched', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        const response = [
-          {
-            advertId: 123,
-            views: 10,
-            clicks: 2,
-            ctr: 20,
-            cpc: 11.5,
-            sum: 23,
-            atbs: 1,
-            orders: 1,
-            cr: 50,
-            shks: 1,
-            sum_price: 1000,
-            canceled: 0,
-            days: [],
-            boosterStats: [],
-          },
-        ];
-        mockClient.get.mockResolvedValue(response);
-
-        const result = await module.getAdvFullstats({
-          ids: '123,456',
-          beginDate: '2026-12-01',
-          endDate: '2026-12-21',
-        });
-
-        expect(mockClient.get).toHaveBeenCalledTimes(1);
-        expect(mockClient.get).toHaveBeenCalledWith(
-          'https://advert-api.wildberries.ru/adv/v3/fullstats',
-          {
-            params: { ids: '123,456', beginDate: '2026-12-01', endDate: '2026-12-21' },
-            rateLimitKey: 'promotion.advFullstats',
-          }
-        );
-        expect(result).toEqual(response);
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
-    it('getAdvV4Fullstats (the migration target) emits no deprecation warning', async () => {
+  describe('getAdvV4Fullstats warnings (task-263)', () => {
+    it('getAdvV4Fullstats emits no deprecation warning', async () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       try {
         mockClient.get.mockResolvedValue({ rows: [] });
@@ -1785,44 +1631,6 @@ describe('PromotionModule', () => {
             params: { beginDate: '2026-12-01', endDate: '2026-12-21', advertIds: '123,456' },
             rateLimitKey: 'promotion.advV4Fullstats',
           }
-        );
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-  });
-
-  describe('getAdvertsV2 deprecation (task-251)', () => {
-    beforeEach(() => {
-      resetDeprecationWarnings();
-    });
-
-    it('warns once per process that WB disables the endpoint on 2027-01-10 and points to getAdvertsV3', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        await module.getAdvertsV2({ statuses: '9' });
-        await module.getAdvertsV2({ statuses: '9' });
-
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvertsV2'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('2027-01-10'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getAdvertsV3'));
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
-    it('still calls the v2 endpoint with its original params and rate-limit key', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        await module.getAdvertsV2({ ids: '123', payment_type: 'cpc' });
-
-        expect(mockClient.get).toHaveBeenCalledWith(
-          'https://advert-api.wildberries.ru/api/advert/v2/adverts',
-          expect.objectContaining({
-            params: { ids: '123', payment_type: 'cpc' },
-            rateLimitKey: 'promotion.advertsV2',
-          })
         );
       } finally {
         warnSpy.mockRestore();
@@ -2082,68 +1890,6 @@ describe('PromotionModule', () => {
         expect(basicRateLimits.get(rateLimitKey)).toBeUndefined();
       }
     );
-  });
-
-  describe('createAdvStat deprecation (task-262)', () => {
-    beforeEach(() => {
-      resetDeprecationWarnings();
-    });
-
-    it('warns once per process that WB disables the endpoint on 2027-02-15 and points to the media stats methods', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.post.mockResolvedValue([]);
-        await module.createAdvStat([{ id: 123 }]);
-        await module.createAdvStat([{ id: 123 }]);
-
-        expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('createAdvStat'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('2027-02-15'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaCampaignsStats'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaGroupsStats'));
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('getMediaCreativesStats'));
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
-    it('accepts the array of mixed request items described by the WB spec (task-295)', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.post.mockResolvedValue([]);
-        // Before task-295 the parameter type rejected `dates` / `interval` inside the array.
-        const body: Parameters<PromotionModule['createAdvStat']>[0] = [
-          { id: 1, dates: ['2026-12-01', '2026-12-02'] },
-          { id: 2, interval: { begin: '2026-12-01', end: '2026-12-21' } },
-          { id: 3 },
-        ];
-
-        await module.createAdvStat(body);
-
-        expect(mockClient.post.mock.calls[0]?.[1]).toBe(body);
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
-
-    it('still calls POST /adv/v1/stats with the body and its original rate-limit key', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      try {
-        mockClient.post.mockResolvedValue([]);
-        await module.createAdvStat({
-          id: 123,
-          interval: { begin: '2026-12-01', end: '2026-12-21' },
-        });
-
-        expect(mockClient.post).toHaveBeenCalledWith(
-          'https://advert-media-api.wildberries.ru/adv/v1/stats',
-          { id: 123, interval: { begin: '2026-12-01', end: '2026-12-21' } },
-          expect.objectContaining({ rateLimitKey: 'promotion.postAdvStats' })
-        );
-      } finally {
-        warnSpy.mockRestore();
-      }
-    });
   });
 
   // ==========================================================================

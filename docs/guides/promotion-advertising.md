@@ -55,7 +55,7 @@ console.log(`Total campaigns: ${campaigns.all}`);
 | `9` | Unified or manual bid | **Current** |
 
 ::: warning Important: Campaign Listing
-The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()` in 7.1.0. On 7.0.0, use `getAdvertsV2()` until WB disables it on 2027-01-10.
+The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4). Use `getAdvertsV3()`. SDK 9.0.0 removed `getAdvertsV2()` (WB disables `GET /api/advert/v2/adverts` on 2027-01-10).
 :::
 
 ### Bid Types
@@ -131,8 +131,8 @@ const specificCampaigns = await sdk.promotion.getAdvertsV3({
 });
 ```
 
-::: tip getAdvertsV2() is deprecated — deadline 2027-01-10
-Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10**. For new integrations use `getAdvertsV3()`: `ids` becomes `advertIds` (both are comma-separated strings), `payment_type` becomes `paymentType`, the response is paginated (`next` cursor, `limit` 1–50) and its fields are camelCase (`advertId`, `settings.name`, `settings.placements`).
+::: tip Migrating from getAdvertsV2() (removed in SDK 9.0.0)
+Wildberries disables `GET /api/advert/v2/adverts` on **2027-01-10**, so SDK 9.0.0 removed `getAdvertsV2()`. In `getAdvertsV3()`, `ids` becomes `advertIds` (both are comma-separated strings), `payment_type` becomes `paymentType`, the response is paginated (`next` cursor, `limit` 1–50) and its fields are camelCase (`advertId`, `settings.name`, `settings.placements`).
 :::
 
 #### Complete Workflow: Get ALL Campaign Details
@@ -346,48 +346,43 @@ const mp = await sdk.promotion.getMinusPhrases({
 
 ### Fixed Phrases (Removed in v3.0.0)
 
-The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v3.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-level performance, use `getAdvFullstats()` (see [Campaign Statistics](#campaign-statistics)).
+The fixed-phrase management methods (`createSearchSetPlu()`, `getSearchSetPlus()`) were **removed in v3.0.0** — WB dropped the underlying v1 search-phrase endpoints. There is no 1:1 replacement. For keyword-cluster performance, use `getNormqueryStats()`; for SKU-level performance, use `getAdvV4Fullstats()` (see [Campaign Statistics](#campaign-statistics)).
 
 ## Campaign Statistics
 
 ### Keyword Statistics (Last 7 Days)
 
-> The standalone `getStatsKeywords()` method was **removed in v4.0.0**. Use `getAdvFullstats()` for keyword/SKU-level performance — it returns per-day, per-platform, and per-SKU breakdowns.
+> The standalone `getStatsKeywords()` method was **removed in v4.0.0**. Use `getAdvV4Fullstats()` for SKU-level performance — it returns one row per day, SKU, placement and conversion type. For keyword clusters, use `getNormqueryStats()`.
 
 ```typescript
 const to = new Date();
 const from = new Date();
 from.setDate(from.getDate() - 7);
 
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: from.toISOString().split('T')[0],
   endDate: to.toISOString().split('T')[0]  // max 31 days
 });
 
-stats.forEach(campaign => {
-  console.log(`Campaign ${campaign.advertId}: ${campaign.views} views, ${campaign.clicks} clicks, CTR ${campaign.ctr}%`);
-  campaign.days.forEach(day => {
-    console.log(`  ${day.date}: views=${day.views}, clicks=${day.clicks}, sum=${day.sum}`);
-    day.apps?.forEach(app => {
-      app.nms?.forEach(nm => {
-        console.log(`    SKU ${nm.nmId}: ${nm.clicks} clicks, ${nm.orders} orders`);
-      });
-    });
-  });
-});
+for (const row of rows) {
+  console.log(
+    `${row.date} SKU ${row.nmId} ${row.placement}/${row.conversionType}: ` +
+      `views=${row.views}, clicks=${row.clicks}, orders=${row.orders}, sum=${row.sum} ${row.currency}`
+  );
+}
 ```
 
-> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvFullstats()` on 7.0.0 and `getAdvV4Fullstats()` starting with 7.1.0.
+> The SDK removed `getStatWords()` (manual bids) and `getAutoStatWords()` (unified bids) in **v3.0.0**. For campaign statistics, use `getAdvV4Fullstats()`.
 
-### Full Campaign Statistics (getAdvFullstats)
+### Full Campaign Statistics (getAdvV4Fullstats)
 
-::: danger getAdvFullstats() is deprecated — deadline 2027-02-08
-Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**. The examples in this section keep working until then and log a once-per-process deprecation warning. Migrate to `getAdvV4Fullstats()`: `ids` (comma-separated string) becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions. Mapping table: [Promotion module — migrating from v3 to v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
+::: warning getAdvFullstats() was removed in SDK 9.0.0
+Wildberries disables `GET /adv/v3/fullstats` on **2027-02-08**, so SDK 9.0.0 removed `getAdvFullstats()`. Use `getAdvV4Fullstats()`: `ids` (comma-separated string) becomes `advertIds: number[]`, `beginDate` / `endDate` are unchanged, and the nested `days[] → apps[] → nms[]` response becomes flat rows with `date`, `nmId`, `placement` and `conversionType` dimensions (there is no per-platform `appType` breakdown). Mapping table: [Promotion module — migrating from v3 to v4](/modules/promotion#migrating-from-getadvfullstats-v3-to-getadvv4fullstats).
 :::
 
 ::: warning Strict Rate Limit
-This endpoint has very strict rate limits: **3 requests per minute** with **20 second intervals**.
+This endpoint has very strict rate limits: **3 requests per minute** with **20 second intervals** (Base token class: 1 request per hour).
 If you call it faster, you'll get 429 errors.
 :::
 
@@ -396,77 +391,75 @@ const end = new Date();
 const begin = new Date();
 begin.setDate(begin.getDate() - 7);
 
-const fullStats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),  // Can pass multiple: "123,456,789" (max 100)
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],  // 1–50 campaign IDs
   beginDate: begin.toISOString().split('T')[0],
   endDate: end.toISOString().split('T')[0]  // Max 31 days from beginDate
 });
 
-fullStats.forEach(stat => {
-  console.log(`Campaign ${stat.advertId}:`);
-  console.log(`  Views: ${stat.views}`);
-  console.log(`  Clicks: ${stat.clicks}`);
-  console.log(`  CTR: ${stat.ctr}%`);
-  console.log(`  CPC: ${stat.cpc}₽`);
-  console.log(`  Orders: ${stat.orders}`);
-  console.log(`  Sum: ${stat.sum}₽`);
-
-  // Detailed breakdown by day and platform
-  stat.days.forEach(day => {
-    console.log(`  ${day.date}:`);
-    day.apps?.forEach(app => {
-      console.log(`    Platform ${app.appType}: ${app.clicks} clicks, ${app.orders} orders`);
-    });
-  });
-});
+// Campaign totals. clicks and sum are filled only for conversionType 'direct'.
+const totals = { views: 0, clicks: 0, orders: 0, sum: 0, sumPrice: 0 };
+for (const row of rows) {
+  totals.views += row.views;
+  totals.clicks += row.clicks;
+  totals.orders += row.orders;
+  totals.sum += row.sum;
+  totals.sumPrice += row.sumPrice;
+}
+console.log(`Campaign ${campaignId}:`, totals);
 ```
 
 #### Batch Request (Multiple Campaigns)
 
-You can request statistics for up to 100 campaigns in a single call:
+You can request statistics for up to 50 campaigns in a single call:
 
 ```typescript
-// Get stats for multiple campaigns at once
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: '24483511,23332267,27052565',  // Comma-separated IDs
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [24483511, 23332267, 27052565],
   beginDate: '2025-12-16',
   endDate: '2025-12-22'
 });
 
-// Returns array with data for each campaign
-stats.forEach(s => {
-  console.log(`Campaign ${s.advertId}: ${s.clicks} clicks, ${s.sum}₽ spent`);
-});
+// Rows of all campaigns come in one flat array — group by advertId
+const spendByCampaign = new Map<number, number>();
+for (const row of rows) {
+  spendByCampaign.set(row.advertId, (spendByCampaign.get(row.advertId) ?? 0) + row.sum);
+}
+for (const [advertId, sum] of spendByCampaign) {
+  console.log(`Campaign ${advertId}: ${sum} spent`);
+}
 ```
 
 #### With Rate Limit Handling
 
 ```typescript
-import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
+import { RateLimitError, WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+type V4Row = Awaited<ReturnType<WildberriesSDK['promotion']['getAdvV4Fullstats']>>['rows'][number];
 
 const RATE_LIMIT_DELAY = 21000; // 21 seconds between requests
 
 async function getStatsForCampaigns(campaignIds: number[]) {
-  const results = [];
+  const results: V4Row[] = [];
 
-  for (const id of campaignIds) {
+  // Up to 50 campaigns per request
+  for (let i = 0; i < campaignIds.length; i += 50) {
+    const advertIds = campaignIds.slice(i, i + 50);
     try {
-      const stats = await sdk.promotion.getAdvFullstats({
-        ids: String(id),
+      const { rows } = await sdk.promotion.getAdvV4Fullstats({
+        advertIds,
         beginDate: '2025-12-16',
         endDate: '2025-12-22'
       });
-      results.push(...stats);
+      results.push(...rows);
 
       // Wait before next request to avoid rate limit
       await new Promise(r => setTimeout(r, RATE_LIMIT_DELAY));
-
     } catch (error) {
       if (error instanceof RateLimitError) {
         console.log(`Rate limited, waiting ${error.retryAfter}ms`);
         await new Promise(r => setTimeout(r, error.retryAfter));
-        // Retry this campaign
-        campaignIds.push(id);
+        i -= 50; // Retry this batch
       } else {
         throw error;
       }
@@ -479,58 +472,44 @@ async function getStatsForCampaigns(campaignIds: number[]) {
 
 #### Response Structure
 
+`getAdvV4Fullstats()` resolves to `{ rows }`. Each row is one campaign × SKU × date × placement × conversion type:
+
 ```typescript
-interface FullStatsResponse {
-  advertId: number;      // Campaign ID
-  clicks: number;        // Total clicks
-  views: number;         // Total views
-  ctr: number;           // Click-through rate %
-  cpc: number;           // Cost per click ₽
-  orders: number;        // Total orders
-  sum: number;           // Total spent ₽
-  atbs: number;          // Add to basket count
-  cr: number;            // Conversion rate
-  days: Array<{
-    date: string;        // "2025-12-17T00:00:00Z"
-    clicks: number;
-    views: number;
-    orders: number;
-    sum: number;
-    apps: Array<{        // Breakdown by platform
-      appType: number;   // 1=site, 32=android, 64=ios
-      clicks: number;
-      views: number;
-      orders: number;
-      sum: number;
-      nms: Array<{       // Breakdown by product
-        nmId: number;
-        name: string;
-        clicks: number;
-        views: number;
-        orders: number;
-        sum: number;
-      }>;
-    }>;
-  }>;
+interface V4FullStatsRow {
+  advertId: number;        // Campaign ID
+  nmId: number;            // SKU
+  date: string;            // "2025-12-17" (YYYY-MM-DD)
+  placement: 'search' | 'recommendation';
+  conversionType: 'direct' | 'multicard' | 'associated';
+  currency: string;        // ISO 4217, e.g. "RUB"
+  views: number;           // 0 for multicard/associated if the view counted on another SKU
+  clicks: number;          // filled only for conversionType 'direct'
+  ctr: number;             // Click-through rate
+  cpc: number;             // Cost per click, in currency
+  sum: number;             // Spend, in currency (filled only for 'direct')
+  atbs: number;            // Add to basket count
+  orders: number;          // Orders
+  cr: number;              // Conversion rate
+  shks: number;            // Ordered items, pcs
+  sumPrice: number;        // Order revenue, in currency
+  canceled: number;        // Cancellations, pcs
+  avgPos?: number;         // Only for placement 'search' + conversionType 'direct'
 }
 ```
 
 #### Extracting SKU-Level Statistics
 
-The `nmId` data is nested inside `days → apps → nms`. Here's how to extract it:
+Rows are already per SKU — aggregate them by `nmId`:
 
 ```typescript
-// Get full statistics
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: '2025-12-16',
   endDate: '2025-12-22'
 });
 
-// Extract all SKU-level stats across all days and platforms
 interface SkuStats {
   nmId: number;
-  name: string;
   totalClicks: number;
   totalViews: number;
   totalOrders: number;
@@ -539,81 +518,49 @@ interface SkuStats {
 
 const skuMap = new Map<number, SkuStats>();
 
-for (const campaign of stats) {
-  for (const day of campaign.days) {
-    for (const app of day.apps) {
-      for (const nm of app.nms) {
-        const existing = skuMap.get(nm.nmId) || {
-          nmId: nm.nmId,
-          name: nm.name,
-          totalClicks: 0,
-          totalViews: 0,
-          totalOrders: 0,
-          totalSpent: 0
-        };
+for (const row of rows) {
+  const existing = skuMap.get(row.nmId) ?? {
+    nmId: row.nmId,
+    totalClicks: 0,
+    totalViews: 0,
+    totalOrders: 0,
+    totalSpent: 0
+  };
 
-        existing.totalClicks += nm.clicks;
-        existing.totalViews += nm.views;
-        existing.totalOrders += nm.orders;
-        existing.totalSpent += nm.sum;
+  existing.totalClicks += row.clicks;
+  existing.totalViews += row.views;
+  existing.totalOrders += row.orders;
+  existing.totalSpent += row.sum;
 
-        skuMap.set(nm.nmId, existing);
-      }
-    }
-  }
+  skuMap.set(row.nmId, existing);
 }
 
-// Print SKU breakdown
 for (const [nmId, stats] of skuMap) {
-  console.log(`SKU ${nmId} (${stats.name}):`);
-  console.log(`  Clicks: ${stats.totalClicks}`);
-  console.log(`  Views: ${stats.totalViews}`);
-  console.log(`  Orders: ${stats.totalOrders}`);
-  console.log(`  Spent: ${stats.totalSpent}₽`);
+  console.log(`SKU ${nmId}: ${stats.totalClicks} clicks, ${stats.totalViews} views, ${stats.totalOrders} orders, ${stats.totalSpent} spent`);
 }
 ```
 
-#### Stats by Platform and SKU
+#### Stats by Placement and SKU
 
 ```typescript
-// Platform names for display
-const PLATFORMS: Record<number, string> = {
-  1: 'Website',
-  32: 'Android',
-  64: 'iOS'
-};
-
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],
   beginDate: '2025-12-16',
   endDate: '2025-12-22'
 });
 
-for (const campaign of stats) {
-  console.log(`\n=== Campaign ${campaign.advertId} ===`);
-
-  for (const day of campaign.days) {
-    console.log(`\nDate: ${day.date}`);
-
-    for (const app of day.apps) {
-      console.log(`  ${PLATFORMS[app.appType] || app.appType}:`);
-
-      for (const nm of app.nms) {
-        console.log(`    SKU ${nm.nmId}: ${nm.clicks} clicks, ${nm.orders} orders, ${nm.sum}₽`);
-      }
-    }
-  }
+for (const row of rows) {
+  if (row.conversionType !== 'direct') continue; // direct clicks and spend only
+  const position = row.avgPos !== undefined ? `, avg position ${row.avgPos}` : '';
+  console.log(
+    `${row.date} ${row.placement} SKU ${row.nmId}: ${row.clicks} clicks, ${row.orders} orders, ` +
+      `${row.sum} ${row.currency}${position}`
+  );
 }
 ```
 
 ::: tip TypeScript Types
-The return type of `getAdvFullstats()` is fully typed, so `day.apps`, `app.nms`, `nm.nmId` and `nm.clicks` above are type-checked:
-- each array element is a campaign (`advertId`, `views`, `clicks`, `orders`, `sum`, `days`)
-- `days[]` — daily statistics with an `apps` array
-- `days[].apps[]` — platform statistics (`appType`) with an `nms` array
-- `days[].apps[].nms[]` — SKU statistics (`nmId`, `name`, `clicks`, `views`, `orders`, `sum`)
-
-These interfaces are internal to the SDK and are **not** re-exported from the package root — you don't need to import them, the types flow from the method's return type.
+The return type of `getAdvV4Fullstats()` is fully typed, so `row.nmId`, `row.placement` and `row.sum` above are type-checked. The row interfaces are **not** re-exported from the package root — the types flow from the method's return type. `computeROAS()` accepts the `rows` directly.
 :::
 
 ## Complete Workflow Example
@@ -745,14 +692,13 @@ try {
 ### Campaign Listing & Details
 
 ::: tip Campaign Listing
-Use `getAdvertsV3()` for paginated campaign details starting with 7.1.0. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4).
+Use `getAdvertsV3()` for paginated campaign details. SDK 9.0.0 removed `getAdvertsV2()`. The separate listing methods for type 9 and types 4–8 were removed in [v4.0.0](/guides/migration-v4).
 :::
 
 | Method | API Endpoint | Campaign Types | Description |
 |--------|--------------|----------------|-------------|
 | `getCampaignCount()` | `GET /adv/v1/promotion/count` | **ALL** | All campaigns with IDs, grouped by type and status |
-| `getAdvertsV2()` | `GET /api/advert/v2/adverts` | **ALL** | Deprecated, disabled 2027-01-10 |
-| `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **ALL** | Campaign details (V3, paginated) — replaces `getAdvertsV2()` |
+| `getAdvertsV3()` | `GET /api/advert/v3/adverts` | **ALL** | Campaign details (V3, paginated) — replaces `getAdvertsV2()` (removed in 9.0.0) |
 
 ### Campaign Management
 
@@ -794,7 +740,10 @@ Use `getAdvertsV3()` for paginated campaign details starting with 7.1.0. The sep
 
 | Method | Description |
 |--------|-------------|
-| `getAdvFullstats()` | Full campaign statistics (universal — replaces `getStatsKeywords`, `getStatWords`, `getAutoStatWords`) |
+| `getAdvV4Fullstats()` | Full campaign statistics, flat rows (universal — replaces `getStatsKeywords`, `getStatWords`, `getAutoStatWords`, `getAdvFullstats`) |
+| `getMediaCampaignsStats()`, `getMediaGroupsStats()`, `getMediaCreativesStats()` | WB Media statistics by campaign, group or creative (replace `createAdvStat`) |
+
+> Removed in 9.0.0 — `getAdvFullstats` (WB disables `GET /adv/v3/fullstats` on 2027-02-08) and `createAdvStat` (WB disables `POST /adv/v1/stats` on 2027-02-15).
 
 ## Troubleshooting
 
@@ -820,13 +769,13 @@ Use `getAdvertsV3()` for paginated campaign details starting with 7.1.0. The sep
    - Only campaigns in status 4 (ready) can be deleted
    - Use `getAdvStop()` to finish other campaigns
 
-6. **getAdvFullstats returns null/undefined or hangs**
+6. **getAdvV4Fullstats returns null/undefined or hangs**
 
    ::: danger Common Mistake
    Using optional chaining with nullish coalescing hides errors:
    ```typescript
    // ❌ WRONG - This swallows errors and returns null
-   const response = await (sdk.promotion as any).getAdvFullstats?.({...})
+   const response = await (sdk.promotion as any).getAdvV4Fullstats?.({...})
      ?? Promise.resolve(null);
    ```
    :::
@@ -841,12 +790,12 @@ Use `getAdvertsV3()` for paginated campaign details starting with 7.1.0. The sep
    ```typescript
    // ✅ CORRECT - Proper error handling
    try {
-     const stats = await sdk.promotion.getAdvFullstats({
-       ids: String(campaignId),
+     const { rows } = await sdk.promotion.getAdvV4Fullstats({
+       advertIds: [campaignId],
        beginDate: '2025-12-16',
        endDate: '2025-12-22'
      });
-     console.log(stats);
+     console.log(rows);
    } catch (error) {
      if (error instanceof RateLimitError) {
        // Wait and retry - endpoint allows only 3 req/min
@@ -861,27 +810,27 @@ Use `getAdvertsV3()` for paginated campaign details starting with 7.1.0. The sep
    |--------|-------|----------|
    | 1 minute | 3 requests | 20 seconds |
 
-7. **getAdvFullstats returns empty array**
+7. **getAdvV4Fullstats returns empty `rows`**
    - Check campaign status is 7, 9, or 11 (method works only for these)
    - Verify date range doesn't exceed 31 days
    - Ensure campaign had activity during the requested period
 
 ## TypeScript Type Notes
 
-### Required Parameters in getAdvFullstats()
+### Required Parameters in getAdvV4Fullstats()
 
-`getStatsKeywords()` was removed in v4.0.0. Use `getAdvFullstats()` — all parameters are **required**:
+`getStatsKeywords()` was removed in v4.0.0 and `getAdvFullstats()` in 9.0.0. Use `getAdvV4Fullstats()` — all parameters are **required**:
 
 ```typescript
 // CORRECT: All parameters are required
-const stats = await sdk.promotion.getAdvFullstats({
-  ids: String(campaignId),  // Required - campaign ID(s), comma-separated string
-  beginDate: '2024-01-01',  // Required - start date
-  endDate: '2024-01-07'     // Required - end date (max 31 days from start)
+const { rows } = await sdk.promotion.getAdvV4Fullstats({
+  advertIds: [campaignId],  // Required - 1–50 campaign IDs (number[])
+  beginDate: '2024-01-01',  // Required - start date, YYYY-MM-DD
+  endDate: '2024-01-07'     // Required - end date, YYYY-MM-DD (max 31 days from start)
 });
 
 // WRONG: TypeScript will show error if parameters are missing
-// const stats = await sdk.promotion.getAdvFullstats({});  // Error!
+// const stats = await sdk.promotion.getAdvV4Fullstats({});  // Error!
 ```
 
 ### Placement Types Array Syntax

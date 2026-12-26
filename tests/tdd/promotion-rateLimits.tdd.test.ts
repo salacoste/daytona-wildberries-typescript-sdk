@@ -14,6 +14,8 @@
  * Expected: Tests FAIL if rate limit keys don't match rateLimitKey values in module methods
  * or if config values don't match the documented API limits.
  * @see task-269 - stale `promotion.bidsV1` expectations re-aligned to the current surface
+ * @see task-416 - 9.0.0 removed getAdvertsV2 (WB-disabled); its `promotion.advertsV2` cases
+ *   became an absence check
  *
  * @see backlog/tasks/task-56 - Обновить-конфигурацию-rate-limits-для-Promotion-модуля.md
  */
@@ -45,9 +47,8 @@ function methodSource(methodName: string): string {
 
 describe('EPIC: Promotion Rate Limits (task-56)', () => {
   describe('AC #1: All 6 new/updated endpoints have entries in promotion-rate-limits.ts', () => {
-    it('should have config entry for getAdvertsV2', () => {
-      // The key must match rateLimitKey in module: 'promotion.advertsV2'
-      expect(promotionRateLimits).toHaveProperty('promotion.advertsV2');
+    it('no longer has an entry for the removed getAdvertsV2 (9.0.0 — task-416)', () => {
+      expect('promotion.advertsV2' in promotionRateLimits).toBe(false);
     });
 
     it('should have config entry for updateBids', () => {
@@ -73,29 +74,6 @@ describe('EPIC: Promotion Rate Limits (task-56)', () => {
     it('should have config entry for getSearchClusterStats', () => {
       // Based on module: rateLimitKey: 'promotion.getSearchClusterStats'
       expect(promotionRateLimits).toHaveProperty('promotion.getSearchClusterStats');
-    });
-  });
-
-  describe('AC #2: getAdvertsV2 rate limit config', () => {
-    it('should have requestsPerMinute: 300', () => {
-      expect(promotionRateLimits['promotion.advertsV2']).toBeDefined();
-      expect(promotionRateLimits['promotion.advertsV2'].requestsPerMinute).toBe(300);
-    });
-
-    it('should have intervalSeconds: 0.2 (200ms)', () => {
-      expect(promotionRateLimits['promotion.advertsV2'].intervalSeconds).toBe(0.2);
-    });
-
-    it('should have burstLimit: 5', () => {
-      expect(promotionRateLimits['promotion.advertsV2'].burstLimit).toBe(5);
-    });
-
-    it('should match documented rate limit exactly', () => {
-      expect(promotionRateLimits['promotion.advertsV2']).toEqual({
-        requestsPerMinute: 300,
-        intervalSeconds: 0.2,
-        burstLimit: 5,
-      });
     });
   });
 
@@ -213,7 +191,6 @@ describe('EPIC: Promotion Rate Limits (task-56)', () => {
   describe('AC #8: Keys in config match rateLimitKey in module methods', () => {
     // method name -> the rateLimitKey its body passes (verified against module source, not comments)
     const task56Methods: Array<[methodName: string, rateLimitKey: string]> = [
-      ['getAdvertsV2', 'promotion.advertsV2'],
       ['updateBids', 'promotion.updateBids'],
       ['updateCampaignProducts', 'promotion.updateCampaignProducts'],
       ['getMinusPhrases', 'promotion.getMinusPhrases'],
@@ -228,11 +205,6 @@ describe('EPIC: Promotion Rate Limits (task-56)', () => {
         expect(promotionRateLimits[rateLimitKey]).toBeDefined();
       }
     );
-
-    it('advertsV2 key should match module rateLimitKey exactly', () => {
-      // Module uses: rateLimitKey: 'promotion.advertsV2'
-      expect(promotionRateLimits['promotion.advertsV2']).toBeDefined();
-    });
 
     it('updateBids key should match module rateLimitKey exactly', () => {
       // Module uses: rateLimitKey: 'promotion.updateBids' (the old 'promotion.bidsV1'
@@ -264,7 +236,7 @@ describe('EPIC: Promotion Rate Limits (task-56)', () => {
   describe('Every rateLimitKey used by the promotion module resolves to a config entry', () => {
     it('should find rateLimitKey literals in the module source (source scan is not silently empty)', () => {
       expect(moduleRateLimitKeys.length).toBeGreaterThan(0);
-      expect(moduleRateLimitKeys).toContain('promotion.advertsV2');
+      expect(moduleRateLimitKeys).toContain('promotion.advertsV3');
       expect(moduleRateLimitKeys).toContain('promotion.updateBids');
     });
 

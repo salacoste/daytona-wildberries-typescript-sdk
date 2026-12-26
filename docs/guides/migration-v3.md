@@ -32,6 +32,8 @@ The promotion module has the most deprecations, primarily due to Wildberries tra
 The tables list methods removed in v3.0.0 and replacements available by **7.0.0**. Campaign management methods such as `createCampaign()` and `getCampaignCount()` arrived in v3.1.0. `getAuctionAdverts()` returned in v3.1.0 and was removed again in v4.0.0.
 
 **7.1.0** adds `getAdvertsV3()` (campaign details) and `getAdvV4Fullstats()` (campaign statistics). It deprecates `getAdvertsV2()` and `getAdvFullstats()`, with WB shutdowns scheduled for 2027-01-10 and 2027-02-08 respectively. See the [v4 migration guide](/guides/migration-v4).
+
+**9.0.0** removes `getAdvertsV2()` and `getAdvFullstats()`. Where the tables below name them, use `getAdvertsV3()` and `getAdvV4Fullstats()`.
 :::
 
 ### Campaign Management
@@ -106,7 +108,8 @@ const oldStats = await sdk.promotion.createAdvFullstat({
 ```
 
 ```typescript
-// v3.0.0 through 7.0.0
+// sdk-call-check: historical
+// v3.0.0 through 7.0.0 (removed in 9.0.0)
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '12345',
   beginDate: '2026-01-01',
