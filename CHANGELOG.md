@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.1] - 2026-12-26
+
 ### Deprecated
 
 - **task-415** — `reports.getBannedProductsShadowed()` and `analytics.getItemRating()`
