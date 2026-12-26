@@ -41,7 +41,15 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 - **💰 Finance v1 Reports** - Sales Reports and Acquiring Reports with `parseMoneyAmount()` helper and field union types for autocomplete
 - **🔔 Deprecation Utilities** - `warnOnce()` and `resetDeprecationWarnings()` for clean migration workflows
 
-## What's New (8.0.0) — 2026-12-25 (breaking type changes)
+## What's New (8.1.2) — 2026-12-26
+
+8.1.x releases are backward compatible with 8.0.0. Full list in the [CHANGELOG](./CHANGELOG.md).
+
+- **8.1.2** — the package root exports the `getAdvV4Fullstats()` types (`GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`). The DBW method JSDoc states the enforced limits, and the guide code examples compile.
+- **8.1.1** — `reports.getBannedProductsShadowed()` and `analytics.getItemRating()` (v1) log a once-per-process warning: WB has disabled both endpoints. Use `analytics.getItemRatingV2()`. [Item rating v2 migration](./docs/guides/migration-item-rating-v2.md)
+- **8.1.0** — `TableSearchTextItem` declares the 20 WB schema fields. DBW `deleteMetaBulk()` sends the `{ key, ordersIds }` body WB requires; DBW methods use the WB-published limit (300 req/min, burst 20, any 4XX counts as 10). New `DBWBulkMetaWireResponse`; `DBWDeleteMetaBulkResponse` / `DBWSetMetaBulkResponse` are deprecated. [DBW bulk marking results](./docs/guides/sdk-type-migration-next-major.md#dbw-bulk-marking-results)
+
+## 8.0.0 — 2026-12-25 (breaking type changes)
 
 8.0.0 declares the response shapes WB actually returns. Request bodies, quotas and transport are unchanged, so most upgrades are compile-time fixes. [7.x → 8.x migration guide](./docs/guides/sdk-type-migration-next-major.md)
 
@@ -184,7 +192,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Project Status & Development
 
-**Current Status:** 🟢 Production Ready | **SDK Version:** 8.0.0
+**Current Status:** 🟢 Production Ready | **SDK Version:** 8.1.2
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Comprehensive overview of all epics, stories, and implementation status.
 
@@ -299,7 +307,15 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - **💰 Финансовые Отчеты v1** - Отчеты о продажах и эквайринге с хелпером `parseMoneyAmount()` и union-типами полей для автодополнения
 - **🔔 Утилиты Для Устаревших Методов** - `warnOnce()` и `resetDeprecationWarnings()` для удобной миграции
 
-## Что нового (8.0.0) — 25.12.2026 (ломающие изменения типов)
+## Что нового (8.1.2) — 26.12.2026
+
+Выпуски 8.1.x обратно совместимы с 8.0.0. Полный список изменений — в [CHANGELOG](./CHANGELOG.md).
+
+- **8.1.2** — из корня пакета экспортируются типы `getAdvV4Fullstats()` (`GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`). JSDoc методов DBW указывает применяемые лимиты, примеры кода в руководствах компилируются.
+- **8.1.1** — `reports.getBannedProductsShadowed()` и `analytics.getItemRating()` (v1) один раз за процесс выводят предупреждение: WB отключил оба эндпоинта. Используйте `analytics.getItemRatingV2()`. [Переход на item rating v2 (EN)](./docs/guides/migration-item-rating-v2.md)
+- **8.1.0** — `TableSearchTextItem` объявляет 20 полей схемы WB. DBW `deleteMetaBulk()` отправляет тело `{ key, ordersIds }`, которого требует WB; методы DBW используют опубликованный WB лимит (300 запросов/мин, burst 20, любой 4XX считается за 10). Новый тип `DBWBulkMetaWireResponse`; `DBWDeleteMetaBulkResponse` / `DBWSetMetaBulkResponse` устарели. [Результаты массовой маркировки DBW (EN)](./docs/guides/sdk-type-migration-next-major.md#dbw-bulk-marking-results)
+
+## 8.0.0 — 25.12.2026 (ломающие изменения типов)
 
 В 8.0.0 методы объявляют те ответы, которые WB возвращает на самом деле. Тела запросов, лимиты и транспорт не меняются, поэтому обновление обычно сводится к исправлению ошибок компиляции. [Руководство по переходу с 7.x на 8.x (EN)](./docs/guides/sdk-type-migration-next-major.md)
 

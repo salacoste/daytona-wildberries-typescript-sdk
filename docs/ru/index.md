@@ -13,7 +13,7 @@ hero:
       text: Справочник API
       link: /api/
     - theme: alt
-      text: Что нового в 8.0.0
+      text: Что нового в 8.1.2
       link: /ru/#whats-new
 
 features:
@@ -64,9 +64,25 @@ console.log(categories.data);
 
 <a id="whats-new"></a>
 
-## Что нового в 8.0.0, 7.1.0 и 7.0.0
+## Что нового в 8.1.x, 8.0.0, 7.1.0 и 7.0.0
 
-Текущая версия пакета — **8.0.0** (2026-12-25). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+Текущая версия пакета — **8.1.2** (2026-12-26). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+### 8.1.2 (2026-12-26)
+
+Выпуски 8.1.x обратно совместимы с 8.0.0.
+
+- **Типы продвижения:** из корня пакета экспортируются типы `getAdvV4Fullstats()` — `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement` и `V4FullStatsConversionType`. Выводить их через `ReturnType<…>` больше не нужно — [статистика кампаний v4 (EN)](/modules/promotion#campaign-statistics-v4-getadvv4fullstats).
+- **Документация:** JSDoc методов DBW указывает лимиты, которые применяет SDK; примеры кода в руководствах по объединению карточек, воронке продаж и статистике рекламы компилируются.
+
+### 8.1.1 (2026-12-26)
+
+- **Устарело:** `reports.getBannedProductsShadowed()` и `analytics.getItemRating()` (v1) один раз за процесс выводят предупреждение: WB отключил оба эндпоинта. Используйте `analytics.getItemRatingV2()` (`onlyShadowedNms: true` для скрытых из каталога товаров). Оба метода удаляются в следующей мажорной версии — [переход на item rating v2 (EN)](/guides/migration-item-rating-v2).
+
+### 8.1.0 (2026-12-25)
+
+- **Аналитика:** `TableSearchTextItem`, тип строк `createProductSearchText()`, объявляет 20 полей схемы WB (раньше интерфейс был пустым).
+- **Заказы DBW:** `ordersFBW.deleteMetaBulk()` отправляет тело `{ key, ordersIds }`, которого требует WB. Методы DBW используют опубликованный WB лимит (300 запросов/мин, интервал 200 мс, burst 20), а любой ответ 4XX считается за 10 запросов. Новый тип `DBWBulkMetaWireResponse`; `DBWDeleteMetaBulkResponse` и `DBWSetMetaBulkResponse` устарели и заменяются в 9.0.0 — [результаты массовой маркировки DBW (EN)](/guides/sdk-type-migration-next-major#dbw-bulk-marking-results).
 
 ### 8.0.0 (2026-12-25) — ломающие изменения типов
 

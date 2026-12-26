@@ -13,7 +13,7 @@ hero:
       text: View API Reference
       link: /api/
     - theme: alt
-      text: What's New in 8.0.0
+      text: Migrating to 8.x
       link: /guides/sdk-type-migration-next-major
 
 features:
@@ -62,7 +62,36 @@ console.log(categories);
 
 ---
 
-## What's New in 8.0.0 (2026-12-25) — Breaking Type Changes
+## What's New in 8.1.2 (2026-12-26)
+
+8.1.x releases are backward compatible with 8.0.0. Full list in the
+[CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+- **Promotion types** — the package root exports the `getAdvV4Fullstats()` types
+  `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement` and
+  `V4FullStatsConversionType`, so code no longer derives them with `ReturnType<…>`.
+  [v4 campaign statistics](/modules/promotion#campaign-statistics-v4-getadvv4fullstats)
+- **Documentation** — the DBW method JSDoc states the limits the SDK enforces, and the code
+  examples in the product card merging, sales funnel and advertising statistics guides compile.
+
+## 8.1.1 (2026-12-26)
+
+- **Deprecated** — `reports.getBannedProductsShadowed()` and `analytics.getItemRating()` (v1)
+  log a once-per-process warning: WB has disabled both endpoints. Use
+  `analytics.getItemRatingV2()` (`onlyShadowedNms: true` for catalog-hidden products). Both
+  methods are removed in the next major release. [Item rating v2 migration](/guides/migration-item-rating-v2)
+
+## 8.1.0 (2026-12-25)
+
+- **Analytics** — `TableSearchTextItem`, the row type of `createProductSearchText()`, declares the
+  20 fields of the WB schema (it was an empty interface).
+- **DBW orders** — `ordersFBW.deleteMetaBulk()` sends the `{ key, ordersIds }` body WB requires.
+  The DBW methods use the WB-published limit (300 requests/min, 200 ms interval, burst 20), and
+  any 4XX counts as 10 requests. New `DBWBulkMetaWireResponse`; `DBWDeleteMetaBulkResponse` and
+  `DBWSetMetaBulkResponse` are deprecated and switch in 9.0.0.
+  [DBW bulk marking results](/guides/sdk-type-migration-next-major#dbw-bulk-marking-results)
+
+## 8.0.0 (2026-12-25) — Breaking Type Changes
 
 8.0.0 declares the response shapes WB actually returns. Request bodies, quotas and transport
 are unchanged, so most upgrades are compile-time fixes.
