@@ -19,6 +19,7 @@ import type {
   UpdateUserAccessRequest,
   UserInfo,
 } from '../../../src/types/user-management.types';
+import type { UserInfo as GeneralUserInfo } from '../../../src/types/general.types';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
@@ -448,9 +449,10 @@ describe('UserManagementModule', () => {
       expect(result.total).toBe(0);
     });
 
-    it('should type-check a response WITHOUT deprecated name fields', async () => {
-      // Arrange — compile-time check: UserInfo must be constructible without
-      // firstName / secondName / patronymic (WB does not return them since 2026-12-21)
+    it('should type-check a response WITHOUT the removed name fields', async () => {
+      // Arrange — compile-time check: UserInfo is constructible without
+      // firstName / secondName / patronymic (WB does not return them since 2026-12-21;
+      // 9.0.0 removed them from the type, task-416)
       const user: UserInfo = {
         id: 2001,
         role: 'user',
@@ -473,21 +475,35 @@ describe('UserManagementModule', () => {
       // Act
       const result = await module.getUsers();
 
-      // Assert — the deprecated fields are simply absent at runtime
+      // Assert — the removed fields are absent at runtime
       expect(result.users[0]).toEqual(user);
       expect('firstName' in result.users[0]).toBe(false);
       expect('secondName' in result.users[0]).toBe(false);
       expect('patronymic' in result.users[0]).toBe(false);
-      // Read through an untyped view: the property access itself is flagged by
-      // `@typescript-eslint/no-deprecated` on purpose — that is the only signal.
+      // UserInfo no longer declares the fields, so read them through an untyped view.
       const raw = result.users[0] as unknown as Record<string, unknown>;
       expect(raw.firstName).toBeUndefined();
       expect(raw.secondName).toBeUndefined();
       expect(raw.patronymic).toBeUndefined();
     });
 
-    it('should not emit a runtime warning for deprecated name fields (JSDoc-level only)', async () => {
-      // Arrange — type-field deprecation has no warnOnce hook
+    it('should not declare the removed name fields on either UserInfo type', () => {
+      // Compile-time check (tsc covers tests/): 9.0.0 removed firstName / secondName /
+      // patronymic from the user-management and general UserInfo types (task-416).
+      type Removed = 'firstName' | 'secondName' | 'patronymic';
+      const userManagementHasNone: [Extract<keyof UserInfo, Removed>] extends [never]
+        ? true
+        : false = true;
+      const generalHasNone: [Extract<keyof GeneralUserInfo, Removed>] extends [never]
+        ? true
+        : false = true;
+
+      expect(userManagementHasNone).toBe(true);
+      expect(generalHasNone).toBe(true);
+    });
+
+    it('should not emit a runtime warning about the removed name fields', async () => {
+      // Arrange — the SDK never warned about the fields at runtime
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       mockClient.get.mockResolvedValue(mockGetUsersResponse);

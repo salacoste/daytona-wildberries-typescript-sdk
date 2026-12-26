@@ -398,8 +398,9 @@ Retrieves users from the seller profile.
 
 ::: warning Name fields are no longer returned
 Since **2026-12-21** (WB ID integration), the response no longer contains `firstName`, `secondName`
-and `patronymic` — WB announced no replacement fields. In the SDK they are optional, deprecated and
-`undefined` at runtime. Identify users by `id`; display `position`, `phone`, `email` or `role` instead.
+and `patronymic` — WB announced no replacement fields. SDK 9.0.0 removed them from `UserInfo`
+([migration](./migration-v9.md#removed-user-name-fields)). Identify users by `id`; display
+`position`, `phone`, `email` or `role` instead.
 :::
 
 ```typescript

@@ -538,8 +538,8 @@ export interface DeleteMetaBulkRequest {
 /**
  * WB api.StatusSetResponses for deleteMetaBulk and all five bulk marking setters.
  * Check each requested order ID for an explicit isError === false before proceeding.
- * Returned by all six methods since 8.x. The 7.x methods forward the same body
- * despite their legacy declarations.
+ * Returned by all six methods since 8.x. 9.0.0 removed the legacy 7.x
+ * declarations DeleteMetaBulkResponse and SetMetaBulkResponse (task-416).
  * @since 7.1.0
  */
 export interface DBSBulkMetaWireResponse {
@@ -549,15 +549,6 @@ export interface DBSBulkMetaWireResponse {
     isError: boolean;
     errors?: { code: number; detail: string }[];
   }[];
-}
-
-/**
- * Legacy 7.x deleteMetaBulk declaration. WB never returns this shape.
- * @deprecated Since 8.x deleteMetaBulk returns {@link DBSBulkMetaWireResponse}.
- */
-export interface DeleteMetaBulkResponse {
-  /** Results for each order */
-  orders: { orderId: number; success: boolean; error?: string }[];
 }
 
 /**
@@ -603,42 +594,6 @@ export interface SetCustomsDeclarationBulkRequest {
     /** Country of origin code (numeric, Russian classifier of countries https://esnsi.gosuslugi.ru/classifiers/16269). REQUIRED for B2B orders since 2026-07-08. */
     originCountryCode?: number;
   }[];
-}
-
-/**
- * Result item for a single order in bulk metadata set response
- */
-export interface BulkMetaResultItem {
-  /** Order ID */
-  orderId: number;
-  /** Whether the operation succeeded */
-  success: boolean;
-  /** Error message if failed */
-  error?: string;
-}
-
-/**
- * Error detail for a single order in bulk metadata operations
- */
-export interface BulkMetaError {
-  /** Order ID that caused the error */
-  orderId: number;
-  /** Error message */
-  message: string;
-  /** Error code */
-  code: string;
-}
-
-/**
- * Legacy 7.x declaration for the five bulk marking setters, including customs.
- * WB never returns this shape.
- * @deprecated Since 8.x the setters return {@link DBSBulkMetaWireResponse}.
- */
-export interface SetMetaBulkResponse {
-  /** Results for each order */
-  orders: BulkMetaResultItem[];
-  /** Additional errors if any */
-  errors?: BulkMetaError[];
 }
 
 // ============================================================================

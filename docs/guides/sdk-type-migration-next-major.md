@@ -519,7 +519,8 @@ from `orders[].metaDetails`.
 In 8.x, all six methods return `Promise<DBSBulkMetaWireResponse>`. The input
 shapes and the transport are unchanged, and the SDK still forwards the WB body
 without validation. `DeleteMetaBulkResponse` and `SetMetaBulkResponse` remain
-exported for 7.x code but are deprecated. WB never returns them.
+exported for 7.x code but are deprecated. WB never returns them, and 9.0.0
+removes them ([9.x migration](/guides/migration-v9#legacy-dbs-bulk-marking-types)).
 
 Code that reads `orders[].success`, `orders[].error` or top-level `errors` now
 fails strict compilation. Read `results[].isError` and the per-row `errors`

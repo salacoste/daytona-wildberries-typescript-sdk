@@ -70,8 +70,8 @@ export class UserManagementModule {
    * Параметр `isInviteOnly` позволяет фильтровать только приглашённых,
    * которые ещё не активировали доступ.
    *
-   * Поля `firstName`, `secondName`, `patronymic` устарели: Wildberries перестал
-   * возвращать их в ответе с 2026-12-21 (интеграция WB ID) — в рантайме они `undefined`.
+   * Wildberries не возвращает `firstName`, `secondName` и `patronymic` с 2026-12-21
+   * (интеграция WB ID); SDK 9.0.0 удалил эти поля из `UserInfo`.
    * Для вывода используйте `position`, `phone`, `email`, `role`.
    *
    * Rate limit:

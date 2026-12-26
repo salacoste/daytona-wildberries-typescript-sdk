@@ -112,22 +112,17 @@ Since **2026-12-21** (WB ID integration on the seller portal), `GET /api/v1/user
 longer returns `firstName`, `secondName` and `patronymic`. WB has not announced any
 replacement fields.
 
-In the SDK the three fields are **optional and deprecated** on `UserInfo`
-(`firstName?: string`, `secondName?: string`, `patronymic?: string`) and are `undefined`
-at runtime. There is no runtime deprecation warning — the deprecation is type-level only.
+SDK 7.1.0 and 8.x kept the three fields as optional, deprecated properties of `UserInfo`.
+SDK 9.0.0 removed them, so code that reads them fails strict compilation
+([migration](../guides/migration-v9.md#removed-user-name-fields)).
 Identify users by `id` and display `position`, `phone`, `email` or `role` instead.
-Removing the three fields from the type is a breaking change planned for the next major
-release (v8.0.0).
 :::
 
 ```typescript
 const { users } = await sdk.userManagement.getUsers();
 
 for (const user of users) {
-  // OK — always present
   console.log(user.id, user.position, user.phone, user.email, user.role);
-  // Avoid — deprecated, undefined since 2026-12-21
-  console.log(user.firstName, user.secondName, user.patronymic);
 }
 ```
 

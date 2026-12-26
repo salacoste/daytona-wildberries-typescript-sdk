@@ -33,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still accepts saved v3 statistics. Use `getAdvertsV3()`, `getAdvV4Fullstats()`
   and the `getMedia*Stats()` methods. See the
   [9.x migration](docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics).
+- **Breaking change (task-416)** — Removed `firstName`, `secondName` and
+  `patronymic` from `UserInfo` (root export, returned by `userManagement.getUsers()`)
+  and from the duplicate `UserInfo` returned by `general.getUsers()`. WB has not returned them in
+  `GET /api/v1/users` since 2026-12-21; 7.1.0 deprecated them. Identify
+  users by `id`. See the
+  [9.x migration](docs/guides/migration-v9.md#removed-user-name-fields).
+- **task-416** — Removed the legacy DBS declarations `DeleteMetaBulkResponse`,
+  `SetMetaBulkResponse`, `BulkMetaResultItem` and `BulkMetaError` from
+  `src/types/orders-dbs.types.ts`. 8.0.0 replaced them with
+  `DBSBulkMetaWireResponse` and deprecated them. The package root never exported
+  them, so npm consumers are unaffected. See the
+  [9.x migration](docs/guides/migration-v9.md#legacy-dbs-bulk-marking-types).
 
 ### Changed
 

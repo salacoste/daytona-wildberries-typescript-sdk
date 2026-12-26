@@ -387,11 +387,6 @@ describe('EPIC 26: DBS New Endpoints', () => {
         expect(types).toBeDefined();
       });
 
-      it('should export DeleteMetaBulkResponse type', async () => {
-        const types = await import('../../src/types/orders-dbs.types');
-        expect(types).toBeDefined();
-      });
-
       it('should export SetSgtinBulkRequest type', async () => {
         const types = await import('../../src/types/orders-dbs.types');
         expect(types).toBeDefined();
@@ -413,21 +408,6 @@ describe('EPIC 26: DBS New Endpoints', () => {
       });
 
       it('should export SetCustomsDeclarationBulkRequest type', async () => {
-        const types = await import('../../src/types/orders-dbs.types');
-        expect(types).toBeDefined();
-      });
-
-      it('should export SetMetaBulkResponse type', async () => {
-        const types = await import('../../src/types/orders-dbs.types');
-        expect(types).toBeDefined();
-      });
-
-      it('should export BulkMetaResultItem type', async () => {
-        const types = await import('../../src/types/orders-dbs.types');
-        expect(types).toBeDefined();
-      });
-
-      it('should export BulkMetaError type', async () => {
         const types = await import('../../src/types/orders-dbs.types');
         expect(types).toBeDefined();
       });

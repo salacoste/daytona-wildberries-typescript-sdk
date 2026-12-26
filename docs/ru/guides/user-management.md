@@ -398,9 +398,9 @@ interface CreateInviteResponse {
 
 ::: warning Поля с ФИО больше не возвращаются
 С **2026-12-21** (интеграция WB ID) ответ больше не содержит `firstName`, `secondName` и
-`patronymic` — заменяющих полей WB не анонсировал. В SDK они необязательные, устаревшие и равны
-`undefined` в рантайме. Идентифицируйте пользователей по `id`; для вывода используйте `position`,
-`phone`, `email` или `role`.
+`patronymic` — заменяющих полей WB не анонсировал. SDK 9.0.0 удалил их из `UserInfo`
+([миграция](/guides/migration-v9#removed-user-name-fields)). Идентифицируйте пользователей по `id`;
+для вывода используйте `position`, `phone`, `email` или `role`.
 :::
 
 ```typescript

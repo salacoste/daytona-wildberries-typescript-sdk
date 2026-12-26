@@ -142,3 +142,39 @@ do {
   cursor = page.next;
 } while (cursor !== '');
 ```
+
+## Legacy DBS bulk marking types
+
+Since 8.0.0, `sdk.ordersDBS.deleteMetaBulk()` and the five bulk marking setters
+(`setSgtinBulk`, `setUinBulk`, `setImeiBulk`, `setGtinBulk`,
+`setCustomsDeclarationBulk`) return `Promise<DBSBulkMetaWireResponse>`. 9.0.0
+deletes the 7.x declarations they replaced, which WB never returned:
+`DeleteMetaBulkResponse`, `SetMetaBulkResponse` and their item types
+`BulkMetaResultItem` and `BulkMetaError` from `src/types/orders-dbs.types.ts`.
+
+The package root never exported these four types, and the `exports` map blocks
+deep imports, so code that installs the package from npm is unaffected. Code
+that compiles against the SDK sources must switch to the root export
+`DBSBulkMetaWireResponse` and read `results[].isError`. The pickup module's own
+`DeleteMetaBulkResponse` and `SetMetaBulkResponse` in
+`src/types/in-store-pickup.types.ts` are separate types and are unchanged.
+
+## Removed user name fields
+
+WB has not returned `firstName`, `secondName` or `patronymic` in
+`GET /api/v1/users` since 2026-12-21 (WB ID integration) and announced no
+replacement. 7.1.0 and 8.x kept them as optional, deprecated `UserInfo`
+properties that were always `undefined`. 9.0.0 removes them from the root export
+`UserInfo` (returned by `sdk.userManagement.getUsers()`) and from the duplicate
+`UserInfo` returned by `sdk.general.getUsers()`. Reading `user.firstName` now
+fails strict compilation, and object literals typed as `UserInfo` that set the
+fields fail the excess-property check.
+
+Identify users by `id` and display `position`, `phone`, `email` or `role`:
+
+```typescript
+const { users } = await sdk.userManagement.getUsers();
+for (const user of users) {
+  console.log(user.id, user.position, user.email);
+}
+```
