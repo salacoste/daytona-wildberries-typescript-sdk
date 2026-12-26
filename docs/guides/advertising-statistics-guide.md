@@ -321,6 +321,11 @@ async function getAllCampaignStats(
 Ранее метод возвращал статистику по ключевым словам из поиска (параметры `advert_id`, `from`, `to`, макс. 7 дней, домен `api.wildberries.ru`). Замена:
 
 ```typescript
+const format = (d: Date) => d.toISOString().slice(0, 10); // YYYY-MM-DD
+const today = new Date();
+const weekAgo = new Date(today);
+weekAgo.setDate(today.getDate() - 7);
+
 const stats = await sdk.promotion.getAdvFullstats({
   ids: '24483511',
   beginDate: format(weekAgo),

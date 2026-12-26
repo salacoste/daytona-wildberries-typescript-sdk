@@ -129,7 +129,7 @@ if (result.duplicateVariants) {
 }
 
 // 4. Можно отправлять
-await sdk.products.createCardsUpload([{ subjectID: subjectId, variants: /* ... */ }]);
+await sdk.products.createCardsUpload([{ subjectID: subjectId, variants: [/* ... */] }]);
 ```
 
 См. [Руководство по обязательным характеристикам](/ru/guides/mandatory-product-characteristics#варьируемые-и-фиксированные-характеристики-v3-9-2) для правил по конкретным категориям.
@@ -396,11 +396,13 @@ const funnel = await sdk.analytics.getSalesFunnelProducts({
   offset: 0
 });
 
+const stats = funnel.products[0]?.statistic.selected;
+
 console.log('Производительность Варианта:');
-console.log(`Просмотры: ${funnel.data?.[0]?.openCardCount}`);
-console.log(`Добавления в корзину: ${funnel.data?.[0]?.addToCartCount}`);
-console.log(`Заказы: ${funnel.data?.[0]?.ordersCount}`);
-console.log(`Конверсия: ${(funnel.data?.[0]?.ordersCount / funnel.data?.[0]?.openCardCount * 100).toFixed(2)}%`);
+console.log(`Просмотры: ${stats?.openCount}`);
+console.log(`Добавления в корзину: ${stats?.cartCount}`);
+console.log(`Заказы: ${stats?.orderCount}`);
+console.log(`Конверсия: ${(stats ? stats.orderCount / Math.max(stats.openCount, 1) * 100 : 0).toFixed(2)}%`);
 ```
 
 #### Агрегированная Аналитика для Всех Вариантов
@@ -429,11 +431,11 @@ const allFunnels = await sdk.analytics.getSalesFunnelProducts({
 });
 
 // Агрегировать метрики
-const totals = (allFunnels.data || []).reduce((acc, variant) => ({
-  views: acc.views + (variant.openCardCount || 0),
-  addToCart: acc.addToCart + (variant.addToCartCount || 0),
-  orders: acc.orders + (variant.ordersCount || 0),
-  revenue: acc.revenue + (variant.ordersCount || 0) * (variant.avgPriceRub || 0)
+const totals = allFunnels.products.reduce((acc, { statistic }) => ({
+  views: acc.views + statistic.selected.openCount,
+  addToCart: acc.addToCart + statistic.selected.cartCount,
+  orders: acc.orders + statistic.selected.orderCount,
+  revenue: acc.revenue + statistic.selected.orderSum
 }), { views: 0, addToCart: 0, orders: 0, revenue: 0 });
 
 console.log('Общая Производительность Склеенной Карточки:');
@@ -587,7 +589,6 @@ async function getComprehensiveAdAnalytics(
     spend: campaign.sum,
     attributedOrders: campaign.orders
   };
-  }), { clicks: 0, impressions: 0, spend: 0, attributedOrders: 0 });
 
   // 2. Получить все варианты в склеенной карточке
   const mergedCard = await sdk.products.getCardsList({
@@ -606,11 +607,11 @@ async function getComprehensiveAdAnalytics(
     offset: 0,
   });
 
-  const variantSales = (salesData.data || []).map(variant => ({
-    nmID: variant.nmID!,
-    vendorCode: mergedCard.cards!.find(c => c.nmID === variant.nmID)?.vendorCode || '',
-    orders: variant.ordersCount || 0,
-    revenue: (variant.ordersCount || 0) * (variant.avgPriceRub || 0)
+  const variantSales = salesData.products.map(({ product, statistic }) => ({
+    nmID: product.nmId,
+    vendorCode: product.vendorCode,
+    orders: statistic.selected.orderCount,
+    revenue: statistic.selected.orderSum
   }));
 
   const totals = variantSales.reduce((acc, v) => ({
@@ -712,10 +713,10 @@ const variants = await sdk.analytics.getSalesFunnelProducts({
   offset: 0,
 });
 
-const bestVariant = (variants.data || [])
-  .map(v => ({
-    nmID: v.nmID!,
-    conversionRate: (v.ordersCount || 0) / (v.openCardCount || 1)
+const bestVariant = variants.products
+  .map(({ product, statistic }) => ({
+    nmID: product.nmId,
+    conversionRate: statistic.selected.orderCount / Math.max(statistic.selected.openCount, 1)
   }))
   .sort((a, b) => b.conversionRate - a.conversionRate)[0];
 
@@ -726,7 +727,9 @@ console.log(`Коэффициент конверсии: ${(bestVariant.conversio
 const campaign = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Лучший Исполнитель',
   nms: [bestVariant.nmID],
-  \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search', 'recommendation']
 });
 
 console.log('Кампания создана, нацеленная на лучше конвертирующий вариант');
@@ -741,21 +744,27 @@ console.log('Кампания создана, нацеленная на лучш
 const campaign1 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Черный Вариант',
   nms: [12345678], // Черный 128ГБ
-  \1payment_type: 'cpm',\n\2placement_types: ['search']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
 // Кампания 2: Таргет на поиски "белый смартфон"
 const campaign2 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Белый Вариант',
   nms: [23456789], // Белый 128ГБ
-  \1payment_type: 'cpm',\n\2placement_types: ['search']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
 // Кампания 3: Таргет на поиски "смартфон большая память"
 const campaign3 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Вариант 256ГБ',
   nms: [34567890], // Черный 256ГБ
-  \1payment_type: 'cpm',\n\2placement_types: ['search']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
 console.log('Мульти-вариантная рекламная стратегия развернута');
@@ -827,7 +836,6 @@ async function analyzeABTest() {
       clicks: campaign?.clicks ?? 0,
       spend: campaign?.sum ?? 0
     };
-    }), { impressions: 0, clicks: 0, spend: 0 });
 
     // Получить продажи склеенной карточки (v3 API)
     const sales = await sdk.analytics.getSalesFunnelProducts({
@@ -837,9 +845,9 @@ async function analyzeABTest() {
       offset: 0,
     });
 
-    const totalOrders = sales.data?.reduce((sum, v) => sum + (v.ordersCount || 0), 0) || 0;
-    const totalRevenue = sales.data?.reduce((sum, v) =>
-      sum + (v.ordersCount || 0) * (v.avgPriceRub || 0), 0) || 0;
+    const totalOrders = sales.products.reduce((sum, v) => sum + v.statistic.selected.orderCount, 0);
+    const totalRevenue = sales.products.reduce((sum, v) =>
+      sum + v.statistic.selected.orderSum, 0);
 
     test.impressions = metrics.impressions;
     test.clicks = metrics.clicks;
@@ -1359,11 +1367,11 @@ async function generateFinancialReport(
     offset: 0,
   });
 
-  const variantSales = (salesData.data || []).map(variant => ({
-    nmID: variant.nmID!,
-    vendorCode: mergedCard.cards!.find(c => c.nmID === variant.nmID)?.vendorCode || '',
-    orders: variant.ordersCount || 0,
-    revenue: (variant.ordersCount || 0) * (variant.avgPriceRub || 0)
+  const variantSales = salesData.products.map(({ product, statistic }) => ({
+    nmID: product.nmId,
+    vendorCode: product.vendorCode,
+    orders: statistic.selected.orderCount,
+    revenue: statistic.selected.orderSum
   }));
 
   const totalRevenue = variantSales.reduce((sum, v) => sum + v.revenue, 0);
@@ -1610,7 +1618,9 @@ async function launchProductLine() {
   const campaign = await sdk.promotion.createCampaign({
     name: 'Кампания Запуска SuperPhone X',
     nms: [nmIDs![0]], // Рекламировать Черный 128ГБ вариант
-    \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
+    bid_type: 'manual',
+    payment_type: 'cpm',
+    placement_types: ['search', 'recommendation']
   });
 
   console.log(`✅ Кампания создана: ID ${campaign}`);
@@ -1685,11 +1695,11 @@ async function optimizeMergedCardAds(imtID: number, campaignId: number) {
   const totalClicks = campaignStats.reduce((sum, s) => sum + s.clicks, 0);
   const totalImpressions = campaignStats.reduce((sum, s) => sum + s.views, 0);
 
-  const totalRevenue = (sales.data || []).reduce((sum, v) =>
-    sum + (v.ordersCount || 0) * (v.avgPriceRub || 0), 0);
+  const totalRevenue = sales.products.reduce((sum, v) =>
+    sum + v.statistic.selected.orderSum, 0);
 
-  const totalOrders = (sales.data || []).reduce((sum, v) =>
-    sum + (v.ordersCount || 0), 0);
+  const totalOrders = sales.products.reduce((sum, v) =>
+    sum + v.statistic.selected.orderCount, 0);
 
   const roas = totalRevenue / totalSpend;
   const ctr = totalClicks / totalImpressions;
