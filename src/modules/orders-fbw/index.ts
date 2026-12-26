@@ -535,8 +535,8 @@ export class OrdersFbwModule {
    * **Важно:** Этот метод использует домен `marketplace-api.wildberries.ru`,
    * а не `supplies-api.wildberries.ru` как остальные методы FBW.
    *
-   * Rate limit: 300 requests per minute, 200ms interval, burst 20.
-   * Один запрос с кодом 409 считается за 10 запросов.
+   * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
+   * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param orderIds - Array of assembly order IDs (no documented max limit)
    * @returns Buyer information for each order
@@ -573,9 +573,8 @@ export class OrdersFbwModule {
    * WB returns `api.StatusSetResponses`; read the result as `DBWBulkMetaWireResponse`
    * until the return type switches in 9.0.0.
    *
-   * Rate limit: 150 requests/min, 400ms interval, burst 20.
-   * (Default mirrors DBS sibling — WB has not yet published explicit DBW limits.
-   * Will be updated via task-15.5 once WB publishes 07-orders-fbw.yaml.)
+   * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
+   * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param request - Orders array and metadata key to delete
    * @returns Unmodified WB body (`DBWBulkMetaWireResponse`). The 8.x declaration is legacy.
@@ -621,9 +620,8 @@ export class OrdersFbwModule {
    * in a single request. WB returns `api.StatusSetResponses`; read the result as
    * `DBWBulkMetaWireResponse` until the return type switches in 9.0.0.
    *
-   * Rate limit: 500 requests/min, 120ms interval, burst 20.
-   * (Default mirrors DBS sibling — WB has not yet published explicit DBW limits.
-   * Will be updated via task-15.5 once WB publishes 07-orders-fbw.yaml.)
+   * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
+   * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param request - Per-order SGTIN assignments
    * @returns Unmodified WB body (`DBWBulkMetaWireResponse`). The 8.x declaration is legacy.
@@ -676,9 +674,8 @@ export class OrdersFbwModule {
    * Invalid marking → HTTP 409 `MetaValidationFail` with diagnostic `metaDetails[]`.
    * Pre-flight via `checkMetaValidation()` to avoid the guess-and-retry loop.
    *
-   * Rate limit: 300 requests/min, 200ms interval, burst 20.
-   * (Default mirrors DBS sibling — WB has not yet published explicit DBW limits.
-   * Will be updated via task-15.5 once WB publishes 07-orders-fbw.yaml.)
+   * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
+   * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param orderIds - Array of order IDs to mark as delivered (1–1000 items)
    * @returns Per-order delivery status results. When WB returns application-level 409
@@ -853,9 +850,8 @@ export class OrdersFbwModule {
    * (SGTIN/IMEI/UIN/etc.) so they can be fixed in advance, avoiding the guess-and-retry
    * loop of: call `deliverBulk()` → catch 409 → read `metaDetails[]` → fix → retry.
    *
-   * Rate limit: 300 requests/min, 200ms interval, burst 20.
-   * (Default mirrors `deliverBulk` DBW — WB has not yet published explicit limits.
-   * Will be updated via task-15.5 once WB publishes 07-orders-fbw.yaml.)
+   * Rate limit: 300 requests/min, 200ms interval, burst 20; any 4XX response
+   * counts as 10 requests (WB 04-orders-dbw.yaml).
    *
    * @param request - Request containing array of DBW order IDs to validate (1–1000 items)
    * @returns Per-order metadata validation results in `metaDetails[]`
