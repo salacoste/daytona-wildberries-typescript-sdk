@@ -31,22 +31,20 @@ describe('EPIC 30: Orders FBW Code Quality', () => {
       delete: vi.fn().mockResolvedValue({}),
     };
     module = new OrdersFbwModule(mockClient as unknown as BaseClient);
-    // Reset static deprecation flag between tests
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (OrdersFbwModule as any)._coefficientsDeprecationWarned = false;
   });
 
   describe('AC #1: JSDoc @example blocks use sdk.ordersFBW.*', () => {
     // This AC is verified via static analysis / code review.
     // The following test acts as a structural guard: all public method names
     // should exist so that @example references like sdk.ordersFBW.<method>() are valid.
-    it('all 8 public methods should be callable functions', () => {
+    // getAcceptanceCoefficients() and the createSupply() alias were removed in v3.0.0
+    // (3f4f7463be); listSupplies() is the supplies-list method.
+    it('the original public methods should be callable functions', () => {
       const expectedMethods = [
-        'getAcceptanceCoefficients',
         'createAcceptanceOption',
         'warehouses',
         'transitTariffs',
-        'createSupply',
+        'listSupplies',
         'getSupply',
         'getSuppliesGood',
         'getSuppliesPackage',
@@ -61,54 +59,21 @@ describe('EPIC 30: Orders FBW Code Quality', () => {
     it.todo('all 8 @example blocks reference sdk.ordersFBW.* not sdk.general.*');
   });
 
-  describe('AC #2: getAcceptanceCoefficients deprecated marking', () => {
-    it('should emit console.warn on first call', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
-        // Suppress console output during tests
-      });
-      mockClient.get.mockResolvedValue([]);
-      await module.getAcceptanceCoefficients();
-      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('deprecated'));
-      warnSpy.mockRestore();
+  describe('AC #2: getAcceptanceCoefficients deprecated marking (removed in v3.0.0)', () => {
+    // The deprecated method (and its warn-once flag) was removed in v3.0.0 (3f4f7463be);
+    // acceptance coefficients are served by sdk.tariffs.getAcceptanceCoefficients().
+    it('getAcceptanceCoefficients no longer exists on ordersFBW', () => {
+      expect(
+        (module as unknown as Record<string, unknown>).getAcceptanceCoefficients
+      ).toBeUndefined();
     });
 
-    it('should only warn once across multiple calls', async () => {
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {
-        // Suppress console output during tests
-      });
-      mockClient.get.mockResolvedValue([]);
-      await module.getAcceptanceCoefficients();
-      await module.getAcceptanceCoefficients();
-      await module.getAcceptanceCoefficients();
-      // Should only warn once, not on every call
-      const deprecatedCalls = warnSpy.mock.calls.filter((call) =>
-        String(call[0]).includes('deprecated')
-      );
-      expect(deprecatedCalls.length).toBe(1);
-      warnSpy.mockRestore();
-    });
-
-    it('should still return valid data despite deprecation warning', async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {
-        // Suppress console output during tests
-      });
-      const mockData = [{ date: '2025-01-01', coefficient: 1 }];
-      mockClient.get.mockResolvedValue(mockData);
-      const result = await module.getAcceptanceCoefficients();
-      expect(result).toEqual(mockData);
+    it('createSupply alias no longer exists (use listSupplies)', () => {
+      expect((module as unknown as Record<string, unknown>).createSupply).toBeUndefined();
     });
   });
 
-  describe('AC #3: Rate limit keys wired for all 8 methods', () => {
-    it('should pass rateLimitKey for getAcceptanceCoefficients()', async () => {
-      mockClient.get.mockResolvedValue([]);
-      await module.getAcceptanceCoefficients();
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ rateLimitKey: expect.any(String) })
-      );
-    });
-
+  describe('AC #3: Rate limit keys wired for the original methods', () => {
     it('should pass rateLimitKey for createAcceptanceOption()', async () => {
       mockClient.post.mockResolvedValue({});
       await module.createAcceptanceOption([{ quantity: 1, barcode: '123' }]);
@@ -137,9 +102,9 @@ describe('EPIC 30: Orders FBW Code Quality', () => {
       );
     });
 
-    it('should pass rateLimitKey for createSupply()', async () => {
+    it('should pass rateLimitKey for listSupplies()', async () => {
       mockClient.post.mockResolvedValue([]);
-      await module.createSupply({ dates: [], statusIDs: [] });
+      await module.listSupplies({ dates: [], statusIDs: [] });
       expect(mockClient.post).toHaveBeenCalledWith(
         expect.any(String),
         expect.anything(),

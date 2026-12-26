@@ -44,26 +44,12 @@ describe('EPIC 31: Orders FBW Integration Tests', () => {
     });
   });
 
-  describe('AC #2: getAcceptanceCoefficients integration', () => {
-    it('should call GET /api/v1/acceptance/coefficients', async () => {
-      mockClient.get.mockResolvedValue([{ date: '2025-01-01', coefficient: 1, warehouseID: 507 }]);
-      const result = await module.getAcceptanceCoefficients();
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.stringContaining('/api/v1/acceptance/coefficients'),
-        expect.anything()
-      );
-      expect(Array.isArray(result)).toBe(true);
-    });
-
-    it('should support warehouseIDs query parameter', async () => {
-      mockClient.get.mockResolvedValue([]);
-      await module.getAcceptanceCoefficients({ warehouseIDs: '507,508' });
-      expect(mockClient.get).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({
-          params: { warehouseIDs: '507,508' },
-        })
-      );
+  describe('AC #2: getAcceptanceCoefficients integration (removed in v3.0.0)', () => {
+    // Removed from ordersFBW in v3.0.0 (3f4f7463be); use sdk.tariffs.getAcceptanceCoefficients().
+    it('getAcceptanceCoefficients no longer exists on ordersFBW', () => {
+      expect(
+        (module as unknown as Record<string, unknown>).getAcceptanceCoefficients
+      ).toBeUndefined();
     });
   });
 
@@ -102,10 +88,11 @@ describe('EPIC 31: Orders FBW Integration Tests', () => {
     });
   });
 
-  describe('AC #6: createSupply (listSupplies) integration', () => {
+  describe('AC #6: listSupplies integration', () => {
+    // The createSupply() alias was removed in v3.0.0 (3f4f7463be).
     it('should call POST /api/v1/supplies', async () => {
       mockClient.post.mockResolvedValue([]);
-      await module.createSupply({ dates: [], statusIDs: [] });
+      await module.listSupplies({ dates: [], statusIDs: [] });
       expect(mockClient.post).toHaveBeenCalledWith(
         expect.stringContaining('/api/v1/supplies'),
         expect.anything(),

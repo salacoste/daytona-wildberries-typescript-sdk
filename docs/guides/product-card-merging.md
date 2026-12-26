@@ -129,7 +129,7 @@ if (result.duplicateVariants) {
 }
 
 // 4. Safe to submit
-await sdk.products.createCardsUpload([{ subjectID: subjectId, variants: /* ... */ }]);
+await sdk.products.createCardsUpload([{ subjectID: subjectId, variants: [/* ... */] }]);
 ```
 
 See the [Mandatory Product Characteristics Guide](/guides/mandatory-product-characteristics#variable-vs-fixed-characteristics-v3-9-2) for category-specific rules.
@@ -396,11 +396,13 @@ const funnel = await sdk.analytics.getSalesFunnelProducts({
   offset: 0
 });
 
+const stats = funnel.products[0]?.statistic.selected;
+
 console.log('Variant Performance:');
-console.log(`Views: ${funnel.data?.[0]?.openCardCount}`);
-console.log(`Add to Cart: ${funnel.data?.[0]?.addToCartCount}`);
-console.log(`Orders: ${funnel.data?.[0]?.ordersCount}`);
-console.log(`Conversion: ${(funnel.data?.[0]?.ordersCount / funnel.data?.[0]?.openCardCount * 100).toFixed(2)}%`);
+console.log(`Views: ${stats?.openCount}`);
+console.log(`Add to Cart: ${stats?.cartCount}`);
+console.log(`Orders: ${stats?.orderCount}`);
+console.log(`Conversion: ${(stats ? stats.orderCount / Math.max(stats.openCount, 1) * 100 : 0).toFixed(2)}%`);
 ```
 
 #### Aggregated Analytics for All Variants
@@ -429,11 +431,11 @@ const allFunnels = await sdk.analytics.getSalesFunnelProducts({
 });
 
 // Aggregate metrics
-const totals = (allFunnels.data || []).reduce((acc, variant) => ({
-  views: acc.views + (variant.openCardCount || 0),
-  addToCart: acc.addToCart + (variant.addToCartCount || 0),
-  orders: acc.orders + (variant.ordersCount || 0),
-  revenue: acc.revenue + (variant.ordersCount || 0) * (variant.avgPriceRub || 0)
+const totals = allFunnels.products.reduce((acc, { statistic }) => ({
+  views: acc.views + statistic.selected.openCount,
+  addToCart: acc.addToCart + statistic.selected.cartCount,
+  orders: acc.orders + statistic.selected.orderCount,
+  revenue: acc.revenue + statistic.selected.orderSum
 }), { views: 0, addToCart: 0, orders: 0, revenue: 0 });
 
 console.log('Merged Card Total Performance:');
@@ -600,11 +602,11 @@ async function getComprehensiveAdAnalytics(
     offset: 0,
   });
 
-  const variantSales = (salesData.data || []).map(variant => ({
-    nmID: variant.nmID!,
-    vendorCode: mergedCard.cards!.find(c => c.nmID === variant.nmID)?.vendorCode || '',
-    orders: variant.ordersCount || 0,
-    revenue: (variant.ordersCount || 0) * (variant.avgPriceRub || 0)
+  const variantSales = salesData.products.map(({ product, statistic }) => ({
+    nmID: product.nmId,
+    vendorCode: product.vendorCode,
+    orders: statistic.selected.orderCount,
+    revenue: statistic.selected.orderSum
   }));
 
   const totals = variantSales.reduce((acc, v) => ({
@@ -706,10 +708,10 @@ const variants = await sdk.analytics.getSalesFunnelProducts({
   offset: 0,
 });
 
-const bestVariant = (variants.data || [])
-  .map(v => ({
-    nmID: v.nmID!,
-    conversionRate: (v.ordersCount || 0) / (v.openCardCount || 1)
+const bestVariant = variants.products
+  .map(({ product, statistic }) => ({
+    nmID: product.nmId,
+    conversionRate: statistic.selected.orderCount / Math.max(statistic.selected.openCount, 1)
   }))
   .sort((a, b) => b.conversionRate - a.conversionRate)[0];
 
@@ -720,7 +722,9 @@ console.log(`Conversion rate: ${(bestVariant.conversionRate * 100).toFixed(2)}%`
 const campaign = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Best Performer',
   nms: [bestVariant.nmID],
-  \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search', 'recommendation']
 });
 
 console.log('Campaign created targeting best-converting variant');
@@ -735,21 +739,27 @@ Run separate campaigns for different variants to capture different search intent
 const campaign1 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - Black Variant',
   nms: [12345678], // Black 128GB
-  \1payment_type: 'cpm',\n\2placement_types: ['search']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
 // Campaign 2: Target "white smartphone" searches
 const campaign2 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - White Variant',
   nms: [23456789], // White 128GB
-  \1payment_type: 'cpm',\n\2placement_types: ['search']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
 // Campaign 3: Target "large storage smartphone" searches
 const campaign3 = await sdk.promotion.createCampaign({
   name: 'SuperPhone - 256GB Variant',
   nms: [34567890], // Black 256GB
-  \1payment_type: 'cpm',\n\2placement_types: ['search']
+  bid_type: 'manual',
+  payment_type: 'cpm',
+  placement_types: ['search']
 });
 
 console.log('Multi-variant advertising strategy deployed');
@@ -829,9 +839,9 @@ async function analyzeABTest() {
       offset: 0,
     });
 
-    const totalOrders = sales.data?.reduce((sum, v) => sum + (v.ordersCount || 0), 0) || 0;
-    const totalRevenue = sales.data?.reduce((sum, v) =>
-      sum + (v.ordersCount || 0) * (v.avgPriceRub || 0), 0) || 0;
+    const totalOrders = sales.products.reduce((sum, v) => sum + v.statistic.selected.orderCount, 0);
+    const totalRevenue = sales.products.reduce((sum, v) =>
+      sum + v.statistic.selected.orderSum, 0);
 
     test.impressions = metrics.impressions;
     test.clicks = metrics.clicks;
@@ -1351,11 +1361,11 @@ async function generateFinancialReport(
     offset: 0,
   });
 
-  const variantSales = (salesData.data || []).map(variant => ({
-    nmID: variant.nmID!,
-    vendorCode: mergedCard.cards!.find(c => c.nmID === variant.nmID)?.vendorCode || '',
-    orders: variant.ordersCount || 0,
-    revenue: (variant.ordersCount || 0) * (variant.avgPriceRub || 0)
+  const variantSales = salesData.products.map(({ product, statistic }) => ({
+    nmID: product.nmId,
+    vendorCode: product.vendorCode,
+    orders: statistic.selected.orderCount,
+    revenue: statistic.selected.orderSum
   }));
 
   const totalRevenue = variantSales.reduce((sum, v) => sum + v.revenue, 0);
@@ -1603,7 +1613,9 @@ async function launchProductLine() {
   const campaign = await sdk.promotion.createCampaign({
     name: 'SuperPhone X Launch Campaign',
     nms: [nmIDs![0]], // Advertise Black 128GB variant
-    \1payment_type: 'cpm',\n\2placement_types: ['search', 'recommendation']
+    bid_type: 'manual',
+    payment_type: 'cpm',
+    placement_types: ['search', 'recommendation']
   });
 
   console.log(`✅ Campaign created: ID ${campaign}`);
@@ -1678,11 +1690,11 @@ async function optimizeMergedCardAds(imtID: number, campaignId: number) {
   const totalClicks = campaignRows.reduce((sum, row) => sum + row.clicks, 0);
   const totalImpressions = campaignRows.reduce((sum, row) => sum + row.views, 0);
 
-  const totalRevenue = (sales.data || []).reduce((sum, v) =>
-    sum + (v.ordersCount || 0) * (v.avgPriceRub || 0), 0);
+  const totalRevenue = sales.products.reduce((sum, v) =>
+    sum + v.statistic.selected.orderSum, 0);
 
-  const totalOrders = (sales.data || []).reduce((sum, v) =>
-    sum + (v.ordersCount || 0), 0);
+  const totalOrders = sales.products.reduce((sum, v) =>
+    sum + v.statistic.selected.orderCount, 0);
 
   const roas = totalRevenue / totalSpend;
   const ctr = totalClicks / totalImpressions;

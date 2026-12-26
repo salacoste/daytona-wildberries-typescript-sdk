@@ -1,21 +1,29 @@
 /**
  * TDD RED-PHASE Tests for EPIC 14: General -- New User Management Endpoints
  *
- * These tests define the expected behavior for NEW methods that do not yet exist
- * on GeneralModule. They are EXPECTED TO FAIL until the implementation is complete.
+ * Originally written before implementation with guessed method names
+ * (getUsersList / createUser / updateUser). The implementation
+ * (3ea88e9288 "feat(general): add User Management endpoints") follows the WB swagger instead:
+ *   getUsersList -> getUsers         (GET    /api/v1/users)
+ *   createUser   -> createInvite     (POST   /api/v1/invite)
+ *   updateUser   -> updateUserAccess (PUT    /api/v1/users/access)
+ *   deleteUser   -> deleteUser       (DELETE /api/v1/user?deletedUserID=)
+ * The cases below check the shipped names (TASK-421 cleanup).
  *
  * Acceptance Criteria verified:
- *  1. New getUsersList method calling GET on user-management-api.wildberries.ru
- *  2. New createUser method calling POST on user-management-api.wildberries.ru
- *  3. New updateUser method calling PATCH on user-management-api.wildberries.ru
- *  4. New deleteUser method calling DELETE on user-management-api.wildberries.ru
- *  5. 7 new TypeScript interfaces generated from swagger schemas
- *  6. New base URL user-management-api.wildberries.ru configured
+ *  1. getUsers calls GET on user-management-api.wildberries.ru
+ *  2. createInvite calls POST on user-management-api.wildberries.ru
+ *  3. updateUserAccess calls PUT on user-management-api.wildberries.ru
+ *  4. deleteUser calls DELETE on user-management-api.wildberries.ru
+ *  5. (dropped) interface exports -- TypeScript interfaces are erased at runtime
+ *  6. Base URL user-management-api.wildberries.ru used by every method
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GeneralModule } from '../../src/modules/general';
 import type { BaseClient } from '../../src/client/base-client';
+
+const USER_MGMT_BASE = /^https:\/\/user-management-api\.wildberries\.ru\//;
 
 describe('EPIC 14: General -- New User Management Endpoints', () => {
   let mockClient: {
@@ -38,125 +46,82 @@ describe('EPIC 14: General -- New User Management Endpoints', () => {
     module = new GeneralModule(mockClient as unknown as BaseClient);
   });
 
-  describe('AC #1: getUsersList method calls GET on user-management-api.wildberries.ru', () => {
-    it('should have a getUsersList method', () => {
-      expect(typeof module.getUsersList).toBe('function');
+  describe('Spec names that were not adopted', () => {
+    it.each(['getUsersList', 'createUser', 'updateUser'])('%s does not exist', (name) => {
+      expect((module as unknown as Record<string, unknown>)[name]).toBeUndefined();
     });
+  });
 
-    it('should call BaseClient.get with user-management-api domain', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
+  describe('AC #1: getUsers method calls GET on user-management-api.wildberries.ru', () => {
+    it('should call only BaseClient.get on the users endpoint', async () => {
+      mockClient.get.mockResolvedValue({ total: 0, countInResponse: 0, users: [] });
 
-      await module.getUsersList();
+      await module.getUsers();
 
       expect(mockClient.get).toHaveBeenCalledTimes(1);
-      const calledUrl = mockClient.get.mock.calls[0][0] as string;
-      expect(calledUrl).toContain('user-management-api.wildberries.ru');
-    });
-
-    it('should use GET HTTP method (not POST/PUT/PATCH/DELETE)', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-
-      await module.getUsersList();
-
-      expect(mockClient.get).toHaveBeenCalled();
       expect(mockClient.post).not.toHaveBeenCalled();
       expect(mockClient.put).not.toHaveBeenCalled();
       expect(mockClient.patch).not.toHaveBeenCalled();
       expect(mockClient.delete).not.toHaveBeenCalled();
+      const calledUrl = mockClient.get.mock.calls[0][0] as string;
+      expect(calledUrl).toMatch(USER_MGMT_BASE);
+      expect(calledUrl).toContain('/api/v1/users');
     });
 
-    it('should return a response containing a data array', async () => {
+    it('should return the response with a users array', async () => {
       const mockResponse = {
-        data: [
-          { id: 'user-1', name: 'Test User', role: 'admin' },
-          { id: 'user-2', name: 'Another User', role: 'viewer' },
-        ],
+        total: 2,
+        countInResponse: 2,
+        users: [{ id: 1 }, { id: 2 }],
       };
       mockClient.get.mockResolvedValue(mockResponse);
 
-      const result = await module.getUsersList();
+      const result = await module.getUsers();
 
       expect(result).toEqual(mockResponse);
-      expect(result.data).toHaveLength(2);
+      expect(result.users).toHaveLength(2);
     });
   });
 
-  describe('AC #2: createUser method calls POST on user-management-api.wildberries.ru', () => {
-    it('should have a createUser method', () => {
-      expect(typeof module.createUser).toBe('function');
-    });
+  describe('AC #2: createInvite method calls POST on user-management-api.wildberries.ru', () => {
+    it('should call only BaseClient.post with the invite data as body', async () => {
+      const inviteData = {
+        invite: { phoneNumber: '79999999999', position: 'Manager' },
+        access: [{ code: 'balance' as const, disabled: false }],
+      };
+      mockClient.post.mockResolvedValue({ inviteID: 'inv-1' });
 
-    it('should call BaseClient.post with user-management-api domain', async () => {
-      const userData = { name: 'New User', role: 'editor' };
-      mockClient.post.mockResolvedValue({ id: 'user-3' });
-
-      await module.createUser(userData);
+      await module.createInvite(inviteData);
 
       expect(mockClient.post).toHaveBeenCalledTimes(1);
-      const calledUrl = mockClient.post.mock.calls[0][0] as string;
-      expect(calledUrl).toContain('user-management-api.wildberries.ru');
-    });
-
-    it('should use POST HTTP method (not GET/PUT/PATCH/DELETE)', async () => {
-      const userData = { name: 'New User', role: 'editor' };
-      mockClient.post.mockResolvedValue({ id: 'user-3' });
-
-      await module.createUser(userData);
-
-      expect(mockClient.post).toHaveBeenCalled();
       expect(mockClient.get).not.toHaveBeenCalled();
       expect(mockClient.put).not.toHaveBeenCalled();
       expect(mockClient.patch).not.toHaveBeenCalled();
       expect(mockClient.delete).not.toHaveBeenCalled();
-    });
-
-    it('should pass user data as request body', async () => {
-      const userData = { name: 'New User', role: 'editor' };
-      mockClient.post.mockResolvedValue({ id: 'user-3' });
-
-      await module.createUser(userData);
-
-      const calledData = mockClient.post.mock.calls[0][1];
-      expect(calledData).toEqual(userData);
+      const [calledUrl, calledData] = mockClient.post.mock.calls[0];
+      expect(calledUrl).toMatch(USER_MGMT_BASE);
+      expect(calledUrl).toContain('/api/v1/invite');
+      expect(calledData).toEqual(inviteData);
     });
   });
 
-  describe('AC #3: updateUser method calls PATCH on user-management-api.wildberries.ru', () => {
-    it('should have an updateUser method', () => {
-      expect(typeof module.updateUser).toBe('function');
-    });
+  describe('AC #3: updateUserAccess method calls PUT on user-management-api.wildberries.ru', () => {
+    it('should call only BaseClient.put with the access update as body', async () => {
+      const updateData = {
+        usersAccesses: [{ userId: 1, access: [{ code: 'finance' as const, disabled: true }] }],
+      };
+      mockClient.put.mockResolvedValue(undefined);
 
-    it('should call BaseClient.patch with user-management-api domain', async () => {
-      const updateData = { name: 'Updated Name' };
-      mockClient.patch.mockResolvedValue({ success: true });
+      await module.updateUserAccess(updateData);
 
-      await module.updateUser('user-1', updateData);
-
-      expect(mockClient.patch).toHaveBeenCalledTimes(1);
-      const calledUrl = mockClient.patch.mock.calls[0][0] as string;
-      expect(calledUrl).toContain('user-management-api.wildberries.ru');
-    });
-
-    it('should use PATCH HTTP method (not GET/POST/PUT/DELETE)', async () => {
-      const updateData = { name: 'Updated Name' };
-      mockClient.patch.mockResolvedValue({ success: true });
-
-      await module.updateUser('user-1', updateData);
-
-      expect(mockClient.patch).toHaveBeenCalled();
+      expect(mockClient.put).toHaveBeenCalledTimes(1);
       expect(mockClient.get).not.toHaveBeenCalled();
       expect(mockClient.post).not.toHaveBeenCalled();
-      expect(mockClient.put).not.toHaveBeenCalled();
+      expect(mockClient.patch).not.toHaveBeenCalled();
       expect(mockClient.delete).not.toHaveBeenCalled();
-    });
-
-    it('should pass update data as request body', async () => {
-      const updateData = { name: 'Updated Name', role: 'admin' };
-      mockClient.patch.mockResolvedValue({ success: true });
-
-      await module.updateUser('user-1', updateData);
-
-      const calledData = mockClient.patch.mock.calls[0][1];
+      const [calledUrl, calledData] = mockClient.put.mock.calls[0];
+      expect(calledUrl).toMatch(USER_MGMT_BASE);
+      expect(calledUrl).toContain('/api/v1/users/access');
       expect(calledData).toEqual(updateData);
     });
   });
@@ -169,7 +134,7 @@ describe('EPIC 14: General -- New User Management Endpoints', () => {
     it('should call BaseClient.delete with user-management-api domain', async () => {
       mockClient.delete.mockResolvedValue({ success: true });
 
-      await module.deleteUser('user-1');
+      await module.deleteUser(1);
 
       expect(mockClient.delete).toHaveBeenCalledTimes(1);
       const calledUrl = mockClient.delete.mock.calls[0][0] as string;
@@ -179,7 +144,7 @@ describe('EPIC 14: General -- New User Management Endpoints', () => {
     it('should use DELETE HTTP method (not GET/POST/PUT/PATCH)', async () => {
       mockClient.delete.mockResolvedValue({ success: true });
 
-      await module.deleteUser('user-1');
+      await module.deleteUser(1);
 
       expect(mockClient.delete).toHaveBeenCalled();
       expect(mockClient.get).not.toHaveBeenCalled();
@@ -188,89 +153,23 @@ describe('EPIC 14: General -- New User Management Endpoints', () => {
       expect(mockClient.patch).not.toHaveBeenCalled();
     });
 
-    it('should include user identifier in the request URL', async () => {
+    it('should pass the user identifier as the deletedUserID query parameter', async () => {
+      // WB swagger: DELETE /api/v1/user?deletedUserID=<id> (not a path segment)
       mockClient.delete.mockResolvedValue({ success: true });
 
-      await module.deleteUser('user-42');
+      await module.deleteUser(42);
 
-      const calledUrl = mockClient.delete.mock.calls[0][0] as string;
-      expect(calledUrl).toContain('user-42');
-    });
-  });
-
-  describe('AC #5: 7 new TypeScript interfaces generated from swagger schemas', () => {
-    it('should export User interface from general types', async () => {
-      // Dynamically import to check type exports exist
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('User');
+      const options = mockClient.delete.mock.calls[0][2] as { params?: unknown };
+      expect(options.params).toEqual({ deletedUserID: 42 });
     });
 
-    it('should export UserListResponse interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('UserListResponse');
-    });
-
-    it('should export CreateUserRequest interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('CreateUserRequest');
-    });
-
-    it('should export CreateUserResponse interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('CreateUserResponse');
-    });
-
-    it('should export UpdateUserRequest interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('UpdateUserRequest');
-    });
-
-    it('should export UpdateUserResponse interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('UpdateUserResponse');
-    });
-
-    it('should export DeleteUserResponse interface from general types', async () => {
-      const types = await import('../../src/types/general.types');
-      expect(types).toHaveProperty('DeleteUserResponse');
-    });
-  });
-
-  describe('AC #6: New base URL user-management-api.wildberries.ru configured', () => {
-    it('should use user-management-api.wildberries.ru for getUsersList', async () => {
-      mockClient.get.mockResolvedValue({ data: [] });
-
-      await module.getUsersList();
-
-      const calledUrl = mockClient.get.mock.calls[0][0] as string;
-      expect(calledUrl).toMatch(/^https:\/\/user-management-api\.wildberries\.ru\//);
-    });
-
-    it('should use user-management-api.wildberries.ru for createUser', async () => {
-      mockClient.post.mockResolvedValue({});
-
-      await module.createUser({ name: 'Test', role: 'viewer' });
-
-      const calledUrl = mockClient.post.mock.calls[0][0] as string;
-      expect(calledUrl).toMatch(/^https:\/\/user-management-api\.wildberries\.ru\//);
-    });
-
-    it('should use user-management-api.wildberries.ru for updateUser', async () => {
-      mockClient.patch.mockResolvedValue({});
-
-      await module.updateUser('user-1', { name: 'Updated' });
-
-      const calledUrl = mockClient.patch.mock.calls[0][0] as string;
-      expect(calledUrl).toMatch(/^https:\/\/user-management-api\.wildberries\.ru\//);
-    });
-
-    it('should use user-management-api.wildberries.ru for deleteUser', async () => {
+    it('should use user-management-api.wildberries.ru as the base URL', async () => {
       mockClient.delete.mockResolvedValue({});
 
-      await module.deleteUser('user-1');
+      await module.deleteUser(1);
 
       const calledUrl = mockClient.delete.mock.calls[0][0] as string;
-      expect(calledUrl).toMatch(/^https:\/\/user-management-api\.wildberries\.ru\//);
+      expect(calledUrl).toMatch(USER_MGMT_BASE);
     });
   });
 });

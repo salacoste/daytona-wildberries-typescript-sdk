@@ -138,6 +138,20 @@ Unit tests: `tests/unit/scripts/validate-anchors.test.ts`.
 
 ---
 
+#### `generate-shard-index.cjs`
+
+**Purpose**: Writes `wildberries_api_doc/SHARD_INDEX.md` from the `_index.yaml` manifest of every sharded module. Run `npm run docs:shard-index` after changing the WB snapshot.
+
+**How it works:**
+
+1. Reads each `wildberries_api_doc/<module>/_index.yaml` and counts the operations and lines of every listed shard file.
+2. Lists the shards per module, the unsharded top-level YAML files, and every shard whose declared `endpoints` differ from the counted operations.
+3. With `--check` it compares the result to the committed file and exits 1 when they differ. `npm run validate:shards` runs this check after `validate_shards.cjs`.
+
+Unit tests: `tests/unit/scripts/validate-shards.test.ts`.
+
+---
+
 ### Performance Benchmarking
 
 #### `benchmark-latency.ts`

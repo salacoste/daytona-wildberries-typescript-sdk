@@ -218,7 +218,7 @@ for (const sku of sorted) {
 ### Обработка rate limit
 
 ```typescript
-import { RateLimitError } from 'daytona-wildberries-typescript-sdk';
+import { RateLimitError, type V4FullStatsRow } from 'daytona-wildberries-typescript-sdk';
 
 const DELAY_BETWEEN_REQUESTS = 21_000; // 21 секунда
 const MAX_IDS_PER_REQUEST = 50;
@@ -232,7 +232,7 @@ async function getAllCampaignStats(
   beginDate: string,
   endDate: string,
 ) {
-  const results: Awaited<ReturnType<typeof sdk.promotion.getAdvV4Fullstats>>['rows'] = [];
+  const results: V4FullStatsRow[] = [];
 
   for (let i = 0; i < campaignIds.length; i += MAX_IDS_PER_REQUEST) {
     const batch = campaignIds.slice(i, i + MAX_IDS_PER_REQUEST);
@@ -313,6 +313,11 @@ const { rows } = await sdk.promotion.getAdvV4Fullstats({
 Ранее метод возвращал статистику по ключевым словам из поиска (параметры `advert_id`, `from`, `to`, макс. 7 дней, домен `api.wildberries.ru`). Замена:
 
 ```typescript
+const format = (d: Date) => d.toISOString().slice(0, 10); // YYYY-MM-DD
+const today = new Date();
+const weekAgo = new Date(today);
+weekAgo.setDate(today.getDate() - 7);
+
 const { rows } = await sdk.promotion.getAdvV4Fullstats({
   advertIds: [24483511],
   beginDate: format(weekAgo),

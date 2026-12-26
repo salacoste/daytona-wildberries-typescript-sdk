@@ -71,9 +71,10 @@ describe('EPIC 42: Analytics Code Quality', () => {
 
     it('should pass rateLimitKey for createNmReportDownload', async () => {
       await module.createNmReportDownload();
+      // The body is optional and passed through as-is; expect.anything() does not match undefined.
       expect(mockClient.post).toHaveBeenCalledWith(
         expect.any(String),
-        expect.anything(),
+        undefined,
         expect.objectContaining({ rateLimitKey: expect.any(String) })
       );
     });

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **task-418** — The package root exports the `getAdvV4Fullstats()` types
+  `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`,
+  `V4FullStatsPlacement` and `V4FullStatsConversionType`. Before, code that
+  annotated v4 statistics had to derive them with `ReturnType<…>`.
+
 ### Removed
 
 - **Breaking change (task-416)** — Removed `analytics.getItemRating()` (v1) and
@@ -74,6 +81,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `deleteMetaBulk()`, `setSgtinBulk()`, `deliverBulk()` and
   `checkMetaValidation()` now states the limits the SDK enforces since 8.1.0:
   300 requests/min, 200 ms interval, burst 20, and any 4XX counts as 10 requests.
+
+- **task-419** — Fixed guide code examples that did not compile:
+  - **Product card merging guide (EN/RU):** `getSalesFunnelProducts()` results
+    read `products[].product` and `statistic.selected` (`openCount`, `cartCount`,
+    `orderCount`, `orderSum`) instead of the non-existent `data`, `ordersCount` and
+    `avgPriceRub`. The `createCampaign()` calls had broken search-and-replace text
+    in place of `bid_type`, `payment_type` and `placement_types`; those fields are
+    back. Stray reducer lines are removed.
+  - **Sales funnel best-practices guide (EN/RU):** defines the `delay()` helper
+    the batching example used, and drops the `subjectIds`, `tagIds` and `brandNames`
+    fields that `getSalesFunnelProductsHistory()` does not accept.
+  - **Advertising statistics guide:** defines `format`, `today` and `weekAgo` in
+    the replacement example.
 
 ## [8.1.1] - 2026-12-26
 

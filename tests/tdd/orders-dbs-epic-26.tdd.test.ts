@@ -295,58 +295,22 @@ describe('EPIC 26: DBS New Endpoints', () => {
   });
 
   // ============================================================================
-  // AC #4: Old single-order meta methods marked @deprecated
+  // AC #4: Old single-order meta methods marked @deprecated (removed in v3.0.0)
   // ============================================================================
 
-  describe('AC #4: Deprecated single-order meta methods still function', () => {
-    it('getMeta should still exist (deprecated, delegates or calls legacy URL)', async () => {
-      expect(typeof module.getMeta).toBe('function');
-      await module.getMeta(123);
-      // Should still make an HTTP call (either legacy URL or delegation to bulk)
-      const totalCalls = mockClient.get.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
-    });
-
-    it('deleteMeta should still exist (deprecated)', async () => {
-      expect(typeof module.deleteMeta).toBe('function');
-      await module.deleteMeta(123, 'imei');
-      const totalCalls = mockClient.delete.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
-    });
-
-    it('setSgtin should still exist (deprecated)', async () => {
-      expect(typeof module.setSgtin).toBe('function');
-      await module.setSgtin(123, ['1234567890123456']);
-      const totalCalls = mockClient.put.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
-    });
-
-    it('setUin should still exist (deprecated)', async () => {
-      expect(typeof module.setUin).toBe('function');
-      await module.setUin(123, '1234567890123456');
-      const totalCalls = mockClient.put.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
-    });
-
-    it('setImei should still exist (deprecated)', async () => {
-      expect(typeof module.setImei).toBe('function');
-      await module.setImei(123, '123456789012345');
-      const totalCalls = mockClient.put.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
-    });
-
-    it('setGtin should still exist (deprecated)', async () => {
-      expect(typeof module.setGtin).toBe('function');
-      await module.setGtin(123, '1234567890123');
-      const totalCalls = mockClient.put.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
-    });
-
-    it('setCustomsDeclaration should still exist (deprecated)', async () => {
-      expect(typeof module.setCustomsDeclaration).toBe('function');
-      await module.setCustomsDeclaration(123, 'CD-123456789');
-      const totalCalls = mockClient.put.mock.calls.length + mockClient.post.mock.calls.length;
-      expect(totalCalls).toBeGreaterThan(0);
+  describe('AC #4: Deprecated single-order meta methods (removed in v3.0.0)', () => {
+    // The @deprecated single-order methods were removed in v3.0.0
+    // (3f4f7463be "feat!: remove 66 deprecated methods"); use the *Bulk() replacements.
+    it.each([
+      'getMeta',
+      'deleteMeta',
+      'setSgtin',
+      'setUin',
+      'setImei',
+      'setGtin',
+      'setCustomsDeclaration',
+    ])('%s no longer exists', (name) => {
+      expect((module as unknown as Record<string, unknown>)[name]).toBeUndefined();
     });
   });
 
@@ -501,11 +465,12 @@ describe('EPIC 26: DBS New Endpoints', () => {
   // ============================================================================
 
   describe('Post-EPIC 26 method count', () => {
-    it('should have at least 31 methods (22 existing + 9 new)', () => {
+    // Was ">= 31 (22 existing + 9 new)"; v3.0.0 removed 13 deprecated single-order methods.
+    it('should have at least 23 methods', () => {
       const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(module)).filter(
         (m) => m !== 'constructor' && typeof (module as any)[m] === 'function'
       );
-      expect(methods.length).toBeGreaterThanOrEqual(31);
+      expect(methods.length).toBeGreaterThanOrEqual(23);
     });
   });
 });

@@ -433,14 +433,12 @@ for (const [advertId, sum] of spendByCampaign) {
 #### With Rate Limit Handling
 
 ```typescript
-import { RateLimitError, WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
-
-type V4Row = Awaited<ReturnType<WildberriesSDK['promotion']['getAdvV4Fullstats']>>['rows'][number];
+import { RateLimitError, type V4FullStatsRow } from 'daytona-wildberries-typescript-sdk';
 
 const RATE_LIMIT_DELAY = 21000; // 21 seconds between requests
 
 async function getStatsForCampaigns(campaignIds: number[]) {
-  const results: V4Row[] = [];
+  const results: V4FullStatsRow[] = [];
 
   // Up to 50 campaigns per request
   for (let i = 0; i < campaignIds.length; i += 50) {

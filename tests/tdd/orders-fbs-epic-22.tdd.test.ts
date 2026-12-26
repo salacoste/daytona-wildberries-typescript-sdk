@@ -35,58 +35,48 @@ describe('EPIC 22: Orders FBS URL Fixes', () => {
     mod = new OrdersFbsModule(mockClient as unknown as BaseClient) as ModuleWithMethods;
   });
 
-  describe('AC2: getOrdersStickers uses POST /api/marketplace/v3/orders/stickers', () => {
-    it('should call the URL containing /api/marketplace/v3/orders/stickers', async () => {
-      // The current method is createOrdersSticker; the fixed version should be getOrdersStickers
-      await mod.getOrdersStickers({ type: 'png', width: 58, height: 40 }, { orders: [12345] });
+  // TASK-421: the spec's proposed renames (getOrdersStickers, getSupplyOrders, cancelOrder) were
+  // never adopted -- EPIC 22 kept the swagger-derived names createOrdersSticker / updateOrdersCancel
+  // and added getSupplyOrderIds() (the deprecated getSuppliesOrder() was removed in v3.0.0).
+  describe('Spec names that were not adopted', () => {
+    it.each(['getOrdersStickers', 'getSupplyOrders', 'cancelOrder', 'getSuppliesOrder'])(
+      '%s does not exist',
+      (name) => {
+        expect((mod as unknown as Record<string, unknown>)[name]).toBeUndefined();
+      }
+    );
+  });
 
-      const calledUrl = mockClient.post.mock.calls[0][0] as string;
-      expect(calledUrl).toContain('/api/marketplace/v3/orders/stickers');
-    });
-
-    it('should use POST method for stickers retrieval', async () => {
-      await mod.getOrdersStickers({ type: 'png', width: 58, height: 40 }, { orders: [12345] });
+  describe('AC2: createOrdersSticker uses POST /api/v3/orders/stickers', () => {
+    it('should POST to /api/v3/orders/stickers', async () => {
+      await mod.createOrdersSticker({ type: 'png', width: 58, height: 40 }, { orders: [12345] });
 
       expect(mockClient.post).toHaveBeenCalled();
       expect(mockClient.get).not.toHaveBeenCalled();
+      const calledUrl = mockClient.post.mock.calls[0][0] as string;
+      expect(calledUrl).toMatch(/\/api\/v3\/orders\/stickers$/);
     });
   });
 
-  describe('AC3: getSupplyOrders calls correct new URL', () => {
-    it('should have a getSupplyOrders method', () => {
-      // Renamed from getSuppliesOrder to getSupplyOrders for consistency
-      expect(typeof mod.getSupplyOrders).toBe('function');
-    });
-
-    it('should call the correct URL pattern /api/v3/supplies/{supplyId}/orders', async () => {
+  describe('AC3: getSupplyOrderIds calls GET /api/marketplace/v3/supplies/{supplyId}/order-ids', () => {
+    it('should call the order-ids URL with GET', async () => {
       const supplyId = 'WB-GI-12345';
-      await mod.getSupplyOrders(supplyId);
+      await mod.getSupplyOrderIds(supplyId);
 
-      const getUrl = mockClient.get.mock.calls[0]?.[0] as string | undefined;
-      const postUrl = mockClient.post.mock.calls[0]?.[0] as string | undefined;
-      const calledUrl = getUrl ?? postUrl;
-      expect(calledUrl).toContain(`/api/v3/supplies/${supplyId}/orders`);
+      expect(mockClient.get).toHaveBeenCalled();
+      const calledUrl = mockClient.get.mock.calls[0][0] as string;
+      expect(calledUrl).toContain(`/api/marketplace/v3/supplies/${supplyId}/order-ids`);
     });
   });
 
-  describe('AC4: cancelOrder calls correct new URL', () => {
-    it('should have a cancelOrder method', () => {
-      // Renamed from updateOrdersCancel to cancelOrder for clearer API
-      expect(typeof mod.cancelOrder).toBe('function');
-    });
-
-    it('should call the correct URL /api/v3/orders/{orderId}/cancel', async () => {
+  describe('AC4: updateOrdersCancel calls PATCH /api/v3/orders/{orderId}/cancel', () => {
+    it('should PATCH the cancel URL', async () => {
       const orderId = 98765;
-      await mod.cancelOrder(orderId);
-
-      const calledUrl = mockClient.patch.mock.calls[0][0] as string;
-      expect(calledUrl).toContain(`/api/v3/orders/${orderId}/cancel`);
-    });
-
-    it('should use PATCH method for cancel', async () => {
-      await mod.cancelOrder(98765);
+      await mod.updateOrdersCancel(orderId);
 
       expect(mockClient.patch).toHaveBeenCalled();
+      const calledUrl = mockClient.patch.mock.calls[0][0] as string;
+      expect(calledUrl).toContain(`/api/v3/orders/${orderId}/cancel`);
     });
   });
 

@@ -184,9 +184,6 @@ for (const item of products.products) {
 const history = await sdk.analytics.getSalesFunnelProductsHistory({
   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
   nmIds: [168120815],
-  subjectIds: [],
-  tagIds: [],
-  brandNames: [],
   aggregationLevel: 'day',  // 'day' | 'week'
   skipDeletedNm: true
 });
@@ -885,6 +882,12 @@ async function safeFunnelRequest<T>(
 При получении рекламной статистики отправляйте до 50 ID кампаний за запрос:
 
 ```typescript
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 async function batchAdStats(sdk: WildberriesSDK, ids: number[], period: { start: string; end: string }) {
   const results = [];
   for (let i = 0; i < ids.length; i += 50) {
@@ -965,6 +968,7 @@ import {
   WildberriesSDK,
   RateLimitError,
   AuthenticationError,
+  type V4FullStatsRow,
   ValidationError,
 } from 'daytona-wildberries-typescript-sdk';
 
@@ -1008,7 +1012,7 @@ async function analyticsDashboard() {
     await delay(21_000);
 
     // 3. Загружаем рекламную статистику
-    let adRows: Awaited<ReturnType<typeof sdk.promotion.getAdvV4Fullstats>>['rows'] = [];
+    let adRows: V4FullStatsRow[] = [];
     if (activeIds.length > 0) {
       console.log(`Загрузка рекламной статистики для ${activeIds.length} кампаний...`);
       const response = await sdk.promotion.getAdvV4Fullstats({

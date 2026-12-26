@@ -184,9 +184,6 @@ Returns day-by-day or week-by-week statistics for specific products.
 const history = await sdk.analytics.getSalesFunnelProductsHistory({
   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
   nmIds: [168120815],
-  subjectIds: [],
-  tagIds: [],
-  brandNames: [],
   aggregationLevel: 'day',  // 'day' | 'week'
   skipDeletedNm: true
 });
@@ -891,6 +888,12 @@ async function safeFunnelRequest<T>(
 When fetching advertising stats, batch up to 50 campaign IDs per request:
 
 ```typescript
+import type { WildberriesSDK } from 'daytona-wildberries-typescript-sdk';
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 async function batchAdStats(sdk: WildberriesSDK, ids: number[], period: { start: string; end: string }) {
   const results = [];
   for (let i = 0; i < ids.length; i += 50) {
@@ -971,6 +974,7 @@ import {
   WildberriesSDK,
   RateLimitError,
   AuthenticationError,
+  type V4FullStatsRow,
   ValidationError,
 } from 'daytona-wildberries-typescript-sdk';
 
@@ -1014,7 +1018,7 @@ async function analyticsDashboard() {
     await delay(21_000);
 
     // 3. Fetch advertising stats
-    let adRows: Awaited<ReturnType<typeof sdk.promotion.getAdvV4Fullstats>>['rows'] = [];
+    let adRows: V4FullStatsRow[] = [];
     if (activeIds.length > 0) {
       console.log(`Fetching ad stats for ${activeIds.length} campaigns...`);
       const response = await sdk.promotion.getAdvV4Fullstats({

@@ -34,49 +34,31 @@ describe('EPIC 20: Products Naming Conventions', () => {
     module = new ProductsModule(mockClient as unknown as BaseClient);
   });
 
-  describe('Consistent verb+noun naming pattern', () => {
-    it('should have getParentCategories instead of getParentAll', () => {
-      expect(typeof (module as any).getParentCategories).toBe('function');
-    });
-
-    it('should have getObjectCharacteristics instead of getObjectCharc', () => {
-      expect(typeof (module as any).getObjectCharacteristics).toBe('function');
-    });
-
-    it('should have createCards instead of createCardsUpload', () => {
-      expect(typeof (module as any).createCards).toBe('function');
-    });
-
-    it('should have updateCards instead of createCardsUpdate', () => {
-      expect(typeof (module as any).updateCards).toBe('function');
-    });
-
-    it('should have getCardErrors instead of createErrorList', () => {
-      expect(typeof (module as any).getCardErrors).toBe('function');
-    });
-
-    it('should have moveNomenclature instead of createCardsMovenm', () => {
-      expect(typeof (module as any).moveNomenclature).toBe('function');
-    });
-
-    it('should have getCardLimits instead of getCardsLimits', () => {
-      expect(typeof (module as any).getCardLimits).toBe('function');
-    });
-
-    it('should have generateBarcodes instead of createContentBarcode', () => {
-      expect(typeof (module as any).generateBarcodes).toBe('function');
+  // TASK-421: EPIC 20 shipped only the typo fixes (Story 20.1) and the misleading-read renames
+  // (Story 20.2: getStocks, getCardsList, getTrashedCards, getBufferGoodsTask). The spec's broader
+  // verb+noun renames below were not adopted -- the swagger-derived names remain the public API.
+  describe('Swagger-derived names kept (spec renames not adopted)', () => {
+    it.each([
+      ['getParentAll', 'getParentCategories'],
+      ['getObjectCharc', 'getObjectCharacteristics'],
+      ['createCardsUpload', 'createCards'],
+      ['createCardsUpdate', 'updateCards'],
+      ['createErrorList', 'getCardErrors'],
+      ['createCardsMovenm', 'moveNomenclature'],
+      ['getCardsLimits', 'getCardLimits'],
+      ['createContentBarcode', 'generateBarcodes'],
+      ['warehouses', 'getWarehouses'],
+      ['offices', 'getOffices'],
+      ['createDeleteTrash', 'moveToTrash'],
+      ['createCardsRecover', 'recoverCards'],
+    ])('has %s (not %s)', (current, proposed) => {
+      const record = module as unknown as Record<string, unknown>;
+      expect(typeof record[current]).toBe('function');
+      expect(record[proposed]).toBeUndefined();
     });
   });
 
   describe('Warehouse method naming', () => {
-    it('should have getWarehouses instead of warehouses', () => {
-      expect(typeof (module as any).getWarehouses).toBe('function');
-    });
-
-    it('should have getOffices instead of offices', () => {
-      expect(typeof (module as any).getOffices).toBe('function');
-    });
-
     it('should have createWarehouse instead of createWarehous', () => {
       expect(typeof (module as any).createWarehouse).toBe('function');
     });
@@ -90,33 +72,13 @@ describe('EPIC 20: Products Naming Conventions', () => {
     });
   });
 
-  describe('Deprecated wrappers for backward compatibility', () => {
-    it.todo('getParentAll should still exist as deprecated wrapper for getParentCategories');
-
-    it.todo('getObjectCharc should still exist as deprecated wrapper for getObjectCharacteristics');
-
-    it.todo('createCardsUpload should still exist as deprecated wrapper for createCards');
-
-    it.todo('createCardsUpdate should still exist as deprecated wrapper for updateCards');
-
-    it.todo('warehouses should still exist as deprecated wrapper for getWarehouses');
-
-    it.todo('offices should still exist as deprecated wrapper for getOffices');
-
-    it.todo('createWarehous should still exist as deprecated wrapper for createWarehouse');
-
-    it.todo('updateWarehous should still exist as deprecated wrapper for updateWarehouse');
-
-    it.todo('deleteWarehous should still exist as deprecated wrapper for deleteWarehouse');
-  });
-
-  describe('Trash and recovery naming', () => {
-    it('should have moveToTrash instead of createDeleteTrash', () => {
-      expect(typeof (module as any).moveToTrash).toBe('function');
-    });
-
-    it('should have recoverCards instead of createCardsRecover', () => {
-      expect(typeof (module as any).recoverCards).toBe('function');
-    });
+  describe('Deprecated typo wrappers (removed in v3.0.0)', () => {
+    // The @deprecated typo wrappers were removed in v3.0.0 (3f4f7463be).
+    it.each(['createWarehous', 'updateWarehous', 'deleteWarehous'])(
+      '%s no longer exists',
+      (name) => {
+        expect((module as unknown as Record<string, unknown>)[name]).toBeUndefined();
+      }
+    );
   });
 });

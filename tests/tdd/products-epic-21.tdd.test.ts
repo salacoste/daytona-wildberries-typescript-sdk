@@ -5,7 +5,8 @@
  *
  * Acceptance Criteria:
  * - All critical CRUD methods are defined and testable
- * - createProduct, updateProduct, deleteProduct, getProductList methods exist
+ * - Card create/update/trash/list methods exist (createCardsUpload, createCardsUpdate,
+ *   createDeleteTrash, getCardsList -- the spec's createProduct/... names were not kept)
  * - Each method calls the correct HTTP method on BaseClient
  */
 
@@ -34,152 +35,84 @@ describe('EPIC 21: Products Test Coverage - Critical CRUD Methods', () => {
     module = new ProductsModule(mockClient as unknown as BaseClient);
   });
 
-  describe('createProduct method', () => {
-    it('should have a createProduct method', () => {
-      expect(typeof (module as any).createProduct).toBe('function');
-    });
+  // TASK-421: the spec's hand-written CRUD names (createProduct / updateProduct / deleteProduct /
+  // getProductList) existed only in v1.0.0 and were replaced by the swagger-generated methods in
+  // 4ab840a712 (Epic 8 generator, 2025-12-15). The cases below check those current equivalents.
+  describe('Spec CRUD names no longer exist', () => {
+    it.each(['createProduct', 'updateProduct', 'deleteProduct', 'getProductList'])(
+      '%s does not exist',
+      (name) => {
+        expect((module as unknown as Record<string, unknown>)[name]).toBeUndefined();
+      }
+    );
+  });
 
-    it('createProduct should call POST on BaseClient', async () => {
-      const productData = {
-        subjectID: 123,
-        variants: [
-          {
-            vendorCode: 'NEW-001',
-            brand: 'TestBrand',
-            title: 'Test Product',
-            sizes: [{ techSize: 'M', price: 1000 }],
-          },
-        ],
-      };
+  describe('createCardsUpload (create cards)', () => {
+    it('should POST the cards to content-api /content/v2/cards/upload', async () => {
+      const cards = [
+        {
+          subjectID: 456,
+          variants: [{ vendorCode: 'NEW-002', sizes: [{ techSize: 'M', price: 1000 }] }],
+        },
+      ];
 
-      await (module as any).createProduct(productData);
+      await module.createCardsUpload(cards as any);
 
       expect(mockClient.post).toHaveBeenCalledTimes(1);
-      const callUrl = mockClient.post.mock.calls[0][0] as string;
-      expect(callUrl).toContain('content-api.wildberries.ru');
-    });
-
-    it('createProduct should pass product data as request body', async () => {
-      const productData = {
-        subjectID: 456,
-        variants: [{ vendorCode: 'NEW-002' }],
-      };
-
-      await (module as any).createProduct(productData);
-
       expect(mockClient.post).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ subjectID: 456 }),
-        expect.anything()
+        expect.stringContaining('content-api.wildberries.ru/content/v2/cards/upload'),
+        cards,
+        expect.objectContaining({ rateLimitKey: expect.any(String) })
       );
     });
   });
 
-  describe('updateProduct method', () => {
-    it('should have an updateProduct method', () => {
-      expect(typeof (module as any).updateProduct).toBe('function');
-    });
+  describe('createCardsUpdate (update cards)', () => {
+    it('should POST the updates to content-api /content/v2/cards/update', async () => {
+      const updates = [{ nmID: 101, vendorCode: 'UPD-002', sizes: [{}] }];
 
-    it('updateProduct should call POST or PUT on BaseClient', async () => {
-      const updateData = {
-        nmID: 789,
-        vendorCode: 'UPD-001',
-        brand: 'UpdatedBrand',
-        sizes: [{ techSize: 'L' }],
-      };
+      await module.createCardsUpdate(updates as any);
 
-      await (module as any).updateProduct(updateData);
-
-      // Could be POST (WB uses POST for updates) or PUT
-      const wasCalled =
-        mockClient.post.mock.calls.length > 0 || mockClient.put.mock.calls.length > 0;
-      expect(wasCalled).toBe(true);
-    });
-
-    it('updateProduct should pass update data in the request body', async () => {
-      const updateData = {
-        nmID: 101,
-        vendorCode: 'UPD-002',
-        title: 'Updated Title',
-        sizes: [{}],
-      };
-
-      await (module as any).updateProduct(updateData);
-
-      const postBody = mockClient.post.mock.calls[0]?.[1] ?? mockClient.put.mock.calls[0]?.[1];
-      expect(postBody).toBeDefined();
+      expect(mockClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('content-api.wildberries.ru/content/v2/cards/update'),
+        updates,
+        expect.objectContaining({ rateLimitKey: expect.any(String) })
+      );
     });
   });
 
-  describe('deleteProduct method', () => {
-    it('should have a deleteProduct method', () => {
-      expect(typeof (module as any).deleteProduct).toBe('function');
-    });
+  describe('createDeleteTrash (move cards to trash)', () => {
+    it('should POST the nmIDs to content-api /content/v2/cards/delete/trash', async () => {
+      await module.createDeleteTrash({ nmIDs: [111, 222, 333] });
 
-    it('deleteProduct should call DELETE or POST on BaseClient', async () => {
-      await (module as any).deleteProduct([12345]);
-
-      // WB API may use POST for delete operations
-      const wasCalled =
-        mockClient.delete.mock.calls.length > 0 || mockClient.post.mock.calls.length > 0;
-      expect(wasCalled).toBe(true);
-    });
-
-    it('deleteProduct should accept nmIDs array', async () => {
-      const nmIDs = [111, 222, 333];
-
-      await (module as any).deleteProduct(nmIDs);
-
-      const calledMethod =
-        mockClient.delete.mock.calls.length > 0 ? mockClient.delete : mockClient.post;
-      const body = calledMethod.mock.calls[0]?.[1];
-      // Body should contain the nmIDs
-      expect(body).toBeDefined();
+      expect(mockClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('content-api.wildberries.ru/content/v2/cards/delete/trash'),
+        { nmIDs: [111, 222, 333] },
+        expect.objectContaining({ rateLimitKey: expect.any(String) })
+      );
     });
   });
 
-  describe('getProductList method', () => {
-    it('should have a getProductList method', () => {
-      expect(typeof (module as any).getProductList).toBe('function');
-    });
-
-    it('getProductList should call GET or POST on BaseClient', async () => {
-      await (module as any).getProductList({ limit: 10 });
-
-      const wasCalled =
-        mockClient.get.mock.calls.length > 0 || mockClient.post.mock.calls.length > 0;
-      expect(wasCalled).toBe(true);
-    });
-
-    it('getProductList should return data with products array', async () => {
-      mockClient.post.mockResolvedValue({
+  describe('getCardsList (list cards)', () => {
+    it('should POST the cursor settings and return the response', async () => {
+      const response = {
         cards: [
           { nmID: 1, vendorCode: 'PROD-001' },
           { nmID: 2, vendorCode: 'PROD-002' },
         ],
         cursor: { total: 2 },
-      });
-      mockClient.get.mockResolvedValue({
-        cards: [
-          { nmID: 1, vendorCode: 'PROD-001' },
-          { nmID: 2, vendorCode: 'PROD-002' },
-        ],
-        cursor: { total: 2 },
-      });
+      };
+      mockClient.post.mockResolvedValue(response);
+      const request = { settings: { cursor: { limit: 20 } } };
 
-      const result = await (module as any).getProductList({ limit: 10 });
+      const result = await module.getCardsList(request);
 
-      expect(result).toBeDefined();
-    });
-
-    it('getProductList should support pagination parameters', async () => {
-      mockClient.post.mockResolvedValue({ cards: [], cursor: { total: 0 } });
-      mockClient.get.mockResolvedValue({ cards: [], cursor: { total: 0 } });
-
-      await (module as any).getProductList({ limit: 20, offset: 40 });
-
-      const calledMethod = mockClient.get.mock.calls.length > 0 ? mockClient.get : mockClient.post;
-      expect(calledMethod).toHaveBeenCalledTimes(1);
+      expect(mockClient.post).toHaveBeenCalledWith(
+        expect.stringContaining('content-api.wildberries.ru/content/v2/get/cards/list'),
+        request,
+        expect.objectContaining({ rateLimitKey: expect.any(String) })
+      );
+      expect(result).toEqual(response);
     });
   });
 

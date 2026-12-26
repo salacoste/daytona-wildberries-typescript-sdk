@@ -65,15 +65,17 @@ describe('EPIC 16: Products Brand Types', () => {
       expect(result.data.length).toBeGreaterThan(0);
     });
 
-    it('should support optional locale parameter', async () => {
+    // The spec's `locale` option was not adopted: WB swagger GET /api/content/v1/brands only
+    // takes `subjectId` and the `next` cursor, which getBrands(subjectId, next?) sends as params.
+    it('should send subjectId and the next cursor as query params', async () => {
       mockClient.get.mockResolvedValue({ data: [] });
 
-      await (module as any).getBrands({ locale: 'en' });
+      await module.getBrands(123, 5);
 
       expect(mockClient.get).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({
-          params: expect.objectContaining({ locale: 'en' }),
+          params: { subjectId: 123, next: 5 },
         })
       );
     });

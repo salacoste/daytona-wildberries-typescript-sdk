@@ -152,8 +152,9 @@ describe('EPIC 17: Products Rate Limits', () => {
       );
     });
 
-    it('updateWarehous should pass rateLimitKey in options', async () => {
-      await module.updateWarehous(1, { name: 'Test', officeId: 1 });
+    // updateWarehous() (typo) was removed in v3.0.0 (3f4f7463be); updateWarehouse() replaces it.
+    it('updateWarehouse should pass rateLimitKey in options', async () => {
+      await module.updateWarehouse(1, { name: 'Test', officeId: 1 });
 
       expect(mockClient.put).toHaveBeenCalledWith(
         expect.any(String),
@@ -178,11 +179,14 @@ describe('EPIC 17: Products Rate Limits', () => {
       );
     });
 
-    it('deleteWarehous should pass rateLimitKey in options', async () => {
-      await module.deleteWarehous(1);
+    // deleteWarehous() (typo) was removed in v3.0.0 (3f4f7463be); deleteWarehouse() replaces it.
+    // BaseClient.delete is (url, data?, options?): no body, so data is undefined.
+    it('deleteWarehouse should pass rateLimitKey in options', async () => {
+      await module.deleteWarehouse(1);
 
       expect(mockClient.delete).toHaveBeenCalledWith(
         expect.any(String),
+        undefined,
         expect.objectContaining({
           rateLimitKey: expect.any(String),
         })
@@ -192,8 +196,10 @@ describe('EPIC 17: Products Rate Limits', () => {
     it('deleteContentTag should pass rateLimitKey in options', async () => {
       await module.deleteContentTag(1);
 
+      // BaseClient.delete is (url, data?, options?): no body, so data is undefined.
       expect(mockClient.delete).toHaveBeenCalledWith(
         expect.any(String),
+        undefined,
         expect.objectContaining({
           rateLimitKey: expect.any(String),
         })
