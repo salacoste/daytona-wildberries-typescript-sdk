@@ -1,5 +1,9 @@
 # API Documentation Sharding - Implementation Summary
 
+> **Historical report (2025-01-18).** The shard names and counts below describe the
+> first sharding pass and are no longer current. For the current layout, see
+> [SHARD_INDEX.md](./SHARD_INDEX.md), generated from the `_index.yaml` manifests.
+
 **Task**: Story 8.4 - API Documentation Sharding
 **Date**: 2025-01-18
 **Status**: ✅ Completed

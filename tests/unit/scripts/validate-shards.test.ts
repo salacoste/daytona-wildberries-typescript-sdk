@@ -48,3 +48,26 @@ describe('validate_shards.cjs', () => {
     expect(exitCode).toBe(0);
   });
 });
+
+describe('generate-shard-index.cjs --check', () => {
+  it('reports SHARD_INDEX.md as up to date with the _index.yaml manifests', () => {
+    let stdout = '';
+    let exitCode = 0;
+    try {
+      stdout = execSync(
+        `node "${path.join(REPO_ROOT, 'scripts/generate-shard-index.cjs')}" --check`,
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          stdio: 'pipe',
+        }
+      );
+    } catch (err) {
+      const e = err as { status?: number; stderr?: string };
+      exitCode = e.status ?? 1;
+      stdout = e.stderr ?? '';
+    }
+    expect(stdout).toContain('up to date');
+    expect(exitCode).toBe(0);
+  });
+});
