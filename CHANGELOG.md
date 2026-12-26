@@ -33,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still accepts saved v3 statistics. Use `getAdvertsV3()`, `getAdvV4Fullstats()`
   and the `getMedia*Stats()` methods. See the
   [9.x migration](docs/guides/migration-v9.md#disabled-promotion-campaign-list-and-statistics).
+- **Breaking change (task-420)** — Removed 17 entries from the root export
+  `promotionRateLimits` that no SDK method used: `promotion.advPromotionCount`,
+  `promotion.advConfig`, `promotion.postAdvBidsMin`, `promotion.postAdvSaveAd`,
+  `promotion.postAdvSeacatSaveAd`, `promotion.advSupplierSubjects`,
+  `promotion.postAdvSupplierNms`, `promotion.advStart`, `promotion.advPause`,
+  `promotion.patchAdvBids`, `promotion.advSearchSetPlus`, `promotion.postAdvSearchSetPlus`,
+  `promotion.postAdvSearchSetExcluded`, `promotion.advAutoGetnmtoadd`,
+  `promotion.postAdvFullstats`, `promotion.advAutoStatWords` and `promotion.advStatWords`.
+  They were the limits of methods removed before 3.1.0, kept so the config did not change
+  in a minor release. The historical operation metadata keys that name them remain, and
+  `getOperationRateLimitKey()` still returns the same strings. `1_0_0.postAdvFullstats`
+  stays because `Type100Module.createAdvFullstat()` still uses it.
 - **Breaking change (task-416)** — Removed `firstName`, `secondName` and
   `patronymic` from `UserInfo` (root export, returned by `userManagement.getUsers()`)
   and from the duplicate `UserInfo` returned by `general.getUsers()`. WB has not returned them in

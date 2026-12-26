@@ -544,15 +544,17 @@ describe('Promotion retry classification (task-297)', () => {
       expect(sorted(registryKeys)).toEqual(sorted(expected));
     });
 
-    it('retains the old supplier quota while the method uses its own key', () => {
-      expect(promotionRateLimits['promotion.advSupplierSubjects']).toEqual({
-        requestsPerMinute: 5,
-        intervalSeconds: 12,
-        burstLimit: 5,
-      });
+    it('getSupplierSubjects uses its own key; the old supplier quota is gone (task-420)', () => {
+      expect('promotion.advSupplierSubjects' in promotionRateLimits).toBe(false);
       expect(operationMetadata['promotion.getSupplierSubjects'].rateLimitKey).toBe(
         'promotion.getSupplierSubjects'
       );
+    });
+
+    it('no historical key keeps a rate limit entry (9.0.0 removed them; task-420)', () => {
+      for (const [key, pinned] of Object.entries(HISTORICAL)) {
+        expect(pinned.rateLimitKey in promotionRateLimits, key).toBe(false);
+      }
     });
 
     it('historical keys keep their values and share no rateLimitKey with a current method', () => {

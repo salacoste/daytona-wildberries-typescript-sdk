@@ -14,42 +14,6 @@
 import type { RateLimitConfig } from '../client/rate-limiter';
 
 export const promotionRateLimits: Record<string, RateLimitConfig> = {
-  'promotion.advPromotionCount': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 5,
-  },
-  'promotion.advConfig': {
-    requestsPerMinute: 1,
-    intervalSeconds: 60,
-    burstLimit: 1,
-  },
-  'promotion.postAdvBidsMin': {
-    requestsPerMinute: 20,
-    intervalSeconds: 3,
-    burstLimit: 5,
-  },
-  'promotion.postAdvSaveAd': {
-    requestsPerMinute: 3,
-    intervalSeconds: 20,
-    burstLimit: 5,
-  },
-  'promotion.postAdvSeacatSaveAd': {
-    requestsPerMinute: 5,
-    intervalSeconds: 12,
-    burstLimit: 5,
-  },
-  // Historical key retained for compatibility. getSupplierSubjects uses promotion.getSupplierSubjects.
-  'promotion.advSupplierSubjects': {
-    requestsPerMinute: 5,
-    intervalSeconds: 12,
-    burstLimit: 5,
-  },
-  'promotion.postAdvSupplierNms': {
-    requestsPerMinute: 5,
-    intervalSeconds: 12,
-    burstLimit: 5,
-  },
   'promotion.advDelete': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
@@ -60,22 +24,7 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.2,
     burstLimit: 5,
   },
-  'promotion.advStart': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 5,
-  },
-  'promotion.advPause': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 5,
-  },
   'promotion.advStop': {
-    requestsPerMinute: 300,
-    intervalSeconds: 0.2,
-    burstLimit: 5,
-  },
-  'promotion.patchAdvBids': {
     requestsPerMinute: 300,
     intervalSeconds: 0.2,
     burstLimit: 5,
@@ -111,26 +60,6 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 1,
     burstLimit: 5,
   },
-  'promotion.advSearchSetPlus': {
-    requestsPerMinute: 10,
-    intervalSeconds: 6,
-    burstLimit: 5,
-  },
-  'promotion.postAdvSearchSetPlus': {
-    requestsPerMinute: 10,
-    intervalSeconds: 6,
-    burstLimit: 5,
-  },
-  'promotion.postAdvSearchSetExcluded': {
-    requestsPerMinute: 120,
-    intervalSeconds: 0.5,
-    burstLimit: 2,
-  },
-  'promotion.advAutoGetnmtoadd': {
-    requestsPerMinute: 60,
-    intervalSeconds: 1,
-    burstLimit: 5,
-  },
   'promotion.patchAdvAuctionNms': {
     requestsPerMinute: 60,
     intervalSeconds: 1,
@@ -151,11 +80,6 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 0.1,
     burstLimit: 10,
   },
-  'promotion.postAdvFullstats': {
-    requestsPerMinute: 1,
-    intervalSeconds: 60,
-    burstLimit: 5,
-  },
   /**
    * GET /api/advert/v4/fullstats - Campaign full stats, flat format (V4; replaces the v3
    * `getAdvFullstats`, whose endpoint WB disables on 2027-02-08 — removed in 9.0.0)
@@ -168,16 +92,6 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
     requestsPerMinute: 3,
     intervalSeconds: 20,
     burstLimit: 1,
-  },
-  'promotion.advAutoStatWords': {
-    requestsPerMinute: 240,
-    intervalSeconds: 0.25,
-    burstLimit: 4,
-  },
-  'promotion.advStatWords': {
-    requestsPerMinute: 240,
-    intervalSeconds: 0.25,
-    burstLimit: 4,
   },
   'promotion.calendarPromotions': {
     requestsPerMinute: 100,

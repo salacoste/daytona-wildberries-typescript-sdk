@@ -178,3 +178,16 @@ for (const user of users) {
   console.log(user.id, user.position, user.email);
 }
 ```
+
+## Unused promotion rate limit entries
+
+`promotionRateLimits` (a root export) kept 17 entries for promotion methods the
+SDK removed before 3.1.0, for example `promotion.advStart`,
+`promotion.patchAdvBids` and `promotion.postAdvFullstats`. No SDK method uses
+them. 9.0.0 deletes them, so reading one returns `undefined`. The type is still
+`Record<string, RateLimitConfig>`, so code that reads them still compiles.
+
+If your own HTTP client paced requests with one of these entries, copy the
+values into your own config. The full list and the 8.x values are in the
+[CHANGELOG](../../CHANGELOG.md) and in `src/config/promotion-rate-limits.ts` in
+8.x.
