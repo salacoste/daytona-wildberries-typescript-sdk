@@ -12,7 +12,7 @@ The **Analytics** module provides access to sales funnel analytics, search query
 | **SDK Namespace** | `sdk.analytics.*` |
 | **Base URL** | `https://seller-analytics-api.wildberries.ru` |
 | **Source Swagger** | `wildberries_api_doc/11-analytics/` |
-| **Methods** | 21 |
+| **Methods** | 20 |
 | **Authentication** | API Key (Header) |
 
 ### What's New (7.1.0)
@@ -183,10 +183,10 @@ The same release adds two optional fields to the warehouse rows of `createProduc
 | Method | HTTP | Endpoint | Description |
 |--------|------|----------|-------------|
 | `getItemRatingV2()` | POST | `/api/analytics/v2/item-rating` | Current item-rating report; supports catalog-hidden filtering and returns `items[].isShadowed` |
-| `getItemRating()` | POST | `/api/analytics/v1/item-rating` | **Deprecated, disabled by WB** (shutdown 2026-07-30; warns once, removed in the next major); use `getItemRatingV2()` |
 
 Use `onlyShadowedNms: true` with `getItemRatingV2()` to retrieve only products hidden
-from the catalog. See the [v2 migration guide](../guides/migration-item-rating-v2.md).
+from the catalog. SDK 9.0.0 removed the v1 `getItemRating()` method and
+`reports.getBannedProductsShadowed()`; see the [v2 migration guide](../guides/migration-item-rating-v2.md).
 
 ### Previously Deprecated v2 (removed from source)
 

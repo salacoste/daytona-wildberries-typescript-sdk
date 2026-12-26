@@ -5,12 +5,10 @@
  */
 
 import { BaseClient } from '../../client/base-client';
-import { warnOnce } from '../../utils/deprecation';
 import type {
   AcceptanceReportDownloadItem,
   AntifraudDetailsResponse,
   BannedProductsBlockedResponse,
-  BannedProductsShadowedResponse,
   BrandShareBrandsResponse,
   BrandShareParentSubjectsResponse,
   BrandShareResponse,
@@ -509,44 +507,6 @@ export class ReportsModule {
   }
 
   /**
-   * Скрытые из каталога
-   *
-   * Метод возвращает список [товаров продавца, скрытых из каталога](https://seller.wildberries.ru/analytics-reports/banned-products/shadowed). <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 10 секунд | 1 запрос | 10 секунд | 6 запросов | </div>
-   *
-   * @param [options] - Query parameters
-   * @returns Успешно
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
-   * @throws {NetworkError} When network request fails or times out
-   * @deprecated Wildberries has disabled `GET /api/v1/analytics/banned-products/shadowed`
-   * (shutdown date 2026-07-30). On 2026-12-25 it answered 404 "This method is deprecated"
-   * ([release-notes id 555](https://dev.wildberries.ru/release-notes?id=555)), so calls fail.
-   * Logs a once-per-process warning. Use
-   * `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true, ... })` instead;
-   * v2 returns catalog visibility in `data.items[].isShadowed`. Removed in the next major
-   * release.
-   * @example
-   * const result = await sdk.reports.getBannedProductsShadowed({});
-   * console.log(result);
-   */
-  async getBannedProductsShadowed(options?: {
-    sort: 'brand' | 'nmId' | 'title' | 'vendorCode' | 'nmRating';
-    order: 'desc' | 'asc';
-  }): Promise<BannedProductsShadowedResponse> {
-    warnOnce(
-      'reports.getBannedProductsShadowed:disabled',
-      'reports.getBannedProductsShadowed (GET /api/v1/analytics/banned-products/shadowed) is ' +
-        'deprecated — WB disabled the endpoint (404 since its 2026-07-30 shutdown). Migrate to ' +
-        'sdk.analytics.getItemRatingV2({ onlyShadowedNms: true }).'
-    );
-    return this.client.get<BannedProductsShadowedResponse>(
-      'https://seller-analytics-api.wildberries.ru/api/v1/analytics/banned-products/shadowed',
-      { params: options, rateLimitKey: 'reports.analyticsBannedProductsShadowed' }
-    );
-  }
-
-  /**
    * Получить отчёт (v1, аналитика) — Возврат и перемещение товаров
    *
    * Новая версия отчёта о [возвратах товаров продавцу](https://seller.wildberries.ru/return-transfer-reports).
@@ -789,8 +749,6 @@ export type {
   AcceptanceReportDownloadItem,
   BannedProductBlockedItem,
   BannedProductsBlockedResponse,
-  BannedProductShadowedItem,
-  BannedProductsShadowedResponse,
   MeasurementPenaltiesParams,
   WarehouseMeasurementsV2Params,
   DeductionsParams,

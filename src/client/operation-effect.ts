@@ -38,7 +38,6 @@ const MUTATING_GET_PATHS = new Set([
 // list takes precedence over the metadata. Keep it to calls that change nothing.
 const READ_ONLY_POST_KEYS = new Set([
   // Analytics reports and search queries
-  'analytics.itemRating',
   'analytics.itemRatingV2',
   'analytics.postSalesFunnelGroupedHistory',
   'analytics.postSalesFunnelProducts',

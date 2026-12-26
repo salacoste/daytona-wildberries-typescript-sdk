@@ -1106,19 +1106,6 @@ components:
             status: 401
             statusText: Unauthorized
             timestamp: '2024-09-30T06:52:38Z'
-    '402':
-      description: Требуется платёж
-      content:
-        application/problem+json:
-          schema:
-            type: object
-            properties:
-              title:
-                type: string
-                description: Заголовок ошибки
-              detail:
-                type: string
-                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](https://dev.wildberries.ru/business-solutions)
     '429':
       description: Слишком много запросов
       content:

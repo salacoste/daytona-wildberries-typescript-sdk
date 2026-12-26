@@ -108,7 +108,7 @@ Large OpenAPI YAML files have been sharded into smaller, domain-organized module
 ---
 
 ### 5. Reports Module (`12-reports/`)
-**Source**: `12-reports.yaml` (26 paths, 25 represented in shards)
+**Source**: `12-reports.yaml` (25 paths, 24 represented in shards)
 **Base URL**: `https://seller-analytics-api.wildberries.ru`
 
 | Shard File | Domain | Endpoints | Lines | Description |
@@ -120,7 +120,7 @@ Large OpenAPI YAML files have been sharded into smaller, domain-organized module
 | `platnaya-priemka.yaml` | Paid Receiving | 3 | 270 | Paid receiving operations |
 | `platnoe-khranenie.yaml` | Paid Storage | 3 | 383 | Paid storage operations |
 | `dolya-brenda-v-prodazhakh.yaml` | Brand Share | 3 | 197 | Brand share reports |
-| `skrytye-tovary.yaml` | Hidden Items | 2 | 245 | Hidden items reports |
+| `skrytye-tovary.yaml` | Hidden Items | 1 | 138 | Blocked items report |
 | `otchet-o-vozvratakh-i-peremeshchenii-tovarov.yaml` | Returns and Movement Reports | 1 | 192 | Returns and movement reporting |
 
 **Supporting Files**:

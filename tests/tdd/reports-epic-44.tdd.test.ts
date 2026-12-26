@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BaseClient } from '../../src/client/base-client';
 import { operationMetadata } from '../../src/config/operation-metadata';
@@ -37,10 +35,6 @@ const routes: {
   getBannedProductsBlocked: [
     `${analytics}/banned-products/blocked`,
     { sort: 'reason', order: 'asc' },
-  ],
-  getBannedProductsShadowed: [
-    `${analytics}/banned-products/shadowed`,
-    { sort: 'nmRating', order: 'desc' },
   ],
   getAnalyticsV1GoodsReturn: [`${reportsV1}/item-returns`, { ...page, status: 'active' }],
   getMeasurementPenalties: [`${reportsV1}/measurement-penalties`, page],
@@ -110,23 +104,11 @@ describe('EPIC 44: Reports endpoints in 8.x', () => {
     });
   });
 
-  it('documents the item rating replacement for the deprecated shadowed report', () => {
-    const path = 'src/modules/reports/index.ts';
-    const source = ts.createSourceFile(
-      path,
-      readFileSync(path, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true
-    );
-    const method = source.statements
-      .filter(ts.isClassDeclaration)
-      .find((declaration) => declaration.name?.text === 'ReportsModule')
-      ?.members.filter(ts.isMethodDeclaration)
-      .find((member) => member.name.getText(source) === 'getBannedProductsShadowed');
-    if (!method) throw new Error('Missing ReportsModule.getBannedProductsShadowed');
-    const guidance = ts.getJSDocDeprecatedTag(method)?.getText(source);
-    expect(guidance).toContain('sdk.analytics.getItemRatingV2(');
-    expect(guidance).toMatch(/onlyShadowedNms:\s*true/);
-    expect(guidance).toContain('data.items[].isShadowed');
+  it('preserves shadowed products metadata after removal of the method (task-416)', () => {
+    expect(operationMetadata['reports.getBannedProductsShadowed']).toMatchObject({
+      readonly: true,
+      category: 'contentanalytics',
+      rateLimitKey: 'reports.analyticsBannedProductsShadowed',
+    });
   });
 });

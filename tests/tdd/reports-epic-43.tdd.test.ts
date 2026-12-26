@@ -5,7 +5,6 @@ import type {
   AcceptanceReportDownloadItem,
   AntifraudDetailsResponse,
   BannedProductsBlockedResponse,
-  BannedProductsShadowedResponse,
   BrandShareBrandsResponse,
   BrandShareParentSubjectsResponse,
   BrandShareResponse,
@@ -51,21 +50,13 @@ describe('EPIC 43: Reports response schemas', () => {
     expect(result).toStrictEqual(rows);
   });
 
-  it.each([
-    [
-      'getBannedProductsBlocked',
-      { report: [{ nmId: 123, reason: 'Blocked' }] } satisfies BannedProductsBlockedResponse,
-    ],
-    [
-      'getBannedProductsShadowed',
-      { report: [{ nmId: 456, nmRating: 3 }] } satisfies BannedProductsShadowedResponse,
-    ],
-  ] as const)('preserves the catalog fields for %s', async (method, response) => {
+  it('preserves the catalog fields for getBannedProductsBlocked', async () => {
+    const response = {
+      report: [{ nmId: 123, reason: 'Blocked' }],
+    } satisfies BannedProductsBlockedResponse;
     get.mockResolvedValueOnce(response);
-    const result = await reports[method]({ sort: 'nmId', order: 'asc' });
-    expectTypeOf(result).toEqualTypeOf<
-      BannedProductsBlockedResponse | BannedProductsShadowedResponse
-    >();
+    const result = await reports.getBannedProductsBlocked({ sort: 'nmId', order: 'asc' });
+    expectTypeOf(result).toEqualTypeOf<BannedProductsBlockedResponse>();
     expect(result).toStrictEqual(response);
   });
 

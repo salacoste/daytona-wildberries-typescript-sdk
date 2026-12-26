@@ -41,3 +41,37 @@ const failed = ids.filter(id => {
 });
 if (failed.length) throw new Error(`Reconcile orders ${failed.join(', ')}`);
 ```
+
+## Disabled item-rating and shadowed-products reports
+
+WB disabled both endpoints after the 2026-07-30 shutdown, and 8.1.1 made the
+methods warn once per process. 9.0.0 removes them, their rate limits and the
+types only they used.
+
+| Removed in 9.0.0 | WB endpoint | Use instead |
+| --- | --- | --- |
+| `sdk.analytics.getItemRating()` | `POST /api/analytics/v1/item-rating` | `sdk.analytics.getItemRatingV2()` |
+| `sdk.reports.getBannedProductsShadowed()` | `GET /api/v1/analytics/banned-products/shadowed` | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true, ... })`; read `data.items[].isShadowed` |
+
+Removed types:
+
+- from `/analytics`: `ItemRatingRequest`, `ItemRatingResponse`,
+  `ItemRatingResponseWrapper`, `ItemRatingFloatMetric`,
+  `DistributionFeedbackRating`, `TableItemBaseCommon`,
+  `DistributionTableIndicators`, `DistributionTableItem`;
+- from `/reports`: `BannedProductsShadowedResponse`, `BannedProductShadowedItem`.
+
+The v2 request renames `isNotIncludeNMsWithoutSales` to
+`isNotIncludeNmsWithoutSales`, and the rows move from `data.cards` to
+`data.items`. The [Item Rating v1 → v2 guide](./migration-item-rating-v2.md)
+has before-and-after examples.
+
+```typescript
+const hidden = await sdk.analytics.getItemRatingV2({
+  currentPeriod: { start: '2026-07-01', end: '2026-07-18' },
+  onlyShadowedNms: true,
+  orderBy: { field: 'feedbackCount', mode: 'desc' },
+  offset: 0,
+});
+for (const item of hidden.data.items) console.log(item.nmId, item.isShadowed);
+```

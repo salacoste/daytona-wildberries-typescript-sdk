@@ -623,42 +623,6 @@ describe('ReportsModule', () => {
         );
       });
 
-      it('getBannedProductsShadowed passes rateLimitKey', async () => {
-        mockClient.get.mockResolvedValue({});
-        // WB disabled the endpoint (task-415); the method stays callable until the next major.
-        // eslint-disable-next-line @typescript-eslint/no-deprecated
-        await module.getBannedProductsShadowed({ sort: 'nmId', order: 'desc' });
-
-        expect(mockClient.get).toHaveBeenCalledWith(
-          `${ANALYTICS_URL}/api/v1/analytics/banned-products/shadowed`,
-          expect.objectContaining({ rateLimitKey: 'reports.analyticsBannedProductsShadowed' })
-        );
-      });
-
-      it('getBannedProductsShadowed warns once that WB disabled the endpoint (task-415)', async () => {
-        resetDeprecationWarnings();
-        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        try {
-          mockClient.get.mockResolvedValue({});
-          // eslint-disable-next-line @typescript-eslint/no-deprecated
-          await module.getBannedProductsShadowed({ sort: 'nmId', order: 'desc' });
-          // eslint-disable-next-line @typescript-eslint/no-deprecated
-          await module.getBannedProductsShadowed({ sort: 'nmId', order: 'asc' });
-
-          expect(warnSpy).toHaveBeenCalledTimes(1);
-          expect(String(warnSpy.mock.calls[0][0])).toContain(
-            'getItemRatingV2({ onlyShadowedNms: true })'
-          );
-
-          resetDeprecationWarnings();
-          // eslint-disable-next-line @typescript-eslint/no-deprecated
-          await module.getBannedProductsShadowed({ sort: 'nmId', order: 'desc' });
-          expect(warnSpy).toHaveBeenCalledTimes(2);
-        } finally {
-          warnSpy.mockRestore();
-        }
-      });
-
       it('getBannedProductsBlocked does not warn', async () => {
         resetDeprecationWarnings();
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -753,7 +717,13 @@ describe('ReportsModule', () => {
       expect('reports.analyticsRegionSale' in reportsRateLimits).toBe(false);
     });
 
-    it('exposes the 24 supported methods', () => {
+    it('omits the retired shadowed-products method and limiter in 9.x (task-416)', () => {
+      expectTypeOf<ReportsModule>().not.toHaveProperty('getBannedProductsShadowed');
+      expect(module).not.toHaveProperty('getBannedProductsShadowed');
+      expect('reports.analyticsBannedProductsShadowed' in reportsRateLimits).toBe(false);
+    });
+
+    it('exposes the 23 supported methods', () => {
       // Statistics API (3)
       expect(typeof module.getSupplierStocks).toBe('function');
       expect(typeof module.getSupplierOrders).toBe('function');
@@ -786,9 +756,8 @@ describe('ReportsModule', () => {
       expect(typeof module.getBrandShareParentSubjects).toBe('function');
       expect(typeof module.getAnalyticsBrandShare).toBe('function');
 
-      // Banned products (2)
+      // Banned products (1)
       expect(typeof module.getBannedProductsBlocked).toBe('function');
-      expect(typeof module.getBannedProductsShadowed).toBe('function');
 
       // Goods return v1 (1)
       expect(typeof module.getAnalyticsV1GoodsReturn).toBe('function');

@@ -114,12 +114,7 @@ export const analyticsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 20,
     burstLimit: 3,
   },
-  // Item Rating reports (v1 is scheduled for removal by WB on 2026-07-30)
-  'analytics.itemRating': {
-    requestsPerMinute: 3,
-    intervalSeconds: 20,
-    burstLimit: 3,
-  },
+  // Item Rating report v2 (v1 was disabled by WB on 2026-07-30 and removed in 9.0.0)
   'analytics.itemRatingV2': {
     requestsPerMinute: 3,
     intervalSeconds: 20,

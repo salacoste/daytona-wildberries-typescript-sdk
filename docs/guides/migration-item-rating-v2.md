@@ -2,8 +2,9 @@
 
 Wildberries disabled both of these endpoints (shutdown date **2026-07-30**). On 2026-12-25 the
 shadowed report answered `404 This method is deprecated`, and the v1 item-rating route was no
-longer in the WB analytics schema. The SDK methods log a once-per-process warning; they are
-removed in the next major release:
+longer in the WB analytics schema. SDK 8.x logs a once-per-process warning when either method is
+called. SDK 9.0.0 removes `analytics.getItemRating()`, `reports.getBannedProductsShadowed()` and
+their v1-only types:
 
 - `POST /api/analytics/v1/item-rating`
 - `GET /api/v1/analytics/banned-products/shadowed`
@@ -14,7 +15,8 @@ item-rating analytics and catalog-hidden product reporting.
 ## Item-rating migration
 
 ```typescript
-// Before: v1 (deprecated)
+// sdk-call-check: historical
+// Before: v1 (removed in 9.0.0)
 const v1 = await sdk.analytics.getItemRating({
   currentPeriod: { start: '2026-07-01', end: '2026-07-18' },
   isNotIncludeNMsWithoutSales: true,
@@ -22,7 +24,9 @@ const v1 = await sdk.analytics.getItemRating({
   offset: 0,
 });
 console.log(v1.data.cards);
+```
 
+```typescript
 // After: v2
 const v2 = await sdk.analytics.getItemRatingV2({
   currentPeriod: { start: '2026-07-01', end: '2026-07-18' },
@@ -44,12 +48,15 @@ The incompatible contract changes are explicit rather than silently normalized b
 ## Hidden-from-catalog migration
 
 ```typescript
-// Before: dedicated report endpoint (deprecated)
+// sdk-call-check: historical
+// Before: dedicated report endpoint (removed in 9.0.0)
 const oldReport = await sdk.reports.getBannedProductsShadowed({
   sort: 'nmId',
   order: 'desc',
 });
+```
 
+```typescript
 // After: item-rating v2 with a visibility filter
 const hiddenProducts = await sdk.analytics.getItemRatingV2({
   currentPeriod: { start: '2026-07-01', end: '2026-07-18' },
@@ -63,11 +70,11 @@ for (const item of hiddenProducts.data.items) {
 }
 ```
 
-The v2 endpoint keeps the same rate limit as item-rating v1: **3 requests per minute**, a
-**20-second interval**, and a burst of **3 requests**.
+The v2 endpoint allows **3 requests per minute**, with a **20-second interval** and a burst of
+**3 requests** (the same limit item-rating v1 had).
 
 ## References
 
 - [Wildberries Item Rating v2](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV2ItemRating)
-- [Deprecated Item Rating v1](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating)
-- [Deprecated hidden-from-catalog report](https://dev.wildberries.ru/docs/openapi/reports#tag/Zablokirovannye-kartochki/paths/~1api~1v1~1analytics~1banned-products~1shadowed/get)
+- [Disabled Item Rating v1](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating)
+- [Disabled hidden-from-catalog report](https://dev.wildberries.ru/docs/openapi/reports#tag/Zablokirovannye-kartochki/paths/~1api~1v1~1analytics~1banned-products~1shadowed/get)

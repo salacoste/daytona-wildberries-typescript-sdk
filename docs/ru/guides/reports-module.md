@@ -4,7 +4,7 @@
 
 ## Обзор
 
-Модуль содержит 24 метода в двух API WB:
+Модуль содержит 23 метода в двух API WB:
 
 - **Statistics API** (`statistics-api.wildberries.ru`) — три синхронных потока данных: остатки, заказы, продажи и возвраты. Данные обновляются раз в 30 минут.
 - **Seller Analytics API** (`seller-analytics-api.wildberries.ru`) — отчёты, которые WB формирует по запросу (`создать задание → опросить статус → скачать`), и набор синхронных аналитических отчётов.
@@ -15,7 +15,7 @@
 | Асинхронные отчёты | `warehouseRemains()`, `paidStorage()`, `acceptanceReport()` — у каждого есть метод `…TaskStatus()` и `download…()` |
 | Удержания и штрафы | `getAnalyticsAntifraudDetails()`, `getAnalyticsGoodsLabeling()`, `getMeasurementPenalties()`, `getWarehouseMeasurementsV2()`, `getDeductions()` |
 | Аналитика продаж | `getBrandShareBrands()`, `getBrandShareParentSubjects()`, `getAnalyticsBrandShare()` |
-| Состояние каталога | `getBannedProductsBlocked()`, `getBannedProductsShadowed()` (устарел) |
+| Состояние каталога | `getBannedProductsBlocked()` |
 | Маркировка и возвраты | `createAnalyticsExciseReport()`, `getAnalyticsV1GoodsReturn()` |
 
 > **Поставки.** WB отключил endpoint статистики поставок (`GET /api/v1/supplier/incomes`) 11 марта 2026 года, поэтому в SDK для него нет метода. Для данных о принятых поставках используйте асинхронный отчёт о платной приёмке (`acceptanceReport()`) — см. раздел 5. Это не полная замена: отчёт содержит количества и суммы приёмки по поставкам, а не всю историю поставок старого потока.
@@ -593,13 +593,14 @@ console.log(deductions.data?.reports);
 
 ---
 
-## 8. Устаревшие методы
+## 8. Удалённые методы
 
-| Метод | Статус | Чем заменить |
-|-------|--------|--------------|
-| `getBannedProductsShadowed()` | Отключён WB (вывод из эксплуатации 2026-07-30, отвечает 404) — одно предупреждение за процесс, удаляется в следующем мажорном релизе | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; видимость — в `data.items[].isShadowed` |
+| Метод | Удалён в | Чем заменить |
+|-------|----------|--------------|
+| `getAnalyticsRegionSale()` | 8.0.0 | `sdk.analytics.getOrderFeed()` с группировкой по месту доставки — см. [как считать выкупы по регионам в Ленте заказов](./region-sale-to-order-feed) |
+| `getBannedProductsShadowed()` | 9.0.0 | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; видимость — в `data.items[].isShadowed` — см. [Item Rating v1 → v2](/guides/migration-item-rating-v2) (на английском) |
 
-В SDK 8.x региональный отчёт удалён. См. [как считать выкупы по регионам в Ленте заказов](./region-sale-to-order-feed).
+WB отключил оба эндпоинта до того, как SDK удалил методы.
 
 ---
 
@@ -626,7 +627,6 @@ console.log(deductions.data?.reports);
 | `getMeasurementPenalties()` | Синхр. | — | 1/мин, всплеск 1 |
 | `getWarehouseMeasurementsV2()` | Синхр. | — | 1/мин, всплеск 1 |
 | `getDeductions()` | Синхр. | — | 1/мин, всплеск 1 |
-| `getBannedProductsShadowed()` | Устарел | — | 1 за 10 с, всплеск 6 |
 
 Три метода `…TaskStatus()` позволяют 1 запрос в 5 секунд (всплеск 5, для отчёта о приёмке — всплеск 1); три метода `download…()` — 1 запрос в минуту (всплеск 1).
 

@@ -666,31 +666,6 @@ export interface BannedProductsBlockedResponse {
 }
 
 /**
- * Banned product item for shadowed products report
- * @see EPIC 43 - Extracted from inline type literal
- */
-export interface BannedProductShadowedItem {
-  /** Бренд */
-  brand?: string;
-  /** Артикул WB */
-  nmId?: number;
-  /** Название товара */
-  title?: string;
-  /** Артикул продавца */
-  vendorCode?: string;
-  /** Рейтинг товара */
-  nmRating?: number;
-}
-
-/**
- * Response for getBannedProductsShadowed
- * @see EPIC 43 - Extracted from inline type literal
- */
-export interface BannedProductsShadowedResponse {
-  report?: BannedProductShadowedItem[];
-}
-
-/**
  * Return status filter for the goods-return report (v1, analytics)
  * @see task-212 - WB news 2026-09-24 (#16)
  */

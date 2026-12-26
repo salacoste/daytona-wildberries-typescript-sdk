@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking change (task-416)** — Removed `analytics.getItemRating()` (v1) and
+  `reports.getBannedProductsShadowed()`, their rate limits and the types only
+  they used (`ItemRatingRequest`, `ItemRatingResponse`, `ItemRatingResponseWrapper`,
+  `ItemRatingFloatMetric`, `DistributionFeedbackRating`, `TableItemBaseCommon`,
+  `DistributionTableIndicators`, `DistributionTableItem` from `/analytics`;
+  `BannedProductsShadowedResponse`, `BannedProductShadowedItem` from `/reports`).
+  WB disabled both endpoints after the 2026-07-30 shutdown; 8.1.1 made them warn.
+  The historical operation metadata keys remain. Use `analytics.getItemRatingV2()`,
+  with `onlyShadowedNms: true` for catalog-hidden products. See the
+  [9.x migration](docs/guides/migration-v9.md#disabled-item-rating-and-shadowed-products-reports).
+
 ### Changed
 
 - **Breaking change (task-414)** — `ordersFBW.deleteMetaBulk()` and

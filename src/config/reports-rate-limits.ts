@@ -124,11 +124,6 @@ export const reportsRateLimits: Record<string, RateLimitConfig> = {
     intervalSeconds: 10,
     burstLimit: 6,
   },
-  'reports.analyticsBannedProductsShadowed': {
-    requestsPerMinute: 6,
-    intervalSeconds: 10,
-    burstLimit: 6,
-  },
   // New goods-return report v1 (analytics) — task-212.
   // WB does not publish a dedicated limit for this endpoint; mirrors the
   // legacy goods-return report (same report family) until WB documents one.

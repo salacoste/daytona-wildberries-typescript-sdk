@@ -32,13 +32,13 @@ _shards:
     description: Seller Analytics CSV
   - file: otsenka-tovara.yaml
     domain: Оценка товара
-    endpoints: 2
-    description: Item Rating v2 and deprecated v1
+    endpoints: 1
+    description: Item Rating v2
   - file: lenta-zakazov.yaml
     domain: Лента заказов
     endpoints: 1
     description: Order Feed
 _shared_schemas: _schemas.yaml
-_total_endpoints: 21
+_total_endpoints: 20
 _base_urls:
   - https://seller-analytics-api.wildberries.ru

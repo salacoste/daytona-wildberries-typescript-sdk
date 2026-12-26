@@ -5,7 +5,6 @@
  */
 
 import { BaseClient } from '../../client/base-client';
-import { warnOnce } from '../../utils/deprecation';
 import type {
   CommonResponseProperties,
   MainRequest,
@@ -49,8 +48,6 @@ import type {
   WbWarehousesStockResponse,
   SellerWarehousesStockRequest,
   SellerWarehousesStockResponse,
-  ItemRatingRequest,
-  ItemRatingResponseWrapper,
   ItemRatingV2Request,
   ItemRatingV2ResponseWrapper,
 } from '../../types/analytics.types';
@@ -824,9 +821,9 @@ export class AnalyticsModule {
   /**
    * Get the v2 item-rating report, including catalog visibility.
    *
-   * Use `onlyShadowedNms: true` to replace the deprecated
-   * `reports.getBannedProductsShadowed()` report. Each returned item includes
-   * `isShadowed`, and the per-product array is named `items` (not the v1 `cards`).
+   * Use `onlyShadowedNms: true` to list products hidden from the catalog (the
+   * replacement for the removed `reports.getBannedProductsShadowed()` report).
+   * Each returned item includes `isShadowed`.
    *
    * Rate limit: 3 requests per minute, 20s interval, burst 3.
    *
@@ -854,75 +851,6 @@ export class AnalyticsModule {
       'https://seller-analytics-api.wildberries.ru/api/analytics/v2/item-rating',
       data,
       { rateLimitKey: 'analytics.itemRatingV2' }
-    );
-  }
-
-  /**
-   * Get item rating with feedback distribution.
-   *
-   * Returns the seller rating, a feedback-increase summary (total + per-star 1-5
-   * with optional dynamics vs. the previous period), and a per-item breakdown
-   * of feedback counts and star distribution.
-   *
-   * Rate limit: 3 requests per minute, 20s interval, burst 3.
-   *
-   * @param data - Request parameters. `currentPeriod`, `orderBy`, and `offset` are required.
-   * Pass `pastPeriod` to enable compare mode (yields `dynamics` fields in the response).
-   * @param data.currentPeriod - Current period (`start`/`end` as `YYYY-MM-DD`).
-   * @param data.pastPeriod - Previous period for comparison (optional — compare mode).
-   * @param data.nmIds - WB item numbers filter (max 50).
-   * @param data.subjectIds - Subcategory IDs filter (max 50).
-   * @param data.brandNames - Brand names filter (max 50).
-   * @param data.tagIds - Label IDs filter (max 50).
-   * @param data.isNotIncludeNMsWithoutSales - Exclude items without sales (default `false`).
-   * @param data.orderBy - Sorting parameters (`field` + `mode`).
-   * @param data.limit - Items per response (default 100, max 1000).
-   * @param data.offset - Skip N results for pagination (required).
-   * @returns Seller rating, feedback-increase summary, and per-item array.
-   * @throws {AuthenticationError} When API key is invalid (401/403)
-   * @throws {RateLimitError} When rate limit exceeded (429)
-   * @throws {ValidationError} When request data is invalid (400/422)
-   * @throws {NetworkError} When network request fails or times out
-   * @deprecated Wildberries has disabled `POST /api/analytics/v1/item-rating`
-   * (shutdown date 2026-07-30; absent from the WB analytics schema on 2026-12-25), so
-   * calls are expected to fail. Logs a once-per-process warning. Use
-   * {@link AnalyticsModule.getItemRatingV2}; note the v2 response uses `items`
-   * instead of `cards` and the no-sales filter is `isNotIncludeNmsWithoutSales`.
-   * Removed in the next major release.
-   * @since 3.16.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating}
-   * @example
-   * ```typescript
-   * // Period mode (single period, no dynamics)
-   * const rating = await sdk.analytics.getItemRating({
-   *   currentPeriod: { start: '2026-02-10', end: '2026-02-10' },
-   *   orderBy: { field: 'feedbackCount', mode: 'desc' },
-   *   offset: 0,
-   *   limit: 100,
-   * });
-   * console.log(rating.data.sellerRating.current); // e.g. 3.56
-   *
-   * // Compare mode (current + past period — yields `dynamics` fields)
-   * const compared = await sdk.analytics.getItemRating({
-   *   currentPeriod: { start: '2026-02-10', end: '2026-02-10' },
-   *   pastPeriod: { start: '2026-02-08', end: '2026-02-08' },
-   *   nmIds: [162579635, 166699779],
-   *   orderBy: { field: 'fiveStar', mode: 'desc' },
-   *   offset: 0,
-   * });
-   * console.log(compared.data.feedbackIncrease.fiveStar.dynamics); // % change vs past period
-   * ```
-   */
-  async getItemRating(data: ItemRatingRequest): Promise<ItemRatingResponseWrapper> {
-    warnOnce(
-      'analytics.getItemRating:disabled',
-      'analytics.getItemRating (POST /api/analytics/v1/item-rating) is deprecated — WB disabled ' +
-        'the endpoint (shutdown 2026-07-30). Migrate to sdk.analytics.getItemRatingV2().'
-    );
-    return this.client.post<ItemRatingResponseWrapper>(
-      'https://seller-analytics-api.wildberries.ru/api/analytics/v1/item-rating',
-      data,
-      { rateLimitKey: 'analytics.itemRating' }
     );
   }
 }
@@ -1035,9 +963,6 @@ export type {
   SellerWarehousesStockRequest,
   SellerWarehouseStockItem,
   SellerWarehousesStockResponse,
-  ItemRatingRequest,
-  ItemRatingResponse,
-  ItemRatingResponseWrapper,
   ItemRatingV2Request,
   ItemRatingV2Response,
   ItemRatingV2ResponseWrapper,
@@ -1051,11 +976,7 @@ export type {
   TableItemFloat,
   FeedbacksIncreaseItem,
   ItemRatingStarMetric,
-  DistributionTableItem,
-  TableItemBaseCommon,
-  DistributionTableIndicators,
   DistributionTableIndicator,
-  DistributionFeedbackRating,
   OrderFeedSelectedPeriod,
   OrderFeedPagination,
   OrderFeedRequest,

@@ -35,10 +35,6 @@ const requests: {
     'reports.analyticsBannedProductsBlocked',
     { sort: 'reason', order: 'asc' },
   ],
-  getBannedProductsShadowed: [
-    'reports.analyticsBannedProductsShadowed',
-    { sort: 'nmRating', order: 'desc' },
-  ],
   getAnalyticsV1GoodsReturn: ['reports.analyticsGoodsReturnV1', { ...page, status: 'active' }],
   getMeasurementPenalties: ['reports.measurementPenalties', page],
   getWarehouseMeasurementsV2: ['reports.warehouseMeasurementsV2', page],

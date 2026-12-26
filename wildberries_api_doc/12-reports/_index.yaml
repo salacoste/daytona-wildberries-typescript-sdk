@@ -42,7 +42,7 @@ _shards:
     description: Brand Share in Sales
   - file: skrytye-tovary.yaml
     domain: Заблокированные карточки
-    endpoints: 2
+    endpoints: 1
     description: Blocked Listings
   - file: otchet-o-tovarakh-c-obyazatelnoy-markirovkoy.yaml
     domain: Отчёт о товарах c обязательной маркировкой
@@ -53,7 +53,7 @@ _shards:
     endpoints: 1
     description: Returns and Transfers Report
 _shared_schemas: _schemas.yaml
-_total_endpoints: 25
+_total_endpoints: 24
 _base_urls:
   - https://seller-analytics-api.wildberries.ru
   - https://statistics-api.wildberries.ru

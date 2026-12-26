@@ -5,7 +5,7 @@ async warehouse-remains, paid-acceptance and paid-storage reports.
 
 ## Overview
 
-The module exposes 24 methods split across two WB APIs:
+The module exposes 23 methods split across two WB APIs:
 
 - **Statistics API** (`statistics-api.wildberries.ru`) — three synchronous feeds: stock levels,
   orders, sales and returns. Data is refreshed every 30 minutes.
@@ -18,7 +18,7 @@ The module exposes 24 methods split across two WB APIs:
 | Async reports | `warehouseRemains()`, `paidStorage()`, `acceptanceReport()` — each with a `…TaskStatus()` and a `download…()` method |
 | Deductions and penalties | `getAnalyticsAntifraudDetails()`, `getAnalyticsGoodsLabeling()`, `getMeasurementPenalties()`, `getWarehouseMeasurementsV2()`, `getDeductions()` |
 | Sales analytics | `getBrandShareBrands()`, `getBrandShareParentSubjects()`, `getAnalyticsBrandShare()` |
-| Catalog status | `getBannedProductsBlocked()`, `getBannedProductsShadowed()` (deprecated) |
+| Catalog status | `getBannedProductsBlocked()` |
 | Compliance and returns | `createAnalyticsExciseReport()`, `getAnalyticsV1GoodsReturn()` |
 
 > **Inbound shipments.** WB removed the inbound-shipments statistics endpoint
@@ -618,13 +618,14 @@ are in [Returns Module](./returns-module.md).
 
 ---
 
-## 8. Deprecated Methods
+## 8. Removed Methods
 
-| Method | Status | Use instead |
-|--------|--------|-------------|
-| `getBannedProductsShadowed()` | Disabled by WB (shutdown 2026-07-30; returns 404) — warns once, removed in the next major | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; visibility is in `data.items[].isShadowed` |
+| Method | Removed in | Use instead |
+|--------|------------|-------------|
+| `getAnalyticsRegionSale()` | 8.0.0 | `sdk.analytics.getOrderFeed()` grouped by delivery location — see [how to count purchases by region with Order Feed](./region-sale-to-order-feed.md) |
+| `getBannedProductsShadowed()` | 9.0.0 | `sdk.analytics.getItemRatingV2({ onlyShadowedNms: true })`; visibility is in `data.items[].isShadowed` — see [Item Rating v1 → v2](./migration-item-rating-v2.md) |
 
-SDK 8.x removes the regional sales report. See [how to count purchases by region with Order Feed](./region-sale-to-order-feed.md).
+WB disabled both endpoints before the SDK removed the methods.
 
 ---
 
@@ -651,7 +652,6 @@ Limits are the values the SDK enforces (`src/config/reports-rate-limits.ts`).
 | `getMeasurementPenalties()` | Sync | — | 1/min, burst 1 |
 | `getWarehouseMeasurementsV2()` | Sync | — | 1/min, burst 1 |
 | `getDeductions()` | Sync | — | 1/min, burst 1 |
-| `getBannedProductsShadowed()` | Deprecated | — | 1 per 10 s, burst 6 |
 
 The three `…TaskStatus()` methods allow 1 request per 5 seconds (burst 5, or burst 1 for the
 acceptance report); the three `download…()` methods allow 1 request per minute (burst 1).

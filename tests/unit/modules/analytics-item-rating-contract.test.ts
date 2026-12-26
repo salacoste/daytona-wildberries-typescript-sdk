@@ -17,16 +17,13 @@ const shared = readSpec('wildberries_api_doc/11-analytics/_schemas.yaml');
 // The frozen mirror has the rating schemas, but its Response403General target is missing.
 const mirror = readSpec('docs/api-reference/raw-yaml/11-analytics.yaml');
 const ratingSchemas = [
-  'ItemRatingRequestV1',
   'ItemRatingRequest',
   'PeriodItemRating',
   'PastPeriodItemRating',
   'OrderByItemRating',
-  'ItemRatingResponseV1',
   'ItemRatingResponse',
   'TableItemFloat',
   'FeedbacksIncreaseItem',
-  'DistributionTableItemV1',
   'DistributionTableItem',
 ];
 
@@ -61,21 +58,31 @@ for (const { paths, components, file } of [
       expect(components.examples).not.toHaveProperty(name);
     });
 
-    it.each(['v1', 'v2'])('uses the correct %s schemas and response components', (version) => {
-      const { requestBody, responses } = paths[`/api/analytics/${version}/item-rating`].post;
-      const suffix = version === 'v1' ? 'V1' : '';
+    it('omits the disabled v1 endpoint and its V1 schemas', () => {
+      expect(paths).not.toHaveProperty(['/api/analytics/v1/item-rating']);
+      for (const name of [
+        'ItemRatingRequestV1',
+        'ItemRatingResponseV1',
+        'DistributionTableItemV1',
+      ]) {
+        expect(components.schemas).not.toHaveProperty(name);
+      }
+    });
+
+    it('uses the correct v2 schemas and response components', () => {
+      const { requestBody, responses } = paths['/api/analytics/v2/item-rating'].post;
       const schema = (name: string) => ({ $ref: `${file}#/components/schemas/${name}` });
       const json = (body: unknown) => ({ content: { 'application/json': { schema: body } } });
-      expect(requestBody).toMatchObject(json(schema('ItemRatingRequest' + suffix)));
+      expect(requestBody).toMatchObject(json(schema('ItemRatingRequest')));
       expect(responses[200]).toMatchObject(
-        json({ required: ['data'], properties: { data: schema('ItemRatingResponse' + suffix) } })
+        json({ required: ['data'], properties: { data: schema('ItemRatingResponse') } })
       );
       expect(responses[400]).toMatchObject(json(schema('ErrorObject400')));
       expect(responses[403]).toMatchObject(json(schema('ErrorObject403')));
       expect(responses[403]).toMatchObject({
         content: { 'application/problem+json': { schema: schema('Response4XX') } },
       });
-      for (const status of version === 'v1' ? [401, 402, 429] : [401, 429]) {
+      for (const status of [401, 429]) {
         expect(responses[status]).toEqual({ $ref: `${file}#/components/responses/${status}` });
         expect(components.responses[status]).toHaveProperty('description');
       }
