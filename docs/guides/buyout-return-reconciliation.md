@@ -169,4 +169,4 @@ These helpers don't make any network calls. They take data you've already fetche
 
 - [Returns Module (v3.10.0)](/guides/returns-module) — high-level aggregator (`sdk.returns`) that joins FBO returns with finance rows. Supply FBS history separately.
 - [Mandatory Product Characteristics](/guides/mandatory-product-characteristics) — v3.9.0/3.9.2 type updates
-- [WB API: Goods Return Report](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Otchyot-o-vozvratah-i-peremeshchenii-tovarov)
+- [WB API: Goods Return Report](https://dev.wildberries.ru/openapi/reports#tag/returnsAndItemMovementReport)

@@ -226,7 +226,7 @@ console.log(search.data.groups ?? []);
 - [Миграция финансовых отчётов v5 → v1](/ru/guides/migration-finance-reports-v5-to-v1) — полное сопоставление полей (snake_case v5 → camelCase v1), использование `parseMoneyAmount` и примеры замены.
 - Новость WB (подменные артикулы, 06.04.2026): https://seller.wildberries.ru/news-v2/news-details?id=11270
 - Новость WB (оптовая скидка, 02.04.2026): https://seller.wildberries.ru/news-v2/news-details?id=11226
-- Документация WB API: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsDetailed
+- Документация WB API: https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed
 - Справочник модуля финансов SDK: [/api/classes/FinancesModule](/api/classes/FinancesModule)
 - Аналитика поисковых запросов SDK (дополнительно): [Аналитика поисковых запросов](/ru/guides/search-queries-analytics)
 

@@ -485,8 +485,8 @@ If you're on v3.6.x or earlier, **upgrade immediately** — these versions do NO
 
 ## Related
 
-- [API docs — v1 Sales Reports](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty)
-- [API docs — v5 Sales Reports (deprecated)](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/paths/~1api~1v5~1supplier~1reportDetailByPeriod/get)
+- [API docs — v1 Sales Reports](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports)
+- [API docs — v1 detailed report by period (replaces the removed v5 `reportDetailByPeriod`)](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed)
 - [Substitute article tracking guide](/guides/tracking-promotion-channels-with-substitute-articles) — updated to mention v1 methods
 
 ## Related Migration Guides

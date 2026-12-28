@@ -33,9 +33,9 @@ export interface GetCategories {
   data?: {
     /** Категории документов */
     categories?: {
-      /** ID категории документа из параметра [запроса](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get) `category` */
+      /** ID категории документа из параметра [запроса](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList) `category` */
       name?: string;
-      /** Название категории документа из поля [ответа](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Dokumenty/~1api~1v1~1documents~1list/get) `category` */
+      /** Название категории документа из поля [ответа](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList) `category` */
       title?: string;
     }[];
   };
@@ -49,7 +49,7 @@ export interface GetList {
       serviceName?: string;
       /** Название документа */
       name?: string;
-      /** Название [категории документов](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1categories/get) из поля ответа `title` */
+      /** Название [категории документов](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) из поля ответа `title` */
       category?: string;
       /** Форматы документа */
       extensions?: string[];
@@ -85,7 +85,7 @@ export interface GetDocs {
 
 // ============================================================================
 // v1 Sales Reports (since v3.7.0) — replaces deprecated v5 method
-// Source: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty
+// Source: https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports
 // ============================================================================
 
 /** Request body for `getSalesReportsList()` (v1). @since v3.7.0 */
@@ -133,7 +133,7 @@ export interface SalesReportDetailedByIdRequest {
  * All money amounts are `string` (not number) to preserve precision. Use `parseMoneyAmount()` helper for math.
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsList}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsList}
  */
 export interface SalesReportListItem {
   /**
@@ -217,7 +217,7 @@ export interface SalesReportListItem {
  * Each field's JSDoc notes the v5 equivalent name for migration reference.
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsDetailed}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed}
  */
 export interface SalesReportDetailedItem {
   /** Номер отчёта (was `realizationreport_id` in v5) */
@@ -469,7 +469,7 @@ export type SalesReportDetailedField = keyof SalesReportDetailedItem;
 // ============================================================================
 // v1 Acquiring Reports (since v3.7.0) — payment acquisition costs (эквайринг)
 // Available ONLY for Russian sellers. Personal/Service tokens only.
-// Source: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty
+// Source: https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports
 // ============================================================================
 
 /** Request body for `getAcquiringReportsList()` (v1). @since v3.7.0 */
@@ -515,7 +515,7 @@ export interface AcquiringReportDetailedByIdRequest {
  * **Available only to Russian sellers.**
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1AcquiringList}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1AcquiringList}
  */
 export interface AcquiringReportListItem {
   /** Номер отчёта об издержках на приём платежей */
@@ -545,7 +545,7 @@ export interface AcquiringReportListItem {
  * **Available only to Russian sellers.**
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1AcquiringDetailed}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1AcquiringDetailed}
  */
 export interface AcquiringReportDetailedItem {
   /** ID строки отчёта */
