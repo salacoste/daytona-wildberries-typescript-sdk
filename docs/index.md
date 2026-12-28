@@ -69,8 +69,8 @@ console.log(categories);
 
 - **Tax agent VAT** — `SalesReportListItem.agencyVatSum` and `SalesReportDetailedItem.agencyVatAmount`
   (string money, read with `parseMoneyAmount()`) arrive in reports for 2027-01-01 onward for sellers
-  from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan. `agencyVat` (a percent) is
-  deprecated: WB stops returning it on 2027-02-02 and the SDK removes it in 9.0.0.
+  from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan. `agencyVat` (a percent) was
+  deprecated in 8.2.0: WB stops returning it on 2027-02-02 and 9.0.0 removes it.
   [Finances](/modules/finances)
 - **Basic token quotas** — the finance balance, detailed sales report and documents methods
   enforce WB's 24-hour quotas for a Basic token without a secret.

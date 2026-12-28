@@ -197,7 +197,7 @@ const total = parseMoneyAmount(row.forPay) + parseMoneyAmount(row.acquiringFee);
 | `loyalty_discount` | `loyaltyDiscount` | |
 | `sale_price_promocode_discount_prc` | `salePricePromocodeDiscountPrc` | |
 | `sale_price_affiliated_discount_prc` | `salePriceAffiliatedDiscountPrc` | начиная с v3.6.0 |
-| `agency_vat` | `agencyVat` | удержание агентского НДС, % (только Кыргызстан). **Устарело**, WB отключает поле 02.02.2027; используйте `agencyVatAmount` (сумма, а не процент) |
+| `agency_vat` | `agencyVat` | удержание агентского НДС, % (только Кыргызстан). **Удалено в 9.0.0** (WB перестал возвращать поле 02.02.2027); используйте `agencyVatAmount` (сумма, а не процент) |
 | `sale_price_wholesale_discount_prc` | `salePriceWholesaleDiscountPrc` | начиная с v3.6.0 |
 
 ### Строковые поля (тип не изменился)

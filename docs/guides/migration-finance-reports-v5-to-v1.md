@@ -197,7 +197,7 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 | `loyalty_discount` | `loyaltyDiscount` | |
 | `sale_price_promocode_discount_prc` | `salePricePromocodeDiscountPrc` | |
 | `sale_price_affiliated_discount_prc` | `salePriceAffiliatedDiscountPrc` | since v3.6.0 |
-| `agency_vat` | `agencyVat` | tax agent VAT withholding, % (Kyrgyzstan only). **Deprecated**, WB disables it 2027-02-02; use `agencyVatAmount` (an amount, not a percent) |
+| `agency_vat` | `agencyVat` | tax agent VAT withholding, % (Kyrgyzstan only). **Removed in 9.0.0** (WB stopped returning it 2027-02-02); use `agencyVatAmount` (an amount, not a percent) |
 | `sale_price_wholesale_discount_prc` | `salePriceWholesaleDiscountPrc` | since v3.6.0 |
 
 ### String fields (unchanged type)

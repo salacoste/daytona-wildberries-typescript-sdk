@@ -73,6 +73,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DBSBulkMetaWireResponse` and deprecated them. The package root never exported
   them, so npm consumers are unaffected. See the
   [9.x migration](docs/guides/migration-v9.md#legacy-dbs-bulk-marking-types).
+- **Breaking change (task-427)** — Removed `SalesReportDetailedItem.agencyVat` (a percent,
+  Kyrgyzstan sellers only; deprecated in 8.2.0). WB stopped returning it on 2027-02-02, and
+  `'agencyVat'` is no longer a `SalesReportDetailedField`, so code that reads `row.agencyVat`
+  or passes `fields: ['agencyVat']` fails to compile. Nothing fails at runtime. Use
+  `agencyVatAmount`: an amount (string money, read with `parseMoneyAmount()`), not a percent.
+  See the
+  [9.x migration](docs/guides/migration-v9.md#removed-agencyvat-sales-report-field).
 
 ### Changed
 

@@ -72,7 +72,7 @@ console.log(categories.data);
 
 Выпуски 8.1.x и 8.2.0 обратно совместимы с 8.0.0.
 
-- **Агентский НДС:** `SalesReportListItem.agencyVatSum` и `SalesReportDetailedItem.agencyVatAmount` (денежные строки, читайте через `parseMoneyAmount()`) приходят в отчётах с 01.01.2027 продавцам из Китая, Киргизии, ОАЭ, Таджикистана, Турции и Узбекистана. `agencyVat` (процент) устарел: WB перестаёт его возвращать 02.02.2027, SDK удаляет его в 9.0.0 — [финансы (EN)](/modules/finances).
+- **Агентский НДС:** `SalesReportListItem.agencyVatSum` и `SalesReportDetailedItem.agencyVatAmount` (денежные строки, читайте через `parseMoneyAmount()`) приходят в отчётах с 01.01.2027 продавцам из Китая, Киргизии, ОАЭ, Таджикистана, Турции и Узбекистана. `agencyVat` (процент) объявлен устаревшим в 8.2.0: WB перестаёт его возвращать 02.02.2027, 9.0.0 его удаляет — [финансы (EN)](/modules/finances).
 - **Лимиты Basic-токена:** методы баланса, детального отчёта о продажах и документов применяют суточные лимиты WB для Basic-токена без секрета.
 - **Документация:** описано поле `SellerInfoResponse.country`, добавлено [руководство по кабинетам из разных стран](/ru/guides/multi-country-seller-cabinets), ссылки финансов ведут на раздел WB `documents-and-accounting`.
 

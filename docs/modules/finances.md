@@ -273,7 +273,6 @@ The pinned supplemental snapshot models these as required, non-null strings and 
 |-------|--------|------|--------------------------|
 | `agencyVatSum` | `getSalesReportsList()` | `string \| undefined` | China, the UAE, Tajikistan, Uzbekistan |
 | `agencyVatAmount` | `getSalesReportsDetailed()`, `getSalesReportsDetailedByReportId()` | `string \| undefined` | China, Kyrgyzstan, the UAE, Tajikistan, Turkey, Uzbekistan |
-| `agencyVat` (**deprecated**) | `getSalesReportsDetailed()`, `getSalesReportsDetailedByReportId()` | `number \| undefined` | Kyrgyzstan; a percent, disabled by WB on 2027-02-02 |
 
 Both new fields are tax agent VAT withheld, as string money: read them with `parseMoneyAmount()`. They appear in reports for 2027-01-01 onward and are absent for every other seller and for earlier reports. WB's spec declares both as `type: string`, "Удержание Агентского НДС" / "Tax agent VAT withholding" (examples `'24.68'` for `agencyVatSum`, `'12.33'` for `agencyVatAmount`; checked 2026-12-28).
 
@@ -293,7 +292,7 @@ for (const row of vatRows) {
 }
 ```
 
-`agencyVatAmount` replaces the deprecated `agencyVat`, but it is not a rename: `agencyVat` is a percent, `agencyVatAmount` is the withheld amount. Remove `'agencyVat'` from `fields` arrays before 2027-02-02.
+`agencyVatAmount` replaces `agencyVat`, which was removed in 9.0.0 (WB stopped returning it on 2027-02-02). It is not a rename: `agencyVat` was a percent, `agencyVatAmount` is the withheld amount. Remove `'agencyVat'` from `fields` arrays; see the [9.x migration](../guides/migration-v9.md#removed-agencyvat-sales-report-field).
 
 ### getSalesReportsDetailedByReportId() - NEW in v3.7.0
 
@@ -432,7 +431,7 @@ const batch = await sdk.finances.createDownloadAll({
 | `SalesReportListItem` | Report summary item with `reportId`, date range, and money sums as strings. Includes `agencyVatSum` (tax agent VAT withheld, from 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan) |
 | `SalesReportDetailedRequest` | Request body for `getSalesReportsDetailed()`: `dateFrom`, `dateTo`, `limit`, `rrdId`, `period`, `fields` |
 | `SalesReportDetailedByIdRequest` | Request body for `getSalesReportsDetailedByReportId()`: `limit`, `rrdId`, `fields` |
-| `SalesReportDetailedItem` | Detailed report row (~70 fields). camelCase names, money amounts as strings. Maps 1:1 to `DetailReportItem` fields with v5 equivalents noted in JSDoc. Includes `agencyVatAmount` (tax agent VAT withheld, from 2027-01-01) and the deprecated percent field `agencyVat` (Kyrgyzstan, disabled by WB on 2027-02-02) |
+| `SalesReportDetailedItem` | Detailed report row (~70 fields). camelCase names, money amounts as strings. Maps 1:1 to `DetailReportItem` fields with v5 equivalents noted in JSDoc. Includes `agencyVatAmount` (tax agent VAT withheld, from 2027-01-01) (the percent field `agencyVat` was removed in 9.0.0) |
 
 ### v1 Field Union Types (v3.8.0)
 

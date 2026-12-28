@@ -880,22 +880,14 @@ describe('FinancesModule', () => {
       expect(detailField).toBe('agencyVatAmount');
     });
 
-    it('keeps deprecated agencyVat selectable in fields until 9.0.0 (task-426)', async () => {
-      mockClient.post.mockResolvedValue([{ agencyVat: 12 }]);
+    it('removes agencyVat in 9.0.0 (WB disabled it on 2027-02-02, task-427)', () => {
+      // @ts-expect-error agencyVat was removed in 9.0.0
+      const removedField: SalesReportDetailedField = 'agencyVat';
+      // @ts-expect-error agencyVat was removed from SalesReportDetailedItem in 9.0.0
+      const removedRow: SalesReportDetailedItem = { rrdId: 1, agencyVat: 12 };
 
-      const rows = await module.getSalesReportsDetailed({
-        dateFrom: '2026-03-17',
-        dateTo: '2026-03-20',
-        fields: ['agencyVat'],
-      });
-
-      expect(mockClient.post).toHaveBeenCalledWith(
-        'https://finance-api.wildberries.ru/api/finance/v1/sales-reports/detailed',
-        expect.objectContaining({ fields: ['agencyVat'] }),
-        { rateLimitKey: 'finances.salesReportsDetailed' }
-      );
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- deprecated field kept until 9.0.0
-      expect(rows[0].agencyVat).toBe(12);
+      expect(removedField).toBe('agencyVat');
+      expect(removedRow.rrdId).toBe(1);
     });
 
     it('keeps new sales-report fields optional and the acquiring KPP field distinct', () => {

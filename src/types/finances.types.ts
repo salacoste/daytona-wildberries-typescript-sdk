@@ -406,28 +406,15 @@ export interface SalesReportDetailedItem {
   /** Скидка по подменному артикулу, % (was `sale_price_affiliated_discount_prc`) */
   salePriceAffiliatedDiscountPrc?: number;
   /**
-   * Удержание Агентского НДС, %. Только для продавцов из Кыргызстана
-   * (tax agent VAT withholding (%). Only for sellers from Kyrgyzstan; was `agency_vat` in v5).
-   *
-   * @deprecated WB stops returning this field on 2027-02-02 (it will be `undefined`).
-   * Use {@link SalesReportDetailedItem.agencyVatAmount}: the withheld **amount** (string money,
-   * read with `parseMoneyAmount()`), not a percent. This is not a rename: read the amount
-   * directly instead of multiplying this percent by a base.
-   * Remove `'agencyVat'` from `fields` arrays before 2027-02-02; WB has not said how it treats
-   * that request afterwards. WB already removed the field from its published spec as of
-   * 2026-12-28, but its news says the field is still returned until 2027-02-02, so it stays in
-   * 8.x. Removed in 9.0.0. Deprecated since 8.2.0.
-   */
-  agencyVat?: number;
-  /**
    * Удержание агентского НДС — сумма (tax agent VAT withheld, an **amount**, not a percent),
    * string money — read with `parseMoneyAmount()`.
    *
    * Returned to sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan, in
    * reports for 2027-01-01 onward. Absent (`undefined`) for every other seller and for earlier
    * reports; `parseMoneyAmount(undefined)` returns `0`, so check `!== undefined` to tell
-   * "not applicable" from "zero withheld". Replaces `agencyVat` (a percent, disabled by WB on
-   * 2027-02-02). When using selective loading, add `'agencyVatAmount'` to `fields`.
+   * "not applicable" from "zero withheld". Replaces `agencyVat` (a percent; WB stopped
+   * returning it on 2027-02-02, removed in 9.0.0). When using selective loading, add
+   * `'agencyVatAmount'` to `fields`.
    *
    * WB spec (checked 2026-12-28): `SalesReportsDetailedRes.agencyVatAmount`, `type: string`,
    * "Удержание Агентского НДС" (EN: "Tax agent VAT withholding"), example `'12.33'`.

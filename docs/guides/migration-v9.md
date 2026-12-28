@@ -179,6 +179,53 @@ for (const user of users) {
 }
 ```
 
+## Removed agencyVat sales-report field
+
+WB stopped returning `agencyVat` (the tax agent VAT withholding as a **percent**,
+Kyrgyzstan sellers only) from the detailed sales report on 2027-02-02. 8.2.0
+deprecated `SalesReportDetailedItem.agencyVat` and added `agencyVatAmount`;
+9.0.0 removes `agencyVat`. `'agencyVat'` also leaves `SalesReportDetailedField`.
+
+**Who is affected**: code that reads `row.agencyVat` or passes `'agencyVat'` in
+`fields` to `sdk.finances.getSalesReportsDetailed()` or
+`getSalesReportsDetailedByReportId()`. In practice, Kyrgyzstan sellers who did
+not migrate during 8.2.0.
+
+**What you see**: two compile errors. Reading `row.agencyVat` fails with
+"Property 'agencyVat' does not exist", and `fields: ['agencyVat']` fails with
+"Type '"agencyVat"' is not assignable to type 'SalesReportDetailedField'".
+Nothing fails at runtime, because WB no longer returns the field. The field was
+`undefined` in every row after 2027-02-02.
+
+**Migration**: read `agencyVatAmount`. It is the withheld **amount** as string
+money, not a percent, so this is not a rename. Drop any percent × base
+calculation and read the amount directly with `parseMoneyAmount()`:
+
+```typescript
+import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
+
+// Before (8.x)
+const before = await sdk.finances.getSalesReportsDetailed({
+  dateFrom: '2027-01-01',
+  dateTo: '2027-01-07',
+  fields: ['rrdId', 'agencyVat'],
+});
+const vatPercent = before[0].agencyVat; // a percent
+
+// After (9.x)
+const after = await sdk.finances.getSalesReportsDetailed({
+  dateFrom: '2027-01-01',
+  dateTo: '2027-01-07',
+  fields: ['rrdId', 'agencyVatAmount'],
+});
+// An amount; absent when agency VAT does not apply to the seller or report.
+const vatAmount = parseMoneyAmount(after[0].agencyVatAmount);
+```
+
+`parseMoneyAmount(undefined)` returns `0`, the same as `'0'`. Check
+`row.agencyVatAmount !== undefined` when "not applicable" and "zero withheld"
+must differ.
+
 ## Unused rate limit entries
 
 Six root-exported rate limit tables kept 39 entries for methods the SDK removed
