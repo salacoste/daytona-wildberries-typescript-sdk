@@ -155,7 +155,14 @@ export interface SalesReportListItem {
   createDate?: string;
   /** Валюта (e.g., "RUB") */
   currency?: string;
-  /** Тип отчёта: 1 — стандартный, 2 — уведомление о выкупе, 3 — уведомление о выкупе для Грузии */
+  /**
+   * Тип отчёта: 1 — основной, 2 — по выкупам.
+   *
+   * The current WB spec (checked 2026-12-28) lists only `1` (основной) and `2` (по выкупам).
+   * Earlier WB specs listed `3` and `4` as the buyout notice for Georgia (уведомление о выкупе
+   * для Грузии); `3` is kept in this union for backward compatibility, since narrowing it would
+   * break exhaustive `switch` statements.
+   */
   reportType?: 1 | 2 | 3;
   /** Сумма розничных цен (string — use parseMoneyAmount) */
   retailAmountSum?: string;
@@ -208,7 +215,14 @@ export interface SalesReportDetailedItem {
   createDate?: string;
   /** Валюта (was `currency_name`) */
   currency?: string;
-  /** Тип отчёта (was `report_type`): 1 — стандартный, 2 — уведомление о выкупе, 3 — уведомление о выкупе для Грузии */
+  /**
+   * Тип отчёта (was `report_type`): 1 — основной, 2 — по выкупам.
+   *
+   * The current WB spec (checked 2026-12-28) lists only `1` (основной) and `2` (по выкупам).
+   * Earlier WB specs listed `3` and `4` as the buyout notice for Georgia (уведомление о выкупе
+   * для Грузии); `3` is kept in this union for backward compatibility, since narrowing it would
+   * break exhaustive `switch` statements.
+   */
   reportType?: 1 | 2 | 3;
   /** ID строки отчёта (was `rrd_id`) */
   rrdId?: number;

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **task-431** — The JSDoc of `SalesReportListItem.reportType` and
+  `SalesReportDetailedItem.reportType` now says that the current WB spec
+  (2026-12-28) lists only `1` (основной) and `2` (по выкупам). Earlier WB specs
+  listed `3` and `4` as the buyout notice for Georgia. The type stays
+  `1 | 2 | 3`: `3` is kept for backward compatibility, because narrowing the
+  union would break exhaustive `switch` statements.
+
 ## [8.1.2] - 2026-12-26
 
 ### Added
