@@ -272,12 +272,16 @@ interface SellerInfoResponse {
   tradeMark?: string;
   /** Seller's Taxpayer Identification Number (INN) */
   tin?: string;
+  /** Registration country of the seller account, a code such as 'ru' (WB does not publish the list) */
+  country?: string;
 }
 ```
 
 **Rate Limit:** 1 request per minute with burst limit of 10
 
 > **Note:** Any valid API token works (except test environment tokens).
+>
+> `country` is the registration country of the seller account (`'ru'` and `'cn'` confirmed live on 2026-12-28; other codes unverified). It is optional, and it is not the `country` of finance report rows, which is the country of sale as a Russian name. See [Multi-Country Seller Cabinets](/guides/multi-country-seller-cabinets).
 
 **Example:**
 ```typescript
@@ -288,6 +292,7 @@ try {
   console.log(`  Name: ${seller.name}`);
   console.log(`  Seller ID: ${seller.sid}`);
   console.log(`  Trade Mark: ${seller.tradeMark}`);
+  console.log(`  Country: ${seller.country ?? 'not returned'}`);
   if (seller.tin) {
     console.log(`  TIN (INN): ${seller.tin}`);
   }
@@ -504,6 +509,8 @@ export interface SellerInfoResponse {
   tradeMark?: string;
   /** Seller's Taxpayer Identification Number (INN) */
   tin?: string;
+  /** Registration country of the seller account, a code such as 'ru' (WB does not publish the list) */
+  country?: string;
 }
 ```
 

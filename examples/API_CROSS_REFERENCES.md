@@ -13,7 +13,7 @@ Each section lists calls in the example and links to their public declarations i
 **SDK methods**
 
 - [GeneralModule#ping](../src/modules/general/index.ts#L72)
-- [GeneralModule#sellerInfo](../src/modules/general/index.ts#L192)
+- [GeneralModule#sellerInfo](../src/modules/general/index.ts#L193)
 - [GeneralModule#news](../src/modules/general/index.ts#L108)
 
 **Related examples**
@@ -30,7 +30,7 @@ Each section lists calls in the example and links to their public declarations i
 
 - [GeneralModule#ping](../src/modules/general/index.ts#L72)
 - [GeneralModule#news](../src/modules/general/index.ts#L108)
-- [GeneralModule#sellerInfo](../src/modules/general/index.ts#L192)
+- [GeneralModule#sellerInfo](../src/modules/general/index.ts#L193)
 
 **Related examples**
 

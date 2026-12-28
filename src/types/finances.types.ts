@@ -343,7 +343,13 @@ export interface SalesReportDetailedItem {
   bonusTypeName?: string;
   /** Цифровое значение стикера (was `sticker_id`) */
   stickerId?: string;
-  /** Страна продажи (was `site_country` in v5) */
+  /**
+   * Страна продажи (was `site_country` in v5): the country of SALE, as a Russian country name
+   * such as `'Россия'` (WB spec example), not a code.
+   *
+   * Not the seller's registration country: read that from {@link SellerInfoResponse.country}
+   * (`sdk.general.sellerInfo()`), which is a code such as `'ru'`.
+   */
   country?: string;
   /** Признак услуги платной доставки (was `srv_dbs`) */
   srvDbs?: boolean;

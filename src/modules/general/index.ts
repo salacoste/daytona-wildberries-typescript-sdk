@@ -168,7 +168,8 @@ export class GeneralModule {
   /**
    * Получение информации о продавце
    *
-   * Возвращает наименование продавца и уникальный ID профиля продавца.
+   * Возвращает наименование продавца, уникальный ID профиля продавца и страну регистрации
+   * аккаунта (`country`, например `'ru'`; список кодов WB не публикует, поле может отсутствовать).
    * Для запроса подойдёт любой токен, кроме тестового контура.
    *
    * Rate limit:
@@ -177,7 +178,7 @@ export class GeneralModule {
    * | 1 мин | 1 запрос | 1 мин | 10 запросов |
    *
    * @readonly
-   * @returns Информация о продавце (наименование, ID профиля, торговая марка)
+   * @returns Информация о продавце (наименование, ID профиля, торговая марка, страна регистрации)
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
@@ -186,7 +187,7 @@ export class GeneralModule {
    * @example
    * ```typescript
    * const seller = await sdk.general.sellerInfo();
-   * console.log(seller.name, seller.sid);
+   * console.log(seller.name, seller.country);
    * ```
    */
   async sellerInfo(): Promise<SellerInfoResponse> {

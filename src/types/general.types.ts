@@ -124,7 +124,20 @@ export interface SellerInfoResponse {
   tradeMark?: string;
   /** ИНН продавца (Taxpayer Identification Number) */
   tin?: string;
-  /** Страна регистрации аккаунта продавца (например 'ru') @since 4.8.0 */
+  /**
+   * Страна регистрации аккаунта продавца (seller-profile registration country), e.g. `'ru'`.
+   *
+   * WB documents only the example `'ru'` and does not publish the list of codes. `'ru'` and
+   * `'cn'` were confirmed live (2026-12-28); every other code is unverified, so do not assume one.
+   * The field is optional: when it is missing or an unknown code, fall back to a manual choice in
+   * your app.
+   *
+   * Not the same as {@link SalesReportDetailedItem.country}: that is the country of sale, a
+   * Russian country name such as `'Россия'`, not a code. See the "Multi-Country Seller Cabinets"
+   * guide.
+   *
+   * @since 4.8.0
+   */
   country?: string;
 }
 
