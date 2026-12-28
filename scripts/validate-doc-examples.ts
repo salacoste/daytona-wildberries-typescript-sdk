@@ -186,6 +186,12 @@ const KNOWN_WRONG_EXAMPLES = [
 ];
 
 /**
+ * First line that marks a fence as a removed-API ("before") example. Same marker as
+ * scripts/validate-doc-calls.ts; it skips that one fence only.
+ */
+const HISTORICAL_MARKER = '// sdk-call-check: historical';
+
+/**
  * Extract TypeScript code blocks from markdown
  */
 function extractCodeBlocks(markdown: string): CodeBlock[] {
@@ -205,7 +211,7 @@ function extractCodeBlocks(markdown: string): CodeBlock[] {
     } else if (line.trim().startsWith('```') && inCodeBlock && isTypeScriptBlock) {
       inCodeBlock = false;
       isTypeScriptBlock = false;
-      if (currentBlock.length > 0) {
+      if (currentBlock.length > 0 && currentBlock[0].trim() !== HISTORICAL_MARKER) {
         codeBlocks.push({
           code: currentBlock.join('\n'),
           line: blockStartLine,

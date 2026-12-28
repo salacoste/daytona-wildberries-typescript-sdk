@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
@@ -76,6 +76,17 @@ it('checks SDK methods and promise handling without running examples', () => {
       'Line 13: SDK method call should be awaited',
       'Line 14: SDK method call should be awaited',
     ]);
+
+    // A fence whose first line is the historical marker is skipped; an unmarked one is not.
+    const historical = join(root, 'docs/guides/orders-dbs-getting-started.md');
+    const original = readFileSync(historical, 'utf8');
+    const fence = (first: string[]) =>
+      ['```typescript', ...first, 'await sdk.promotion.removedMethod();', '```'].join('\n');
+    writeFileSync(historical, fence(['// sdk-call-check: historical']));
+    expect(run().status).toBe(0);
+    writeFileSync(historical, fence([]));
+    expect(run().stdout).toContain('Invalid method: "sdk.promotion.removedMethod()"');
+    writeFileSync(historical, original);
 
     writeFileSync(
       example,
