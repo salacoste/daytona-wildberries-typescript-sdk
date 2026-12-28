@@ -76,7 +76,7 @@
  * - "401/403 on reports": Basic and Test tokens are not accepted — use a Personal or Service token
  * - "NaN amounts": Money comes as strings — always parse with `parseMoneyAmount()` before math
  *
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting} - Official Finances API documentation
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting} - Official Finances API documentation
  */
 
 import {

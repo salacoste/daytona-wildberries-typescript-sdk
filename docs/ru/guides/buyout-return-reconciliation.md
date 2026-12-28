@@ -169,4 +169,4 @@ async function buildReturnsDashboard(sdk: WildberriesSDK, dateFrom: string, date
 
 - [Модуль возвратов (v3.10.0)](/ru/guides/returns-module) — высокоуровневый агрегатор (`sdk.returns`), который объединяет возвраты FBO с финансовыми строками. Историю FBS подготовьте отдельно.
 - [Обязательные характеристики товаров](/ru/guides/mandatory-product-characteristics) — обновления типов v3.9.0/3.9.2
-- [WB API: Отчёт о возвратах товаров](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Otchyot-o-vozvratah-i-peremeshchenii-tovarov)
+- [WB API: Отчёт о возвратах товаров](https://dev.wildberries.ru/openapi/reports#tag/returnsAndItemMovementReport)

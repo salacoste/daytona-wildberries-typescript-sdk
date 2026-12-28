@@ -485,6 +485,6 @@ console.log(version); // "3.7.0" или выше
 
 ## Связанные материалы
 
-- [Документация API — Отчёты о продажах v1](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty)
-- [Документация API — Отчёты о продажах v5 (устаревшие)](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/paths/~1api~1v5~1supplier~1reportDetailByPeriod/get)
+- [Документация API — Отчёты о продажах v1](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports)
+- [Документация API — детализация отчётов реализации за период v1 (заменяет удалённый v5 `reportDetailByPeriod`)](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed)
 - [Руководство по отслеживанию рекламных каналов с помощью подменных артикулов](/guides/tracking-promotion-channels-with-substitute-articles) — обновлено с упоминанием методов v1
