@@ -3,11 +3,12 @@ info:
   version: finances
   title: Documents and Accounting
   description: |
-
-    The statistics sandbox (`statistics-api-sandbox.wildberries.ru`) was disabled by Wildberries on 2026-11-05; sandbox testing for financial reports is no longer available.
     <div class="api-block">
 
-    View seller [balance](/openapi/financial-reports-and-accounting#tag/Balance), [financial reports](/openapi/financial-reports-and-accounting#tag/Financial-Reports), and [documents](/openapi/financial-reports-and-accounting#tag/Documents).
+    Using the methods in this section, you can:
+      - view the seller [balance](/openapi/documents-and-accounting#tag/balance)
+      - get [financial reports](/openapi/documents-and-accounting#tag/financialReports)
+      - work with the seller [documents](/openapi/documents-and-accounting#tag/documents)
 
     </div>
   x-file-name: finances
@@ -15,27 +16,63 @@ security:
   - HeaderApiKey: []
 tags:
   - name: Balance
+    x-displayName: Balance
     description: ''
+    x-tagKey: balance
+    x-description: |
+      <div class="description_auth">
+        To access the methods, use a <a href="./api-information#tag/authorization/How-to-create-a-personal-access-base-or-test-token">token</a> for the <strong>Finance</strong> category
+      </div>
   - name: Financial Reports
+    x-displayName: Financial Reports
     description: ''
+    x-tagKey: financialReports
+    x-description: |+
+      <div class="description_auth">
+        To access the methods, use a <a href="./api-information#tag/authorization/How-to-create-a-personal-access-base-or-test-token">token</a> for the <strong>Finance</strong> category
+      </div>
+
+      Using methods from this subsection, you can get:
+        - sales reports [list](./documents-and-accounting#tag/financialReports/operation/postV1SalesReportsList) and details for the reports by [IDs](./documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailedReportId) and [period](./documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed)
+        - acquiring expenses reports [list](./documents-and-accounting#tag/financialReports/operation/postV1AcquiringList) and details for the reports by [IDs](./documents-and-accounting#tag/financialReports/operation/postV1AcquiringDetailedReportId) and [period](./documents-and-accounting#tag/financialReports/operation/postV1AcquiringDetailed). The methods are available only for sellers from Russia
+
+
+      <div class="description_important">
+        You can save the report in <a href="/en/knowledge-base/articles/019d49a4-650c-7b04-9596-ba441936f9d3">Google Sheets</a>
+      </div>
+
   - name: Documents
+    x-displayName: Documents
     description: ''
+    x-tagKey: documents
+    x-description: |
+      <div class="description_auth">
+        To access the methods, use a <a href="./api-information#tag/authorization/How-to-create-a-personal-access-base-or-test-token">token</a> for the <strong>Documents</strong> category
+      </div>
+
+      Using methods from this subsection, you can get [seller documents](https://seller.wildberries.ru/supplementary-agreements) of various categories: acts, accounting reports, offers, letters, product lists, CCDs (Correction Calculation Documents), UPDs (Universal Transfer Documents), notifications.
+      <br><br>
+      Using methods from this subsection, you can:
+        - get [document categories](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories)
+        - get the [list of seller documents](./documents-and-accounting#tag/documents/operation/getV1DocumentsList) available for download
+        - download a [single document](./documents-and-accounting#tag/documents/operation/getV1DocumentsDownload) or [multiple documents](./documents-and-accounting#tag/documents/operation/postV1DocumentsDownloadAll) from the list
 paths:
   /api/v1/account/balance:
     servers:
       - url: https://finance-api.wildberries.ru
     get:
+      operationId: getV1AccountBalance
       x-readonly-method: true
       x-category: finance
       security:
         - HeaderApiKey: []
       summary: Get Seller Balance
       description: |
-        Balance widget data on [the main page](https://seller.wildberries.ru) of the sellers portal.
+        The method returns balance widget data on the [main page](https://seller.wildberries.ru) of the sellers portal.
         <br><br>
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
 
         | Type | Period | Limit | Interval | Burst |
@@ -71,8 +108,11 @@ paths:
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: balance
   /api/finance/v1/sales-reports/list:
     servers:
       - url: https://finance-api.wildberries.ru
@@ -82,6 +122,7 @@ paths:
       x-token-types:
         - personal
         - service
+        - base-with-secret
       security:
         - HeaderApiKey: []
       tags:
@@ -91,17 +132,18 @@ paths:
       description: |
 
         <div class="description_token">
-            Method is <a href="/openapi/api-information#tag/Authorization/Rules-for-using-API-access-tokens">available</a> by
+            Method is <a href="/openapi/api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
                 <strong>Personal</strong> token, 
-                <strong>Service</strong> token
+                <strong>Service</strong> token, 
+                <strong>Base</strong> token <strong>with secret</strong>
         </div>
 
         The method returns sales reports list in the [report table](https://seller.wildberries.ru/suppliers-mutual-settlements) format.
         <br><br>
-        The list contains data since January 1, 2025.<br>For technical reasons, the method is currently unavailable for your registration country.
+        The list contains data since January 29, 2024.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
         | Period | Limit | Interval | Burst |
         | --- | --- | --- | --- |
@@ -125,11 +167,23 @@ paths:
         '204':
           description: No data
         '400':
-          $ref: '#/components/responses/response400FinancialReports'
+          $ref: '#/components/responses/response400SalesReports'
         '401':
           $ref: '#/components/responses/401'
+        '403':
+          description: Access denied
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/sales-reports/detailed/{reportId}:
     servers:
       - url: https://finance-api.wildberries.ru
@@ -139,6 +193,7 @@ paths:
       x-token-types:
         - personal
         - service
+        - base-with-secret
       security:
         - HeaderApiKey: []
       tags:
@@ -148,17 +203,18 @@ paths:
       description: |
 
         <div class="description_token">
-            Method is <a href="/openapi/api-information#tag/Authorization/Rules-for-using-API-access-tokens">available</a> by
+            Method is <a href="/openapi/api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
                 <strong>Personal</strong> token, 
-                <strong>Service</strong> token
+                <strong>Service</strong> token, 
+                <strong>Base</strong> token <strong>with secret</strong>
         </div>
 
         The method returns details for the [sales reports](https://seller.wildberries.ru/suppliers-mutual-settlements) by report IDs.
         <br><br>
-        The data is available since January 1, 2025.<br>For technical reasons, the method is currently unavailable for your registration country. For now, you can get this data on [request by period](/openapi/financial-reports-and-accounting#tag/Financial-Reports/operation/postV1AcquiringDetailed).
+        The data is available since January 29, 2024.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
         | Period | Limit | Interval | Burst |
         | --- | --- | --- | --- |
@@ -190,13 +246,27 @@ paths:
         '204':
           description: No data
         '400':
-          $ref: '#/components/responses/response400FinancialReports'
+          $ref: '#/components/responses/response400SalesReports'
         '401':
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          description: Access denied
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '404':
+          $ref: '#/components/responses/response404SalesReports'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/sales-reports/detailed:
     servers:
       - url: https://finance-api.wildberries.ru
@@ -214,12 +284,14 @@ paths:
         <br><br>
         The data is available since January 29, 2024.
 
+
         <div class="description_important">
-          You can save the report in <a href="https://dev.wildberries.ru/en/cases/1">Google Sheets</a>
+          You can save the report in <a href="/en/knowledge-base/articles/019d49a4-650c-7b04-9596-ba441936f9d3">Google Sheets</a>
         </div>
 
+
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
 
         | Type | Period | Limit | Interval | Burst |
@@ -247,100 +319,16 @@ paths:
         '204':
           description: No data
         '400':
-          $ref: '#/components/responses/response400FinancialReports'
+          $ref: '#/components/responses/response400SalesReports'
         '401':
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
-  /api/v5/supplier/reportDetailByPeriod:
-    servers:
-      - url: https://statistics-api.wildberries.ru
-        description: |
-          **Prod**
-    get:
-      deprecated: true
-      x-readonly-method: true
-      x-category: statistics
-      security:
-        - HeaderApiKey: []
-      summary: Realization Sales Report
-      description: "This method is deprecated. It will be removed on\_[July 15](https://dev.wildberries.ru/en/release-notes?id=498).\n\n<div class=\"description_limit\">\n<a href=\"/openapi/api-information#tag/Introduction/Rate-Limits\">Request limit</a> per one seller account:\n\n\n| Type | Period | Limit | Interval | Burst |\n| --- | --- | --- | --- | --- |\n| Personal | 1 min | 1 request | 1 min | 10 requests |\n| Service | 1 min | 1 request | 1 min | 10 requests |\n| Base with secret | 1 min | 1 request | 1 min | 10 requests |\n| Base | 24 h | 2 requests | 12 h | 1 request |\n</div>\n"
-      tags:
-        - Financial Reports
-      parameters:
-        - name: dateFrom
-          in: query
-          schema:
-            type: string
-            format: date-time
-          required: true
-          description: |
-            Report start date.<br> Date format: RFC3339. You may send date or date with time. Time could be specified in seconds or milliseconds.<br> The time stands in Moscow time zone (UTC+3). <br>Examples:
-              - `2019-06-20`
-              - `2019-06-20T23:59:59`
-              - `2019-06-20T00:00:00.12345`
-              - `2017-03-25T00:00:00`
-        - in: query
-          name: dateTo
-          schema:
-            type: string
-            format: date-time
-          required: true
-          description: Report end date
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 100000
-            maximum: 100000
-          required: false
-          description: Number of strings in the response
-        - in: query
-          name: rrdid
-          schema:
-            type: integer
-            default: 0
-          required: false
-          description: |
-            The unique ID of the report line. Required to receive the report in parts.
-            <br>
-            Report loading must start with `rrdid = 0` and on subsequent API calls, pass the `rrd_id` value in the request from the row line received as a result of the previous call.
-            <br>
-            Thus, to load a single report, you may need to call the API until a 204 response is returned.
-        - in: query
-          name: period
-          schema:
-            type: string
-            enum:
-              - weekly
-              - daily
-            default: weekly
-          required: false
-          description: |
-            Report periodicity:
-              - `weekly`
-              - `daily`
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DetailReportItem'
-        '204':
-          description: No data
-        '400':
-          $ref: '#/components/responses/response400FinancialReports'
-        '401':
-          $ref: '#/components/responses/401'
-        '402':
-          $ref: '#/components/responses/402'
-        '429':
-          $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/acquiring/list:
     servers:
       - url: https://finance-api.wildberries.ru
@@ -350,6 +338,7 @@ paths:
       x-token-types:
         - personal
         - service
+        - base-with-secret
       security:
         - HeaderApiKey: []
       tags:
@@ -359,15 +348,16 @@ paths:
       description: |
 
         <div class="description_token">
-            Method is <a href="/openapi/api-information#tag/Authorization/Rules-for-using-API-access-tokens">available</a> by
+            Method is <a href="/openapi/api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
                 <strong>Personal</strong> token, 
-                <strong>Service</strong> token
+                <strong>Service</strong> token, 
+                <strong>Base</strong> token <strong>with secret</strong>
         </div>
 
-        The method returns acquiring expenses reports list in the [the report table](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports) format.
+        The method returns acquiring expenses reports list in the [report table](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports) format.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
         | Period | Limit | Interval | Burst |
         | --- | --- | --- | --- |
@@ -391,11 +381,23 @@ paths:
         '204':
           description: No data
         '400':
-          $ref: '#/components/responses/response400FinancialReports'
+          $ref: '#/components/responses/response400AcquiringReports'
         '401':
           $ref: '#/components/responses/401'
+        '403':
+          description: Access denied
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/acquiring/detailed/{reportId}:
     servers:
       - url: https://finance-api.wildberries.ru
@@ -405,6 +407,7 @@ paths:
       x-token-types:
         - personal
         - service
+        - base-with-secret
       security:
         - HeaderApiKey: []
       tags:
@@ -414,15 +417,16 @@ paths:
       description: |
 
         <div class="description_token">
-            Method is <a href="/openapi/api-information#tag/Authorization/Rules-for-using-API-access-tokens">available</a> by
+            Method is <a href="/openapi/api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
                 <strong>Personal</strong> token, 
-                <strong>Service</strong> token
+                <strong>Service</strong> token, 
+                <strong>Base</strong> token <strong>with secret</strong>
         </div>
 
         The method returns details for the [acquiring expenses reports](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports) by report IDs.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
         | Period | Limit | Interval | Burst |
         | --- | --- | --- | --- |
@@ -454,13 +458,27 @@ paths:
         '204':
           description: No data
         '400':
-          $ref: '#/components/responses/response400FinancialReports'
+          $ref: '#/components/responses/response400AcquiringReports'
         '401':
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          description: Access denied
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '404':
+          $ref: '#/components/responses/response404AcquiringReports'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/acquiring/detailed:
     servers:
       - url: https://finance-api.wildberries.ru
@@ -470,6 +488,7 @@ paths:
       x-token-types:
         - personal
         - service
+        - base-with-secret
       security:
         - HeaderApiKey: []
       tags:
@@ -479,16 +498,17 @@ paths:
       description: |
 
         <div class="description_token">
-            Method is <a href="/openapi/api-information#tag/Authorization/Rules-for-using-API-access-tokens">available</a> by
+            Method is <a href="/openapi/api-information#tag/authorization/Rules-for-using-API-access-tokens">available</a> by
                 <strong>Personal</strong> token, 
-                <strong>Service</strong> token
+                <strong>Service</strong> token, 
+                <strong>Base</strong> token <strong>with secret</strong>
         </div>
 
         The method returns details for the [acquiring expenses reports](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports) by specified period.
         <br><br>
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
         | Period | Limit | Interval | Burst |
         | --- | --- | --- | --- |
@@ -512,17 +532,30 @@ paths:
         '204':
           description: No data
         '400':
-          $ref: '#/components/responses/response400FinancialReports'
+          $ref: '#/components/responses/response400AcquiringReports'
         '401':
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          description: Access denied
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/v1/documents/categories:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsCategories
       x-readonly-method: true
       x-category: documents
       tags:
@@ -534,7 +567,7 @@ paths:
         Returns documents categories
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
 
         | Type | Period | Limit | Interval | Burst |
@@ -557,12 +590,16 @@ paths:
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/list:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsList
       x-readonly-method: true
       x-category: documents
       security:
@@ -574,7 +611,7 @@ paths:
         Returns seller documents list
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
 
         | Type | Period | Limit | Interval | Burst |
@@ -635,7 +672,7 @@ paths:
           schema:
             type: string
             example: redeem-notification
-          description: '[Document category](./financial-reports-and-accounting#tag/Documents/paths/~1api~1v1~1documents~1categories/get) ID from the `name` field'
+          description: '[Document category](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) ID from the `name` field'
         - in: query
           name: serviceName
           schema:
@@ -670,12 +707,16 @@ paths:
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/download:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsDownload
       x-readonly-method: true
       x-category: documents
       security:
@@ -687,7 +728,7 @@ paths:
         Returns one document
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
 
         | Type | Period | Limit | Interval | Burst |
@@ -725,12 +766,16 @@ paths:
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/download/all:
     servers:
       - url: https://documents-api.wildberries.ru
     post:
+      operationId: postV1DocumentsDownloadAll
       x-readonly-method: true
       x-category: documents
       security:
@@ -742,7 +787,7 @@ paths:
         Returns more than one document.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Introduction/Rate-Limits">Request limit</a> per one seller account:
+        <a href="/openapi/api-information#tag/introduction/Rate-Limits">Request limit</a> per one seller account:
 
 
         | Type | Period | Limit | Interval | Burst |
@@ -776,8 +821,11 @@ paths:
           $ref: '#/components/responses/401'
         '402':
           $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
 components:
   parameters:
     LocaleCat:
@@ -835,11 +883,11 @@ components:
                   name:
                     type: string
                     example: redeem-notification
-                    description: Document category ID from the [request](./financial-reports-and-accounting#tag/Documents/paths/~1api~1v1~1documents~1list/get) parameter `category`
+                    description: Document category ID from the [request](./documents-and-accounting#tag/documents/operation/getV1DocumentsList) parameter `category`
                   title:
                     type: string
                     example: Уведомление о выкупе
-                    description: Document category name from the [response](./financial-reports-and-accounting#tag/Documents/paths/~1api~1v1~1documents~1list/get) field `category`
+                    description: Document category name from the [response](./documents-and-accounting#tag/documents/operation/getV1DocumentsList) field `category`
     GetList:
       properties:
         data:
@@ -862,7 +910,7 @@ components:
                   category:
                     type: string
                     example: Уведомление о выкупе
-                    description: '[Document category](./financial-reports-and-accounting#tag/Documents/paths/~1api~1v1~1documents~1categories/get) name from the response field `title`'
+                    description: '[Document category](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) name from the response field `title`'
                   extensions:
                     type: array
                     items:
@@ -937,16 +985,14 @@ components:
               - `2025-06-20T00:00:00`
           example: '2026-03-20'
         limit:
-          type: integer
-          maximum: 1000
+          allOf:
+            - $ref: '#/components/schemas/Limit'
           default: 1000
-          description: Number of reports in the response
-          example: 211
+          maximum: 1000
         offset:
-          type: integer
+          allOf:
+            - $ref: '#/components/schemas/Offset'
           default: 0
-          description: How many results to skip. For example, with value `10`, the response will start with the 11 element
-          example: 345
         period:
           type: string
           enum:
@@ -1017,8 +1063,10 @@ components:
           enum:
             - 1
             - 2
-            - 3
-          description: "Report type:\n  - `1`\_— general\n  - `2` — by purchase\n  - `3` — by purchase for Georgia\n"
+          description: |
+            Report type:
+              - `1` — general
+              - `2` — by purchase
           example: 1
         retailAmountSum:
           type: string
@@ -1034,7 +1082,7 @@ components:
           example: 0
         deliveryServiceSum:
           type: string
-          description: Logistics cost
+          description: Delivery cost
           example: '2558.47'
         paidStorageSum:
           type: string
@@ -1042,7 +1090,7 @@ components:
           example: '626.84'
         paidAcceptanceSum:
           type: string
-          description: Acceptance cost
+          description: Processing cost
           example: '243.81'
         deductionSum:
           type: string
@@ -1058,7 +1106,7 @@ components:
           example: '9509.71'
         cashbackAmountSum:
           type: string
-          description: Amount deducted for Loyalty Program rewards
+          description: Amount of rewards deducted for Loyalty Program
           example: '2'
         cashbackDiscountSum:
           type: string
@@ -1072,6 +1120,10 @@ components:
           type: string
           description: One-time payment period change
           example: '-1'
+        agencyVatSum:
+          type: string
+          description: Tax agent VAT withholding
+          example: '24.68'
         bankPaymentSum:
           type: string
           description: Total
@@ -1081,11 +1133,10 @@ components:
       description: Request parameters
       properties:
         limit:
-          type: integer
-          maximum: 100000
+          allOf:
+            - $ref: '#/components/schemas/Limit'
           default: 100000
-          description: Number of rows in the response
-          example: 21100
+          maximum: 100000
         rrdId:
           type: integer
           default: 0
@@ -1099,7 +1150,7 @@ components:
           example:
             - rrdId
             - nmId
-            - docTypeName
+            - currency
             - retailAmount
             - acquiringFee
             - srid
@@ -1129,11 +1180,10 @@ components:
               - `2025-06-20T00:00:00`
           example: '2026-03-20'
         limit:
-          type: integer
-          maximum: 100000
+          allOf:
+            - $ref: '#/components/schemas/Limit'
           default: 100000
-          description: Number of rows in the response
-          example: 21100
+          maximum: 100000
         rrdId:
           type: integer
           default: 0
@@ -1251,6 +1301,8 @@ components:
         - salePriceAffiliatedDiscountPrc
         - salePriceWholesaleDiscountPrc
         - b2bCustomerTin
+        - paidWithSocialCertificate
+        - warehouseLogisticsCoeff
         - buyerTaxRegistrationReasonCode
         - utdUcdNumber
         - utdUcdDate
@@ -1286,8 +1338,7 @@ components:
           enum:
             - 1
             - 2
-            - 3
-          description: "Report type:\n  - `1`\_— general\n  - `2`\_— purchase\n  - `3` — purchase for Georgia\n"
+          description: "Report type:\n  - `1`\_— general\n  - `2`\_— purchase\n"
           example: 1
         rrdId:
           example: 1232610467
@@ -1296,11 +1347,11 @@ components:
         giId:
           example: 123456
           type: integer
-          description: Shipment ID
+          description: Dispatch ID
         dlvPrc:
           example: 1.8
           type: number
-          description: Fixed warehouse multiplier for shipments
+          description: Fixed warehouse multiplier for dispatches
         fixTariffDateFrom:
           example: '2026-03-18'
           type: string
@@ -1364,7 +1415,7 @@ components:
           type: number
           description: WB fee rate (%)
         officeName:
-          example: Коледино
+          example: Склад WB
           type: string
           description: Warehouse
         sellerOperName:
@@ -1415,8 +1466,8 @@ components:
           type: number
           description: Final agreed discount (%)
         sellerPromo:
-          example: '0'
-          type: string
+          example: 0
+          type: number
           description: Promo code (%)
         spp:
           example: 25.31
@@ -1461,7 +1512,7 @@ components:
           type: string
           description: 'Payment type: Compensation for payment services/payment services integration fee'
         acquiringBank:
-          example: Тинькофф
+          example: Вайлдберриз Банк
           type: string
           description: Acquiring bank
         vw:
@@ -1530,11 +1581,11 @@ components:
           example: '12647.29'
         deduction:
           type: string
-          description: Deductions and payments
+          description: Deductions/payments
           example: '6354'
         paidAcceptance:
           type: string
-          description: Acceptance expenses
+          description: Acceptance
           example: '865'
         orderId:
           type: integer
@@ -1562,7 +1613,7 @@ components:
           example: 1
         cashbackAmount:
           type: string
-          description: Amount deducted for Loyalty Program rewards
+          description: Amount of rewards deducted for Loyalty Program
           example: '2'
         cashbackDiscount:
           type: string
@@ -1612,11 +1663,6 @@ components:
           type: number
           description: Promo item number discount (%)
           example: 0
-        agencyVat:
-          type: number
-          description: |
-            Tax agent VAT withholding (%).<br>Only for sellers from Kyrgyzstan
-          example: 0
         salePriceWholesaleDiscountPrc:
           type: number
           description: Wholesale discount for businesses (%)
@@ -1625,19 +1671,31 @@ components:
           type: string
           description: Taxpayer identification number of B2B buyer
           example: '010101010101'
+        paidWithSocialCertificate:
+          type: boolean
+          description: Paid with social voucher
+          example: false
+        warehouseLogisticsCoeff:
+          type: number
+          description: Logistics multiplier
+          example: 0
         buyerTaxRegistrationReasonCode:
           type: string
-          description: Tax registration reason code (KPP) of the B2B buyer
-          example: '770101001'
+          description: Tax registration reason code of B2B-buyer
+          example: '7701123301'
         utdUcdNumber:
           type: string
-          description: Universal transfer/correction document number
-          example: UPD-2026-0001
+          description: Universal transfer or adjustment document number
+          example: '12356856523'
         utdUcdDate:
           type: string
           format: date
-          description: Universal transfer/correction document date
-          example: '2026-10-11'
+          description: Universal transfer or adjustment document date
+          example: '2026-10-12'
+        agencyVatAmount:
+          type: string
+          description: Tax agent VAT withholding
+          example: '12.33'
         orderUid:
           type: string
           description: |
@@ -1647,7 +1705,7 @@ components:
           example: 0f1c3999172603062979867564654dac5b702849
           type: string
           description: |
-            Order ID.<br>In the responses of the [FBS](./orders-fbs#tag/FBS-Assembly-Orders), [DBW](./orders-dbw#tag/DBW-Assembly-Orders), [DBS](./orders-dbs#tag/DBS-Assembly-Orders), and [In-Store Pickup](./in-store-pickup#tag/In-Store-Pickup-Assembly-Orders) assembly order methods, `srid` is `rid`
+            Order ID.<br>In the responses of the [FBS](./orders-fbs#tag/fbsAssemblyOrders), [DBW](./orders-dbw#tag/dbwAssemblyOrders), [DBS](./dbs#tag/dbsAssemblyOrders), and [In-Store Pickup](./in-store-pickup#tag/inStorePickupAssemblyOrders) assembly order methods, `srid` is `rid`
     AcquiringReportListReq:
       type: object
       description: Request parameters
@@ -1674,16 +1732,14 @@ components:
               - `2025-06-20T00:00:00`
           example: '2026-03-20'
         limit:
-          type: integer
-          maximum: 1000
+          allOf:
+            - $ref: '#/components/schemas/Limit'
           default: 1000
-          description: Number of reports in the response
-          example: 211
+          maximum: 1000
         offset:
-          type: integer
+          allOf:
+            - $ref: '#/components/schemas/Offset'
           default: 0
-          description: How many results to skip. For example, with value `10`, the response will start with the 11 element
-          example: 345
     AcquiringReportListRes:
       type: object
       description: Acquiring expenses reports list
@@ -1759,11 +1815,10 @@ components:
               - `2025-06-20T00:00:00`
           example: '2026-03-20'
         limit:
-          type: integer
-          maximum: 100000
+          allOf:
+            - $ref: '#/components/schemas/Limit'
           default: 100000
-          description: Number of rows in the response
-          example: 21100
+          maximum: 100000
         rrdId:
           type: integer
           default: 0
@@ -1777,7 +1832,7 @@ components:
           example:
             - rrdId
             - nmId
-            - docTypeName
+            - documentType
             - retailAmount
             - acquiringFee
             - srid
@@ -1789,7 +1844,7 @@ components:
         - currency
         - rrdId
         - nmId
-        - docTypeName
+        - documentType
         - retailAmount
         - saleDate
         - acqDate
@@ -1817,7 +1872,7 @@ components:
           type: string
           description: Operation date
         acquiringBank:
-          example: Тинькофф
+          example: Вайлдберриз Банк
           type: string
           description: Acquiring bank
         tin:
@@ -1836,8 +1891,8 @@ components:
           example: D0.r3f80c3eec6f845c6840128b4c19986f9.0.0
           type: string
           description: |
-            Order ID.<br>In the responses of the [FBS](./orders-fbs#tag/FBS-Assembly-Orders), [DBW](./orders-dbw#tag/DBW-Assembly-Orders), [DBS](./orders-dbs#tag/DBS-Assembly-Orders), and [In-Store Pickup](./in-store-pickup#tag/In-Store-Pickup-Assembly-Orders) assembly order methods, `srid` is `rid`
-        docTypeName:
+            Order ID.<br>In the responses of the [FBS](./orders-fbs#tag/fbsAssemblyOrders), [DBW](./orders-dbw#tag/dbwAssemblyOrders), [DBS](./dbs#tag/dbsAssemblyOrders), and [In-Store Pickup](./in-store-pickup#tag/inStorePickupAssemblyOrders) assembly order methods, `srid` is `rid`
+        documentType:
           example: Продажа
           type: string
           description: Purchased or returned
@@ -1873,401 +1928,70 @@ components:
           type: string
           description: Report currency
           example: RUB
-    DetailReportItem:
+    Limit:
+      type: integer
+      description: Number of elements per page (pagination)
+      example: 1000
+    Offset:
+      type: integer
+      description: How many results to skip. For example, for the value `10`, the response will start with the 11 element
+      example: 10
+    Status:
+      type: integer
+      description: HTTP status code
+      example: 403
+    Title:
+      type: string
+      description: Error title
+      example: Forbidden
+    Detail:
+      type: string
+      description: Error description
+      example: scope is not allowed for this resource
+    RequestId:
+      type: string
+      description: Request ID
+      example: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+    Origin:
+      type: string
+      description: WB internal service ID
+      example: ag-marketplace
+    Response4XX:
       type: object
+      required:
+        - title
+        - detail
+        - requestId
+        - origin
+        - status
+        - statusText
+        - timestamp
       properties:
-        realizationreport_id:
-          example: 1234567
-          type: integer
-          description: Report no
-        date_from:
-          example: '2022-10-17'
+        title:
           type: string
-          format: date
-          description: Reporting period start date
-        date_to:
-          example: '2022-10-23'
+          description: Error title
+        detail:
           type: string
-          format: date
-          description: Reporting period end date
-        create_dt:
-          example: '2022-10-24'
+          description: Error details
+        code:
           type: string
-          format: date
-          description: Report formation date
-        currency_name:
-          example: руб
+          description: Internal error code
+        requestId:
           type: string
-          description: Currency of report
-        suppliercontract_code:
-          example: null
-          type: object
-          description: Contract
-          nullable: true
-        rrd_id:
-          example: 1232610467
-          type: integer
-          description: Row number
-        gi_id:
-          example: 123456
-          type: integer
-          description: Supply number
-        dlv_prc:
-          example: 1.8
+          description: Request ID
+        origin:
+          type: string
+          description: WB internal service ID
+        status:
           type: number
-          description: Fixed warehouse supply ratio
-        fix_tariff_date_from:
-          example: '2024-10-23'
+          description: HTTP status code
+        statusText:
           type: string
-          format: date
-          description: Commitment start date
-        fix_tariff_date_to:
-          example: '2024-11-18'
-          type: string
-          format: date
-          description: Commit expiration date
-        subject_name:
-          example: Mini ovens
-          type: string
-          description: Subcategory
-        nm_id:
-          example: 1234567
-          type: integer
-          description: WB item number
-        brand_name:
-          example: BlahBlah
-          type: string
-          description: Brand
-        sa_name:
-          example: MAB123
-          type: string
-          description: Seller item number
-        ts_name:
-          example: '0'
-          type: string
-          description: Size
-        barcode:
-          example: '1231312352310'
-          type: string
-          description: Barcode
-        doc_type_name:
-          example: Продажа
-          type: string
-          description: Type of document
-        quantity:
-          type: integer
-          example: 1
-          description: Quantity
-        retail_price:
-          example: 1249
-          type: number
-          description: Retail price
-        retail_amount:
-          example: 367
-          type: number
-          description: Wildberries sold the Item (Sales)
-        sale_percent:
-          example: 0
-          type: integer
-          description: Harmonized item discount, %
-        commission_percent:
-          example: 24
-          type: number
-          description: The size of the Wildberries remuneration coefficient (cWR), %
-        office_name:
-          example: Коледино
-          type: string
-          description: Warehouse
-        supplier_oper_name:
-          example: Продажа
-          type: string
-          description: Justification for payment
-        order_dt:
-          example: '2022-10-13T00:00:00Z'
+          description: Text of the HTTP status code
+        timestamp:
           type: string
           format: date-time
-          description: Date of order. <br> Sent with an explicit indication of the time zone
-        sale_dt:
-          example: '2022-10-20T00:00:00Z'
-          type: string
-          format: date-time
-          description: Date of sale. <br> Sent with an explicit indication of the time zone
-        rr_dt:
-          example: '2022-10-20'
-          type: string
-          format: date
-          description: Operation date
-        shk_id:
-          example: 1239159661
-          type: integer
-          description: SKU of the item unit
-        retail_price_withdisc_rub:
-          example: 399.68
-          type: number
-          description: Retail price based on agreed discount
-        delivery_amount:
-          example: 0
-          type: integer
-          description: Number of deliveries
-        return_amount:
-          example: 0
-          type: integer
-          description: Number of returns
-        delivery_rub:
-          example: 0
-          type: number
-          description: Delivery services to buyer
-        gi_box_type_name:
-          example: Монопаллета
-          type: string
-          description: Type of boxes
-        product_discount_for_report:
-          example: 0
-          type: number
-          description: Final agreed discount, %
-        supplier_promo:
-          example: 0
-          type: number
-          description: Promo code, %
-        ppvz_spp_prc:
-          example: 25.31
-          type: number
-          description: Regular Customer Discount (RCD), %
-        ppvz_kvw_prc_base:
-          example: 24.15
-          type: number
-          description: The amount of the Wildberries remuneration coefficient (cWR) without VAT, % Basic
-        ppvz_kvw_prc:
-          example: 1.81
-          type: number
-          description: The final Wildberries remuneration coefficient (cWR) without VAT, % Basic
-        sup_rating_prc_up:
-          type: number
-          description: The amount of reduction in the Wildberries remuneration coefficient (cWR) due to the rating, %
-        is_kgvp_v2:
-          type: number
-          description: The amount of reduction in the Wildberries remuneration coefficient (cWR) due to the promo, %
-        ppvz_sales_commission:
-          example: 23.74
-          type: number
-          description: Remuneration from sale to deduction of the services of the attorney without VAT
-        ppvz_for_pay:
-          example: 376.99
-          type: number
-          description: To transfer to the seller for the sold items
-        ppvz_reward:
-          example: 0
-          type: number
-          description: Refund for the delivery and return of items to the point of delivery of orders (PDO)
-        acquiring_fee:
-          example: 14.89
-          type: number
-          description: Compensation for payment services/payment services integration fee
-        acquiring_percent:
-          example: 4.06
-          type: number
-          description: Compensation amount for payment services/payment services integration fee amount, %
-        payment_processing:
-          example: Комиссия за организацию платежа с НДС
-          type: string
-          description: 'Payment type: Compensation for payment services/payment services integration fee'
-        acquiring_bank:
-          example: Тинькофф
-          type: string
-          description: Name of the acquiring bank
-        ppvz_vw:
-          example: 22.25
-          type: number
-          description: Wildberries Remuneration (WR) without VAT
-        ppvz_vw_nds:
-          example: 4.45
-          type: number
-          description: VAT on Wildberries Remuneration
-        ppvz_office_name:
-          example: Пункт самовывоза (ПВЗ)
-          type: string
-          description: Name of delivery office
-        ppvz_office_id:
-          example: 105383
-          type: integer
-          description: Office number
-        ppvz_supplier_id:
-          example: 186465
-          type: integer
-          description: Partner number
-        ppvz_supplier_name:
-          example: ИП Жасмин
-          type: string
-          description: Partner
-        ppvz_inn:
-          example: '010101010101'
-          type: string
-          description: Taxpayer identification number (TIN) of the partner
-        declaration_number:
-          example: ''
-          type: string
-          description: Customs declaration number
-        bonus_type_name:
-          example: Штраф МП. Невыполненный заказ (отмена клиентом после недовоза)
-          type: string
-          description: |
-            Types of Logistics, Penalties, and Wildberries Reward Adjustments.<br>
-            The field will be in the response if a value exists
-        sticker_id:
-          example: '1964038895'
-          type: string
-          description: The digital value of the sticker that is attached to the item during the order assembly process using the Marketplace scheme
-        site_country:
-          example: RU
-          type: string
-          description: Country of sale
-        srv_dbs:
-          example: true
-          type: boolean
-          description: A sign of a paid delivery service
-        penalty:
-          example: 231.35
-          type: number
-          description: Total fines
-        additional_payment:
-          example: 0
-          type: number
-          description: Wildberries Reward Adjustment
-        rebill_logistic_cost:
-          example: 1.349
-          type: number
-          description: Reimbursement of freight costs/warehouse operations with items
-        rebill_logistic_org:
-          example: ИП Иванов Иван Иванович(123456789012)
-          type: string
-          description: |
-            Organizer of transport.<br>
-            The field will be in the response if there is a value
-        storage_fee:
-          type: number
-          description: Storage
-          example: 12647.29
-        deduction:
-          type: number
-          description: Deductions
-          example: 6354
-        acceptance:
-          type: number
-          description: Acceptance expenses
-          example: 865
-        assembly_id:
-          type: integer
-          description: Assembly task number
-          example: 2816993144
-        kiz:
-          example: "0102900000376311210G2CIS?ehge)S\x1D91002A\x1D92F9Qof4FDo/31Icm14kmtuVYQzLypxm3HWkC1vQ/+pVVjm1dNAth1laFMoAGn7yEMWlTjxIe7lQnJqZ7TRZhlHQ=="
-          type: string
-          description: |
-            Labeling code [Chestny ZNAK](https://chestnyznak.ru/en).<br>
-            The field will be in the response if value exists
-        srid:
-          example: 0f1c3999172603062979867564654dac5b702849
-          type: string
-          description: |
-            The unique identifier for the order.
-
-            Note for those using the Marketplace API: `srid` is equal to `rid` in assembly tasks methods responses
-        report_type:
-          type: integer
-          enum:
-            - 1
-            - 2
-            - 3
-          description: "Report type:\n  - `1`\_— general\n  - `2`\_— by purchase\n  - `3` — by purchase for Georgia\n"
-          example: 1
-        is_legal_entity:
-          type: boolean
-          description: B2B sale attribute
-          example: false
-        trbx_id:
-          type: string
-          description: Item processing master case No.
-          example: WB-TRBX-1234567
-        installment_cofinancing_amount:
-          type: number
-          description: Discount on the co-financing programme
-          example: 0
-        wibes_wb_discount_percent:
-          type: number
-          description: Wibes discount, %
-          example: 1
-        cashback_amount:
-          type: number
-          description: Amount withheld for accured loyalty program points
-          example: 0
-        cashback_discount:
-          type: number
-          description: Reimbursement of the Loyalty Program
-          example: 0
-        cashback_commission_change:
-          type: number
-          format: decimal
-          description: Loyalty program participation cost
-          example: 0
-        order_uid:
-          type: string
-          description: Transaction ID. Orders in the same buyer's cart will have the same `order_uid`
-          example: id375f16c4bec295d9995393af803ff7b
-        payment_schedule:
-          type: number
-          format: decimal
-          description: One-time instant money withdrawal rate
-          example: 0
-        delivery_method:
-          type: string
-          description: Sale method and cargo type
-          example: FBS, (МГТ)
-        seller_promo_id:
-          type: integer
-          description: Seller own promo ID with additional discount
-          example: 14350
-        seller_promo_discount:
-          type: number
-          description: Additional discount from seller promo, %
-          example: 3
-        loyalty_id:
-          type: integer
-          description: Seller loyalty program discount ID
-          example: 0
-        loyalty_discount:
-          type: number
-          description: Seller loyalty program discount, %
-          example: 0
-        uuid_promocode:
-          type: string
-          description: Promo code ID
-          example: ''
-        sale_price_promocode_discount_prc:
-          type: number
-          description: Promo code discount, %
-          example: 0
-        article_substitution:
-          type: string
-          description: Promo item number ID
-          example: ''
-        sale_price_affiliated_discount_prc:
-          type: number
-          description: Promo item number discount, %
-          example: 0
-        agency_vat:
-          type: number
-          description: |
-            Tax agent VAT withholding, %. Only for sellers from Kyrgyzstan.<br>
-            The field will be in the response if value exists
-          example: 0
-        sale_price_wholesale_discount_prc:
-          type: number
-          description: Wholesale discount for businesses, %
-          example: 0
-        b2b_customer_tin:
-          type: string
-          description: Taxpayer identification number of B2B buyer
-          example: '010101010101'
+          description: Request date and time
   responses:
     '401':
       description: Unauthorized
@@ -2287,7 +2011,7 @@ components:
                 description: Internal error code
               requestId:
                 type: string
-                description: Unique request ID
+                description: Request ID
               origin:
                 type: string
                 description: WB internal service ID
@@ -2306,7 +2030,7 @@ components:
             detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
             code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
             requestId: 7b80742415072fe8b6b7f7761f1d1211
-            origin: s2s-api-auth-catalog
+            origin: ag-marketplace
             status: 401
             statusText: Unauthorized
             timestamp: '2024-09-30T06:52:38Z'
@@ -2322,10 +2046,53 @@ components:
                 description: Error title
               detail:
                 type: string
-                description: Error details. The error is only returned to services from the [Solutions for business Catalog](https://dev.wildberries.ru/business-solutions)
+                description: Error details. The error is only returned to services from the [Solutions for business Catalog](/business-solutions)
           example:
             title: payment required
             detail: wb solution for business has insufficient funds on its balance. please top up the balance in the company's personal account https://dev.wildberries.ru/company
+    '403':
+      description: Access denied
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Error title
+              detail:
+                type: string
+                description: Error details
+              code:
+                type: string
+                description: Internal error code
+              requestId:
+                type: string
+                description: Request ID
+              origin:
+                type: string
+                description: WB internal service ID
+              status:
+                type: number
+                description: HTTP status code
+              statusText:
+                type: string
+                description: Text of the HTTP status code
+              timestamp:
+                type: string
+                format: date-time
+                description: Request date and time
+          examples:
+            Response403TokenCategory:
+              value:
+                status: 403
+                statusText: Forbidden
+                title: Forbidden
+                detail: scope is not allowed for this resource
+                requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+                origin: ag-marketplace
+                timestamp: '2026-09-03T13:55:15Z'
+              description: Invalid token category
     '429':
       description: Too many requests
       content:
@@ -2344,7 +2111,7 @@ components:
                 description: Internal error code
               requestId:
                 type: string
-                description: Unique request ID
+                description: Request ID
               origin:
                 type: string
                 description: WB internal service ID
@@ -2363,37 +2130,126 @@ components:
             detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
             code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
             requestId: 9d3c02cc698f8b041c661a7c28bed293
-            origin: s2s-api-auth-catalog
+            origin: ag-marketplace
             status: 429
             statusText: Too Many Requests
             timestamp: '2024-09-30T06:52:38Z'
-    response400FinancialReports:
+    response400SalesReports:
       description: Bad request
       content:
         application/problem+json:
           schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
             type: object
             properties:
               status:
-                type: integer
-                description: HTTP status code
-                example: 400
+                $ref: '#/components/schemas/Status'
               title:
-                type: string
-                description: Error title
-                example: GetReportDetailByPeriodNB decode error
+                $ref: '#/components/schemas/Title'
               detail:
-                type: string
-                description: Error details
-                example: 'GetReportDetailByPeriodNB decode error: missing dateTo params'
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Request ID
-                example: b065c204-c5f7-431b-b12c-d4c2cc6347ec
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: WB internal service ID
-                example: open-api-finreports
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 400
+            title: GetReportDetailByPeriodNBAndNNB decode error
+            detail: 'GetReportDetailByPeriodNBAndNNB decode error: Key: ''FinancialDetailedByPeriodRequestV4.DateTo'' Error:Field validation for ''DateTo'' failed on the ''required'' tag'
+            requestId: b065c204-c5f7-431b-b12c-d4c2cc6347ec
+            origin: open-api-finreports
+    response400AcquiringReports:
+      description: Bad request
+      content:
+        application/problem+json:
+          schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
+            type: object
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              title:
+                $ref: '#/components/schemas/Title'
+              detail:
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
+              origin:
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 400
+            title: GetAcquiringGeneralReport decode error
+            detail: 'GetAcquiringGeneralReport decode error: Key: ''AcquiringGeneralReportRequestV2.DateTo'' Error:Field validation for ''DateTo'' failed on the ''required'' tag'
+            requestId: 4950c661-9056-4baa-a0ed-c7e498c4a557
+            origin: open-api-finreports
+    response404SalesReports:
+      description: Not found
+      content:
+        application/problem+json:
+          schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
+            type: object
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              title:
+                $ref: '#/components/schemas/Title'
+              detail:
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
+              origin:
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 404
+            title: GetDetailsByReportID error
+            detail: 'GetDetailsByReportID error: generate meta key: get report data: report id not found'
+            requestId: 4565feab-860b-493c-ad8d-6eda4d1902db
+            origin: open-api-finreports
+    response404AcquiringReports:
+      description: Not found
+      content:
+        application/problem+json:
+          schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
+            type: object
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              title:
+                $ref: '#/components/schemas/Title'
+              detail:
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
+              origin:
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 404
+            title: GetAcquiringReportByReportID usecase error
+            detail: 'GetAcquiringReportByReportID usecase error: generate meta key: get report data: report id not found'
+            requestId: b8c4a3db-2860-4df6-99dc-10602ddbc003
+            origin: open-api-finreports
     Responses400List:
       description: Bad request
       content:
@@ -2402,20 +2258,15 @@ components:
             type: object
             properties:
               title:
-                type: string
-                description: Error title
+                $ref: '#/components/schemas/Title'
               status:
-                type: number
-                description: HTTP status code
+                $ref: '#/components/schemas/Status'
               detail:
-                type: string
-                description: Error details
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Unique request ID
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: WB internal service ID
+                $ref: '#/components/schemas/Origin'
           examples:
             BadSort&Orders:
               description: Parameters sort and order cannot be specified separately
@@ -2441,20 +2292,16 @@ components:
             type: object
             properties:
               title:
-                type: string
-                description: Error title
+                $ref: '#/components/schemas/Title'
               status:
                 type: number
                 description: HTTP status code
               detail:
-                type: string
-                description: Error details
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Unique request ID
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: WB internal service ID
+                $ref: '#/components/schemas/Origin'
           example:
             title: Bad Request
             status: 400
@@ -2469,20 +2316,16 @@ components:
             type: object
             properties:
               title:
-                type: string
-                description: Error title
+                $ref: '#/components/schemas/Title'
               status:
                 type: number
                 description: HTTP status code
               detail:
-                type: string
-                description: Error details
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Unique request ID
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: WB internal service ID
+                $ref: '#/components/schemas/Origin'
           examples:
             badRequestBodyElement:
               description: Incorrect request body
@@ -2505,3 +2348,25 @@ components:
       type: apiKey
       name: Authorization
       in: header
+  examples:
+    Response403TokenCategory:
+      value:
+        status: 403
+        statusText: Forbidden
+        title: Forbidden
+        detail: scope is not allowed for this resource
+        requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+        origin: ag-marketplace
+        timestamp: '2026-09-03T13:55:15Z'
+      description: Invalid token category
+    Response403TokenType:
+      value:
+        title: forbidden
+        detail: base token is not allowed
+        code: base token is not allowed for this path
+        requestId: 722199b2e15bbca48cc1d488a7989976
+        origin: ag-marketplace
+        status: 403
+        statusText: Forbidden
+        timestamp: '2026-05-25T02:47:09Z'
+      description: Invalid token type

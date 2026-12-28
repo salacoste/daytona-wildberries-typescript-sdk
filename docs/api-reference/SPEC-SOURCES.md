@@ -85,6 +85,8 @@ snapshot and reports but omits all three scripts from the historical workflow.
 2. `tools/parse-etalon.cjs` converted the raw YAML into per-module JSON in `parsed/`.
 3. `tools/wb-conformance.cjs` generated `conformance-report.md` from the parsed specs.
 
+2026-12-28 (task-428): `13-finances` was refreshed with a plain `curl` (HTTP 200, no 498 challenge). Its `parsed/13-finances.json` was regenerated with an uncommitted one-off js-yaml script. That script reproduced the committed JSON exactly from the matching raw-yaml at `9ab7a1e6bc` before it was used.
+
 ## Artifacts in this directory
 
 - `raw-yaml/` — the 12 OpenAPI specs (9 live + 3 stopgap). **The etalon.**

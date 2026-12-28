@@ -7,6 +7,7 @@ paths:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsCategories
       x-readonly-method: true
       x-category: documents
       tags:
@@ -15,14 +16,18 @@ paths:
         - HeaderApiKey: []
       summary: Категории документов
       description: |
-        Метод возвращает категории документов для получения [списка документов продавца](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get).
+        Метод возвращает категории документов для получения [списка документов продавца](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 10 сек | 1 запрос | 10 сек | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Сервисный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый с секретом | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       parameters:
         - $ref: '#/components/parameters/LocaleCat'
@@ -35,12 +40,18 @@ paths:
                 $ref: '#/components/schemas/GetCategories'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/list:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsList
       x-readonly-method: true
       x-category: documents
       security:
@@ -49,14 +60,18 @@ paths:
         - Документы
       summary: Список документов
       description: |
-        Метод возвращает список документов продавца. Вы можете получить [один](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1download/get) или [несколько](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1download~1all/post) документов из полученного списка.
+        Метод возвращает список документов продавца. Вы можете получить [один](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsDownload) или [несколько](/openapi/documents-and-accounting#tag/documents/operation/postV1DocumentsDownloadAll) документов из полученного списка.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 10 сек | 1 запрос | 10 сек | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Сервисный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый с секретом | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       parameters:
         - $ref: '#/components/parameters/LocaleList'
@@ -65,72 +80,72 @@ paths:
           schema:
             type: string
             format: date
-            description: Начало периода. Только вместе с `endTime`
             example: '2024-07-09'
+          description: Начало периода. Только вместе с `endTime`
         - in: query
           name: endTime
           schema:
             type: string
             format: date
-            description: Конец периода. Только вместе с `beginTime`
             example: '2024-07-15'
+          description: Конец периода. Только вместе с `beginTime`
         - in: query
           name: sort
           schema:
             type: string
-            description: |
-              Сортировка:
-                - `date` — по дате создания документа
-                - `category` — по категории (только при `locale=ru`)
-
-              Только вместе с `order`
             enum:
               - date
               - category
             default: date
             example: category
+          description: |
+            Сортировка:
+              - `date` — по дате создания документа
+              - `category` — по категории (только при `locale=ru`)
+
+            Только вместе с `order`
         - in: query
           name: order
           schema:
             type: string
-            description: |
-              Сортировка:
-                - `desc` — по убыванию
-                - `asc` — по возрастанию
-
-              Только вместе с `sort`
             enum:
               - desc
               - asc
             default: desc
             example: asc
+          description: |
+            Сортировка:
+              - `desc` — по убыванию
+              - `asc` — по возрастанию
+
+            Только вместе с `sort`
         - in: query
           name: category
           schema:
             type: string
-            description: ID [категории документов](./financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1categories/get) из поля `name`
             example: redeem-notification
+          description: ID [категории документов](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) из поля `name`
         - in: query
           name: serviceName
           schema:
             type: string
-            description: Уникальный ID документа
             example: redeem-notification-44841941
+          description: Уникальный ID документа
         - in: query
           name: limit
           schema:
             type: integer
-            description: Максимальное количество строк ответа
             default: 50
             maximum: 50
             example: 10
+          description: Максимальное количество строк ответа
         - in: query
           name: offset
           schema:
             type: integer
-            description: После какой строки выдавать данные
             default: 0
             example: 90
+          description: После какой строки выдавать данные
       responses:
         '200':
           description: Успешно
@@ -142,12 +157,18 @@ paths:
           $ref: '#/components/responses/Responses400List'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/download:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsDownload
       x-readonly-method: true
       x-category: documents
       security:
@@ -156,14 +177,18 @@ paths:
         - Документы
       summary: Получить документ
       description: |
-        Метод загружает один документ из [списка документов продавца](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get).
+        Метод загружает один документ из [списка документов продавца](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 10 сек | 1 запрос | 10 сек | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Сервисный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый с секретом | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       parameters:
         - in: query
@@ -171,15 +196,15 @@ paths:
           name: serviceName
           schema:
             type: string
-            description: Уникальный ID документа
             example: redeem-notification-44841941
+          description: Уникальный ID документа
         - in: query
           required: true
           name: extension
           schema:
             type: string
-            description: Формат документа
             example: zip
+          description: Формат документа
       responses:
         '200':
           description: Успешно
@@ -191,12 +216,18 @@ paths:
           $ref: '#/components/responses/Responses400Download'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/download/all:
     servers:
       - url: https://documents-api.wildberries.ru
     post:
+      operationId: postV1DocumentsDownloadAll
       x-readonly-method: true
       x-category: documents
       security:
@@ -205,14 +236,18 @@ paths:
         - Документы
       summary: Получить документы
       description: |
-        Метод загружает несколько документов из [списка документов продавца](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get).
+        Метод загружает несколько документов из [списка документов продавца](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 5 мин | 1 запрос | 5 мин | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 5 минут | 1 запрос | 5 минут | 5 запросов |
+        | Сервисный | 5 минут | 1 запрос | 5 минут | 5 запросов |
+        | Базовый с секретом | 5 минут | 1 запрос | 5 минут | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       requestBody:
         content:
@@ -236,5 +271,10 @@ paths:
           $ref: '#/components/responses/Responses400DownloadAll'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
