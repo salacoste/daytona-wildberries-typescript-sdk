@@ -87,7 +87,7 @@
  * - "Access denied": Only the profile owner can manage users
  * - "User not found": Verify user ID via getUsers() before updating/deleting
  *
- * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+ * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
  */
 
 import {

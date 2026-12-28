@@ -148,4 +148,4 @@ for (const user of users) {
 
 - [API Reference: UserManagementModule](/api/classes/UserManagementModule)
 - [User Management Guide](/guides/user-management)
-- [Official WB API — Seller user management](https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca)
+- [Official WB API — Seller user management](https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement)

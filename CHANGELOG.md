@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **task-433** — Updated the WB doc deep links in `src/` JSDoc, guides, module pages
+  and examples to WB's current names. The old transliterated tag anchors
+  (`#tag/Vvedenie`, `#tag/Ceny-i-skidki`, `#tag/Chat-s-pokupatelyami`, ...) now use the
+  `x-tagKey` from WB's swagger (`#tag/introduction`, `#tag/pricesAndDiscounts`,
+  `#tag/buyersChat`, ...). Operation links use `#tag/<tagKey>/operation/<operationId>`,
+  and removed chapter slugs that served WB's home page (`/openapi/tariffs`, `fbw-api`,
+  `fbs-api`, ...) point at the live chapters. `npm run validate:wb-anchors` re-checks
+  the links against the live swagger.
+
 ## [8.2.0] - 2026-12-28
 
 ### Added

@@ -35,7 +35,7 @@ export class UserManagementModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * const result = await sdk.userManagement.createInvite({
@@ -89,7 +89,7 @@ export class UserManagementModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * const result = await sdk.userManagement.getUsers({ limit: 50, offset: 0 });
@@ -127,7 +127,7 @@ export class UserManagementModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * await sdk.userManagement.updateUserAccess({
@@ -167,7 +167,7 @@ export class UserManagementModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * await sdk.userManagement.deleteUser(12345);

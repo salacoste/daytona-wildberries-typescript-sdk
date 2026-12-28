@@ -51,7 +51,7 @@
  * - tariff-comparison.ts - Compare tariff types
  * - orders-fbw-fulfillment.ts - FBW supply management
  *
- * @see {@link https://dev.wildberries.ru/openapi/fbw-api} - Official FBW API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbw} - Official FBW API documentation
  */
 
 import {

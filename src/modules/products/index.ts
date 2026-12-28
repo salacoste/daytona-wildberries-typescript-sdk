@@ -513,7 +513,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/categoriesSubcategoriesAndCharacteristics}
    * @example
    * ```typescript
    * // Получить первую страницу брендов для предмета 1234
@@ -1503,7 +1503,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.createUploadTask([
@@ -1536,7 +1536,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.createTaskSize([
@@ -1568,7 +1568,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.createTaskClubDiscount([
@@ -1606,7 +1606,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki} - Prices and Discounts
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts} - Prices and Discounts
    * @example
    * ```typescript
    * const result = await sdk.products.createUploadTaskB2bWholesale([
@@ -1645,7 +1645,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getHistoryTasks({ uploadID: 12345 });
@@ -1675,7 +1675,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getGoodsTask({ limit: 100, uploadID: 12345 });
@@ -1707,7 +1707,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getBufferTasks({ uploadID: 12345 });
@@ -1737,7 +1737,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getBufferGoodsTask({ limit: 100, uploadID: 12345 });
@@ -1772,7 +1772,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getGoodsFilter({ limit: 1000, offset: 0 });
@@ -1805,7 +1805,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.createGoodsFilter({ nmList: [12345678, 87654321] });
@@ -1836,7 +1836,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getSizeNm({ limit: 100, nmID: 12345678 });
@@ -1870,7 +1870,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny-i-skidki}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts}
    * @example
    * ```typescript
    * const result = await sdk.products.getQuarantineGoods({ limit: 100, offset: 0 });
@@ -1907,7 +1907,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ostatki-na-skladah-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehousesInventory}
    * @example
    * ```typescript
    * const result = await sdk.products.getStocks(12345, { chrtIds: [12345678, 12345679] });
@@ -1938,7 +1938,7 @@ export class ProductsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {WarehouseStocksUpdateBlockError} 406 — Warehouse is processing (maintenance); retry later
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ostatki-na-skladah-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehousesInventory}
    * @example
    * ```typescript
    * await sdk.products.updateStock(12345, {
@@ -1969,7 +1969,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Ostatki-na-skladah-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehousesInventory}
    * @example
    * ```typescript
    * await sdk.products.deleteStock(12345, { chrtIds: [12345678, 12345679] });
@@ -1995,7 +1995,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * const result = await sdk.products.offices();
@@ -2020,7 +2020,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * const result = await sdk.products.warehouses();
@@ -2050,7 +2050,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * const result = await sdk.products.createWarehouse({ name: 'Main Warehouse', officeId: 1 });
@@ -2082,7 +2082,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * await sdk.products.updateWarehouse(12345, { name: 'Updated Warehouse', officeId: 2 });
@@ -2112,7 +2112,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * await sdk.products.deleteWarehouse(12345);
@@ -2139,7 +2139,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * const result = await sdk.products.getWarehousesContact(12345);
@@ -2170,7 +2170,7 @@ export class ProductsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Sklady-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses}
    * @example
    * ```typescript
    * await sdk.products.updateWarehousesContact(12345, {

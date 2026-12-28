@@ -62,7 +62,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Proverka-podklyucheniya-k-WB-API}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/connectionCheck}
    * @example
    * ```typescript
    * const result = await sdk.general.ping();
@@ -96,7 +96,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/API-novostej}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/newsApi}
    * @example
    * ```typescript
    * const result = await sdk.general.news({ from: '2024-01-01' });
@@ -183,7 +183,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Informaciya-o-prodavce}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerInformation}
    * @example
    * ```typescript
    * const seller = await sdk.general.sellerInfo();
@@ -219,7 +219,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * const result = await sdk.general.createInvite({
@@ -264,7 +264,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * const result = await sdk.general.getUsers({ limit: 50 });
@@ -304,7 +304,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * await sdk.general.updateUserAccess({
@@ -348,7 +348,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca}
+   * @see {@link https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement}
    * @example
    * ```typescript
    * await sdk.general.deleteUser(12345);
@@ -382,7 +382,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
    * @since 3.5.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/Informaciya-o-prodavce/operation/getCommonV1Subscriptions}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/sellerInformation/operation/getV1Subscriptions}
    * @example
    * ```typescript
    * const jam = await sdk.general.getJamSubscription();
@@ -417,7 +417,7 @@ export class GeneralModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
    * @since 3.5.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/Informaciya-o-prodavce/operation/getCommonV1Rating}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/sellerInformation/operation/getV1Rating}
    * @example
    * ```typescript
    * const rating = await sdk.general.getSellerRating();
@@ -456,7 +456,7 @@ export class GeneralModule {
    * @throws {ValidationError} When request data is invalid (e.g., wrong locale value) (400)
    * @throws {NetworkError} When network request fails or times out
    * @since 3.16.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/Informaciya-o-prodavce/operation/getCommonV1TariffConstructorOptions}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/api-information#tag/sellerInformation/operation/getV1TariffConstructorOptions}
    * @example
    * ```typescript
    * const info = await sdk.general.getTariffConstructorOptions({ locale: 'ru' });

@@ -49,7 +49,7 @@
  * ```
  *
  * **API Documentation:**
- * @see {@link https://dev.wildberries.ru/openapi/common} - General Module API Reference
+ * @see {@link https://dev.wildberries.ru/openapi/api-information} - General Module API Reference
  * @see {@link ../docs/api/classes/GeneralModule.html} - GeneralModule Class Reference
  * @see {@link ../docs/api/classes/GeneralModule.html#ping} - ping() Method Documentation
  * @see {@link ../docs/api/classes/GeneralModule.html#news} - news() Method Documentation
@@ -73,7 +73,7 @@
  * - "Timeout": Network connectivity or API downtime
  * - "Empty news": No recent announcements from Wildberries
  *
- * @see {@link https://dev.wildberries.ru/openapi/general-api} - Official General API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/api-information} - Official General API documentation
  */
 
 import { GeneralModule } from '../src/modules/general';

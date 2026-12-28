@@ -63,7 +63,7 @@
  *
  * **API Documentation:**
  * @see {@link https://dev.wildberries.ru/openapi/} - Official Wildberries API Documentation
- * @see {@link https://dev.wildberries.ru/openapi/common} - General Module API Reference
+ * @see {@link https://dev.wildberries.ru/openapi/api-information} - General Module API Reference
  * @see {@link ../docs/api/classes/WildberriesSDK.html} - SDK Class Documentation
  * @see {@link ../docs/api/classes/GeneralModule.html} - General Module Documentation
  * @see {@link ../README.md} - SDK Quick Start Guide

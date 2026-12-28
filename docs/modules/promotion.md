@@ -1528,7 +1528,7 @@ await sdk.promotion.pauseCampaign(campaignId);   // Pause
 ### API Reference
 
 - [PromotionModule Class](/api/classes/PromotionModule) - TypeDoc generated reference
-- [Wildberries Advertising API](https://dev.wildberries.ru/openapi/work-with-advertising-campaigns) - Official API documentation
+- [Wildberries Advertising API](https://dev.wildberries.ru/openapi/promotion) - Official API documentation
 
 ### Related Modules
 

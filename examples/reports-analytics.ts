@@ -82,7 +82,7 @@
  * - "Excise report empty": No regulated goods or wrong date range
  * - "Locale not supported": Only ru/en/zh available for reports
  *
- * @see {@link https://dev.wildberries.ru/openapi/statistics-api} - Official Reports API
+ * @see {@link https://dev.wildberries.ru/openapi/reports} - Official Reports API
  */
 
 import {

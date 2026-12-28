@@ -537,4 +537,4 @@ console.log(`Всего выполненных заказов на самовы�
 
 - [Справочник API: InStorePickupModule](/api/classes/InStorePickupModule)
 - [Справочник модуля самовывоза](/modules/in-store-pickup)
-- [Официальное API WB Click-and-Collect](https://dev.wildberries.ru/openapi/orders-click-collect)
+- [Официальное API WB Click-and-Collect](https://dev.wildberries.ru/openapi/in-store-pickup)

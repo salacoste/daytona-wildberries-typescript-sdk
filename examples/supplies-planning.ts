@@ -60,7 +60,7 @@
  * - tariff-comparison.ts - Focused on tariff analysis
  * - orders-fbw-fulfillment.ts - Complete FBW workflow
  *
- * @see {@link https://dev.wildberries.ru/openapi/fbw-api} - Official FBW API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbw} - Official FBW API documentation
  */
 
 import {

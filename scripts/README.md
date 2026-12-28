@@ -150,6 +150,18 @@ Unit tests: `tests/unit/scripts/validate-anchors.test.ts`.
 
 Unit tests: `tests/unit/scripts/validate-shards.test.ts`.
 
+#### `check-wb-doc-anchors.mjs` — WB doc anchors
+
+Checks every `dev.wildberries.ru/openapi/<chapter>#tag/<anchor>` link (and chapter-only links) in the living docs (`src/`, `examples/`, `docs/guides`, `docs/modules`, `docs/getting-started`, README, CLAUDE.md) against the tags of WB's live swagger YAMLs. WB's anchor for a tag is its `x-tagKey`; an operation is `#tag/<tagKey>/operation/<operationId>`. A stale anchor still loads the chapter page, so `validate:links` cannot catch it. Needs network, so it is not part of CI.
+
+```bash
+npm run validate:wb-anchors                                  # fetch the live YAMLs and check
+node scripts/check-wb-doc-anchors.mjs --save /tmp/wb-specs   # also keep the fetched YAMLs
+node scripts/check-wb-doc-anchors.mjs --specs /tmp/wb-specs  # reuse saved YAMLs (offline)
+```
+
+Exits 1 and lists `file:line` for each unknown chapter, renamed chapter, unknown tag, unknown operation or legacy `paths/...` anchor. Section slugs after a tag (for example `#tag/introduction/Limity-zaprosov`) are not validated.
+
 ---
 
 ### Performance Benchmarking

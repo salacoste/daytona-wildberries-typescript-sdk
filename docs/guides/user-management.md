@@ -707,4 +707,4 @@ async function inviteWithLogging(phone: string, position: string) {
 - [API Reference: GeneralModule](/api/classes/GeneralModule)
 - [Rate Limits Configuration](/src/config/general-rate-limits.ts)
 - [Types Reference](/src/types/general.types.ts)
-- [Official WB User Management API](https://dev.wildberries.ru/openapi/api-information#tag/Upravlenie-polzovatelyami-prodavca)
+- [Official WB User Management API](https://dev.wildberries.ru/openapi/api-information#tag/sellerUserManagement)

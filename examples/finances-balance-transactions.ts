@@ -75,7 +75,7 @@
  * - "Balance not updated": Balance updates after order completion and payout processing
  * - "Withdrawal amount differs": Some funds may be held for returns or pending payouts
  *
- * @see {@link https://dev.wildberries.ru/openapi/financial-operations} - Official Finances API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/documents-and-accounting} - Official Finances API documentation
  */
 
 import {

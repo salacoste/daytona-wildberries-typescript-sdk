@@ -68,6 +68,6 @@ The v2 endpoint keeps the same rate limit as item-rating v1: **3 requests per mi
 
 ## References
 
-- [Wildberries Item Rating v2](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV2ItemRating)
-- [Deprecated Item Rating v1](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating)
-- [Deprecated hidden-from-catalog report](https://dev.wildberries.ru/docs/openapi/reports#tag/Zablokirovannye-kartochki/paths/~1api~1v1~1analytics~1banned-products~1shadowed/get)
+- [Wildberries Item Rating v2](https://dev.wildberries.ru/docs/openapi/analytics#tag/itemRating/operation/postV2ItemRating)
+- [Deprecated Item Rating v1](https://dev.wildberries.ru/docs/openapi/analytics#tag/itemRating)
+- [Deprecated hidden-from-catalog report](https://dev.wildberries.ru/docs/openapi/reports#tag/blockedItems)

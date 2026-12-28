@@ -78,7 +78,7 @@
  * - "Search data missing": Search report row limits depend on your seller tariff
  *   (standard vs. advanced); the report is built from organic search traffic
  *
- * @see {@link https://dev.wildberries.ru/openapi/seller-analytics} - Official Analytics API
+ * @see {@link https://dev.wildberries.ru/openapi/analytics} - Official Analytics API
  */
 
 import { randomUUID } from 'node:crypto';

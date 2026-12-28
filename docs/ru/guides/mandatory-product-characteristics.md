@@ -478,7 +478,7 @@ try {
 
 - [Работа с карточками товаров](/ru/guides/working-with-product-cards) — Полное руководство по управлению карточками
 - [Справочник API: ProductsModule](/api/classes/ProductsModule) — Полная документация методов
-- [WB API: Характеристики товаров](https://dev.wildberries.ru/docs/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki) — Официальная документация WB
+- [WB API: Характеристики товаров](https://dev.wildberries.ru/docs/openapi/item-management#tag/categoriesSubcategoriesAndCharacteristics) — Официальная документация WB
 - [Анонс WB 06.05.2026](https://dev.wildberries.ru/release-notes) — Анонс WB, вводящий флаги `existNamedField` и `hasFilter` в `SubjectCharacteristic`
 - [CHANGELOG v3.10.2](/CHANGELOG#3102---2026-05-06-hotfix) — Хотфикс SDK: обновлены `validateRequiredCharacteristics` + `validateMergedCardVariants` для роутинга `existNamedField`; сообщение миграции
 - [Руководство по объединению карточек](/ru/guides/product-card-merging) — Полное руководство по объединённым карточкам (imtID, варианты, распределение трафика)

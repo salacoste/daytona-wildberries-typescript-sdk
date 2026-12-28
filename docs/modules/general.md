@@ -168,7 +168,7 @@ try {
 }
 ```
 
-**See Also:** [Official API Documentation](https://dev.wildberries.ru/openapi/api-information#tag/Proverka-podklyucheniya-k-WB-API)
+**See Also:** [Official API Documentation](https://dev.wildberries.ru/openapi/api-information#tag/connectionCheck)
 
 ---
 
@@ -247,7 +247,7 @@ newsFromId.data.slice(0, 3).forEach((item, index) => {
 });
 ```
 
-**See Also:** [Official API Documentation](https://dev.wildberries.ru/openapi/api-information#tag/API-novostej)
+**See Also:** [Official API Documentation](https://dev.wildberries.ru/openapi/api-information#tag/newsApi)
 
 ---
 
@@ -303,7 +303,7 @@ try {
 }
 ```
 
-**See Also:** [Official API Documentation](https://dev.wildberries.ru/openapi/api-information#tag/Informaciya-o-prodavce)
+**See Also:** [Official API Documentation](https://dev.wildberries.ru/openapi/api-information#tag/sellerInformation)
 
 ---
 
@@ -364,7 +364,7 @@ if (jam.state === 'active') {
 }
 ```
 
-**See Also:** [Official API Documentation](https://dev.wildberries.ru/docs/openapi/api-information#tag/Informaciya-o-prodavce/operation/getCommonV1Subscriptions) | [Jam Subscription Detection Guide](/guides/jam-subscription)
+**See Also:** [Official API Documentation](https://dev.wildberries.ru/docs/openapi/api-information#tag/sellerInformation/operation/getV1Subscriptions) | [Jam Subscription Detection Guide](/guides/jam-subscription)
 
 ---
 
@@ -400,7 +400,7 @@ const rating = await sdk.general.getSellerRating();
 console.log(`Rating: ${rating.valuation} (${rating.feedbackCount} reviews)`);
 ```
 
-**See Also:** [Official API Documentation](https://dev.wildberries.ru/docs/openapi/api-information#tag/Informaciya-o-prodavce/operation/getCommonV1Rating)
+**See Also:** [Official API Documentation](https://dev.wildberries.ru/docs/openapi/api-information#tag/sellerInformation/operation/getV1Rating)
 
 ---
 

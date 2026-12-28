@@ -223,7 +223,7 @@ beforeEach(() => {
 ## Дополнительные ресурсы
 
 - Объявление WB API: https://dev.wildberries.ru/release-notes (14 мая 2026)
-- Справочник WB API: https://dev.wildberries.ru/openapi/user-communication#tag/Chat-s-pokupatelyami
+- Справочник WB API: https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat
 - SDK CHANGELOG v3.13.0: [CHANGELOG.md](../../../CHANGELOG.md)
 - Документация метода `getSellerChats()`: `sdk.communications.getSellerChats()`
 - Документация метода `createSellerMessage()`: `sdk.communications.createSellerMessage(data)`

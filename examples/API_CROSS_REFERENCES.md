@@ -24,7 +24,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/common
+- https://dev.wildberries.ru/openapi/api-information
 
 **SDK methods**
 
@@ -42,7 +42,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki
+- https://dev.wildberries.ru/openapi/item-management#tag/categoriesSubcategoriesAndCharacteristics
 
 **SDK methods**
 
@@ -58,7 +58,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/work-with-products#tag/Soderzhanie-kartochek
+- https://dev.wildberries.ru/openapi/item-management#tag/listings
 
 **SDK methods**
 
@@ -77,8 +77,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/work-with-products#tag/Media - Media Upload API
-- https://dev.wildberries.ru/openapi/work-with-products#tag/Ceny - Pricing API
+- https://dev.wildberries.ru/openapi/item-management#tag/mediaFiles - Media Upload API
+- https://dev.wildberries.ru/openapi/item-management#tag/pricesAndDiscounts - Pricing API
 
 **SDK methods**
 
@@ -102,8 +102,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/work-with-products#tag/Marketplace - Warehouse API
-- https://dev.wildberries.ru/openapi/work-with-products#tag/Ostatki - Stock API
+- https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehouses - Warehouse API
+- https://dev.wildberries.ru/openapi/item-management#tag/sellerWarehousesInventory - Stock API
 
 **SDK methods**
 
@@ -154,7 +154,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/marketplace-seller#tag/Sborka-zakazov - FBS Orders API
+- https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsAssemblyOrders - FBS Orders API
 
 **SDK methods**
 
@@ -172,8 +172,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/marketplace-seller#tag/Postavki - FBS Supplies API
-- https://dev.wildberries.ru/openapi/marketplace-seller#tag/Etiketki - Stickers API
+- https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsSupplies - FBS Supplies API
+- https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsAssemblyOrders - Stickers API
 
 **SDK methods**
 
@@ -198,8 +198,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/wildberries-warehouse#tag/Postavki-FBW - FBW Supplies API
-- https://dev.wildberries.ru/openapi/wildberries-warehouse#tag/Koefficienty - Acceptance Coefficients API
+- https://dev.wildberries.ru/openapi/orders-fbw#tag/suppliesInformation - FBW Supplies API
+- https://dev.wildberries.ru/openapi/rates#tag/supplyRates/operation/getV1AcceptanceCoefficients - Acceptance Coefficients API
 
 **SDK methods**
 
@@ -222,7 +222,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/pickup#tag/Sborka-zakazov - Pickup Orders API
+- https://dev.wildberries.ru/openapi/in-store-pickup#tag/inStorePickupAssemblyOrders - Pickup Orders API
 
 **SDK methods**
 
@@ -255,8 +255,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/financial-operation#tag/Balans - Balance API
-- https://dev.wildberries.ru/openapi/financial-operation#tag/Tranzakcii - Transactions API
+- https://dev.wildberries.ru/openapi/documents-and-accounting#tag/balance - Balance API
+- https://dev.wildberries.ru/openapi/documents-and-accounting - Transactions API
 
 **SDK methods**
 
@@ -276,8 +276,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/financial-operation#tag/Otchety - Reports API
-- https://dev.wildberries.ru/openapi/financial-operation#tag/Vyplaty - Payouts API
+- https://dev.wildberries.ru/openapi/documents-and-accounting#tag/financialReports - Reports API
+- https://dev.wildberries.ru/openapi/documents-and-accounting - Payouts API
 
 **SDK methods**
 
@@ -301,8 +301,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/financial-operation - Finance API
-- https://dev.wildberries.ru/openapi/statistics - Statistics API (sales data)
+- https://dev.wildberries.ru/openapi/documents-and-accounting - Finance API
+- https://dev.wildberries.ru/openapi/reports - Statistics API (sales data)
 
 **SDK methods**
 
@@ -348,7 +348,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/statistics - Statistics/Reports API
+- https://dev.wildberries.ru/openapi/reports - Statistics/Reports API
 
 **SDK methods**
 
@@ -376,9 +376,9 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/communications#tag/Chaty - Chat API
-- https://dev.wildberries.ru/openapi/communications#tag/Voprosy - Questions API
-- https://dev.wildberries.ru/openapi/communications#tag/Otzyvy - Reviews API
+- https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat - Chat API
+- https://dev.wildberries.ru/openapi/customer-communication#tag/questions - Questions API
+- https://dev.wildberries.ru/openapi/customer-communication#tag/feedbacks - Reviews API
 
 **SDK methods**
 
@@ -402,8 +402,8 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/communications#tag/Otzyvy - Reviews API
-- https://dev.wildberries.ru/openapi/communications#tag/Voprosy - Questions API
+- https://dev.wildberries.ru/openapi/customer-communication#tag/feedbacks - Reviews API
+- https://dev.wildberries.ru/openapi/customer-communication#tag/questions - Questions API
 
 **SDK methods**
 
@@ -421,7 +421,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/communications - Complete Communications API
+- https://dev.wildberries.ru/openapi/customer-communication - Complete Communications API
 
 **SDK methods**
 
@@ -443,7 +443,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **Official API**
 
-- https://dev.wildberries.ru/openapi/tariffs - Tariffs API
+- https://dev.wildberries.ru/openapi/rates - Tariffs API
 
 **SDK methods**
 

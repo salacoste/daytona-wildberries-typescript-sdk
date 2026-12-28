@@ -476,7 +476,7 @@ Use this checklist to prepare before the April 29 deadline and to adopt the v3.1
 
 - [Working with Product Cards](/guides/working-with-product-cards) — Complete product card management guide
 - [API Reference: ProductsModule](/api/classes/ProductsModule) — Full method documentation
-- [WB API: Product Characteristics](https://dev.wildberries.ru/docs/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki) — Official WB documentation
+- [WB API: Product Characteristics](https://dev.wildberries.ru/docs/openapi/item-management#tag/categoriesSubcategoriesAndCharacteristics) — Official WB documentation
 - [WB 2026-05-06 announcement](https://dev.wildberries.ru/release-notes) — WB release notes introducing `existNamedField` and `hasFilter` flags on `SubjectCharacteristic`
 - [CHANGELOG v3.10.2](/CHANGELOG#3102---2026-05-06-hotfix) — SDK hotfix: `validateRequiredCharacteristics` + `validateMergedCardVariants` updated for `existNamedField` routing; migration message
 - [Product Card Merging Guide](/guides/product-card-merging) — Complete guide to merged cards (imtID, variants, traffic distribution)

@@ -111,8 +111,8 @@
  * - "Module permission errors": Verify API key has access to all three modules
  *
  * @see {@link https://dev.wildberries.ru/openapi/work-with-products} - Products API Documentation
- * @see {@link https://dev.wildberries.ru/openapi/marketplace} - Orders API Documentation
- * @see {@link https://dev.wildberries.ru/openapi/finances-reports} - Finances API Documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbs} - Orders API Documentation
+ * @see {@link https://dev.wildberries.ru/openapi/documents-and-accounting} - Finances API Documentation
  */
 
 import {

@@ -71,7 +71,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Analitika-prodavca-CSV}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/sellerAnalyticsCsv}
    * @example
    * const result = await sdk.analytics.getNmReportDownloads({});
    * console.log(result);
@@ -105,7 +105,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Analitika-prodavca-CSV}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/sellerAnalyticsCsv}
    * @example
    * const result = await sdk.analytics.createNmReportDownload({});
    * console.log(result);
@@ -145,7 +145,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Analitika-prodavca-CSV}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/sellerAnalyticsCsv}
    * @example
    * const result = await sdk.analytics.createDownloadsRetry({});
    * console.log(result);
@@ -178,7 +178,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Analitika-prodavca-CSV}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/sellerAnalyticsCsv}
    * @example
    * const result = await sdk.analytics.getDownloadsFile('downloadId-value');
    * console.log(result);
@@ -206,7 +206,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Poiskovye-zaprosy}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/searchQueriesForYourItems}
    * @example
    * const result = await sdk.analytics.createSearchReportReport({
    *   currentPeriod: { start: '2026-01-01', end: '2026-01-31' },
@@ -242,7 +242,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Poiskovye-zaprosy}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/searchQueriesForYourItems}
    * @example
    * const result = await sdk.analytics.createTableGroup({});
    * console.log(result);
@@ -274,7 +274,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Poiskovye-zaprosy}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/searchQueriesForYourItems}
    * @example
    * const result = await sdk.analytics.createTableDetail({});
    * console.log(result);
@@ -305,7 +305,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Poiskovye-zaprosy}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/searchQueriesForYourItems}
    * @example
    * const result = await sdk.analytics.createProductSearchText({});
    * console.log(result);
@@ -335,7 +335,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Poiskovye-zaprosy}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/searchQueriesForYourItems}
    * @example
    * const result = await sdk.analytics.createProductOrder({});
    * console.log(result);
@@ -364,7 +364,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Istoriya-ostatkov}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/stocksReport}
    * @example
    * const result = await sdk.analytics.createProductsGroup({});
    * console.log(result);
@@ -399,7 +399,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Istoriya-ostatkov}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/stocksReport}
    * @example
    * const result = await sdk.analytics.createProductsProduct({});
    * console.log(result);
@@ -442,7 +442,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Istoriya-ostatkov}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/stocksReport}
    * @example
    * const result = await sdk.analytics.createProductsSize({});
    * console.log(result);
@@ -484,7 +484,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Istoriya-ostatkov}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/stocksReport}
    * @example
    * const result = await sdk.analytics.createStocksReportOffice({});
    * console.log(result);
@@ -522,7 +522,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Voronka-prodazh}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/salesFunnel}
    * @example
    * const result = await sdk.analytics.getSalesFunnelProducts({
    *   selectedPeriod: { start: '2026-01-01', end: '2026-01-31' },
@@ -558,7 +558,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Voronka-prodazh}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/salesFunnel}
    * @example
    * const result = await sdk.analytics.getSalesFunnelProductsHistory({
    *   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
@@ -593,7 +593,7 @@ export class AnalyticsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/seller-analytics#tag/Voronka-prodazh}
+   * @see {@link https://dev.wildberries.ru/openapi/analytics#tag/salesFunnel}
    * @example
    * const result = await sdk.analytics.getSalesFunnelGroupedHistory({
    *   selectedPeriod: { start: '2026-01-01', end: '2026-01-07' },
@@ -651,7 +651,7 @@ export class AnalyticsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 3.4.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/Istoriya-ostatkov/operation/postV1StocksReportWbWarehouses}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/stocksReport/operation/postV1StocksReportWbWarehouses}
    * @see [Stocks History guide](https://dev.wildberries.ru/knowledge-base/articles/019ef14c-c72d-717a-9fc2-b0b2f361dc80)
    * @example
    * ```typescript
@@ -709,7 +709,7 @@ export class AnalyticsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 4.4.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/stocksReport/operation/postAnalyticsV1StocksReportSellerWarehouses}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/stocksReport/operation/postV1StocksReportSellerWarehouses}
    * @example
    * ```typescript
    * // Get inventory across ALL seller warehouses — no warehouse/size IDs needed
@@ -837,7 +837,7 @@ export class AnalyticsModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 4.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV2ItemRating}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/itemRating/operation/postV2ItemRating}
    * @example
    * ```typescript
    * const hiddenProducts = await sdk.analytics.getItemRatingV2({
@@ -890,7 +890,7 @@ export class AnalyticsModule {
    * instead of `cards` and the no-sales filter is `isNotIncludeNmsWithoutSales`.
    * Removed in the next major release.
    * @since 3.16.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/analytics#tag/itemRating}
    * @example
    * ```typescript
    * // Period mode (single period, no dynamics)

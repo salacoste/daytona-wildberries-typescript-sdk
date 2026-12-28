@@ -71,7 +71,7 @@
  * - "Label generation failed": Check order has required delivery information
  * - "Supply cannot be modified": Supply in 'complete' status is immutable
  *
- * @see {@link https://dev.wildberries.ru/openapi/fbs-api} - Official FBS API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbs} - Official FBS API documentation
  */
 
 import {
@@ -330,7 +330,7 @@ async function completeFBSFulfillment() {
       console.error(`   Check connectivity`);
     } else if (error instanceof WBAPIError) {
       console.error(`⚠️  API error (${error.statusCode}): ${error.message}`);
-      console.error(`   See: https://dev.wildberries.ru/openapi/fbs-api`);
+      console.error(`   See: https://dev.wildberries.ru/openapi/orders-fbs`);
     } else if (error instanceof Error) {
       console.error(`💥 Unexpected error: ${error.message}`);
     } else {

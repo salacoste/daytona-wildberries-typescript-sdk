@@ -377,11 +377,11 @@ export interface FeedbackItem {
   matchingSize?: string;
   /** Доступна ли продавцу возможность оставить жалобу на отзыв (`true` - доступна, `false` - не доступна) */
   isAbleSupplierFeedbackValuation?: boolean;
-  /** Ключ причины жалобы на отзыв <br> (Значения см. в примерах ответа метода получения <a href="https://dev.wildberries.ru/openapi/user-communication#tag/Otzyvy/paths/~1api~1v1~1supplier-valuations/get"> списков причин жалоб и проблем с товаром</a>, поле `feedbackValuations` ) */
+  /** Ключ причины жалобы на отзыв <br> (Значения см. в примерах ответа метода получения <a href="https://dev.wildberries.ru/openapi/customer-communication#tag/feedbacks"> списков причин жалоб и проблем с товаром</a>, поле `feedbackValuations` ) */
   supplierFeedbackValuation?: number;
   /** Доступна ли продавцу возможность сообщить о проблеме с товаром: - `true` — да - `false` — нет */
   isAbleSupplierProductValuation?: boolean;
-  /** Ключ проблемы с товаром <br> (Значения см. в примерах ответа метода получения [списков причин жалоб и проблем с товаром](https://dev.wildberries.ru/openapi/user-communication#tag/Otzyvy/paths/~1api~1v1~1supplier-valuations/get), поле `supplierProductValuation`) */
+  /** Ключ проблемы с товаром <br> (Значения см. в примерах ответа метода получения [списков причин жалоб и проблем с товаром](https://dev.wildberries.ru/openapi/customer-communication#tag/feedbacks), поле `supplierProductValuation`) */
   supplierProductValuation?: number;
   /** Опция возврата товара: - `true` — доступна - `false` — недоступна */
   isAbleReturnProductOrders?: boolean;
@@ -587,7 +587,7 @@ export interface Chat {
   /** ID чата */
   chatID?: string;
   /**
-   * Подпись чата. Требуется при [отправке сообщения](https://dev.wildberries.ru/openapi/user-communication#tag/Chat-s-pokupatelyami/paths/~1api~1v1~1seller~1message/post).
+   * Подпись чата. Требуется при [отправке сообщения](https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat/operation/postV1SellerMessage).
    *
    * **Deadline 2026-06-04**: WB updated `replySign` format on this date. Values cached before then
    * must be refreshed via `getSellerChats()` to remain valid for send-message after the cutoff.
@@ -627,7 +627,7 @@ export interface Event {
   /** Время появления события на сервере в UTC */
   addTime?: string;
   /**
-   * Подпись чата. Доступна только при `"isNewChat": true`. Требуется при [отправке сообщения](https://dev.wildberries.ru/openapi/user-communication#tag/Chat-s-pokupatelyami/paths/~1api~1v1~1seller~1message/post).
+   * Подпись чата. Доступна только при `"isNewChat": true`. Требуется при [отправке сообщения](https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat/operation/postV1SellerMessage).
    *
    * **Deadline 2026-06-04**: WB updated `replySign` format on this date. Values cached before then
    * must be refreshed via `getSellerChats()` to remain valid for send-message after the cutoff.
@@ -663,7 +663,7 @@ export interface File {
   contentType?: string;
   /** Дата загрузки файла */
   date?: string;
-  /** ID файла. [Получить файл](https://dev.wildberries.ru/openapi/user-communication#tag/Chat-s-pokupatelyami/paths/~1api~1v1~1seller~1download~1%7Bid%7D/get) */
+  /** ID файла. [Получить файл](https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat/operation/getV1SellerDownloadId) */
   downloadID?: string;
   /** Название файла */
   name?: string;
@@ -683,9 +683,9 @@ export interface GoodCard {
   price?: number;
   /** Валюта */
   priceCurrency?: string;
-  /** Уникальный ID заказа. <br> Примечание: `rid` — это `srid` в ответах методов: - [Заявки покупателей на возврат](https://dev.wildberries.ru/openapi/user-communication#tag/Vozvraty-pokupatelyami/paths/~1api~1v1~1claims/get) - [Заказы](https://dev.wildberries.ru/openapi/reports#tag/Osnovnye-otchyoty/paths/~1api~1v1~1supplier~1orders/get) - [Продажи](https://dev.wildberries.ru/openapi/reports#tag/Osnovnye-otchyoty/paths/~1api~1v1~1supplier~1sales/get) - [Отчет о возвратах и перемещении товаров](https://dev.wildberries.ru/openapi/reports#tag/returnsAndItemMovementReport) - [Детализации к отчётам реализации за период](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed) */
+  /** Уникальный ID заказа. <br> Примечание: `rid` — это `srid` в ответах методов: - [Заявки покупателей на возврат](https://dev.wildberries.ru/openapi/customer-communication#tag/buyersReturns/operation/getV1Claims) - [Заказы](https://dev.wildberries.ru/openapi/reports#tag/mainReports/operation/getV1SupplierOrders) - [Продажи](https://dev.wildberries.ru/openapi/reports#tag/mainReports/operation/getV1SupplierSales) - [Отчет о возвратах и перемещении товаров](https://dev.wildberries.ru/openapi/reports#tag/returnsAndItemMovementReport) - [Детализации к отчётам реализации за период](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed) */
   rid?: string;
-  /** Размер товара, соответствует `wbSize` в [карточке товара](https://dev.wildberries.ru/openapi/work-with-products#tag/Kartochki-tovarov/paths/~1content~1v2~1get~1cards~1list/post) */
+  /** Размер товара, соответствует `wbSize` в [карточке товара](https://dev.wildberries.ru/openapi/item-management#tag/listings/operation/postV2GetCardsList) */
   size?: string;
 }
 
@@ -695,7 +695,7 @@ export interface GoodCard {
 export interface Image {
   /** Дата загрузки изображения */
   date?: string;
-  /** ID файла. [Получить файл](https://dev.wildberries.ru/openapi/user-communication#tag/Chat-s-pokupatelyami/paths/~1api~1v1~1seller~1download~1%7Bid%7D/get) */
+  /** ID файла. [Получить файл](https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat/operation/getV1SellerDownloadId) */
   downloadID?: string;
   /** URL для получения изображения */
   url?: string;
