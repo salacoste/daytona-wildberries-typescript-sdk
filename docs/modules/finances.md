@@ -141,7 +141,7 @@ For exact arithmetic, use a decimal library (`decimal.js`, `big.js`) with the or
 | `getSalesReportsDetailedByReportId(reportId, data?)` | POST | `/api/finance/v1/sales-reports/detailed/{reportId}` | Detailed rows for a specific report |
 
 ::: info Token Types
-v1 Sales Report methods require **Personal** or **Service** tokens. Basic and Test tokens will receive 401/403 errors.
+v1 Sales Report methods accept **Personal**, **Service** and **Basic-with-secret** tokens. A Basic token without a secret is accepted only by `getSalesReportsDetailed()`, with a 2-requests-per-24-hours quota (see Rate Limits below). The list and by-report-ID methods reject it, as they reject Test tokens, with 401/403.
 :::
 
 ### v1 Acquiring Reports (3 methods) - NEW in v3.7.0

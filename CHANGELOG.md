@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `!== undefined` when "not applicable" and "zero withheld" must differ.
   - Both types come from the WB spec (checked 2026-12-28): `type: string`,
     "Удержание Агентского НДС" (examples `'24.68'` and `'12.33'`).
+- **task-432** — Rate limits: WB's Basic-token (without secret) 24-hour quotas
+  for 6 finance operations (`finances.accountBalance`,
+  `finances.salesReportsDetailed`, `finances.documentsCategories`,
+  `finances.documentsList`, `finances.documentsDownload`,
+  `finances.createDownloadAll`) are now applied automatically for
+  `tokenType: 'basic'` without `basicTokenHasSecret`. Personal, Service and
+  Basic-with-secret limits are unchanged.
 - **task-430.1** — Guide "Multi-Country Seller Cabinets" (EN/RU,
   `docs/guides/multi-country-seller-cabinets.md`): detect the registration
   country with `sdk.general.sellerInfo()`, let the user confirm it, store it per
