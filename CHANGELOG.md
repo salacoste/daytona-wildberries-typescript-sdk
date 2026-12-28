@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **task-430.3** — `sumAgencyVat(rows)` helper (also exported from the package root,
+  with the `AgencyVatSummary` type). It totals the tax agent VAT WB withheld over
+  `SalesReportDetailedItem[]` (`agencyVatAmount`) or `SalesReportListItem[]`
+  (`agencyVatSum`) and returns `{ applicable, total, rowsWithField }`. `applicable`
+  is `false` when no row carries the field (other sellers, reports before 2027-01-01),
+  and `true` with `total: 0` when WB withheld zero, a difference a plain
+  `parseMoneyAmount` sum cannot show. `total` is rounded to 2 decimals and is `NaN`
+  for an invalid money string. It branches on field presence, not country, and does
+  not compute payout: WB has not said whether `forPay` already nets out agency VAT.
+
 ### Documentation
 
 - **task-433** — Updated the WB doc deep links in `src/` JSDoc, guides, module pages

@@ -99,7 +99,7 @@ WB документирует только пример `country: ru` и не п
 Ветвитесь по наличию поля в данных, а не по коду страны. Строки отчёта уже показывают, какие поля относятся к этому продавцу и периоду, поэтому неверный или неизвестный код страны не сломает расчёт.
 
 ```typescript
-import { WildberriesSDK, parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, sumAgencyVat } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
@@ -108,25 +108,19 @@ const rows = await sdk.finances.getSalesReportsDetailed({
   dateTo: '2027-01-07',
 });
 
-let agencyVatWithheld = 0;
-let rowsWithAgencyVat = 0;
+// sumAgencyVat() сам проверяет наличие поля (agencyVatAmount ?? agencyVatSum в каждой строке).
+const vat = sumAgencyVat(rows); // { applicable, total, rowsWithField }
 
-for (const row of rows) {
-  // Поля нет, если агентский НДС не применяется (другие страны, более ранние отчёты).
-  // Сначала проверьте наличие: parseMoneyAmount(undefined) возвращает 0, как и '0'.
-  if (row.agencyVatAmount !== undefined) {
-    agencyVatWithheld += parseMoneyAmount(row.agencyVatAmount);
-    rowsWithAgencyVat += 1;
-  }
-}
-
-// rowsWithAgencyVat === 0 означает «не применяется»: показывайте прочерк, а не 0.
-console.log(rowsWithAgencyVat > 0 ? agencyVatWithheld : 'not applicable');
+// applicable === false означает «не применяется» (другие страны, более ранние отчёты):
+// показывайте прочерк, а не 0. applicable === true при total === 0 означает, что WB удержал ноль.
+console.log(vat.applicable ? vat.total : 'not applicable');
 ```
+
+`sumAgencyVat()` принимает и `SalesReportDetailedItem[]`, и `SalesReportListItem[]`. Он не считает выплату: WB не сообщил, учитывает ли `forPay` уже вычет агентского НДС.
 
 Правила для этого подхода:
 
-- **Проверяйте наличие до разбора.** `parseMoneyAmount(undefined)` возвращает `0`, поэтому без проверки `!== undefined` «не применяется» и «удержано ноль» выглядят одинаково.
+- **Проверяйте наличие до разбора.** `parseMoneyAmount(undefined)` возвращает `0`, поэтому простая сумма делает «не применяется» и «удержано ноль» неразличимыми. `sumAgencyVat()` сам проверяет наличие; при ручном суммировании сначала проверьте `!== undefined`.
 - **Передавайте в `parseMoneyAmount` только деньги строкой.** Тип его параметра — `string | null`. `agencyVatSum` и `agencyVatAmount` — строки. Устаревшее `agencyVat` — **число** (процент): читайте его напрямую, никогда не через `parseMoneyAmount`, и перейдите на `agencyVatAmount` до 2027-02-02.
 - **Выборочная загрузка.** Если передаёте `fields`, добавьте `'agencyVatAmount'`, иначе поля не будет.
 - **С комиссиями то же самое.** `getTariffsCommission()` возвращает одну из пяти форм. Проверяйте, какое поле есть у элементов (`kgvpChina`, `kgvpTurkey`, `kgvpMarketplaceUz`, `kgvpUAE` или базовое `kgvpMarketplace`), а не выбирайте форму по стране:
@@ -146,7 +140,7 @@ for (const item of report) {
 ## Известные неизвестные
 
 - **Полный список кодов стран.** Проверены только `ru` и `cn`. Коды остальных стран с агентским НДС неизвестны, пока не проверен кабинет из этой страны.
-- **Хелперов в SDK пока нет.** Типизированное значение страны, карта возможностей по странам и хелперы разбивки выплат отложены. Если типизированное значение появится, оно будет открытым (`KnownSellerCountry | (string & {})`), чтобы неизвестные коды продолжали работать.
+- **Хелперов в SDK мало.** `sumAgencyVat()` суммирует агентский НДС, но типизированное значение страны, карта возможностей по странам и хелперы разбивки выплат отложены. Если типизированное значение появится, оно будет открытым (`KnownSellerCountry | (string & {})`), чтобы неизвестные коды продолжали работать.
 - **Справка WB.** Финансовые методы описаны в разделе WB [документы и бухгалтерия](https://dev.wildberries.ru/openapi/documents-and-accounting).
 
 ## См. также

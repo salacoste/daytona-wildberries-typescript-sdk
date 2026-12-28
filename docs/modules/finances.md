@@ -293,6 +293,22 @@ for (const row of vatRows) {
 }
 ```
 
+To total the withheld amount over a report, use `sumAgencyVat()`. It reads `agencyVatAmount ?? agencyVatSum` per row, so it accepts both detailed and list rows, and `applicable` tells "not applicable" (no row has the field) from "WB withheld zero":
+
+```typescript
+import { sumAgencyVat } from 'daytona-wildberries-typescript-sdk';
+
+const rows = await sdk.finances.getSalesReportsDetailed({
+  dateFrom: '2027-01-01',
+  dateTo: '2027-01-03',
+});
+
+const vat = sumAgencyVat(rows); // { applicable, total, rowsWithField }
+console.log(vat.applicable ? `Agency VAT withheld: ${vat.total}` : 'Agency VAT: not applicable');
+```
+
+`sumAgencyVat()` does not compute payout: WB has not said whether `forPay` already nets out agency VAT. `total` is `NaN` if any value is an invalid money string.
+
 `agencyVatAmount` replaces the deprecated `agencyVat`, but it is not a rename: `agencyVat` is a percent, `agencyVatAmount` is the withheld amount. Remove `'agencyVat'` from `fields` arrays before 2027-02-02.
 
 ### getSalesReportsDetailedByReportId() - NEW in v3.7.0
