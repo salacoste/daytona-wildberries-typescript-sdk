@@ -17,6 +17,10 @@ The **Finances** module provides access to seller account balance, detailed sale
 
 ### What's New
 
+#### 8.3.0
+
+- **`sumAgencyVat(rows)`**: totals the tax agent VAT WB withheld over `SalesReportDetailedItem[]` (`agencyVatAmount`) or `SalesReportListItem[]` (`agencyVatSum`) and returns `{ applicable, total, rowsWithField }`. `applicable: false` means no row carried the field (other sellers, reports before 2027-01-01), which is not the same as `total: 0` withheld. It does not compute payout. See [Agency VAT fields](#agency-vat-fields-from-2027-01-01) below.
+
 #### 8.2.0
 
 - **`agencyVatSum` on `SalesReportListItem`**: tax agent VAT withheld (string money). `getSalesReportsList()` returns it only to sellers from **China, the UAE, Tajikistan and Uzbekistan**, in reports for **2027-01-01 onward** (daily report for 2027-01-01, weekly report for 2027-01-01..03). Read it with `parseMoneyAmount()`.

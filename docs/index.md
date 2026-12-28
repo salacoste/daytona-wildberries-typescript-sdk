@@ -62,10 +62,18 @@ console.log(categories);
 
 ---
 
-## What's New in 8.2.0 (2026-12-28)
+## What's New in 8.3.0 (2026-12-28)
 
-8.1.x and 8.2.0 releases are backward compatible with 8.0.0. Full list in the
+8.1.x, 8.2.0 and 8.3.0 releases are backward compatible with 8.0.0. Full list in the
 [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+- **`sumAgencyVat()`** — totals the tax agent VAT WB withheld over sales report rows and returns
+  `{ applicable, total, rowsWithField }`, so "not applicable" (no row carries the field) is told
+  apart from "zero withheld". It does not compute payout. [Finances](/modules/finances)
+- **Documentation** — WB doc deep links in JSDoc, guides and examples use WB's current tag names;
+  `npm run validate:wb-anchors` re-checks them against the live swagger.
+
+## 8.2.0 (2026-12-28)
 
 - **Tax agent VAT** — `SalesReportListItem.agencyVatSum` and `SalesReportDetailedItem.agencyVatAmount`
   (string money, read with `parseMoneyAmount()`) arrive in reports for 2027-01-01 onward for sellers
@@ -231,7 +239,7 @@ and the [full CHANGELOG](https://github.com/salacoste/daytona-wildberries-typesc
 
 ### 🎯 Production Ready
 
-Battle-tested with 90%+ statement coverage and 4,364 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
+Battle-tested with 90%+ statement coverage and 4,375 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
 
 ### ⚡ Time Savings
 

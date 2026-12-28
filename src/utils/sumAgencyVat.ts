@@ -3,7 +3,7 @@ import { parseMoneyAmount } from './parseMoneyAmount';
 /**
  * Result of {@link sumAgencyVat}.
  *
- * @since task-430.3
+ * @since 8.3.0
  */
 export interface AgencyVatSummary {
   /**
@@ -60,7 +60,7 @@ export interface AgencyVatSummary {
  * console.log(vat.applicable ? vat.total : 'not applicable');
  * ```
  *
- * @since task-430.3
+ * @since 8.3.0
  */
 export function sumAgencyVat(
   rows: readonly { agencyVatAmount?: string; agencyVatSum?: string }[]
