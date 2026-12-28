@@ -4,25 +4,76 @@ info:
   title: Документы и бухгалтерия
   description: |
     <div class="description_important">
-        Узнать больше о документах и бухгалтерии можно в <a href="https://seller.wildberries.ru/instructions/category/ba929b64-1f89-4426-82d7-ce998ee552bd?goBackOption=prevRoute&categoryId=3c971375-9939-45e8-ab82-376019be8942">справочном центре</a>
+      Узнать больше о документах и бухгалтерии можно в <a href="https://seller.wildberries.ru/instructions/category/ba929b64-1f89-4426-82d7-ce998ee552bd?goBackOption=prevRoute&categoryId=3c971375-9939-45e8-ab82-376019be8942">справочном центре</a>
     </div>
 
-    Просмотр [баланса](/openapi/financial-reports-and-accounting#tag/Balans), [финансовых отчётов](/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty) и [документов](/openapi/financial-reports-and-accounting#tag/Dokumenty) продавца.
+    <div class="api-block">
+
+    С помощью методов этого раздела вы можете:
+      - посмотреть [баланс](/openapi/documents-and-accounting#tag/balance) продавца
+      - получить [финансовые отчёты](/openapi/documents-and-accounting#tag/financialReports)
+      - работать с [документами](/openapi/documents-and-accounting#tag/documents) продавца
+
+    </div>
   x-file-name: finances
 security:
   - HeaderApiKey: []
 tags:
   - name: Баланс
+    x-displayName: Баланс
     description: ''
+    x-tagKey: balance
+    x-description: |
+      <div class="description_auth">
+        Для доступа к методам используйте <a href="./api-information#tag/authorization/Kak-sozdat-personalnyj-bazovyj-ili-testovyj-token">токен</a> для категории <strong>Финансы</strong>
+      </div>
+
+      <div class="description_important">
+        Узнать больше о балансе продавца можно в <a href="https://seller.wildberries.ru/help-center/article/A-225">справочном центре</a>
+      </div>
   - name: Финансовые отчёты
+    x-displayName: Финансовые отчёты
     description: ''
+    x-tagKey: financialReports
+    x-description: |+
+      <div class="description_auth">
+        Для доступа к методам используйте <a href="./api-information#tag/authorization/Kak-sozdat-personalnyj-bazovyj-ili-testovyj-token">токен</a> для категории <strong>Финансы</strong>
+      </div>
+
+      <div class="description_important">
+        Узнать больше о финансовых отчётах можно в <a href="https://seller.wildberries.ru/instructions/ru/ru/subcategory/financial-reports">справочном центре</a>
+      </div>
+
+      С помощью методов этого подраздела вы можете получить:
+        - [список](./documents-and-accounting#tag/financialReports/operation/postV1SalesReportsList) отчётов реализации и детализаций к отчётам по [ID](./documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailedReportId) и за [период](./documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed)
+        - [список](./documents-and-accounting#tag/financialReports/operation/postV1AcquiringList) отчётов об издержках на приём платежей и детализаций к отчётам по [ID](./documents-and-accounting#tag/financialReports/operation/postV1AcquiringDetailedReportId) и за [период](./documents-and-accounting#tag/financialReports/operation/postV1AcquiringDetailed). Доступно только для продавцов из России
+
+
+      <div class="description_important">
+        Вы можете выгрузить данные в <a href="/knowledge-base/articles/019d49a4-650c-7b04-9596-ba441936f9d3">Google Таблицы</a>
+      </div>
+
   - name: Документы
+    x-displayName: Документы
     description: ''
+    x-tagKey: documents
+    x-description: |
+      <div class="description_auth">
+        Для доступа к методам используйте <a href="./api-information#tag/authorization/Kak-sozdat-personalnyj-bazovyj-ili-testovyj-token">токен</a> для категории <strong>Документы</strong>
+      </div>
+
+      С помощью методов этого подраздела вы можете получить [документы продавца](https://seller.wildberries.ru/supplementary-agreements) различных категорий: акты, бухгалтерские отчёты, оферты, письма, списки товаров, УКД, УПД, уведомления.
+      <br><br>
+      С помощью методов этого подраздела вы можете:
+        - получить [категории документов](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories)
+        - получить [список документов продавца](./documents-and-accounting#tag/documents/operation/getV1DocumentsList), доступных для загрузки
+        - загрузить [один](./documents-and-accounting#tag/documents/operation/getV1DocumentsDownload) или [несколько](./documents-and-accounting#tag/documents/operation/postV1DocumentsDownloadAll) документов из полученного списка
 paths:
   /api/v1/account/balance:
     servers:
       - url: https://finance-api.wildberries.ru
     get:
+      operationId: getV1AccountBalance
       x-readonly-method: true
       x-category: finance
       security:
@@ -33,11 +84,15 @@ paths:
         <br><br>
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 1 мин | 1 запрос | 1 мин | 1 запрос |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        | Сервисный | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        | Базовый с секретом | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       tags:
         - Баланс
@@ -63,21 +118,124 @@ paths:
                     description: Сумма, доступная к выводу
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: balance
+  /api/finance/v1/sales-reports/list:
+    servers:
+      - url: https://finance-api.wildberries.ru
+    post:
+      x-readonly-method: true
+      x-category: finance
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      security:
+        - HeaderApiKey: []
+      tags:
+        - Финансовые отчёты
+      summary: Список отчётов реализации
+      operationId: postV1SalesReportsList
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену, 
+                <strong>Сервисному</strong> токену, 
+                <strong>Базовому</strong> токену <strong>с секретом</strong>
+        </div>
+
+        Метод возвращает список отчётов релизации по формату [таблицы отчётов](https://seller.wildberries.ru/suppliers-mutual-settlements).
+        <br><br>
+        Данные доступны с 29 января 2024 года.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalesReportListReq'
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SalesReportListRes'
+        '204':
+          description: Нет данных
+        '400':
+          $ref: '#/components/responses/response400SalesReports'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '429':
+          $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/sales-reports/detailed/{reportId}:
     servers:
       - url: https://finance-api.wildberries.ru
     post:
       x-readonly-method: true
       x-category: finance
-      operationId: postV1SalesReportsDetailedReportId
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      security:
+        - HeaderApiKey: []
       tags:
         - Финансовые отчёты
-      summary: Детализация отчёта о продажах по ID
+      summary: Детализации к отчётам реализации по ID отчётов
+      operationId: postV1SalesReportsDetailedReportId
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену, 
+                <strong>Сервисному</strong> токену, 
+                <strong>Базовому</strong> токену <strong>с секретом</strong>
+        </div>
+
+        Метод возвращает детализации к [отчётам реализации](https://seller.wildberries.ru/suppliers-mutual-settlements) по ID отчётов.
+        <br><br>
+        Данные доступны с 29 января 2024 года.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        </div>
       parameters:
         - name: reportId
           in: path
+          description: ID отчёта.<br>Для ежедневных отчётов вместо стандартной десериализации рекомендуем использовать нестандартные библиотеки с поддержкой [BigInt](https://www.npmjs.com/package/json-bigint)
           required: true
           schema:
             type: integer
@@ -87,20 +245,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                limit:
-                  type: integer
-                  maximum: 100000
-                  default: 100000
-                rrdId:
-                  type: integer
-                  default: 0
-                fields:
-                  type: array
-                  items:
-                    type: string
-                  description: Список полей ответа; при выборочной проекции остальные поля отсутствуют.
+              $ref: '#/components/schemas/FinancialReportsDetailedReportIdReq'
       responses:
         '200':
           description: Успешно
@@ -112,54 +257,68 @@ paths:
                   $ref: '#/components/schemas/SalesReportsDetailedRes'
         '204':
           description: Нет данных
+        '400':
+          $ref: '#/components/responses/response400SalesReports'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '404':
+          $ref: '#/components/responses/response404SalesReports'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/finance/v1/sales-reports/detailed:
     servers:
       - url: https://finance-api.wildberries.ru
     post:
       x-readonly-method: true
       x-category: finance
-      operationId: postV1SalesReportsDetailed
+      security:
+        - HeaderApiKey: []
       tags:
         - Финансовые отчёты
-      summary: Детализация отчёта о продажах за период
+      summary: Детализации к отчётам реализации за период
+      operationId: postV1SalesReportsDetailed
+      description: |
+        Метод возвращает детализации к [отчётам реализации](https://seller.wildberries.ru/suppliers-mutual-settlements) за указанный период.
+        <br><br>
+        Данные доступны с 29 января 2024 года.
+
+
+        <div class="description_important">
+          Вы можете выгрузить данные в <a href="/knowledge-base/articles/019d49a4-650c-7b04-9596-ba441936f9d3">Google Таблицы</a>
+        </div>
+
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        | Сервисный | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        | Базовый с секретом | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        | Базовый | 24 часа | 2 запроса | 12 часов | 1 запрос |
+        </div>
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - dateFrom
-                - dateTo
-              properties:
-                dateFrom:
-                  type: string
-                  description: Начало периода в формате RFC3339.
-                dateTo:
-                  type: string
-                  description: Конец периода в формате RFC3339.
-                limit:
-                  type: integer
-                  maximum: 100000
-                  default: 100000
-                rrdId:
-                  type: integer
-                  default: 0
-                period:
-                  type: string
-                  enum:
-                    - daily
-                    - weekly
-                  default: weekly
-                fields:
-                  type: array
-                  items:
-                    type: string
-                  description: Список полей ответа; при выборочной проекции остальные поля отсутствуют.
+              $ref: '#/components/schemas/SalesReportsDetailedReq'
       responses:
         '200':
           description: Успешно
@@ -171,95 +330,57 @@ paths:
                   $ref: '#/components/schemas/SalesReportsDetailedRes'
         '204':
           description: Нет данных
+        '400':
+          $ref: '#/components/responses/response400SalesReports'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
-
-  /api/v5/supplier/reportDetailByPeriod:
+      x-tagKey: financialReports
+  /api/finance/v1/acquiring/list:
     servers:
-      - url: https://statistics-api.wildberries.ru
-    get:
+      - url: https://finance-api.wildberries.ru
+    post:
       x-readonly-method: true
-      x-category: statistics
+      x-category: finance
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
       security:
         - HeaderApiKey: []
-      summary: Отчёт о продажах по реализации
-      description: |
-        Метод возвращает детализации к [отчётам реализации](https://seller.wildberries.ru/suppliers-mutual-settlements).
-        <br><br>
-        Данные доступны с 29 января 2024 года.
-
-        <div class="description_important">
-          Вы можете выгрузить данные в <a href="https://dev.wildberries.ru/ru/cases/1">Google Таблицы</a>
-        </div>
-
-        <div class="description_limit">
-          <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
-
-          | Период | Лимит | Интервал | Всплеск |
-          | --- | --- | --- | --- |
-          | 1 минута | 1 запрос | 1 минута | 1 запрос |
-        </div>
       tags:
         - Финансовые отчёты
-      parameters:
-        - name: dateFrom
-          in: query
-          schema:
-            type: string
-            format: date-time
-          required: true
-          description: |
-            Начальная дата отчёта.<br>
-            Дата в формате RFC3339. Можно передать дату или дату со временем.
-            Время можно указывать с точностью до секунд или миллисекунд. <br>
-            Время передаётся в часовом поясе Москва (UTC+3).
-            <br>Примеры:
-              - `2019-06-20`
-              - `2019-06-20T23:59:59`
-              - `2019-06-20T00:00:00.12345`
-              - `2017-03-25T00:00:00`
-        - in: query
-          name: dateTo
-          schema:
-            type: string
-            format: date-time
-          required: true
-          description: Конечная дата отчёта
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 100000
-            maximum: 100000
-          required: false
-          description: Количество строк в ответе
-        - in: query
-          name: rrdid
-          schema:
-            type: integer
-            default: 0
-          required: false
-          description: |
-            Уникальный ID строки отчёта. Необходим для получения отчёта частями.
-            <br>
-            Загрузку отчёта нужно начинать с `rrdid = 0` и при последующих вызовах API передавать в запросе значение `rrd_id` из последней строки, полученной в результате предыдущего вызова.
-            <br>
-            Таким образом, для загрузки одного отчёта может понадобиться вызывать API до тех пор, пока не вернётся ответ 204.
-        - in: query
-          name: period
-          schema:
-            type: string
-            enum:
-              - weekly
-              - daily
-            default: weekly
-          required: false
-          description: |
-            Периодичность отчёта:
-              - `weekly` — еженедельный
-              - `daily` — ежедневный
+      summary: Список отчётов об издержках на приём платежей
+      operationId: postV1AcquiringList
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену, 
+                <strong>Сервисному</strong> токену, 
+                <strong>Базовому</strong> токену <strong>с секретом</strong>
+        </div>
+
+        Метод возвращает список отчётов об издержках на приём платежей по формату [таблицы отчётов](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports).
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcquiringReportListReq'
       responses:
         '200':
           description: Успешно
@@ -268,19 +389,184 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/DetailReportItem'
+                  $ref: '#/components/schemas/AcquiringReportListRes'
         '204':
           description: Нет данных
         '400':
-          $ref: '#/components/responses/response400rDBP'
+          $ref: '#/components/responses/response400AcquiringReports'
         '401':
           $ref: '#/components/responses/401'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: financialReports
+  /api/finance/v1/acquiring/detailed/{reportId}:
+    servers:
+      - url: https://finance-api.wildberries.ru
+    post:
+      x-readonly-method: true
+      x-category: finance
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      security:
+        - HeaderApiKey: []
+      tags:
+        - Финансовые отчёты
+      summary: Детализации к отчётам об издержках на приём платежей по ID отчётов
+      operationId: postV1AcquiringDetailedReportId
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену, 
+                <strong>Сервисному</strong> токену, 
+                <strong>Базовому</strong> токену <strong>с секретом</strong>
+        </div>
+
+        Метод возвращает детализации к [отчётам об издержках на приём платежей](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports) по ID отчётов.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        </div>
+      parameters:
+        - name: reportId
+          in: path
+          description: ID отчёта
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinancialReportsDetailedReportIdReq'
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AcquiringReportsDetailedRes'
+        '204':
+          description: Нет данных
+        '400':
+          $ref: '#/components/responses/response400AcquiringReports'
+        '401':
+          $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '404':
+          $ref: '#/components/responses/response404AcquiringReports'
+        '429':
+          $ref: '#/components/responses/429'
+      x-tagKey: financialReports
+  /api/finance/v1/acquiring/detailed:
+    servers:
+      - url: https://finance-api.wildberries.ru
+    post:
+      x-readonly-method: true
+      x-category: finance
+      x-token-types:
+        - personal
+        - service
+        - base-with-secret
+      security:
+        - HeaderApiKey: []
+      tags:
+        - Финансовые отчёты
+      summary: Детализации к отчётам об издержках на приём платежей за период
+      operationId: postV1AcquiringDetailed
+      description: |
+
+        <div class="description_token">
+            Метод <a href="/openapi/api-information#tag/authorization/Pravila-ispolzovaniya-tokenov-dostupa-k-API">доступен</a> по
+                <strong>Персональному</strong> токену, 
+                <strong>Сервисному</strong> токену, 
+                <strong>Базовому</strong> токену <strong>с секретом</strong>
+        </div>
+
+        Метод возвращает детализации к [отчётам об издержках на приём платежей](https://seller.wildberries.ru/suppliers-mutual-settlements/reports-implementations/acquiring-reports) за указанный период.
+
+        <div class="description_limit">
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
+
+        | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- |
+        | 1 минута | 1 запрос | 1 минута | 1 запрос |
+        </div>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcquiringReportsDetailedReq'
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AcquiringReportsDetailedRes'
+        '204':
+          description: Нет данных
+        '400':
+          $ref: '#/components/responses/response400AcquiringReports'
+        '401':
+          $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          description: Доступ запрещён
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Response4XX'
+              examples:
+                Response403TokenCategory:
+                  $ref: '#/components/examples/Response403TokenCategory'
+                Response403TokenType:
+                  $ref: '#/components/examples/Response403TokenType'
+        '429':
+          $ref: '#/components/responses/429'
+      x-tagKey: financialReports
   /api/v1/documents/categories:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsCategories
       x-readonly-method: true
       x-category: documents
       tags:
@@ -289,14 +575,18 @@ paths:
         - HeaderApiKey: []
       summary: Категории документов
       description: |
-        Метод возвращает категории документов для получения [списка документов продавца](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get).
+        Метод возвращает категории документов для получения [списка документов продавца](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 10 сек | 1 запрос | 10 сек | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Сервисный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый с секретом | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       parameters:
         - $ref: '#/components/parameters/LocaleCat'
@@ -309,12 +599,18 @@ paths:
                 $ref: '#/components/schemas/GetCategories'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/list:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsList
       x-readonly-method: true
       x-category: documents
       security:
@@ -323,14 +619,18 @@ paths:
         - Документы
       summary: Список документов
       description: |
-        Метод возвращает список документов продавца. Вы можете получить [один](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1download/get) или [несколько](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1download~1all/post) документов из полученного списка.
+        Метод возвращает список документов продавца. Вы можете получить [один](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsDownload) или [несколько](/openapi/documents-and-accounting#tag/documents/operation/postV1DocumentsDownloadAll) документов из полученного списка.
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 10 сек | 1 запрос | 10 сек | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Сервисный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый с секретом | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       parameters:
         - $ref: '#/components/parameters/LocaleList'
@@ -339,72 +639,72 @@ paths:
           schema:
             type: string
             format: date
-            description: Начало периода. Только вместе с `endTime`
             example: '2024-07-09'
+          description: Начало периода. Только вместе с `endTime`
         - in: query
           name: endTime
           schema:
             type: string
             format: date
-            description: Конец периода. Только вместе с `beginTime`
             example: '2024-07-15'
+          description: Конец периода. Только вместе с `beginTime`
         - in: query
           name: sort
           schema:
             type: string
-            description: |
-              Сортировка:
-                - `date` — по дате создания документа
-                - `category` — по категории (только при `locale=ru`)
-
-              Только вместе с `order`
             enum:
               - date
               - category
             default: date
             example: category
+          description: |
+            Сортировка:
+              - `date` — по дате создания документа
+              - `category` — по категории (только при `locale=ru`)
+
+            Только вместе с `order`
         - in: query
           name: order
           schema:
             type: string
-            description: |
-              Сортировка:
-                - `desc` — по убыванию
-                - `asc` — по возрастанию
-
-              Только вместе с `sort`
             enum:
               - desc
               - asc
             default: desc
             example: asc
+          description: |
+            Сортировка:
+              - `desc` — по убыванию
+              - `asc` — по возрастанию
+
+            Только вместе с `sort`
         - in: query
           name: category
           schema:
             type: string
-            description: ID [категории документов](./financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1categories/get) из поля `name`
             example: redeem-notification
+          description: ID [категории документов](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) из поля `name`
         - in: query
           name: serviceName
           schema:
             type: string
-            description: Уникальный ID документа
             example: redeem-notification-44841941
+          description: Уникальный ID документа
         - in: query
           name: limit
           schema:
             type: integer
-            description: Максимальное количество строк ответа
             default: 50
             maximum: 50
             example: 10
+          description: Максимальное количество строк ответа
         - in: query
           name: offset
           schema:
             type: integer
-            description: После какой строки выдавать данные
             default: 0
             example: 90
+          description: После какой строки выдавать данные
       responses:
         '200':
           description: Успешно
@@ -416,12 +716,18 @@ paths:
           $ref: '#/components/responses/Responses400List'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/download:
     servers:
       - url: https://documents-api.wildberries.ru
     get:
+      operationId: getV1DocumentsDownload
       x-readonly-method: true
       x-category: documents
       security:
@@ -430,14 +736,18 @@ paths:
         - Документы
       summary: Получить документ
       description: |
-        Метод загружает один документ из [списка документов продавца](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get).
+        Метод загружает один документ из [списка документов продавца](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 10 сек | 1 запрос | 10 сек | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Сервисный | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый с секретом | 10 секунд | 1 запрос | 10 секунд | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       parameters:
         - in: query
@@ -445,15 +755,15 @@ paths:
           name: serviceName
           schema:
             type: string
-            description: Уникальный ID документа
             example: redeem-notification-44841941
+          description: Уникальный ID документа
         - in: query
           required: true
           name: extension
           schema:
             type: string
-            description: Формат документа
             example: zip
+          description: Формат документа
       responses:
         '200':
           description: Успешно
@@ -465,12 +775,18 @@ paths:
           $ref: '#/components/responses/Responses400Download'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
   /api/v1/documents/download/all:
     servers:
       - url: https://documents-api.wildberries.ru
     post:
+      operationId: postV1DocumentsDownloadAll
       x-readonly-method: true
       x-category: documents
       security:
@@ -479,14 +795,18 @@ paths:
         - Документы
       summary: Получить документы
       description: |
-        Метод загружает несколько документов из [списка документов продавца](/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get).
+        Метод загружает несколько документов из [списка документов продавца](/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList).
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 5 мин | 1 запрос | 5 мин | 5 запросов |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 5 минут | 1 запрос | 5 минут | 5 запросов |
+        | Сервисный | 5 минут | 1 запрос | 5 минут | 5 запросов |
+        | Базовый с секретом | 5 минут | 1 запрос | 5 минут | 5 запросов |
+        | Базовый | 24 часа | 1 запрос | 24 часа | 1 запрос |
         </div>
       requestBody:
         content:
@@ -510,8 +830,13 @@ paths:
           $ref: '#/components/responses/Responses400DownloadAll'
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: documents
 components:
   parameters:
     LocaleCat:
@@ -569,11 +894,11 @@ components:
                   name:
                     type: string
                     example: redeem-notification
-                    description: ID категории документа из параметра [запроса](./financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get) `category`
+                    description: ID категории документа из параметра [запроса](./documents-and-accounting#tag/documents/operation/getV1DocumentsList) `category`
                   title:
                     type: string
                     example: Уведомление о выкупе
-                    description: Название категории документа из поля [ответа](./financial-reports-and-accounting#tag/Dokumenty/~1api~1v1~1documents~1list/get) `category`
+                    description: Название категории документа из поля [ответа](./documents-and-accounting#tag/documents/operation/getV1DocumentsList) `category`
     GetList:
       properties:
         data:
@@ -596,7 +921,7 @@ components:
                   category:
                     type: string
                     example: Уведомление о выкупе
-                    description: Название [категории документов](./financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1categories/get) из поля ответа `title`
+                    description: Название [категории документов](./documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) из поля ответа `title`
                   extensions:
                     type: array
                     items:
@@ -645,110 +970,438 @@ components:
               type: string
               example: UEsDBBQACAgIAAAAAAAAAAAAAAAAAAAAAABHAAAA0KPQstC10LTQvtC80LvQtdC90LjQtSDQviDQstGL0LrRg9C/0LUg4oSWNDQ4NDE5NDEg0L7RgiAyNS4wOS4yMDIzLnhsc3jsnQk0lP3f/0dEUiRkNwmVECI7o0WS7EklxprdkH2bKVkqISRkGSlkaxRlN2TPnmzJvu/Gzmz/Uz33fY/L8/Q8zrn/x/07565zcjrn9f1cn/V6f69v53zTVCWnYATtA+0DAX/Rg0AgM5ip5l2Yg5OwKeyu+Wl3O1vbcA3YV5FDVfPej2vXKptOK1V9LjycmPDG72uW4vcG9xdsOI1V2wj86sk6+4nHJeZ92NFgC/He3gmDlccFXSyumXYUGSKK4hLLsqu5aBTspu5lqlcGB/JNlQVn1Eumj6o8ZEWPRotEVGkH9/kf457totEKj2N2P4dSZWAIaC0ajy5J+VL5fen1YOhcGMxvvUw+XOKFOHL...LSL/tC77s0GzTi2iBuHorbMpcOaw0Hmsc/gpk7ty3/cdDYRmhkRUPAIC37P94CA8oiP/fIvpPK8n9l43YARWRgH/tI6E3ntD/nfOfPyj9jxxDwn+b8/8dZqBDQPjPNSAACJgBAAD21P9s/y8AAP//UEsHCFHrudyQEwAASxQAAFBLAQIUABQACAgIAAAAAACH4v2BaSgAAGNjAABHAAAAAAAAAAAAAAAAAAAAAADQo9Cy0LXQtNC+0LzQu9C10L3QuNC1INC+INCy0YvQutGD0L/QtSDihJY0NDg0MTk0MSDQvtGCIDI1LjA5LjIwMjMueGxzeFBLAQIUABQACAgIAAAAAADTmLxwRQcAAGAPAABLAAAAAAAAAAAAAAAAAN4oAADQo9Cy0LXQtNC+0LzQu9C10L3QuNC1INC+INCy0YvQutGD0L/QtSDihJY0NDg0MTk0MSDQvtGCIDI1LjA5LjIwMjMueGxzeC5zaWdQSwECFAAUAAgACAAAAAAAUeu53JATAABLFAAACAAAAAAAAAAAAAAAAACcMAAAbWNoZC56aXBQSwUGAAAAAAMAAwAkAQAAYkQAAAAA
               description: Документ в кодировке base64
-    SalesReportsDetailedRes:
+    SalesReportListReq:
       type: object
-      description: |
-        Общая строка ответа двух операций детализации v1. Официальная схема
-        помечает три поля ниже обязательными; SDK оставляет их optional, потому
-        что параметр fields может исключить их из выборочной проекции.
+      description: Параметры запроса
       required:
-        - buyerTaxRegistrationReasonCode
-        - utdUcdNumber
-        - utdUcdDate
-      additionalProperties: true
+        - dateFrom
+        - dateTo
       properties:
-        buyerTaxRegistrationReasonCode:
+        dateFrom:
           type: string
-          description: КПП покупателя B2B
-          example: '770101001'
-        utdUcdNumber:
+          description: |
+            Начальная дата отчёта.<br>Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Дата передаётся в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339), время — в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-17'
+        dateTo:
           type: string
-          description: Номер УПД/УКД
-          example: UPD-2026-0001
-        utdUcdDate:
+          description: |
+            Конечная дата отчёта.<br>Дата в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339). Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Время передаётся в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-20'
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          default: 1000
+          maximum: 1000
+        offset:
+          allOf:
+            - $ref: '#/components/schemas/Offset'
+          default: 0
+        period:
           type: string
-          format: date
-          description: Дата УПД/УКД
-          example: '2026-10-11'
-
-    DetailReportItem:
+          enum:
+            - daily
+            - weekly
+          description: |
+            Периодичность отчётов:
+              - `weekly` — еженедельные
+              - `daily` — ежедневные
+          default: weekly
+          example: daily
+    SalesReportListRes:
       type: object
+      description: Список отчётов реализации
+      required:
+        - reportId
+        - sellerFinanceName
+        - dateFrom
+        - dateTo
+        - createDate
+        - currency
+        - reportType
+        - retailAmountSum
+        - forPaySum
+        - avgSalePercent
+        - deliveryServiceSum
+        - paidStorageSum
+        - paidAcceptanceSum
+        - deductionSum
+        - penaltySum
+        - additionalPaymentSum
+        - cashbackAmountSum
+        - cashbackDiscountSum
+        - cashbackCommissionChangeSum
+        - paymentSchedule
+        - bankPaymentSum
       properties:
-        realizationreport_id:
-          example: 1234567
+        reportId:
           type: integer
-          description: Номер отчёта
-        date_from:
-          example: '2022-10-17'
+          format: int64
+          description: ID отчёта
+          example: 307401554
+        sellerFinanceName:
+          type: string
+          description: Наименование продавца
+          example: ИП Кружинин В. Р.
+        dateFrom:
           type: string
           format: date
           description: Дата начала отчётного периода
-        date_to:
-          example: '2022-10-23'
+          example: '2026-03-16'
+        dateTo:
           type: string
           format: date
           description: Дата конца отчётного периода
-        create_dt:
-          example: '2022-10-24'
+          example: '2026-03-22'
+        createDate:
           type: string
           format: date
           description: Дата формирования отчёта
-        currency_name:
-          example: руб
+          example: '2026-03-23'
+        currency:
           type: string
           description: Валюта отчёта
-        suppliercontract_code:
-          example: null
-          type: object
-          description: Договор
-          nullable: true
-        rrd_id:
+          example: RUB
+        reportType:
+          type: integer
+          enum:
+            - 1
+            - 2
+          description: |
+            Тип отчёта:
+              - `1` — основной
+              - `2` — по выкупам
+          example: 1
+        retailAmountSum:
+          type: string
+          description: Продажа
+          example: '258'
+        forPaySum:
+          type: string
+          description: К перечислению за товар
+          example: '183.79'
+        avgSalePercent:
+          type: number
+          description: Согласованная скидка, %
+          example: 0
+        deliveryServiceSum:
+          type: string
+          description: Стоимость доставки
+          example: '2558.47'
+        paidStorageSum:
+          type: string
+          description: Стоимость хранения
+          example: '626.84'
+        paidAcceptanceSum:
+          type: string
+          description: Стоимость обработки товара
+          example: '243.81'
+        deductionSum:
+          type: string
+          description: Прочие удержания/выплаты
+          example: '150'
+        penaltySum:
+          type: string
+          description: Общая сумма штрафов
+          example: '1457.61'
+        additionalPaymentSum:
+          type: string
+          description: Корректировка Вознаграждения Wildberries (ВВ)
+          example: '9509.71'
+        cashbackAmountSum:
+          type: string
+          description: Сумма баллов, удержанных по программе лояльности
+          example: '2'
+        cashbackDiscountSum:
+          type: string
+          description: В том числе Компенсация скидки по программе лояльности
+          example: '19'
+        cashbackCommissionChangeSum:
+          type: string
+          description: Стоимость участия в программе лояльности
+          example: '0.2'
+        paymentSchedule:
+          type: string
+          description: Разовое изменение срока перечисления денежных средств
+          example: '-1'
+        agencyVatSum:
+          type: string
+          description: Удержание Агентского НДС
+          example: '24.68'
+        bankPaymentSum:
+          type: string
+          description: Итого к оплате
+          example: '5172.94'
+    FinancialReportsDetailedReportIdReq:
+      type: object
+      description: Параметры запроса
+      properties:
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          default: 100000
+          maximum: 100000
+        rrdId:
+          type: integer
+          default: 0
+          description: |
+            ID строки ответа. Необходим для получения отчёта частями.<br>Начинайте загрузку отчёта с `"rrdid":0`. В последующих запросах передавайте значение `rrdId` из последней строки предыдущего ответа.<br>Повторяйте запрос, пока не получите ответ `204`
+        fields:
+          type: array
+          items:
+            type: string
+          description: Список полей, которые вернутся в ответе. Если параметр не указан, возвращаются все поля
+          example:
+            - rrdId
+            - nmId
+            - currency
+            - retailAmount
+            - acquiringFee
+            - srid
+    SalesReportsDetailedReq:
+      type: object
+      description: Параметры запроса
+      required:
+        - dateFrom
+        - dateTo
+      properties:
+        dateFrom:
+          type: string
+          description: |
+            Начальная дата отчёта.<br>Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Дата передаётся в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339), время — в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-17'
+        dateTo:
+          type: string
+          description: |
+            Конечная дата отчёта.<br>Дата в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339). Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Время передаётся в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-20'
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          default: 100000
+          maximum: 100000
+        rrdId:
+          type: integer
+          default: 0
+          description: |
+            ID строки ответа. Необходим для получения отчёта частями.<br>Начинайте загрузку отчёта с `"rrdid":0`. В последующих запросах передавайте значение `rrdId` из последней строки предыдущего ответа.<br>Повторяйте запрос, пока не получите ответ `204`
+        period:
+          type: string
+          enum:
+            - daily
+            - weekly
+          description: |
+            Периодичность отчётов:
+              - `weekly` — еженедельные
+              - `daily` — ежедневные
+          default: weekly
+          example: daily
+        fields:
+          type: array
+          items:
+            type: string
+          description: Список полей, которые вернутся в ответе. Если параметр не указан, возвращаются все поля
+          example:
+            - rrdId
+            - nmId
+            - docTypeName
+            - retailAmount
+            - acquiringFee
+            - srid
+    SalesReportsDetailedRes:
+      type: object
+      description: Детализации к отчётам реализации
+      required:
+        - reportId
+        - dateFrom
+        - dateTo
+        - createDate
+        - currency
+        - reportType
+        - rrdId
+        - giId
+        - dlvPrc
+        - fixTariffDateFrom
+        - fixTariffDateTo
+        - subjectName
+        - nmId
+        - brandName
+        - vendorCode
+        - title
+        - techSize
+        - sku
+        - docTypeName
+        - quantity
+        - retailPrice
+        - retailAmount
+        - salePercent
+        - commissionPercent
+        - officeName
+        - sellerOperName
+        - orderDt
+        - saleDt
+        - rrDate
+        - shkId
+        - retailPriceWithDisc
+        - deliveryAmount
+        - returnAmount
+        - deliveryService
+        - giBoxTypeName
+        - productDiscountForReport
+        - sellerPromo
+        - spp
+        - kvwBase
+        - kvw
+        - supRatingUp
+        - isKgvpV2
+        - ppvzSalesCommission
+        - forPay
+        - ppvzReward
+        - acquiringFee
+        - acquiringPercent
+        - paymentProcessing
+        - acquiringBank
+        - vw
+        - vwNds
+        - ppvzOfficeName
+        - ppvzOfficeId
+        - ppvzSupplierName
+        - ppvzSupplierInn
+        - declarationNumber
+        - stickerId
+        - country
+        - srvDbs
+        - penalty
+        - additionalPayment
+        - rebillLogisticCost
+        - paidStorage
+        - deduction
+        - paidAcceptance
+        - orderId
+        - isB2b
+        - trbxId
+        - installmentCofinancingAmount
+        - wibesDiscountPercent
+        - cashbackAmount
+        - cashbackDiscount
+        - cashbackCommissionChange
+        - paymentSchedule
+        - deliveryMethod
+        - sellerPromoId
+        - sellerPromoDiscount
+        - loyaltyId
+        - loyaltyDiscount
+        - uuidPromocode
+        - salePricePromocodeDiscountPrc
+        - articleSubstitution
+        - salePriceAffiliatedDiscountPrc
+        - salePriceWholesaleDiscountPrc
+        - b2bCustomerTin
+        - paidWithSocialCertificate
+        - warehouseLogisticsCoeff
+        - buyerTaxRegistrationReasonCode
+        - utdUcdNumber
+        - utdUcdDate
+        - orderUid
+        - srid
+      properties:
+        reportId:
+          example: 1234567
+          type: integer
+          format: int64
+          description: ID отчёта
+        dateFrom:
+          type: string
+          format: date
+          description: Дата начала отчётного периода
+          example: '2026-03-16'
+        dateTo:
+          type: string
+          format: date
+          description: Дата конца отчётного периода
+          example: '2026-03-22'
+        createDate:
+          type: string
+          format: date
+          description: Дата формирования отчёта
+          example: '2026-03-23'
+        currency:
+          type: string
+          description: Валюта отчёта
+          example: RUB
+        reportType:
+          type: integer
+          enum:
+            - 1
+            - 2
+          description: "Тип отчёта:\n  - `1`\_— основной\n  - `2`\_— по\_выкупам\n"
+          example: 1
+        rrdId:
           example: 1232610467
           type: integer
-          description: Номер строки
-        gi_id:
+          description: ID строки
+        giId:
           example: 123456
           type: integer
-          description: Номер поставки
-        dlv_prc:
+          description: ID поставки
+        dlvPrc:
           example: 1.8
           type: number
           description: Фиксированный коэффициент склада по поставке
-        fix_tariff_date_from:
-          example: '2024-10-23'
+        fixTariffDateFrom:
+          example: '2026-03-18'
           type: string
           format: date
           description: Дата начала действия фиксации
-        fix_tariff_date_to:
-          example: '2024-11-18'
+        fixTariffDateTo:
+          example: '2026-03-19'
           type: string
           format: date
           description: Дата конца действия фиксации
-        subject_name:
+        subjectName:
           example: Мини-печи
           type: string
           description: Предмет
-        nm_id:
+        nmId:
           example: 1234567
           type: integer
           description: Артикул WB
-        brand_name:
+        brandName:
           example: BlahBlah
           type: string
           description: Бренд
-        sa_name:
+        vendorCode:
           example: MAB123
           type: string
           description: Артикул продавца
-        ts_name:
+        title:
+          example: ДС тарелка
+          type: string
+          description: Название товара
+        techSize:
           example: '0'
           type: string
           description: Размер
-        barcode:
+        sku:
           example: '1231312352310'
           type: string
           description: Баркод
-        doc_type_name:
+        docTypeName:
           example: Продажа
           type: string
           description: Тип документа
@@ -756,295 +1409,600 @@ components:
           type: integer
           example: 1
           description: Количество
-        retail_price:
-          example: 1249
-          type: number
+        retailPrice:
+          example: '1249'
+          type: string
           description: Цена розничная
-        retail_amount:
-          example: 367
-          type: number
-          description: Вайлдберриз реализовал Товар (Пр)
-        sale_percent:
+        retailAmount:
+          example: '367'
+          type: string
+          description: Wildberries реализовал Товар (Пр)
+        salePercent:
           example: 0
           type: integer
           description: Согласованный продуктовый дисконт, %
-        commission_percent:
+        commissionPercent:
           example: 24
           type: number
           description: Размер кВВ, %
-        office_name:
-          example: Коледино
+        officeName:
+          example: Склад WB
           type: string
           description: Склад
-        supplier_oper_name:
+        sellerOperName:
           example: Продажа
           type: string
           description: Обоснование для оплаты
-        order_dt:
-          example: '2022-10-13T00:00:00Z'
+        orderDt:
+          example: '2026-03-14T00:00:00Z'
           type: string
           format: date-time
-          description: Дата заказа. <br>Присылается с явным указанием часового пояса
-        sale_dt:
-          example: '2022-10-20T00:00:00Z'
+          description: Дата и время заказа
+        saleDt:
+          example: '2026-03-21T00:00:00Z'
           type: string
           format: date-time
-          description: Дата продажи. <br>Присылается с явным указанием часового пояса
-        rr_dt:
-          example: '2022-10-20'
+          description: Дата и время продажи
+        rrDate:
+          example: '2025-10-20'
           type: string
           format: date
           description: Дата операции
-        shk_id:
+        shkId:
           example: 1239159661
           type: integer
           description: Штрихкод
-        retail_price_withdisc_rub:
-          example: 399.68
-          type: number
+        retailPriceWithDisc:
+          example: '399.68'
+          type: string
           description: Цена розничная с учётом согласованной скидки
-        delivery_amount:
+        deliveryAmount:
           example: 0
           type: integer
           description: Количество доставок
-        return_amount:
+        returnAmount:
           example: 0
           type: integer
           description: Количество возврата
-        delivery_rub:
-          example: 0
-          type: number
+        deliveryService:
+          example: '0'
+          type: string
           description: Услуги по доставке товара покупателю
-        gi_box_type_name:
+        giBoxTypeName:
           example: Монопаллета
           type: string
           description: Тип коробов
-        product_discount_for_report:
+        productDiscountForReport:
           example: 0
           type: number
           description: Итоговая согласованная скидка, %
-        supplier_promo:
+        sellerPromo:
           example: 0
           type: number
           description: Промокод, %
-        ppvz_spp_prc:
+        spp:
           example: 25.31
           type: number
-          description: Скидка постоянного Покупателя (СПП), %
-        ppvz_kvw_prc_base:
+          description: Платформенные скидки, %
+        kvwBase:
           example: 24.15
           type: number
           description: Размер кВВ без НДС, % базовый
-        ppvz_kvw_prc:
+        kvw:
           example: 1.81
           type: number
           description: Итоговый кВВ без НДС, %
-        sup_rating_prc_up:
+        supRatingUp:
           type: number
           description: Размер снижения кВВ из-за рейтинга, %
-        is_kgvp_v2:
+        isKgvpV2:
           type: number
           description: Размер снижения кВВ из-за акции, %
-        ppvz_sales_commission:
-          example: 23.74
-          type: number
+        ppvzSalesCommission:
+          example: '23.74'
+          type: string
           description: Вознаграждение с продаж до вычета услуг поверенного, без НДС
-        ppvz_for_pay:
-          example: 376.99
-          type: number
+        forPay:
+          example: '376.99'
+          type: string
           description: К перечислению продавцу за реализованный товар
-        ppvz_reward:
-          example: 0
-          type: number
+        ppvzReward:
+          example: '0'
+          type: string
           description: Возмещение за выдачу и возврат товаров на ПВЗ
-        acquiring_fee:
-          example: 14.89
-          type: number
-          description: Эквайринг/Комиссии за организацию платежей
-        acquiring_percent:
+        acquiringFee:
+          example: '14.89'
+          type: string
+          description: Компенсация платёжных услуг/комиссия за интеграцию платёжных сервисов
+        acquiringPercent:
           example: 4.06
           type: number
-          description: Размер комиссии за эквайринг/Комиссии за организацию платежей, %
-        payment_processing:
+          description: Размер компенсации платёжных услуг/комиссии за интеграцию платёжных сервисов
+        paymentProcessing:
           example: Комиссия за организацию платежа с НДС
           type: string
-          description: Тип платежа за Эквайринг/Комиссии за организацию платежей
-        acquiring_bank:
-          example: Тинькофф
+          description: 'Тип платежа: компенсация платёжных услуг/комиссия за интеграцию платёжных сервисов'
+        acquiringBank:
+          example: Вайлдберриз Банк
           type: string
           description: Наименование банка-эквайера
-        ppvz_vw:
-          example: 22.25
-          type: number
-          description: Вознаграждение Вайлдберриз (ВВ), без НДС
-        ppvz_vw_nds:
-          example: 4.45
-          type: number
-          description: НДС с вознаграждения Вайлдберриз
-        ppvz_office_name:
-          example: Пункт самовывоза (ПВЗ)
+        vw:
+          example: '22.25'
+          type: string
+          description: Вознаграждение Wildberries (ВВ), без НДС
+        vwNds:
+          example: '4.45'
+          type: string
+          description: НДС с вознаграждения Wildberries
+        ppvzOfficeName:
+          example: Москва Москва Очаковское шоссе 6к2
           type: string
           description: Наименование офиса доставки
-        ppvz_office_id:
+        ppvzOfficeId:
           example: 105383
           type: integer
-          description: Номер офиса доставки
-        ppvz_supplier_id:
-          example: 186465
-          type: integer
-          description: Номер партнёра
-        ppvz_supplier_name:
+          description: ID офиса доставки
+        ppvzSupplierName:
           example: ИП Жасмин
           type: string
           description: Партнёр
-        ppvz_inn:
+        ppvzSupplierInn:
           example: '010101010101'
           type: string
           description: ИНН партнёра
-        declaration_number:
+        declarationNumber:
           example: ''
           type: string
           description: Номер таможенной декларации
-        bonus_type_name:
+        bonusTypeName:
           example: Штраф МП. Невыполненный заказ (отмена клиентом после недовоза)
           type: string
-          description: |
-            Виды логистики, штрафов и корректировок ВВ.<br>
-            Поле будет в ответе при наличии значения
-        sticker_id:
+          description: Виды доставок, штрафов и корректировок ВВ
+        stickerId:
           example: '1964038895'
           type: string
-          description: Цифровое значение стикера, который клеится на товар в процессе сборки заказа по схеме "Маркетплейс"
-        site_country:
+          description: Стикер МП
+        country:
           example: Россия
           type: string
           description: Страна продажи
-        srv_dbs:
+        srvDbs:
           example: true
           type: boolean
           description: Признак услуги платной доставки
         penalty:
-          example: 231.35
-          type: number
+          example: '231.35'
+          type: string
           description: Общая сумма штрафов
-        additional_payment:
-          example: 0
-          type: number
-          description: Корректировка Вознаграждения Вайлдберриз (ВВ)
-        rebill_logistic_cost:
-          example: 1.349
-          type: number
-          description: Возмещение издержек по перевозке/по складским операциям с товаром
-        rebill_logistic_org:
+        additionalPayment:
+          example: '0'
+          type: string
+          description: Корректировка Вознаграждения Wildberries (ВВ)
+        rebillLogisticCost:
+          example: '1.349'
+          type: string
+          description: Возмещение издержек по перемещению и операционной обработке товара
+        rebillLogisticOrg:
           example: ИП Иванов Иван Иванович(123456789012)
           type: string
-          description: |
-            Организатор перевозки.<br>
-            Поле будет в ответе при наличии значения
-        storage_fee:
-          type: number
+          description: Организатор перевозки
+        paidStorage:
+          type: string
           description: Хранение
-          example: 12647.29
+          example: '12647.29'
         deduction:
-          type: number
+          type: string
           description: Удержания
-          example: 6354
-        acceptance:
-          type: number
-          description: Операции на приёмке
-          example: 865
-        assembly_id:
+          example: '6354'
+        paidAcceptance:
+          type: string
+          description: Операции при приёмке
+          example: '865'
+        orderId:
           type: integer
-          description: Номер сборочного задания
+          description: ID сборочного задания
           example: 2816993144
         kiz:
+          type: string
+          description: Код маркировки [Честного знака](https://честныйзнак.рф)
           example: "0102900000376311210G2CIS?ehge)S\x1D91002A\x1D92F9Qof4FDo/31Icm14kmtuVYQzLypxm3HWkC1vQ/+pVVjm1dNAth1laFMoAGn7yEMWlTjxIe7lQnJqZ7TRZhlHQ=="
+        isB2b:
+          type: boolean
+          description: Признак B2B-продажи
+          example: false
+        trbxId:
+          type: string
+          description: ID короба для обработки товара
+          example: WB-TRBX-1234567
+        installmentCofinancingAmount:
+          type: string
+          description: Скидка по программе софинансирования
+          example: '0'
+        wibesDiscountPercent:
+          type: number
+          description: Скидка Wibes, %
+          example: 1
+        cashbackAmount:
+          type: string
+          description: Сумма баллов, удержанных по программе лояльности
+          example: '2'
+        cashbackDiscount:
+          type: string
+          description: Компенсация скидки по программе лояльности
+          example: '19'
+        cashbackCommissionChange:
+          type: string
+          description: Стоимость участия в программе лояльности
+          example: '0.2'
+        paymentSchedule:
+          type: string
+          description: Разовое изменение срока перечисления денежных средств
+          example: '-1'
+        deliveryMethod:
+          type: string
+          description: Способ продажи и тип товара
+          example: FBS, (МГТ)
+        sellerPromoId:
+          type: integer
+          description: ID собственной акции продавца с дополнительной скидкой
+          example: 14350
+        sellerPromoDiscount:
+          type: number
+          description: Размер дополнительной скидки по собственной акции продавца, %
+          example: 3
+        loyaltyId:
+          type: integer
+          description: ID скидки лояльности от продавца
+          example: 0
+        loyaltyDiscount:
+          type: number
+          description: Размер скидки лояльности от продавца, %
+          example: 0
+        uuidPromocode:
+          type: string
+          description: ID промокода
+          example: ''
+        salePricePromocodeDiscountPrc:
+          type: number
+          description: Скидка за промокод, %
+          example: 0
+        articleSubstitution:
+          type: string
+          description: ID подменного артикула
+          example: ''
+        salePriceAffiliatedDiscountPrc:
+          type: number
+          description: Скидка по подменному артикулу, %
+          example: 0
+        salePriceWholesaleDiscountPrc:
+          type: number
+          description: Оптовая скидка для бизнеса, %
+          example: 0
+        b2bCustomerTin:
+          type: string
+          description: ИНН B2B-покупателя
+          example: '010101010101'
+        paidWithSocialCertificate:
+          type: boolean
+          description: Оплата социальным сертификатом
+          example: false
+        warehouseLogisticsCoeff:
+          type: number
+          description: Коэффициент доставки
+          example: 0
+        buyerTaxRegistrationReasonCode:
+          type: string
+          description: КПП B2B-покупателя
+          example: '7701123301'
+        utdUcdNumber:
+          type: string
+          description: Номер УПД или УКД
+          example: '12356856523'
+        utdUcdDate:
+          type: string
+          format: date
+          description: Дата УПД или УКД
+          example: '2026-10-12'
+        agencyVatAmount:
+          type: string
+          description: Удержание Агентского НДС
+          example: '12.33'
+        orderUid:
           type: string
           description: |
-            Код маркировки.<br>
-            Поле будет в ответе при наличии значения
+            ID корзины заказа — транзакции.<br>Заказы в одной корзине покупателя будут иметь одинаковый `orderUid`
+          example: id375f16c4bec295d9995393af803ff7b
         srid:
           example: 0f1c3999172603062979867564654dac5b702849
           type: string
           description: |
-            Уникальный ID заказа.
-
-            Примечание для использующих API Marketplace: `srid` равен `rid` в ответах методов сборочных заданий.
-        report_type:
+            ID заказа.<br>В ответах методов сборочных заданий [FBS](./orders-fbs#tag/fbsAssemblyOrders), [DBW](./orders-dbw#tag/dbwAssemblyOrders), [DBS](./dbs#tag/dbsAssemblyOrders) и [Самовывоз](./in-store-pickup#tag/inStorePickupAssemblyOrders) `srid` равен `rid`
+    AcquiringReportListReq:
+      type: object
+      description: Параметры запроса
+      required:
+        - dateFrom
+        - dateTo
+      properties:
+        dateFrom:
+          type: string
+          description: |
+            Начальная дата отчёта.<br>Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Дата передаётся в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339), время — в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-17'
+        dateTo:
+          type: string
+          description: |
+            Конечная дата отчёта.<br>Дата в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339). Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Время передаётся в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-20'
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          default: 1000
+          maximum: 1000
+        offset:
+          allOf:
+            - $ref: '#/components/schemas/Offset'
+          default: 0
+    AcquiringReportListRes:
+      type: object
+      description: Список отчётов об издержках на приём платежей
+      required:
+        - reportId
+        - sellerFinanceName
+        - dateFrom
+        - dateTo
+        - createDate
+        - currency
+        - acquiringFeeSum
+        - acquiringFeeVatSum
+      properties:
+        reportId:
           type: integer
-          enum:
-            - 1
-            - 2
-            - 3
-            - 4
-          description: "Тип отчёта:\n  - `1`\_— стандартный\n  - `2`\_— для уведомления о\_выкупе\n  - `3`, `4` — для уведомления о\_выкупе для Грузии\n"
-          example: 1
-        is_legal_entity:
-          type: boolean
-          description: Признак B2B-продажи
-          example: false
-        trbx_id:
+          format: int64
+          description: ID отчёта
+          example: 307401554
+        sellerFinanceName:
           type: string
-          description: Номер короба для обработки товара
-          example: WB-TRBX-1234567
-        installment_cofinancing_amount:
-          type: number
-          description: Скидка по программе софинансирования
-          example: 0
-        wibes_wb_discount_percent:
-          type: number
-          description: Скидка Wibes, %
-          example: 1
-        cashback_amount:
-          type: number
-          description: Сумма, удержанная за начисленные баллы программы лояльности
-          example: 0
-        cashback_discount:
-          type: number
-          description: Компенсация скидки по программе лояльности
-          example: 0
-        cashback_commission_change:
-          type: number
-          format: decimal
-          description: Стоимость участия в программе лояльности
-          example: 0
-        order_uid:
+          description: Наименование продавца
+          example: ИП Кружинин В. Р.
+        dateFrom:
           type: string
-          description: ID транзакции. Заказы в одной корзине покупателя будут иметь одинаковый `order_uid`
-          example: id375f16c4bec295d9995393af803ff7b
-        payment_schedule:
-          type: number
-          format: decimal
-          description: Разовое изменение срока перечисления денежных средств
-          example: 0
-        delivery_method:
+          format: date
+          description: Дата начала отчётного периода
+          example: '2026-03-16'
+        dateTo:
           type: string
-          description: Способ продажи и тип товара
-          example: FBS, (МГТ)
-        seller_promo_id:
+          format: date
+          description: Дата конца отчётного периода
+          example: '2026-03-22'
+        createDate:
+          type: string
+          format: date
+          description: Дата формирования отчёта
+          example: '2026-03-31'
+        currency:
+          type: string
+          description: Валюта отчёта
+          example: RUB
+        acquiringFeeSum:
+          type: string
+          description: Сумма издержек по эквайрингу
+          example: '258'
+        acquiringFeeVatSum:
+          type: string
+          description: В том числе НДС
+          example: '83.79'
+    AcquiringReportsDetailedReq:
+      type: object
+      description: Параметры запроса
+      required:
+        - dateFrom
+        - dateTo
+      properties:
+        dateFrom:
+          type: string
+          description: |
+            Начальная дата отчёта.<br>Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Дата передаётся в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339), время — в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-17'
+        dateTo:
+          type: string
+          description: |
+            Конечная дата отчёта.<br>Дата в формате [RFC3339](https://datatracker.ietf.org/doc/html/rfc3339). Можно передать дату или дату со временем. Время можно указывать с точностью до секунд или миллисекунд.<br>Время передаётся в часовом поясе Москва `UTC+3`.<br>Примеры:
+              - `2025-06-20`
+              - `2025-06-20T23:59:59`
+              - `2025-06-20T00:00:00.12345`
+              - `2025-06-20T00:00:00`
+          example: '2026-03-20'
+        limit:
+          allOf:
+            - $ref: '#/components/schemas/Limit'
+          default: 100000
+          maximum: 100000
+        rrdId:
           type: integer
-          description: ID собственной акции продавца с дополнительной скидкой
-          example: 14350
-        seller_promo_discount:
-          type: number
-          description: Размер дополнительной скидки по собственной акции продавца, %
-          example: 3
-        loyalty_id:
+          default: 0
+          description: |
+            ID строки ответа. Необходим для получения отчёта частями.<br>Начинайте загрузку отчёта с `"rrdid":0`. В последующих запросах передавайте значение `rrdId` из последней строки предыдущего ответа.<br>Повторяйте запрос, пока не получите ответ `204`
+        fields:
+          type: array
+          items:
+            type: string
+          description: Список полей, которые вернутся в ответе. Если параметр не указан, возвращаются все поля
+          example:
+            - rrdId
+            - nmId
+            - documentType
+            - retailAmount
+            - acquiringFee
+            - srid
+    AcquiringReportsDetailedRes:
+      type: object
+      description: Детализации к отчётам об издержках на приём платежей
+      required:
+        - reportId
+        - currency
+        - rrdId
+        - nmId
+        - documentType
+        - retailAmount
+        - saleDate
+        - acqDate
+        - shkId
+        - acquiringFee
+        - acquiringFeeVat
+        - acquiringBank
+        - tin
+        - taxRegistrationReasonCode
+        - invoiceNumber
+        - invoiceDate
+        - srid
+      properties:
+        rrdId:
+          example: 1232610467
           type: integer
-          description: ID скидки лояльности от продавца
-          example: 0
-        loyalty_discount:
-          type: number
-          description: Размер скидки лояльности от продавца, %
-          example: 0
-        uuid_promocode:
+          description: ID строки
+        reportId:
+          example: 1234567
+          type: integer
+          format: int64
+          description: ID отчёта
+        acqDate:
+          example: '2026-03-21'
           type: string
-          description: ID промокода
-          example: ''
-        sale_price_promocode_discount_prc:
+          description: Дата операции
+        acquiringBank:
+          example: Вайлдберриз Банк
+          type: string
+          description: Наименование банка-эквайера
+        tin:
+          example: '010101010101'
+          type: string
+          description: ИНН
+        taxRegistrationReasonCode:
+          example: '7701123301'
+          type: string
+          description: КПП
+        saleDate:
+          example: '2026-03-21'
+          type: string
+          description: Дата продажи
+        srid:
+          example: D0.r3f80c3eec6f845c6840128b4c19986f9.0.0
+          type: string
+          description: |
+            ID заказа.<br>В ответах методов сборочных заданий [FBS](./orders-fbs#tag/fbsAssemblyOrders), [DBW](./orders-dbw#tag/dbwAssemblyOrders), [DBS](./dbs#tag/dbsAssemblyOrders) и [Самовывоз](./in-store-pickup#tag/inStorePickupAssemblyOrders) `srid` равен `rid`
+        documentType:
+          example: Продажа
+          type: string
+          description: Тип документа
+        nmId:
+          example: 1234567
+          type: integer
+          description: Артикул WB
+        retailAmount:
+          example: '367'
+          type: string
+          description: Wildberries реализовал Товар (Пр)
+        acquiringFee:
+          example: '14.89'
+          type: string
+          description: Размер комиссии за эквайринг, в том числе НДС
+        acquiringFeeVat:
+          example: '4.06'
+          type: string
+          description: Сумма НДС
+        invoiceNumber:
+          type: string
+          description: Номер счёта-фактуры
+          example: С/Ф 123
+        invoiceDate:
+          type: string
+          description: Дата счёта-фактуры
+          example: '2026-03-20'
+        shkId:
+          example: 1239159661
+          type: integer
+          description: Штрихкод
+        currency:
+          type: string
+          description: Валюта отчёта
+          example: RUB
+    Limit:
+      type: integer
+      description: Количество элементов на одной странице (пагинация)
+      example: 1000
+    Offset:
+      type: integer
+      description: Сколько элементов пропустить. Например, для значения `10` ответ начнется с 11 элемента
+      example: 10
+    Status:
+      type: integer
+      description: HTTP статус-код
+      example: 403
+    Title:
+      type: string
+      description: Заголовок ошибки
+      example: Forbidden
+    Detail:
+      type: string
+      description: Детали ошибки
+      example: scope is not allowed for this resource
+    RequestId:
+      type: string
+      description: ID запроса
+      example: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+    Origin:
+      type: string
+      description: ID внутреннего сервиса WB
+      example: ag-marketplace
+    Response4XX:
+      type: object
+      required:
+        - title
+        - detail
+        - requestId
+        - origin
+        - status
+        - statusText
+        - timestamp
+      properties:
+        title:
+          type: string
+          description: Заголовок ошибки
+        detail:
+          type: string
+          description: Детали ошибки
+        code:
+          type: string
+          description: Внутренний код ошибки
+        requestId:
+          type: string
+          description: ID запроса
+        origin:
+          type: string
+          description: ID внутреннего сервиса WB
+        status:
           type: number
-          description: Скидка за промокод, %
-          example: 0
+          description: HTTP статус-код
+        statusText:
+          type: string
+          description: Расшифровка HTTP статус-кода
+        timestamp:
+          type: string
+          format: date-time
+          description: Дата и время запроса
   responses:
     '401':
       description: Не авторизован
@@ -1064,7 +2022,7 @@ components:
                 description: Внутренний код ошибки
               requestId:
                 type: string
-                description: Уникальный ID запроса
+                description: ID запроса
               origin:
                 type: string
                 description: ID внутреннего сервиса WB
@@ -1083,10 +2041,69 @@ components:
             detail: 'token problem; token is malformed: could not base64 decode signature: illegal base64 data at input byte 84'
             code: 07e4668e--a53a3d31f8b0-[UK-oWaVDUqNrKG]; 03bce=277; 84bd353bf-75
             requestId: 7b80742415072fe8b6b7f7761f1d1211
-            origin: s2s-api-auth-catalog
+            origin: ag-marketplace
             status: 401
             statusText: Unauthorized
             timestamp: '2024-09-30T06:52:38Z'
+    '402':
+      description: Требуется платёж
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки. Ошибка возвращается только сервисам из [Каталога решений для бизнеса](/business-solutions)
+          example:
+            title: payment required
+            detail: wb solution for business has insufficient funds on its balance. please top up the balance in the company's personal account https://dev.wildberries.ru/company
+    '403':
+      description: Доступ запрещён
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: Заголовок ошибки
+              detail:
+                type: string
+                description: Детали ошибки
+              code:
+                type: string
+                description: Внутренний код ошибки
+              requestId:
+                type: string
+                description: ID запроса
+              origin:
+                type: string
+                description: ID внутреннего сервиса WB
+              status:
+                type: number
+                description: HTTP статус-код
+              statusText:
+                type: string
+                description: Расшифровка HTTP статус-кода
+              timestamp:
+                type: string
+                format: date-time
+                description: Дата и время запроса
+          examples:
+            Response403TokenCategory:
+              value:
+                status: 403
+                statusText: Forbidden
+                title: Forbidden
+                detail: scope is not allowed for this resource
+                requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+                origin: ag-marketplace
+                timestamp: '2026-09-03T13:55:15Z'
+              description: Неверная категория токена
     '429':
       description: Слишком много запросов
       content:
@@ -1105,7 +2122,7 @@ components:
                 description: Внутренний код ошибки
               requestId:
                 type: string
-                description: Уникальный ID запроса
+                description: ID запроса
               origin:
                 type: string
                 description: ID внутреннего сервиса WB
@@ -1124,38 +2141,126 @@ components:
             detail: limited by c122a060-a7fb-4bb4-abb0-32fd4e18d489
             code: 07e4668e-ac2242c5c8c5-[UK-4dx7JUdskGZ]
             requestId: 9d3c02cc698f8b041c661a7c28bed293
-            origin: s2s-api-auth-catalog
+            origin: ag-marketplace
             status: 429
             statusText: Too Many Requests
             timestamp: '2024-09-30T06:52:38Z'
-    response400rDBP:
+    response400SalesReports:
       description: Неправильный запрос
       content:
-        application/json:
+        application/problem+json:
           schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
             type: object
             properties:
               status:
-                type: integer
-                description: HTTP статус-код
+                $ref: '#/components/schemas/Status'
               title:
-                type: string
-                description: Заголовок ошибки
+                $ref: '#/components/schemas/Title'
               detail:
-                type: string
-                description: Детали ошибки
-              request_id:
-                type: string
-                description: ID запроса
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: ID внутреннего сервиса WB
+                $ref: '#/components/schemas/Origin'
           example:
             status: 400
-            title: GetReportDetailByPeriodNB decode error
-            detail: 'GetReportDetailByPeriodNB decode error: missing dateTo params'
-            request_id: b065c204-c5f7-431b-b12c-d4c2cc6347ec
-            origin: open-api
+            title: GetReportDetailByPeriodNBAndNNB decode error
+            detail: 'GetReportDetailByPeriodNBAndNNB decode error: Key: ''FinancialDetailedByPeriodRequestV4.DateTo'' Error:Field validation for ''DateTo'' failed on the ''required'' tag'
+            requestId: b065c204-c5f7-431b-b12c-d4c2cc6347ec
+            origin: open-api-finreports
+    response400AcquiringReports:
+      description: Неправильный запрос
+      content:
+        application/problem+json:
+          schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
+            type: object
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              title:
+                $ref: '#/components/schemas/Title'
+              detail:
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
+              origin:
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 400
+            title: GetAcquiringGeneralReport decode error
+            detail: 'GetAcquiringGeneralReport decode error: Key: ''AcquiringGeneralReportRequestV2.DateTo'' Error:Field validation for ''DateTo'' failed on the ''required'' tag'
+            requestId: 4950c661-9056-4baa-a0ed-c7e498c4a557
+            origin: open-api-finreports
+    response404SalesReports:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
+            type: object
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              title:
+                $ref: '#/components/schemas/Title'
+              detail:
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
+              origin:
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 404
+            title: GetDetailsByReportID error
+            detail: 'GetDetailsByReportID error: generate meta key: get report data: report id not found'
+            requestId: 4565feab-860b-493c-ad8d-6eda4d1902db
+            origin: open-api-finreports
+    response404AcquiringReports:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema:
+            required:
+              - status
+              - title
+              - detail
+              - requestId
+              - origin
+            type: object
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              title:
+                $ref: '#/components/schemas/Title'
+              detail:
+                $ref: '#/components/schemas/Detail'
+              requestId:
+                $ref: '#/components/schemas/RequestId'
+              origin:
+                $ref: '#/components/schemas/Origin'
+          example:
+            status: 404
+            title: GetAcquiringReportByReportID usecase error
+            detail: 'GetAcquiringReportByReportID usecase error: generate meta key: get report data: report id not found'
+            requestId: b8c4a3db-2860-4df6-99dc-10602ddbc003
+            origin: open-api-finreports
     Responses400List:
       description: Неправильный запрос
       content:
@@ -1164,20 +2269,15 @@ components:
             type: object
             properties:
               title:
-                type: string
-                description: Заголовок ошибки
+                $ref: '#/components/schemas/Title'
               status:
-                type: number
-                description: HTTP статус-код
+                $ref: '#/components/schemas/Status'
               detail:
-                type: string
-                description: Детализация ошибки
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Уникальный ID запроса
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: ID внутреннего сервиса WB
+                $ref: '#/components/schemas/Origin'
           examples:
             BadSort&Orders:
               description: Параметры sort и order нельзя указывать по отдельности
@@ -1203,20 +2303,16 @@ components:
             type: object
             properties:
               title:
-                type: string
-                description: Заголовок ошибки
+                $ref: '#/components/schemas/Title'
               status:
                 type: number
                 description: HTTP статус-код
               detail:
-                type: string
-                description: Детализация ошибки
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Уникальный ID запроса
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: ID внутреннего сервиса WB
+                $ref: '#/components/schemas/Origin'
           example:
             title: Bad Request
             status: 400
@@ -1231,20 +2327,16 @@ components:
             type: object
             properties:
               title:
-                type: string
-                description: Заголовок ошибки
+                $ref: '#/components/schemas/Title'
               status:
                 type: number
                 description: HTTP статус-код
               detail:
-                type: string
-                description: Детализация ошибки
+                $ref: '#/components/schemas/Detail'
               requestId:
-                type: string
-                description: Уникальный ID запроса
+                $ref: '#/components/schemas/RequestId'
               origin:
-                type: string
-                description: ID внутреннего сервиса WB
+                $ref: '#/components/schemas/Origin'
           examples:
             badRequestBodyElement:
               description: Некорректное тело запроса
@@ -1267,3 +2359,25 @@ components:
       type: apiKey
       name: Authorization
       in: header
+  examples:
+    Response403TokenCategory:
+      value:
+        status: 403
+        statusText: Forbidden
+        title: Forbidden
+        detail: scope is not allowed for this resource
+        requestId: 2dbf6fc9-bad8-4ef9-a058-c938a8553ba5
+        origin: ag-marketplace
+        timestamp: '2026-09-03T13:55:15Z'
+      description: Неверная категория токена
+    Response403TokenType:
+      value:
+        title: forbidden
+        detail: base token is not allowed
+        code: base token is not allowed for this path
+        requestId: 722199b2e15bbca48cc1d488a7989976
+        origin: ag-marketplace
+        status: 403
+        statusText: Forbidden
+        timestamp: '2026-05-25T02:47:09Z'
+      description: Неверный тип токена

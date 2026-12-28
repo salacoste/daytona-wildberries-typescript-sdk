@@ -498,6 +498,8 @@ function main() {
     join(__dirname, '..', 'examples', 'tariffs-pricing-calculator.ts'),
     join(__dirname, '..', 'examples', 'promotion-campaign-automation.ts'),
     join(__dirname, '..', 'examples', 'integration-product-order-finance.ts'),
+    join(__dirname, '..', 'docs', 'guides', 'multi-country-seller-cabinets.md'),
+    join(__dirname, '..', 'docs', 'ru', 'guides', 'multi-country-seller-cabinets.md'),
   ];
 
   // Coverage-gap check: warn if any guide .md file under docs/guides/ or docs/ru/guides/

@@ -197,7 +197,7 @@ const total = parseMoneyAmount(row.forPay) + parseMoneyAmount(row.acquiringFee);
 | `loyalty_discount` | `loyaltyDiscount` | |
 | `sale_price_promocode_discount_prc` | `salePricePromocodeDiscountPrc` | |
 | `sale_price_affiliated_discount_prc` | `salePriceAffiliatedDiscountPrc` | начиная с v3.6.0 |
-| `agency_vat` | `agencyVat` | семантика не документирована WB |
+| `agency_vat` | `agencyVat` | удержание агентского НДС, % (только Кыргызстан). **Устарело**, WB отключает поле 02.02.2027; используйте `agencyVatAmount` (сумма, а не процент) |
 | `sale_price_wholesale_discount_prc` | `salePriceWholesaleDiscountPrc` | начиная с v3.6.0 |
 
 ### Строковые поля (тип не изменился)
@@ -249,6 +249,9 @@ const total = parseMoneyAmount(row.forPay) + parseMoneyAmount(row.acquiringFee);
 | Поле | Тип | Примечания |
 |---|---|---|
 | `title` | string | Название товара — НОВОЕ |
+| `agencyVatAmount` | string | Удержание агентского НДС — сумма, читайте через `parseMoneyAmount()`. В отчётах с 01.01.2027 для продавцов из Китая, Кыргызстана, ОАЭ, Таджикистана, Турции и Узбекистана; при выборочной загрузке добавьте `'agencyVatAmount'` в `fields`. В остальных случаях поля нет (`undefined`); `undefined` и `'0'` оба дают `0`. Заменяет `agencyVat` |
+
+В списке отчётов (`getSalesReportsList()`) появляется парное поле `agencyVatSum` (денежная строка, с 01.01.2027, только для продавцов из Китая, ОАЭ, Таджикистана и Узбекистана). В спецификации WB оба поля объявлены как `type: string`, «Удержание Агентского НДС» (проверено 28.12.2026).
 
 ## Поэтапная миграция с использованием объединённого типа
 
@@ -482,6 +485,6 @@ console.log(version); // "3.7.0" или выше
 
 ## Связанные материалы
 
-- [Документация API — Отчёты о продажах v1](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty)
-- [Документация API — Отчёты о продажах v5 (устаревшие)](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/paths/~1api~1v5~1supplier~1reportDetailByPeriod/get)
+- [Документация API — Отчёты о продажах v1](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports)
+- [Документация API — детализация отчётов реализации за период v1 (заменяет удалённый v5 `reportDetailByPeriod`)](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed)
 - [Руководство по отслеживанию рекламных каналов с помощью подменных артикулов](/guides/tracking-promotion-channels-with-substitute-articles) — обновлено с упоминанием методов v1

@@ -8,7 +8,110 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import type { SDKConfig } from '../../../src/config';
 import { financesRateLimits } from '../../../src/config/finances-rate-limits';
+import { ALL_RATE_LIMITS, getTokenRateLimits } from '../../../src/config/rate-limits';
+import { basicRateLimits } from '../../../src/config/token-quota-policy';
+
+const DAY = 86_400;
+
+/** Published Basic-without-secret and Basic-with-secret rows (task-432). */
+const basicFinanceQuotas = {
+  'finances.accountBalance': [
+    {
+      requestsPerMinute: 60 / DAY,
+      window: { requests: 1, seconds: DAY },
+      intervalSeconds: DAY,
+      burstLimit: 1,
+    },
+    {
+      requestsPerMinute: 1,
+      window: { requests: 1, seconds: 60 },
+      intervalSeconds: 60,
+      burstLimit: 1,
+    },
+  ],
+  'finances.salesReportsDetailed': [
+    {
+      requestsPerMinute: 120 / DAY,
+      window: { requests: 2, seconds: DAY },
+      intervalSeconds: 43_200,
+      burstLimit: 1,
+    },
+    {
+      requestsPerMinute: 1,
+      window: { requests: 1, seconds: 60 },
+      intervalSeconds: 60,
+      burstLimit: 1,
+    },
+  ],
+  ...Object.fromEntries(
+    ['finances.documentsCategories', 'finances.documentsList', 'finances.documentsDownload'].map(
+      (key) => [
+        key,
+        [
+          {
+            requestsPerMinute: 60 / DAY,
+            window: { requests: 1, seconds: DAY },
+            intervalSeconds: DAY,
+            burstLimit: 1,
+          },
+          {
+            requestsPerMinute: 6,
+            window: { requests: 1, seconds: 10 },
+            intervalSeconds: 10,
+            burstLimit: 5,
+          },
+        ],
+      ]
+    )
+  ),
+  'finances.createDownloadAll': [
+    {
+      requestsPerMinute: 60 / DAY,
+      window: { requests: 1, seconds: DAY },
+      intervalSeconds: DAY,
+      burstLimit: 1,
+    },
+    {
+      requestsPerMinute: 0.2,
+      window: { requests: 1, seconds: 300 },
+      intervalSeconds: 300,
+      burstLimit: 5,
+    },
+  ],
+};
+
+describe('finances Basic-token quotas (task-432)', () => {
+  const basic = { tokenType: 'basic' } as SDKConfig;
+  const basicWithSecret = { tokenType: 'basic', basicTokenHasSecret: true } as SDKConfig;
+
+  it.each(Object.entries(basicFinanceQuotas))('pins the published rows for %s', (key, rows) => {
+    expect(basicRateLimits.get(key)).toEqual(rows);
+    expect(getTokenRateLimits(basic)[key]).toEqual(rows[0]);
+    expect(getTokenRateLimits(basicWithSecret)[key]).toEqual(rows[1]);
+  });
+
+  it('models Basic rows for exactly the 6 operations WB splits by token', () => {
+    const financeKeys = [...basicRateLimits.keys()].filter((key) => key.startsWith('finances.'));
+    expect(financeKeys.sort()).toEqual(Object.keys(basicFinanceQuotas).sort());
+  });
+
+  it('keeps the Basic-with-secret rows equal to the Personal/Service rate', () => {
+    for (const [key, [, withSecret]] of Object.entries(basicFinanceQuotas)) {
+      const standard = ALL_RATE_LIMITS[key];
+      expect(withSecret.requestsPerMinute, key).toBe(standard.requestsPerMinute);
+      expect(withSecret.intervalSeconds, key).toBe(standard.intervalSeconds);
+      expect(withSecret.burstLimit, key).toBe(standard.burstLimit);
+    }
+  });
+
+  it('leaves Personal and Service tokens on the standard config', () => {
+    for (const tokenType of ['personal', 'service'] as const) {
+      expect(getTokenRateLimits({ tokenType } as SDKConfig)).toBe(ALL_RATE_LIMITS);
+    }
+  });
+});
 
 describe('financesRateLimits', () => {
   // ──────────────────────────────────────────────────

@@ -84,6 +84,92 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `as unknown as DBWBulkMetaWireResponse` cast. See the
   [9.x migration](docs/guides/migration-v9.md#dbw-bulk-marking-results).
 
+## [8.2.0] - 2026-12-28
+
+### Added
+
+- **task-425** — Two optional tax agent VAT fields for sales reports. WB returns
+  them in reports for 2027-01-01 onward (the daily report for 2027-01-01, the
+  weekly report for 2027-01-01..03); earlier reports never carry them.
+  - `SalesReportListItem.agencyVatSum` (`getSalesReportsList()`): sellers from
+    China, the UAE, Tajikistan and Uzbekistan only.
+  - `SalesReportDetailedItem.agencyVatAmount` (`getSalesReportsDetailed()`,
+    `getSalesReportsDetailedByReportId()`): sellers from China, Kyrgyzstan, the
+    UAE, Tajikistan, Turkey and Uzbekistan. It is a member of
+    `SalesReportDetailedField`, so `fields: ['agencyVatAmount']` compiles without
+    a cast; add it to `fields` when you load selectively.
+  - Both are string money: read them with `parseMoneyAmount()`. Russian sellers
+    and sellers from other countries see no change; the fields are absent.
+    `parseMoneyAmount(undefined)` returns `0`, the same as `'0'`, so check
+    `!== undefined` when "not applicable" and "zero withheld" must differ.
+  - Both types come from the WB spec (checked 2026-12-28): `type: string`,
+    "Удержание Агентского НДС" (examples `'24.68'` and `'12.33'`).
+- **task-432** — Rate limits: WB's Basic-token (without secret) 24-hour quotas
+  for 6 finance operations (`finances.accountBalance`,
+  `finances.salesReportsDetailed`, `finances.documentsCategories`,
+  `finances.documentsList`, `finances.documentsDownload`,
+  `finances.createDownloadAll`) are now applied automatically for
+  `tokenType: 'basic'` without `basicTokenHasSecret`. Personal, Service and
+  Basic-with-secret limits are unchanged.
+- **task-430.1** — Guide "Multi-Country Seller Cabinets" (EN/RU,
+  `docs/guides/multi-country-seller-cabinets.md`): detect the registration
+  country with `sdk.general.sellerInfo()`, let the user confirm it, store it per
+  cabinet, and branch finance math on field presence (`agencyVatAmount !==
+  undefined`) rather than on a country code. It has a table of country-specific
+  behaviour (acquiring reports, agency VAT fields, report currency, commission
+  variants, `reportType` 3) with a source and a verification status per row, and
+  records the task-431 `reportType` decision. Docs only; no new export.
+
+### Deprecated
+
+- **task-426** — `SalesReportDetailedItem.agencyVat` is `@deprecated`. It is the
+  tax agent VAT withholding as a percent, returned only to sellers from
+  Kyrgyzstan, and WB stops returning it on 2027-02-02 (it will be `undefined`).
+  - Who is affected: Kyrgyzstan sellers who read `agencyVat` from
+    `getSalesReportsDetailed()` or `getSalesReportsDetailedByReportId()`, or who
+    pass `'agencyVat'` in `fields`. Projects that use
+    `@typescript-eslint/no-deprecated` see lint warnings on reads of the field.
+  - What to do before 2027-02-02: switch to `agencyVatAmount` (task-425) and
+    remove `'agencyVat'` from `fields` arrays; WB has not said how it treats a
+    request that still lists it.
+  - This is not a rename: `agencyVat` is a percent (`number`), `agencyVatAmount`
+    is the withheld amount (string money, `parseMoneyAmount()`). Code that
+    multiplied the percent by a base should read the amount directly.
+  - WB already removed `agencyVat` from its published spec (as of 2026-12-28),
+    but its news says the field is still returned until 2027-02-02, so 8.x keeps
+    it. There is no runtime warning (it is a type field). The field stays in
+    `SalesReportDetailedField` and is removed in 9.0.0.
+
+### Changed
+
+- **task-431** — The JSDoc of `SalesReportListItem.reportType` and
+  `SalesReportDetailedItem.reportType` now says that the current WB spec
+  (2026-12-28) lists only `1` (основной) and `2` (по выкупам). Earlier WB specs
+  listed `3` and `4` as the buyout notice for Georgia. The type stays
+  `1 | 2 | 3`: `3` is kept for backward compatibility, because narrowing the
+  union would break exhaustive `switch` statements.
+- **task-430.1** — The JSDoc of `SellerInfoResponse.country` now says it is the
+  registration country of the seller account, that WB documents only the example
+  `'ru'` and publishes no code list, that `'ru'` and `'cn'` were confirmed live
+  (2026-12-28) and other codes are unverified, and that the field is optional,
+  so apps fall back to a manual choice. It also points out that
+  `SalesReportDetailedItem.country` is a different field: the country of sale
+  as a Russian name such as `'Россия'`, not a code; that field's JSDoc says so
+  too. `sdk.general.sellerInfo()` mentions `country` in its summary, `@returns`
+  and example, and `docs/modules/general.md` lists `country?: string` in both
+  `SellerInfoResponse` blocks (missing since 4.8.0).
+
+### Documentation
+
+- **task-429** — Finance doc links now point at WB's `/openapi/documents-and-accounting`
+  chapter with its new tag anchors (`balance`, `financialReports`, `documents`); the
+  links to the removed v5 report and to the return report are fixed.
+- **task-426** — The finance guides (EN/RU) no longer call `agencyVat`
+  undocumented. The substitute-articles tracking guide and the v5 → v1 migration
+  guide describe it as a deprecated percent field for Kyrgyzstan and point to
+  `agencyVatAmount`. The migration guide and the finances module page also
+  describe the new `agencyVatSum` and `agencyVatAmount` fields (task-425).
+
 ## [8.1.2] - 2026-12-26
 
 ### Added

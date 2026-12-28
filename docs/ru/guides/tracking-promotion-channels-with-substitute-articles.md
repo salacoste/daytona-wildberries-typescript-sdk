@@ -66,7 +66,8 @@ SDK предоставляет поля `articleSubstitution` и `salePriceAffil
 | `articleSubstitution` | `string` | ID подменного артикула. Пустая строка `""` означает, что подменный артикул не использовался для данной транзакции. |
 | `salePriceAffiliatedDiscountPrc` | `number` | Применённая скидка подменного артикула в процентах (например, `10` для 10%). |
 | `salePriceWholesaleDiscountPrc` | `number` | Скидка для оптовых покупателей в процентах. В настоящее время всегда `0`, пока WB не запустит инструмент прогрессивной оптовой скидки — см. [новость id=11226](https://seller.wildberries.ru/news-v2/news-details?id=11226). |
-| `agencyVat` | `number` | НДС агента. Семантика не документирована WB по состоянию на 08.04.2026; уточняйте у WB перед использованием. |
+| `agencyVat` | `number` | **Устарело.** Удержание агентского НДС, %. Только для продавцов из Кыргызстана. WB отключает поле 02.02.2027. Используйте `agencyVatAmount` (сумма, а не процент; денежная строка, `parseMoneyAmount()`). |
+| `agencyVatAmount` | `string` | Удержание агентского НДС — сумма (денежная строка, читайте через `parseMoneyAmount()`). В отчётах с 01.01.2027 для продавцов из Китая, Кыргызстана, ОАЭ, Таджикистана, Турции и Узбекистана; в остальных случаях `undefined`. |
 
 ## Промышленный паттерн агрегации
 
@@ -213,7 +214,7 @@ console.log(search.data.groups ?? []);
 
 - **Отключение подменного артикула**: Wildberries позволяет продавцам отключать подменные артикулы, и после отключения их нельзя включить заново. Сохраняется ли поле `articleSubstitution` в **исторических** финансовых отчётах после отключения — пока не подтверждено. Предполагайте, что данные сохраняются (типичное поведение архивации Wildberries), но проверьте, прежде чем полагаться на это для долгосрочного анализа.
 - **Нет API для управления**: По состоянию на 08.04.2026 публичного API Wildberries для создания, просмотра или отключения подменных артикулов не существует. Это необходимо делать в личном кабинете продавца в разделе *Рост продаж → Подменные артикулы*. SDK предоставляет данные, поступающие в финансовый отчёт; он не управляет подменными артикулами как таковыми.
-- **Семантика `agencyVat` не документирована**: Поле `agencyVat` присутствует в ответе API, но не описано ни в одной новости WB и ни в локальной спецификации OpenAPI. Уточните у WB перед использованием.
+- **`agencyVat` устарело**: это удержание агентского НДС в **процентах**, только для продавцов из Кыргызстана; WB отключает поле 02.02.2027 (оно станет `undefined`). Перейдите на `agencyVatAmount` — удержанную **сумму** (`parseMoneyAmount(row.agencyVatAmount)`) — и уберите `'agencyVat'` из массивов `fields` до этой даты. Это не переименование: читайте сумму напрямую, а не умножайте процент на базу.
 - **Поле оптовой скидки возвращает 0**: `salePriceWholesaleDiscountPrc` в настоящее время всегда равно `0`. Оно начнёт заполняться после запуска Wildberries инструмента прогрессивной оптовой скидки — см. [новость id=11226](https://seller.wildberries.ru/news-v2/news-details?id=11226).
 
 ## Лимиты запросов
@@ -225,7 +226,7 @@ console.log(search.data.groups ?? []);
 - [Миграция финансовых отчётов v5 → v1](/ru/guides/migration-finance-reports-v5-to-v1) — полное сопоставление полей (snake_case v5 → camelCase v1), использование `parseMoneyAmount` и примеры замены.
 - Новость WB (подменные артикулы, 06.04.2026): https://seller.wildberries.ru/news-v2/news-details?id=11270
 - Новость WB (оптовая скидка, 02.04.2026): https://seller.wildberries.ru/news-v2/news-details?id=11226
-- Документация WB API: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsDetailed
+- Документация WB API: https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed
 - Справочник модуля финансов SDK: [/api/classes/FinancesModule](/api/classes/FinancesModule)
 - Аналитика поисковых запросов SDK (дополнительно): [Аналитика поисковых запросов](/ru/guides/search-queries-analytics)
 

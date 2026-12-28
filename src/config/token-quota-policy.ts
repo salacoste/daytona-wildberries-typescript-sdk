@@ -96,9 +96,14 @@ export const promotionRateLimits: Record<string, RateLimitConfig> = {
   ),
 };
 
+const financesDownloadAll = quota(1, 300, 5);
+// WB Finances: Basic without secret gets one request per 24 hours (task-432).
+const financesDaily = quota(1, 86_400, 1);
+const financesDocuments = quota(1, 10, 5);
+
 /** @internal Published class-independent corrections from the repository mirrors. */
 export const mirroredRateLimits: Record<string, RateLimitConfig> = {
-  'finances.createDownloadAll': quota(1, 300, 5),
+  'finances.createDownloadAll': financesDownloadAll,
   'reports.postAnalyticsExciseReport': quota(10, 18_000, 10),
   'reports.analyticsAntifraudDetails': quota(1, 600, 10),
 };
@@ -111,4 +116,12 @@ export const basicRateLimits: ReadonlyMap<string, readonly [RateLimitConfig, Rat
     ),
     // wildberries_api_doc/11-analytics.yaml and 12-reports.yaml
     ['analytics.postV1OrderFeed', [quota(1, 10_800, 1), quota(1, 60, 1)]],
+    // wildberries_api_doc/13-finances.yaml (task-432). Basic with secret uses the
+    // Personal/Service row. The other 5 finance operations publish no per-token split.
+    ['finances.accountBalance', [financesDaily, quota(1, 60, 1)]],
+    ['finances.salesReportsDetailed', [quota(2, 86_400, 1), quota(1, 60, 1)]],
+    ['finances.documentsCategories', [financesDaily, financesDocuments]],
+    ['finances.documentsList', [financesDaily, financesDocuments]],
+    ['finances.documentsDownload', [financesDaily, financesDocuments]],
+    ['finances.createDownloadAll', [financesDaily, financesDownloadAll]],
   ]);

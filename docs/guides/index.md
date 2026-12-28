@@ -96,6 +96,7 @@ In-depth guides for production deployment and advanced SDK usage.
 - **[Buyout & Return Reconciliation](/guides/buyout-return-reconciliation)** - Classify FBO/FBS return reasons, enrich returns with `orderType`, and reconcile against buyout counts per nmId using three pure client-side helpers. **(New in v3.9.3)**
 - **[Tracking Promotion Channels with Substitute Articles](/guides/tracking-promotion-channels-with-substitute-articles)** - Reconcile external marketing spend against settled revenue using substitute article fields from the Wildberries financial report. Uses `parseMoneyAmount` when working with the v1 endpoint. **(New in v3.7.0)**
 - **[Finance Reports v5 → v1 Migration](/guides/migration-finance-reports-v5-to-v1)** - Full field mapping from snake_case (v5) to camelCase (v1), string money amounts with the `parseMoneyAmount` helper, and drop-in code examples **(deadline: 2026-07-15)**
+- **[Multi-Country Seller Cabinets](/guides/multi-country-seller-cabinets)** - Detect the registration country with `sellerInfo()`, let the user confirm it, store it per cabinet, and branch finance math on field presence (`agencyVatAmount`), not on the country code. Includes a sourced table of country-specific behaviour. **(New in v8.2.0)**
 
 ---
 

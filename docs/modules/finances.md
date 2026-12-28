@@ -17,6 +17,13 @@ The **Finances** module provides access to seller account balance, detailed sale
 
 ### What's New
 
+#### 8.2.0
+
+- **`agencyVatSum` on `SalesReportListItem`**: tax agent VAT withheld (string money). `getSalesReportsList()` returns it only to sellers from **China, the UAE, Tajikistan and Uzbekistan**, in reports for **2027-01-01 onward** (daily report for 2027-01-01, weekly report for 2027-01-01..03). Read it with `parseMoneyAmount()`.
+- **`agencyVatAmount` on `SalesReportDetailedItem`**: tax agent VAT withheld, an **amount** (string money). `getSalesReportsDetailed()` and `getSalesReportsDetailedByReportId()` return it to sellers from **China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan**, in reports for 2027-01-01 onward. Read it with `parseMoneyAmount()`; with selective loading, add `'agencyVatAmount'` to `fields`.
+- Both fields are absent (`undefined`) for every other seller and for earlier reports. `parseMoneyAmount(undefined)` and `parseMoneyAmount('0')` both return `0`; check `!== undefined` when "not applicable" and "zero withheld" must differ. WB's spec declares both as `string` ("Удержание Агентского НДС", examples `'24.68'` and `'12.33'`, checked 2026-12-28).
+- **`agencyVat` deprecated**: the percent field for sellers from **Kyrgyzstan** only. WB stops returning it on **2027-02-02** (it will be `undefined`). Before that date, switch to `agencyVatAmount` and remove `'agencyVat'` from `fields` arrays. This is not a rename: `agencyVat` is a percent, `agencyVatAmount` is the withheld amount, so read the amount directly instead of multiplying the percent by a base. WB already removed `agencyVat` from its published spec (as of 2026-12-28) but still returns it until 2027-02-02, so the SDK keeps it in 8.x; it is removed in 9.0.0.
+
 #### v3.8.0
 
 - **`SalesReportDetailedField` union type**: New string literal union type for the `fields` parameter on `getSalesReportsDetailed()` and `getSalesReportsDetailedByReportId()`. Provides autocomplete for all ~70 available field names.
@@ -134,7 +141,7 @@ For exact arithmetic, use a decimal library (`decimal.js`, `big.js`) with the or
 | `getSalesReportsDetailedByReportId(reportId, data?)` | POST | `/api/finance/v1/sales-reports/detailed/{reportId}` | Detailed rows for a specific report |
 
 ::: info Token Types
-v1 Sales Report methods require **Personal** or **Service** tokens. Basic and Test tokens will receive 401/403 errors.
+v1 Sales Report methods accept **Personal**, **Service** and **Basic-with-secret** tokens. A Basic token without a secret is accepted only by `getSalesReportsDetailed()`, with a 2-requests-per-24-hours quota (see Rate Limits below). The list and by-report-ID methods reject it, as they reject Test tokens, with 401/403.
 :::
 
 ### v1 Acquiring Reports (3 methods) - NEW in v3.7.0
@@ -166,13 +173,15 @@ Acquiring report methods are available **only to Russian sellers**. Requires Per
 
 ## Rate Limits
 
-| Operation | Limit | Interval | Burst |
-|-----------|-------|----------|-------|
-| Account balance | 1 req/min | 60s | 1 |
-| v1 Sales Reports (list/detailed/byId) | 1 req/min | 60s | 1 |
-| v1 Acquiring Reports (list/detailed/byId) | 1 req/min | 60s | 1 |
-| Document categories / list / download | 6 req/10s | 10s | 5 |
-| Download all documents | 1 req/5min | 300s | 5 |
+| Operation | Limit | Interval | Burst | Basic without secret |
+|-----------|-------|----------|-------|----------------------|
+| Account balance | 1 req/min | 60s | 1 | 1 req/24h, burst 1 |
+| v1 Sales Reports (list/detailed/byId) | 1 req/min | 60s | 1 | detailed: 2 req/24h, 12h interval, burst 1 |
+| v1 Acquiring Reports (list/detailed/byId) | 1 req/min | 60s | 1 | — |
+| Document categories / list / download | 1 req/10s | 10s | 5 | 1 req/24h, burst 1 |
+| Download all documents | 1 req/5min | 300s | 5 | 1 req/24h, burst 1 |
+
+The first three columns apply to Personal, Service and Basic-with-secret tokens. WB publishes a separate 24-hour quota for Basic tokens without a secret on 6 operations. The SDK applies it automatically for `tokenType: 'basic'` without `basicTokenHasSecret`. Operations marked "—" publish no per-token split, so Basic tokens get the SDK's reduced estimate.
 
 ---
 
@@ -207,6 +216,8 @@ for (const report of reports) {
   console.log(`  Payout: ${parseMoneyAmount(report.forPaySum)}`);
   console.log(`  Retail: ${parseMoneyAmount(report.retailAmountSum)}`);
   console.log(`  Penalties: ${parseMoneyAmount(report.penaltySum)}`);
+  // From 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan only
+  console.log(`  Agency VAT withheld: ${parseMoneyAmount(report.agencyVatSum)}`);
 }
 ```
 
@@ -255,6 +266,34 @@ Detailed rows from both v1 operations can also include B2B document fields:
 | `utdUcdDate` | `string \| undefined` | UPD/UKD date in `YYYY-MM-DD` format |
 
 The pinned supplemental snapshot models these as required, non-null strings and models `utdUcdDate` as a date. Direct retrieval of the expanded official property schema returned HTTP 498, so the SDK keeps the additive fields optional and treats those property details as provisional until an official revision can be compared. A request with `fields` can also intentionally omit them. `buyerTaxRegistrationReasonCode` belongs to the sales-report row and is separate from the acquiring-report field `taxRegistrationReasonCode`.
+
+#### Agency VAT fields (from 2027-01-01)
+
+| Field | Method | Type | Returned to sellers from |
+|-------|--------|------|--------------------------|
+| `agencyVatSum` | `getSalesReportsList()` | `string \| undefined` | China, the UAE, Tajikistan, Uzbekistan |
+| `agencyVatAmount` | `getSalesReportsDetailed()`, `getSalesReportsDetailedByReportId()` | `string \| undefined` | China, Kyrgyzstan, the UAE, Tajikistan, Turkey, Uzbekistan |
+| `agencyVat` (**deprecated**) | `getSalesReportsDetailed()`, `getSalesReportsDetailedByReportId()` | `number \| undefined` | Kyrgyzstan; a percent, disabled by WB on 2027-02-02 |
+
+Both new fields are tax agent VAT withheld, as string money: read them with `parseMoneyAmount()`. They appear in reports for 2027-01-01 onward and are absent for every other seller and for earlier reports. WB's spec declares both as `type: string`, "Удержание Агентского НДС" / "Tax agent VAT withholding" (examples `'24.68'` for `agencyVatSum`, `'12.33'` for `agencyVatAmount`; checked 2026-12-28).
+
+```typescript
+import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
+
+const vatRows = await sdk.finances.getSalesReportsDetailed({
+  dateFrom: '2027-01-01',
+  dateTo: '2027-01-03',
+  fields: ['rrdId', 'agencyVatAmount'],
+});
+
+for (const row of vatRows) {
+  // parseMoneyAmount(undefined) and parseMoneyAmount('0') both return 0
+  if (row.agencyVatAmount === undefined) continue; // not applicable to this seller/report
+  console.log(`Row ${row.rrdId}: agency VAT withheld ${parseMoneyAmount(row.agencyVatAmount)}`);
+}
+```
+
+`agencyVatAmount` replaces the deprecated `agencyVat`, but it is not a rename: `agencyVat` is a percent, `agencyVatAmount` is the withheld amount. Remove `'agencyVat'` from `fields` arrays before 2027-02-02.
 
 ### getSalesReportsDetailedByReportId() - NEW in v3.7.0
 
@@ -390,10 +429,10 @@ const batch = await sdk.finances.createDownloadAll({
 | Type | Description |
 |------|-------------|
 | `SalesReportListRequest` | Request body for `getSalesReportsList()`: `dateFrom`, `dateTo`, `limit`, `offset`, `period` |
-| `SalesReportListItem` | Report summary item with `reportId`, date range, and money sums as strings |
+| `SalesReportListItem` | Report summary item with `reportId`, date range, and money sums as strings. Includes `agencyVatSum` (tax agent VAT withheld, from 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan) |
 | `SalesReportDetailedRequest` | Request body for `getSalesReportsDetailed()`: `dateFrom`, `dateTo`, `limit`, `rrdId`, `period`, `fields` |
 | `SalesReportDetailedByIdRequest` | Request body for `getSalesReportsDetailedByReportId()`: `limit`, `rrdId`, `fields` |
-| `SalesReportDetailedItem` | Detailed report row (~70 fields). camelCase names, money amounts as strings. Maps 1:1 to `DetailReportItem` fields with v5 equivalents noted in JSDoc |
+| `SalesReportDetailedItem` | Detailed report row (~70 fields). camelCase names, money amounts as strings. Maps 1:1 to `DetailReportItem` fields with v5 equivalents noted in JSDoc. Includes `agencyVatAmount` (tax agent VAT withheld, from 2027-01-01) and the deprecated percent field `agencyVat` (Kyrgyzstan, disabled by WB on 2027-02-02) |
 
 ### v1 Field Union Types (v3.8.0)
 

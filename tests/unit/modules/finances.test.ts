@@ -11,12 +11,18 @@
  * @see {@link ../../../src/modules/finances/index FinancesModule}
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest';
 import { FinancesModule } from '../../../src/modules/finances';
 import type { BaseClient } from '../../../src/client/base-client';
 import { AuthenticationError } from '../../../src/errors/auth-error';
 import { RateLimitError } from '../../../src/errors/rate-limit-error';
 import { ValidationError } from '../../../src/errors/validation-error';
+import { parseMoneyAmount } from '../../../src/utils/parseMoneyAmount';
+import type {
+  SalesReportDetailedField,
+  SalesReportDetailedItem,
+  SalesReportListItem,
+} from '../../../src/types/finances.types';
 
 describe('FinancesModule', () => {
   let mockClient: {
@@ -604,6 +610,21 @@ describe('FinancesModule', () => {
       expect(result[0].forPaySum).toBe('183.79');
       expect(typeof result[0].forPaySum).toBe('string');
     });
+
+    it('passes agencyVatSum through and reads a row without it as undefined / 0 (task-425)', async () => {
+      mockClient.post.mockResolvedValue([{ reportId: 1, agencyVatSum: '12.34' }, { reportId: 2 }]);
+
+      const result = await module.getSalesReportsList({
+        dateFrom: '2027-01-01',
+        dateTo: '2027-01-03',
+        period: 'weekly',
+      });
+
+      expect(result[0].agencyVatSum).toBe('12.34');
+      expect(parseMoneyAmount(result[0].agencyVatSum)).toBe(12.34);
+      expect(result[1].agencyVatSum).toBeUndefined();
+      expect(parseMoneyAmount(result[1].agencyVatSum)).toBe(0);
+    });
   });
 
   describe('getSalesReportsDetailed() (v1)', () => {
@@ -647,6 +668,26 @@ describe('FinancesModule', () => {
       expect(result[0].utdUcdDate).toBe('2026-10-11');
       expect(typeof result[0].forPay).toBe('string');
     });
+
+    it('selects agencyVatAmount via fields without a cast and passes it through (task-425)', async () => {
+      mockClient.post.mockResolvedValue([{ rrdId: 1, agencyVatAmount: '5.5' }, { rrdId: 2 }]);
+
+      const result = await module.getSalesReportsDetailed({
+        dateFrom: '2027-01-01',
+        dateTo: '2027-01-03',
+        fields: ['rrdId', 'agencyVatAmount'],
+      });
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        'https://finance-api.wildberries.ru/api/finance/v1/sales-reports/detailed',
+        expect.objectContaining({ fields: ['rrdId', 'agencyVatAmount'] }),
+        { rateLimitKey: 'finances.salesReportsDetailed' }
+      );
+      expect(result[0].agencyVatAmount).toBe('5.5');
+      expect(parseMoneyAmount(result[0].agencyVatAmount)).toBe(5.5);
+      expect(result[1].agencyVatAmount).toBeUndefined();
+      expect(parseMoneyAmount(result[1].agencyVatAmount)).toBe(0);
+    });
   });
 
   describe('getSalesReportsDetailedByReportId() (v1)', () => {
@@ -678,6 +719,22 @@ describe('FinancesModule', () => {
         {},
         { rateLimitKey: 'finances.salesReportsDetailedByReportId' }
       );
+    });
+
+    it('selects agencyVatAmount via fields and passes it through (task-425)', async () => {
+      mockClient.post.mockResolvedValue([{ agencyVatAmount: '7.25' }]);
+
+      const result = await module.getSalesReportsDetailedByReportId(307401554, {
+        fields: ['agencyVatAmount'],
+      });
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        'https://finance-api.wildberries.ru/api/finance/v1/sales-reports/detailed/307401554',
+        expect.objectContaining({ fields: ['agencyVatAmount'] }),
+        { rateLimitKey: 'finances.salesReportsDetailedByReportId' }
+      );
+      expect(result[0].agencyVatAmount).toBe('7.25');
+      expect(parseMoneyAmount(result[0].agencyVatAmount)).toBe(7.25);
     });
   });
 
@@ -800,11 +857,45 @@ describe('FinancesModule', () => {
         'buyerTaxRegistrationReasonCode',
         'utdUcdNumber',
         'utdUcdDate',
+        'agencyVatAmount',
       ];
-      expect(validFields).toHaveLength(15);
+      expect(validFields).toHaveLength(16);
       expect(validFields).toContain('rrdId');
       expect(validFields).toContain('forPay');
       expect(validFields).toContain('buyerTaxRegistrationReasonCode');
+    });
+
+    it('pins the agency VAT field types and keeps agencyVatSum out of the detail fields (task-425)', () => {
+      // Type-level pins, enforced by `npm run type-check` (tsconfig includes tests/**).
+      expectTypeOf<SalesReportListItem['agencyVatSum']>().toEqualTypeOf<string | undefined>();
+      expectTypeOf<SalesReportDetailedItem['agencyVatAmount']>().toEqualTypeOf<
+        string | undefined
+      >();
+
+      // @ts-expect-error agencyVatSum is a list-report field, not a detail field
+      const notADetailField: SalesReportDetailedField = 'agencyVatSum';
+      const detailField: SalesReportDetailedField = 'agencyVatAmount';
+
+      expect(notADetailField).toBe('agencyVatSum');
+      expect(detailField).toBe('agencyVatAmount');
+    });
+
+    it('keeps deprecated agencyVat selectable in fields until 9.0.0 (task-426)', async () => {
+      mockClient.post.mockResolvedValue([{ agencyVat: 12 }]);
+
+      const rows = await module.getSalesReportsDetailed({
+        dateFrom: '2026-03-17',
+        dateTo: '2026-03-20',
+        fields: ['agencyVat'],
+      });
+
+      expect(mockClient.post).toHaveBeenCalledWith(
+        'https://finance-api.wildberries.ru/api/finance/v1/sales-reports/detailed',
+        expect.objectContaining({ fields: ['agencyVat'] }),
+        { rateLimitKey: 'finances.salesReportsDetailed' }
+      );
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- deprecated field kept until 9.0.0
+      expect(rows[0].agencyVat).toBe(12);
     });
 
     it('keeps new sales-report fields optional and the acquiring KPP field distinct', () => {

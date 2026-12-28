@@ -197,7 +197,7 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 | `loyalty_discount` | `loyaltyDiscount` | |
 | `sale_price_promocode_discount_prc` | `salePricePromocodeDiscountPrc` | |
 | `sale_price_affiliated_discount_prc` | `salePriceAffiliatedDiscountPrc` | since v3.6.0 |
-| `agency_vat` | `agencyVat` | semantics undocumented by WB |
+| `agency_vat` | `agencyVat` | tax agent VAT withholding, % (Kyrgyzstan only). **Deprecated**, WB disables it 2027-02-02; use `agencyVatAmount` (an amount, not a percent) |
 | `sale_price_wholesale_discount_prc` | `salePriceWholesaleDiscountPrc` | since v3.6.0 |
 
 ### String fields (unchanged type)
@@ -249,6 +249,9 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 | Field | Type | Notes |
 |---|---|---|
 | `title` | string | Product title — NEW |
+| `agencyVatAmount` | string | Tax agent VAT withheld (an amount, read with `parseMoneyAmount()`). From reports for 2027-01-01, sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan; add `'agencyVatAmount'` to `fields` when loading selectively. Absent (`undefined`) otherwise; `undefined` and `'0'` both parse to `0`. Replaces `agencyVat` |
+
+The sales report list (`getSalesReportsList()`) gains the matching `agencyVatSum` (string money, from 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan only). WB's spec declares both as `type: string`, "Tax agent VAT withholding" (checked 2026-12-28).
 
 ## Incremental migration with dual types
 
@@ -482,8 +485,8 @@ If you're on v3.6.x or earlier, **upgrade immediately** — these versions do NO
 
 ## Related
 
-- [API docs — v1 Sales Reports](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty)
-- [API docs — v5 Sales Reports (deprecated)](https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/paths/~1api~1v5~1supplier~1reportDetailByPeriod/get)
+- [API docs — v1 Sales Reports](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports)
+- [API docs — v1 detailed report by period (replaces the removed v5 `reportDetailByPeriod`)](https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed)
 - [Substitute article tracking guide](/guides/tracking-promotion-channels-with-substitute-articles) — updated to mention v1 methods
 
 ## Related Migration Guides

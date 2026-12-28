@@ -33,9 +33,9 @@ export interface GetCategories {
   data?: {
     /** Категории документов */
     categories?: {
-      /** ID категории документа из параметра [запроса](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1list/get) `category` */
+      /** ID категории документа из параметра [запроса](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList) `category` */
       name?: string;
-      /** Название категории документа из поля [ответа](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Dokumenty/~1api~1v1~1documents~1list/get) `category` */
+      /** Название категории документа из поля [ответа](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsList) `category` */
       title?: string;
     }[];
   };
@@ -49,7 +49,7 @@ export interface GetList {
       serviceName?: string;
       /** Название документа */
       name?: string;
-      /** Название [категории документов](https://dev.wildberries.ru/openapi/financial-reports-and-accounting#tag/Dokumenty/paths/~1api~1v1~1documents~1categories/get) из поля ответа `title` */
+      /** Название [категории документов](https://dev.wildberries.ru/openapi/documents-and-accounting#tag/documents/operation/getV1DocumentsCategories) из поля ответа `title` */
       category?: string;
       /** Форматы документа */
       extensions?: string[];
@@ -85,7 +85,7 @@ export interface GetDocs {
 
 // ============================================================================
 // v1 Sales Reports (since v3.7.0) — replaces deprecated v5 method
-// Source: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty
+// Source: https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports
 // ============================================================================
 
 /** Request body for `getSalesReportsList()` (v1). @since v3.7.0 */
@@ -133,7 +133,7 @@ export interface SalesReportDetailedByIdRequest {
  * All money amounts are `string` (not number) to preserve precision. Use `parseMoneyAmount()` helper for math.
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsList}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsList}
  */
 export interface SalesReportListItem {
   /**
@@ -155,7 +155,14 @@ export interface SalesReportListItem {
   createDate?: string;
   /** Валюта (e.g., "RUB") */
   currency?: string;
-  /** Тип отчёта: 1 — стандартный, 2 — уведомление о выкупе, 3 — уведомление о выкупе для Грузии */
+  /**
+   * Тип отчёта: 1 — основной, 2 — по выкупам.
+   *
+   * The current WB spec (checked 2026-12-28) lists only `1` (основной) and `2` (по выкупам).
+   * Earlier WB specs listed `3` and `4` as the buyout notice for Georgia (уведомление о выкупе
+   * для Грузии); `3` is kept in this union for backward compatibility, since narrowing it would
+   * break exhaustive `switch` statements.
+   */
   reportType?: 1 | 2 | 3;
   /** Сумма розничных цен (string — use parseMoneyAmount) */
   retailAmountSum?: string;
@@ -185,6 +192,21 @@ export interface SalesReportListItem {
   paymentSchedule?: string;
   /** Сумма банковского платежа (string) */
   bankPaymentSum?: string;
+  /**
+   * Удержание агентского НДС (tax agent VAT withheld), string money — read with `parseMoneyAmount()`.
+   *
+   * Returned only to sellers from China, the UAE, Tajikistan and Uzbekistan (not Kyrgyzstan or
+   * Turkey), in reports for 2027-01-01 onward (daily report for 2027-01-01, weekly report for
+   * 2027-01-01..03). Absent (`undefined`) for every other seller and for earlier reports.
+   * `parseMoneyAmount(undefined)` returns `0`; check `!== undefined` to tell "not applicable"
+   * from "zero withheld".
+   *
+   * WB spec (checked 2026-12-28): `SalesReportListRes.agencyVatSum`, `type: string`,
+   * "Удержание Агентского НДС" (EN: "Tax agent VAT withholding"), example `'24.68'`.
+   *
+   * @since 8.2.0
+   */
+  agencyVatSum?: string;
 }
 
 /**
@@ -195,7 +217,7 @@ export interface SalesReportListItem {
  * Each field's JSDoc notes the v5 equivalent name for migration reference.
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1SalesReportsDetailed}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1SalesReportsDetailed}
  */
 export interface SalesReportDetailedItem {
   /** Номер отчёта (was `realizationreport_id` in v5) */
@@ -208,7 +230,14 @@ export interface SalesReportDetailedItem {
   createDate?: string;
   /** Валюта (was `currency_name`) */
   currency?: string;
-  /** Тип отчёта (was `report_type`): 1 — стандартный, 2 — уведомление о выкупе, 3 — уведомление о выкупе для Грузии */
+  /**
+   * Тип отчёта (was `report_type`): 1 — основной, 2 — по выкупам.
+   *
+   * The current WB spec (checked 2026-12-28) lists only `1` (основной) and `2` (по выкупам).
+   * Earlier WB specs listed `3` and `4` as the buyout notice for Georgia (уведомление о выкупе
+   * для Грузии); `3` is kept in this union for backward compatibility, since narrowing it would
+   * break exhaustive `switch` statements.
+   */
   reportType?: 1 | 2 | 3;
   /** ID строки отчёта (was `rrd_id`) */
   rrdId?: number;
@@ -314,7 +343,13 @@ export interface SalesReportDetailedItem {
   bonusTypeName?: string;
   /** Цифровое значение стикера (was `sticker_id`) */
   stickerId?: string;
-  /** Страна продажи (was `site_country` in v5) */
+  /**
+   * Страна продажи (was `site_country` in v5): the country of SALE, as a Russian country name
+   * such as `'Россия'` (WB spec example), not a code.
+   *
+   * Not the seller's registration country: read that from {@link SellerInfoResponse.country}
+   * (`sdk.general.sellerInfo()`), which is a code such as `'ru'`.
+   */
   country?: string;
   /** Признак услуги платной доставки (was `srv_dbs`) */
   srvDbs?: boolean;
@@ -370,8 +405,36 @@ export interface SalesReportDetailedItem {
   articleSubstitution?: string;
   /** Скидка по подменному артикулу, % (was `sale_price_affiliated_discount_prc`) */
   salePriceAffiliatedDiscountPrc?: number;
-  /** Agency VAT (was `agency_vat`, undocumented by WB) */
+  /**
+   * Удержание Агентского НДС, %. Только для продавцов из Кыргызстана
+   * (tax agent VAT withholding (%). Only for sellers from Kyrgyzstan; was `agency_vat` in v5).
+   *
+   * @deprecated WB stops returning this field on 2027-02-02 (it will be `undefined`).
+   * Use {@link SalesReportDetailedItem.agencyVatAmount}: the withheld **amount** (string money,
+   * read with `parseMoneyAmount()`), not a percent. This is not a rename: read the amount
+   * directly instead of multiplying this percent by a base.
+   * Remove `'agencyVat'` from `fields` arrays before 2027-02-02; WB has not said how it treats
+   * that request afterwards. WB already removed the field from its published spec as of
+   * 2026-12-28, but its news says the field is still returned until 2027-02-02, so it stays in
+   * 8.x. Removed in 9.0.0. Deprecated since 8.2.0.
+   */
   agencyVat?: number;
+  /**
+   * Удержание агентского НДС — сумма (tax agent VAT withheld, an **amount**, not a percent),
+   * string money — read with `parseMoneyAmount()`.
+   *
+   * Returned to sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan, in
+   * reports for 2027-01-01 onward. Absent (`undefined`) for every other seller and for earlier
+   * reports; `parseMoneyAmount(undefined)` returns `0`, so check `!== undefined` to tell
+   * "not applicable" from "zero withheld". Replaces `agencyVat` (a percent, disabled by WB on
+   * 2027-02-02). When using selective loading, add `'agencyVatAmount'` to `fields`.
+   *
+   * WB spec (checked 2026-12-28): `SalesReportsDetailedRes.agencyVatAmount`, `type: string`,
+   * "Удержание Агентского НДС" (EN: "Tax agent VAT withholding"), example `'12.33'`.
+   *
+   * @since 8.2.0
+   */
+  agencyVatAmount?: string;
   /** Оптовая скидка для бизнеса, % (was `sale_price_wholesale_discount_prc`) */
   salePriceWholesaleDiscountPrc?: number;
   /** ИНН покупателя B2B (B2B buyer TIN) */
@@ -412,7 +475,7 @@ export type SalesReportDetailedField = keyof SalesReportDetailedItem;
 // ============================================================================
 // v1 Acquiring Reports (since v3.7.0) — payment acquisition costs (эквайринг)
 // Available ONLY for Russian sellers. Personal/Service tokens only.
-// Source: https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty
+// Source: https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports
 // ============================================================================
 
 /** Request body for `getAcquiringReportsList()` (v1). @since v3.7.0 */
@@ -458,7 +521,7 @@ export interface AcquiringReportDetailedByIdRequest {
  * **Available only to Russian sellers.**
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1AcquiringList}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1AcquiringList}
  */
 export interface AcquiringReportListItem {
   /** Номер отчёта об издержках на приём платежей */
@@ -488,7 +551,7 @@ export interface AcquiringReportListItem {
  * **Available only to Russian sellers.**
  *
  * @since v3.7.0
- * @see {@link https://dev.wildberries.ru/docs/openapi/financial-reports-and-accounting#tag/Finansovye-otchyoty/operation/postV1AcquiringDetailed}
+ * @see {@link https://dev.wildberries.ru/docs/openapi/documents-and-accounting#tag/financialReports/operation/postV1AcquiringDetailed}
  */
 export interface AcquiringReportDetailedItem {
   /** ID строки отчёта */
