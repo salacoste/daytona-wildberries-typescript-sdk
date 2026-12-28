@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-12-28
+
 ### Added
 
 - **task-425** — Two optional tax agent VAT fields for sales reports. WB returns
