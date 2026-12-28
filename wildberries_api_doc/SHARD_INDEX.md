@@ -23,7 +23,7 @@ Originals from the first sharding pass are in `original/`.
 | [`10-tariffs/`](#10-tariffs) | `10-tariffs.yaml` | 4 | 5 |
 | [`11-analytics/`](#11-analytics) | `11-analytics.yaml` | 6 | 21 |
 | [`12-reports/`](#12-reports) | `12-reports.yaml` | 9 | 25 |
-| [`13-finances/`](#13-finances) | `13-finances.yaml` | 3 | 8 |
+| [`13-finances/`](#13-finances) | `13-finances.yaml` | 3 | 11 |
 
 Unsharded files: `01-general.yaml`, `11-analytics.v2-deprecated.yaml`, `99-supplemental.yaml`.
 
@@ -197,15 +197,15 @@ Supporting files: `_index.yaml` (manifest), `_schemas.yaml` (shared schemas, 1,4
 
 ### `13-finances/`
 
-Узнать больше о документах и бухгалтерии можно в справочном центре Просмотр баланса, финансовых отчётов и документов продавца.
+Узнать больше о документах и бухгалтерии можно в справочном центре С помощью методов этого раздела вы можете: - посмотреть баланс продавца - получить финансовые отчёты - работать с документами продавца
 
-Supporting files: `_index.yaml` (manifest), `_schemas.yaml` (shared schemas, 506 lines).
+Supporting files: `_index.yaml` (manifest), `_schemas.yaml` (shared schemas, 1,544 lines).
 
 | Shard | Domain | Operations | Lines | Description |
 | --- | --- | --- | --- | --- |
-| `balans.yaml` | Баланс | 1 | 51 | Balance |
-| `finansovye-otchety.yaml` | Финансовые отчёты | 3 | 209 | Financial Reports |
-| `dokumenty.yaml` | Документы | 4 | 240 | Documents |
+| `balans.yaml` | Баланс | 1 | 61 | Balance |
+| `finansovye-otchety.yaml` | Финансовые отчёты | 6 | 442 | Financial Reports |
+| `dokumenty.yaml` | Документы | 4 | 280 | Documents |
 
 ## Manifest mismatches
 

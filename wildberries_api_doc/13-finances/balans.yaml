@@ -7,6 +7,7 @@ paths:
     servers:
       - url: https://finance-api.wildberries.ru
     get:
+      operationId: getV1AccountBalance
       x-readonly-method: true
       x-category: finance
       security:
@@ -17,11 +18,15 @@ paths:
         <br><br>
 
         <div class="description_limit">
-        <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца:
+        <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один профиль продавца:
 
-        | Период | Лимит | Интервал | Всплеск |
-        | --- | --- | --- | --- |
-        | 1 мин | 1 запрос | 1 мин | 1 запрос |
+
+        | Тип | Период | Лимит | Интервал | Всплеск |
+        | --- | --- | --- | --- | --- |
+        | Персональный | 1 мин | 1 запрос | 1 мин | 1 запрос |
+        | Сервисный | 1 мин | 1 запрос | 1 мин | 1 запрос |
+        | Базовый с секретом | 1 мин | 1 запрос | 1 мин | 1 запрос |
+        | Базовый | 24 ч | 1 запрос | 24 ч | 1 запрос |
         </div>
       tags:
         - Баланс
@@ -47,5 +52,10 @@ paths:
                     description: Сумма, доступная к выводу
         '401':
           $ref: '#/components/responses/401'
+        '402':
+          $ref: '#/components/responses/402'
+        '403':
+          $ref: '#/components/responses/403'
         '429':
           $ref: '#/components/responses/429'
+      x-tagKey: balance
