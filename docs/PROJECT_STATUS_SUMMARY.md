@@ -18,7 +18,7 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 | **Current release** | 8.2.0 (2026-12-28) |
 | **Public modules** | 14 (`sdk.*` properties) |
 | **Public module methods** | 318 |
-| **Test suite** | 4,326 tests across 132 test files (default Vitest config) |
+| **Test suite** | 4,340 tests across 132 test files (default Vitest config) |
 | **Work tracking** | Backlog.md (`backlog/tasks/`) |
 | **OpenAPI source specs** | 14 files in `wildberries_api_doc/` (read-only) |
 | **Build** | Vite (dual ESM/CJS) + `vite-plugin-dts` |
@@ -198,7 +198,7 @@ v3 sales-funnel migration.
 ## Test Suite
 
 - **Runner:** Vitest 4 + `@vitest/coverage-v8`; MSW 2 for integration (jsdom).
-- **Default config:** 4,326 tests across 132 test files (2026-12-26 run).
+- **Default config:** 4,340 tests across 132 test files (2026-12-28 run).
 - **TDD specs:** run separately via `npm run test:tdd` (36 files, excluded
   from the default config).
 - **Coverage thresholds:** ≥ 90% core infrastructure (`src/client/`),
@@ -261,7 +261,7 @@ optional work:
 The Wildberries TypeScript SDK is a stable, production-ready v8.0.0 library:
 
 - 14 public modules with 318 public methods covering the Wildberries marketplace API surface.
-- 4,326 tests across 132 files in the default suite, plus a separate TDD suite.
+- 4,340 tests across 132 files in the default suite, plus a separate TDD suite.
 - Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs
   (bilingual EN/RU).
