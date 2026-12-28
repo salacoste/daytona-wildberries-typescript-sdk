@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **task-425** — Two optional tax agent VAT fields for sales reports. WB returns
+  them in reports for 2027-01-01 onward (the daily report for 2027-01-01, the
+  weekly report for 2027-01-01..03); earlier reports never carry them.
+  - `SalesReportListItem.agencyVatSum` (`getSalesReportsList()`): sellers from
+    China, the UAE, Tajikistan and Uzbekistan only.
+  - `SalesReportDetailedItem.agencyVatAmount` (`getSalesReportsDetailed()`,
+    `getSalesReportsDetailedByReportId()`): sellers from China, Kyrgyzstan, the
+    UAE, Tajikistan, Turkey and Uzbekistan. It is a member of
+    `SalesReportDetailedField`, so `fields: ['agencyVatAmount']` compiles without
+    a cast; add it to `fields` when you load selectively.
+  - Both are string money: read them with `parseMoneyAmount()`. Russian sellers
+    and sellers from other countries see no change; the fields are absent.
+    `parseMoneyAmount(undefined)` returns `0`, the same as `'0'`, so check
+    `!== undefined` when "not applicable" and "zero withheld" must differ.
+  - The type is inferred: WB has not published either field in its schema yet
+    (checked 2026-12-28), so both follow the WB money convention (`string`).
+
+### Deprecated
+
+- **task-426** — `SalesReportDetailedItem.agencyVat` is `@deprecated`. It is the
+  tax agent VAT withholding as a percent, returned only to sellers from
+  Kyrgyzstan, and WB stops returning it on 2027-02-02 (it will be `undefined`).
+  - Who is affected: Kyrgyzstan sellers who read `agencyVat` from
+    `getSalesReportsDetailed()` or `getSalesReportsDetailedByReportId()`, or who
+    pass `'agencyVat'` in `fields`. Projects that use
+    `@typescript-eslint/no-deprecated` see lint warnings on reads of the field.
+  - What to do before 2027-02-02: switch to `agencyVatAmount` (task-425) and
+    remove `'agencyVat'` from `fields` arrays; WB has not said how it treats a
+    request that still lists it.
+  - This is not a rename: `agencyVat` is a percent (`number`), `agencyVatAmount`
+    is the withheld amount (string money, `parseMoneyAmount()`). Code that
+    multiplied the percent by a base should read the amount directly.
+  - There is no runtime warning (it is a type field). The field stays in
+    `SalesReportDetailedField` and is removed in 9.0.0.
+
 ### Changed
 
 - **task-431** — The JSDoc of `SalesReportListItem.reportType` and
@@ -15,6 +52,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   listed `3` and `4` as the buyout notice for Georgia. The type stays
   `1 | 2 | 3`: `3` is kept for backward compatibility, because narrowing the
   union would break exhaustive `switch` statements.
+
+### Documentation
+
+- **task-426** — The finance guides (EN/RU) no longer call `agencyVat`
+  undocumented. The substitute-articles tracking guide and the v5 → v1 migration
+  guide describe it as a deprecated percent field for Kyrgyzstan and point to
+  `agencyVatAmount`. The migration guide and the finances module page also
+  describe the new `agencyVatSum` and `agencyVatAmount` fields (task-425).
 
 ## [8.1.2] - 2026-12-26
 

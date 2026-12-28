@@ -192,6 +192,21 @@ export interface SalesReportListItem {
   paymentSchedule?: string;
   /** Сумма банковского платежа (string) */
   bankPaymentSum?: string;
+  /**
+   * Удержание агентского НДС (tax agent VAT withheld), string money — read with `parseMoneyAmount()`.
+   *
+   * Returned only to sellers from China, the UAE, Tajikistan and Uzbekistan (not Kyrgyzstan or
+   * Turkey), in reports for 2027-01-01 onward (daily report for 2027-01-01, weekly report for
+   * 2027-01-01..03). Absent (`undefined`) for every other seller and for earlier reports.
+   * `parseMoneyAmount(undefined)` returns `0`; check `!== undefined` to tell "not applicable"
+   * from "zero withheld".
+   *
+   * Type inferred from the WB money convention (`*Sum` fields are strings); not yet in the WB
+   * schema as of 2026-12-28.
+   *
+   * @since task-425
+   */
+  agencyVatSum?: string;
 }
 
 /**
@@ -384,8 +399,34 @@ export interface SalesReportDetailedItem {
   articleSubstitution?: string;
   /** Скидка по подменному артикулу, % (was `sale_price_affiliated_discount_prc`) */
   salePriceAffiliatedDiscountPrc?: number;
-  /** Agency VAT (was `agency_vat`, undocumented by WB) */
+  /**
+   * Удержание Агентского НДС, %. Только для продавцов из Кыргызстана
+   * (tax agent VAT withholding (%). Only for sellers from Kyrgyzstan; was `agency_vat` in v5).
+   *
+   * @deprecated WB stops returning this field on 2027-02-02 (it will be `undefined`).
+   * Use {@link SalesReportDetailedItem.agencyVatAmount}: the withheld **amount** (string money,
+   * read with `parseMoneyAmount()`), not a percent. This is not a rename: read the amount
+   * directly instead of multiplying this percent by a base.
+   * Remove `'agencyVat'` from `fields` arrays before 2027-02-02; WB has not said how it treats
+   * that request afterwards. Removed in 9.0.0. Deprecated since task-426.
+   */
   agencyVat?: number;
+  /**
+   * Удержание агентского НДС — сумма (tax agent VAT withheld, an **amount**, not a percent),
+   * string money — read with `parseMoneyAmount()`.
+   *
+   * Returned to sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan, in
+   * reports for 2027-01-01 onward. Absent (`undefined`) for every other seller and for earlier
+   * reports; `parseMoneyAmount(undefined)` returns `0`, so check `!== undefined` to tell
+   * "not applicable" from "zero withheld". Replaces `agencyVat` (a percent, disabled by WB on
+   * 2027-02-02). When using selective loading, add `'agencyVatAmount'` to `fields`.
+   *
+   * Type inferred from the WB money convention (money amounts are strings); not yet in the WB
+   * schema as of 2026-12-28.
+   *
+   * @since task-425
+   */
+  agencyVatAmount?: string;
   /** Оптовая скидка для бизнеса, % (was `sale_price_wholesale_discount_prc`) */
   salePriceWholesaleDiscountPrc?: number;
   /** ИНН покупателя B2B (B2B buyer TIN) */

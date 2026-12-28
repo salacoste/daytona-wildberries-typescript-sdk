@@ -189,7 +189,8 @@ export class FinancesModule {
    * Rate limit: 1 req/min, 1 minute interval, burst 1
    *
    * @param data - Request body with dateFrom, dateTo, limit, offset, period
-   * @returns Array of SalesReportListItem (money sums as string — use parseMoneyAmount helper)
+   * @returns Array of SalesReportListItem (money sums as string — use parseMoneyAmount helper;
+   *   incl. `agencyVatSum` for sellers from China, the UAE, Tajikistan and Uzbekistan in reports from 2027-01-01)
    * @throws {AuthenticationError} When token type is Basic or Test — this endpoint requires Personal or Service token (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400)
@@ -227,7 +228,9 @@ export class FinancesModule {
    * Rate limit: 1 req/min, 1 minute interval, burst 1
    *
    * @param data - Request body with dateFrom, dateTo, limit, rrdId, period, fields
-   * @returns Array of SalesReportDetailedItem (~70 fields, money amounts as string — use parseMoneyAmount)
+   * @returns Array of SalesReportDetailedItem (~70 fields, money amounts as string — use parseMoneyAmount;
+   *   incl. `agencyVatAmount` for sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan
+   *   in reports from 2027-01-01)
    * @throws {AuthenticationError} When token type is Basic or Test — this endpoint requires Personal or Service token (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400)

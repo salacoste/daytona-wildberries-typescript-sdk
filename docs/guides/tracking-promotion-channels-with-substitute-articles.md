@@ -66,7 +66,8 @@ After installing SDK 7.x, the following optional fields are available on every `
 | `articleSubstitution` | `string` | Substitute article ID. Empty string `""` means no substitute article was used for this transaction. |
 | `salePriceAffiliatedDiscountPrc` | `number` | Substitute article discount applied, as a percentage (e.g. `10` for 10%). |
 | `salePriceWholesaleDiscountPrc` | `number` | Wholesale business discount, as a percentage. Currently always `0` until WB launches the progressive wholesale discount tool — see [news id=11226](https://seller.wildberries.ru/news-v2/news-details?id=11226). |
-| `agencyVat` | `number` | Agency VAT. Semantics undocumented by WB as of 2026-04-08; verify with WB before relying on values. |
+| `agencyVat` | `number` | **Deprecated.** Tax agent VAT withholding, % (sellers from Kyrgyzstan only). WB disables it on 2027-02-02. Use `agencyVatAmount` (withheld amount, string money, `parseMoneyAmount()`). Not a rename: percent vs amount. |
+| `agencyVatAmount` | `string` | Tax agent VAT withheld, an amount (string money, read with `parseMoneyAmount()`). Reports for 2027-01-01 onward, sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan; `undefined` otherwise. |
 
 ## Production-grade aggregation pattern
 
@@ -213,7 +214,7 @@ The two views serve different audiences:
 
 - **Substitute article disablement**: Wildberries allows sellers to disable substitute articles, and once disabled they cannot be re-enabled. Whether the `articleSubstitution` field remains populated in **historical** finance reports after disablement is not yet verified — assume it persists (typical Wildberries archival behavior) but verify before relying on it for long-term analysis.
 - **No management API**: As of 2026-04-08 there is no public Wildberries API for creating, listing, or disabling substitute articles. This must be done in the seller portal under *Рост продаж → Подменные артикулы*. The SDK exposes the data flowing into the finance report; it does not manage the substitute articles themselves.
-- **`agencyVat` semantics undocumented**: The `agencyVat` field appears in the API response but is not documented in any WB news article or local OpenAPI spec. Verify with WB before using.
+- **`agencyVat` is deprecated**: it is the tax agent VAT withholding as a **percent**, returned only to sellers from Kyrgyzstan, and WB disables it on 2027-02-02 (it will be `undefined`). Switch to `agencyVatAmount`, the withheld **amount** (`parseMoneyAmount(row.agencyVatAmount)`), and remove `'agencyVat'` from `fields` arrays before that date. This is not a rename: read the amount directly instead of multiplying the percent by a base.
 - **Wholesale discount field returns 0**: `salePriceWholesaleDiscountPrc` is currently always `0`. It will populate once Wildberries launches the progressive wholesale discount tool — see [news id=11226](https://seller.wildberries.ru/news-v2/news-details?id=11226).
 - **String money amounts**: The v1 endpoint returns money fields (`retailAmount`, `forPay`, etc.) as `string` to preserve kopeck precision. Always coerce with `parseMoneyAmount()` before arithmetic — never `Number()` or `+` directly.
 

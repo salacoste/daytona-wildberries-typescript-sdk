@@ -261,7 +261,7 @@ Each section lists calls in the example and links to their public declarations i
 **SDK methods**
 
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
-- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L254)
 - [FinancesModule#getDocumentsCategories](../src/modules/finances/index.ts#L73)
 - [FinancesModule#getDocumentsList](../src/modules/finances/index.ts#L103)
 
@@ -286,9 +286,9 @@ Each section lists calls in the example and links to their public declarations i
 - [ReportsModule#downloadPaidStorageReport](../src/modules/reports/index.ts#L404)
 - [FinancesModule#getDocumentsList](../src/modules/finances/index.ts#L103)
 - [FinancesModule#getDocumentsDownload](../src/modules/finances/index.ts#L141)
-- [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L211)
-- [FinancesModule#getSalesReportsDetailedByReportId](../src/modules/finances/index.ts#L295)
-- [FinancesModule#getAcquiringReportsList](../src/modules/finances/index.ts#L341)
+- [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L212)
+- [FinancesModule#getSalesReportsDetailedByReportId](../src/modules/finances/index.ts#L298)
+- [FinancesModule#getAcquiringReportsList](../src/modules/finances/index.ts#L344)
 
 **Related examples**
 
@@ -306,7 +306,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L254)
 - [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L123)
 
 **Related examples**
@@ -502,8 +502,8 @@ Each section lists calls in the example and links to their public declarations i
 - [OrdersFbsModule#orders](../src/modules/orders-fbs/index.ts#L267)
 - [OrdersFbsModule#getOrderStatuses](../src/modules/orders-fbs/index.ts#L1073)
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
-- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
-- [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L211)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L254)
+- [FinancesModule#getSalesReportsList](../src/modules/finances/index.ts#L212)
 
 **Related examples**
 
@@ -522,7 +522,7 @@ Each section lists calls in the example and links to their public declarations i
 **SDK methods**
 
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)
-- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L254)
 - [AnalyticsModule#getSalesFunnelProducts](../src/modules/analytics/index.ts#L535)
 - [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 
@@ -543,7 +543,7 @@ Each section lists calls in the example and links to their public declarations i
 
 **SDK methods**
 
-- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L251)
+- [FinancesModule#getSalesReportsDetailed](../src/modules/finances/index.ts#L254)
 - [ReportsModule#getSupplierSales](../src/modules/reports/index.ts#L123)
 - [CommunicationsModule#feedbacks](../src/modules/communications/index.ts#L347)
 - [FinancesModule#getAccountBalance](../src/modules/finances/index.ts#L48)

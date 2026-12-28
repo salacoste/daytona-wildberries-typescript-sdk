@@ -197,7 +197,7 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 | `loyalty_discount` | `loyaltyDiscount` | |
 | `sale_price_promocode_discount_prc` | `salePricePromocodeDiscountPrc` | |
 | `sale_price_affiliated_discount_prc` | `salePriceAffiliatedDiscountPrc` | since v3.6.0 |
-| `agency_vat` | `agencyVat` | semantics undocumented by WB |
+| `agency_vat` | `agencyVat` | tax agent VAT withholding, % (Kyrgyzstan only). **Deprecated**, WB disables it 2027-02-02; use `agencyVatAmount` (an amount, not a percent) |
 | `sale_price_wholesale_discount_prc` | `salePriceWholesaleDiscountPrc` | since v3.6.0 |
 
 ### String fields (unchanged type)
@@ -249,6 +249,9 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 | Field | Type | Notes |
 |---|---|---|
 | `title` | string | Product title — NEW |
+| `agencyVatAmount` | string | Tax agent VAT withheld (an amount, read with `parseMoneyAmount()`). From reports for 2027-01-01, sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan; add `'agencyVatAmount'` to `fields` when loading selectively. Absent (`undefined`) otherwise; `undefined` and `'0'` both parse to `0`. Replaces `agencyVat` |
+
+The sales report list (`getSalesReportsList()`) gains the matching `agencyVatSum` (string money, from 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan only). WB has not published either type yet (checked 2026-12-28); the SDK types both as `string` by the WB money convention.
 
 ## Incremental migration with dual types
 
