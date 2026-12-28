@@ -75,6 +75,6 @@ The v2 endpoint allows **3 requests per minute**, with a **20-second interval** 
 
 ## References
 
-- [Wildberries Item Rating v2](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV2ItemRating)
-- [Disabled Item Rating v1](https://dev.wildberries.ru/docs/openapi/analytics#tag/Ocenka-tovara/operation/postV1ItemRating)
-- [Disabled hidden-from-catalog report](https://dev.wildberries.ru/docs/openapi/reports#tag/Zablokirovannye-kartochki/paths/~1api~1v1~1analytics~1banned-products~1shadowed/get)
+- [Wildberries Item Rating v2](https://dev.wildberries.ru/docs/openapi/analytics#tag/itemRating/operation/postV2ItemRating)
+- [Disabled Item Rating v1](https://dev.wildberries.ru/docs/openapi/analytics#tag/itemRating)
+- [Disabled hidden-from-catalog report](https://dev.wildberries.ru/docs/openapi/reports#tag/blockedItems)

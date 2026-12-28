@@ -88,8 +88,8 @@
  * - "Timing lag >72 hours": Payment delays during holidays or system issues
  * - "Amount mismatch": Rounding differences or commission calculation errors
  *
- * @see {@link https://dev.wildberries.ru/openapi/finance-api} - Official Finance API
- * @see {@link https://dev.wildberries.ru/openapi/statistics-api} - Official Statistics API
+ * @see {@link https://dev.wildberries.ru/openapi/documents-and-accounting} - Official Finance API
+ * @see {@link https://dev.wildberries.ru/openapi/reports} - Official Statistics API
  */
 
 import {

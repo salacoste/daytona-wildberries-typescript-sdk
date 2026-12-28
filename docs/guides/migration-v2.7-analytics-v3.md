@@ -337,7 +337,7 @@ sdk.analytics.createNmReportDetail({ ... });
 ## Additional Resources
 
 - **[CHANGELOG v2.7.0](/CHANGELOG.md)** -- Full list of changes
-- **[Analytics API Documentation](https://dev.wildberries.ru/openapi/seller-analytics#tag/Voronka-prodazh)** -- Official v3 endpoint docs
+- **[Analytics API Documentation](https://dev.wildberries.ru/openapi/analytics#tag/salesFunnel)** -- Official v3 endpoint docs
 - **[Analytics Dashboard Example](/examples/analytics-dashboard.ts)** -- Updated example using v3 methods
 - **[EPIC 13 Summary](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/docs/epics/EPIC_13_ANALYTICS_V3.md)** -- Technical implementation details
 

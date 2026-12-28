@@ -91,7 +91,7 @@
  * - "Break-even price too high": Consider negotiating better commission rates or optimizing shipping
  * - "Rate limit exceeded": SDK automatically retries, respect API limits
  *
- * @see {@link https://dev.wildberries.ru/openapi/tariffs} - Official Tariffs API Documentation
+ * @see {@link https://dev.wildberries.ru/openapi/rates} - Official Tariffs API Documentation
  * @see {@link https://seller.wildberries.ru/dynamic-product-categories} - Category Tariffs Reference
  */
 

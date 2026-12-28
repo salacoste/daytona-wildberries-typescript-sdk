@@ -73,7 +73,7 @@
  * - "Goods rejected": Item may not be accepted at selected warehouse
  * - "Transit tariff unavailable": Check if transit warehouse is configured
  *
- * @see {@link https://dev.wildberries.ru/openapi/fbw-api} - Official FBW API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbw} - Official FBW API documentation
  */
 
 import {
@@ -450,7 +450,7 @@ async function completeFBWWorkflow() {
       console.error(`   Verify at: https://dev.wildberries.ru/`);
     } else if (error instanceof WBAPIError) {
       console.error(`⚠️  API error (${error.statusCode}): ${error.message}`);
-      console.error(`   See: https://dev.wildberries.ru/openapi/fbw-api`);
+      console.error(`   See: https://dev.wildberries.ru/openapi/orders-fbw`);
     } else if (error instanceof Error) {
       console.error(`💥 Unexpected error: ${error.message}`);
     } else {

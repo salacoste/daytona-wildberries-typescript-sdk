@@ -57,8 +57,8 @@
  * - supply-cost-calculator.ts - Calculate actual supply costs
  * - tariffs-pricing-calculator.ts - Calculate seller payout
  *
- * @see {@link https://dev.wildberries.ru/openapi/tariffs} - Official Tariffs API documentation
- * @see {@link https://dev.wildberries.ru/openapi/fbw-api} - Official FBW API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/rates} - Official Tariffs API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbw} - Official FBW API documentation
  */
 
 import {

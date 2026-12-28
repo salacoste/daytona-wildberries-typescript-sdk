@@ -71,7 +71,7 @@
  * - "subjectID invalid": Use ID from getSubjects(), not parent category ID
  *
  * **API Documentation:**
- * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Kategorii-predmety-i-harakteristiki} - Categories API Reference
+ * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/categoriesSubcategoriesAndCharacteristics} - Categories API Reference
  * @see {@link ../docs/api/classes/ProductsModule.html} - ProductsModule Class Reference
  * @see {@link ../docs/api/classes/ProductsModule.html#getParentAll} - getParentAll() Method
  * @see {@link ../docs/api/classes/ProductsModule.html#getSubjects} - getSubjects() Method

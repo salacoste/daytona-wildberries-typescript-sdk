@@ -91,6 +91,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `as unknown as DBWBulkMetaWireResponse` cast. See the
   [9.x migration](docs/guides/migration-v9.md#dbw-bulk-marking-results).
 
+## [8.3.0] - 2026-12-28
+
+### Added
+
+- **task-430.3** — `sumAgencyVat(rows)` helper (also exported from the package root,
+  with the `AgencyVatSummary` type). It totals the tax agent VAT WB withheld over
+  `SalesReportDetailedItem[]` (`agencyVatAmount`) or `SalesReportListItem[]`
+  (`agencyVatSum`) and returns `{ applicable, total, rowsWithField }`. `applicable`
+  is `false` when no row carries the field (other sellers, reports before 2027-01-01),
+  and `true` with `total: 0` when WB withheld zero, a difference a plain
+  `parseMoneyAmount` sum cannot show. `total` is rounded to 2 decimals and is `NaN`
+  for an invalid money string. It branches on field presence, not country, and does
+  not compute payout: WB has not said whether `forPay` already nets out agency VAT.
+
+### Documentation
+
+- **task-433** — Updated the WB doc deep links in `src/` JSDoc, guides, module pages
+  and examples to WB's current names. The old transliterated tag anchors
+  (`#tag/Vvedenie`, `#tag/Ceny-i-skidki`, `#tag/Chat-s-pokupatelyami`, ...) now use the
+  `x-tagKey` from WB's swagger (`#tag/introduction`, `#tag/pricesAndDiscounts`,
+  `#tag/buyersChat`, ...). Operation links use `#tag/<tagKey>/operation/<operationId>`,
+  and removed chapter slugs that served WB's home page (`/openapi/tariffs`, `fbw-api`,
+  `fbs-api`, ...) point at the live chapters. `npm run validate:wb-anchors` re-checks
+  the links against the live swagger.
+- **task-435** — Replaced the remaining dead doc links. About 40 `@see` links in the
+  FBS and DBS module JSDoc, plus the FBS module page, pointed at the retired
+  `openapi.wildberries.ru` host (no longer served); they now open the matching
+  operation on `dev.wildberries.ru/openapi/...`. Two more legacy-anchor links (FBS
+  order status, promotion minimum bids) were fixed, and the sandbox link for
+  `cards/delete` now points at its operation. `npm run validate:wb-anchors` also
+  validates section slugs (for example `#tag/introduction/Limity-zaprosov`), the
+  sandbox page anchors, and fails on the retired host.
+
 ## [8.2.0] - 2026-12-28
 
 ### Added

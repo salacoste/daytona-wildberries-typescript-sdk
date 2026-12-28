@@ -434,7 +434,7 @@ async function analyzeCustomerEngagement(apiKey: string): Promise<CustomerEngage
       console.error(`   Check connectivity - workflow requires 2-3 minutes`);
     } else if (error instanceof WBAPIError) {
       console.error(`⚠️  API error (${error.statusCode}): ${error.message}`);
-      console.error(`   See: https://dev.wildberries.ru/openapi/communications`);
+      console.error(`   See: https://dev.wildberries.ru/openapi/customer-communication`);
     } else {
       console.error('Unexpected error:', error);
     }

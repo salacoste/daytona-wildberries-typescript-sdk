@@ -589,4 +589,4 @@ console.log(`Total completed pickup orders: ${allOrders.length}`);
 
 - [API Reference: InStorePickupModule](/api/classes/InStorePickupModule)
 - [In-Store Pickup Batch Migration](/guides/in-store-pickup-batch-migration) — migrate from the removed single-order shims to the batch API
-- [Official WB Click-and-Collect API](https://dev.wildberries.ru/openapi/orders-click-collect)
+- [Official WB Click-and-Collect API](https://dev.wildberries.ru/openapi/in-store-pickup)

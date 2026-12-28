@@ -28,7 +28,7 @@
  * - Complete CRUD lifecycle demonstration
  *
  * **API Documentation:**
- * @see {@link https://dev.wildberries.ru/openapi/work-with-products#tag/Soderzhanie-kartochek} - Product Cards API Reference
+ * @see {@link https://dev.wildberries.ru/openapi/item-management#tag/listings} - Product Cards API Reference
  * @see {@link ../docs/api/classes/ProductsModule.html} - ProductsModule Class Reference
  * @see {@link ../docs/api/classes/ProductsModule.html#createCardsUpload} - createCardsUpload() Method
  * @see {@link ../docs/api/classes/ProductsModule.html#getCardsList} - getCardsList() Method

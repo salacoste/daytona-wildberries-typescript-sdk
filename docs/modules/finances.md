@@ -17,6 +17,10 @@ The **Finances** module provides access to seller account balance, detailed sale
 
 ### What's New
 
+#### 8.3.0
+
+- **`sumAgencyVat(rows)`**: totals the tax agent VAT WB withheld over `SalesReportDetailedItem[]` (`agencyVatAmount`) or `SalesReportListItem[]` (`agencyVatSum`) and returns `{ applicable, total, rowsWithField }`. `applicable: false` means no row carried the field (other sellers, reports before 2027-01-01), which is not the same as `total: 0` withheld. It does not compute payout. See [Agency VAT fields](#agency-vat-fields-from-2027-01-01) below.
+
 #### 8.2.0
 
 - **`agencyVatSum` on `SalesReportListItem`**: tax agent VAT withheld (string money). `getSalesReportsList()` returns it only to sellers from **China, the UAE, Tajikistan and Uzbekistan**, in reports for **2027-01-01 onward** (daily report for 2027-01-01, weekly report for 2027-01-01..03). Read it with `parseMoneyAmount()`.
@@ -291,6 +295,22 @@ for (const row of vatRows) {
   console.log(`Row ${row.rrdId}: agency VAT withheld ${parseMoneyAmount(row.agencyVatAmount)}`);
 }
 ```
+
+To total the withheld amount over a report, use `sumAgencyVat()`. It reads `agencyVatAmount ?? agencyVatSum` per row, so it accepts both detailed and list rows, and `applicable` tells "not applicable" (no row has the field) from "WB withheld zero":
+
+```typescript
+import { sumAgencyVat } from 'daytona-wildberries-typescript-sdk';
+
+const rows = await sdk.finances.getSalesReportsDetailed({
+  dateFrom: '2027-01-01',
+  dateTo: '2027-01-03',
+});
+
+const vat = sumAgencyVat(rows); // { applicable, total, rowsWithField }
+console.log(vat.applicable ? `Agency VAT withheld: ${vat.total}` : 'Agency VAT: not applicable');
+```
+
+`sumAgencyVat()` does not compute payout: WB has not said whether `forPay` already nets out agency VAT. `total` is `NaN` if any value is an invalid money string.
 
 `agencyVatAmount` replaces `agencyVat`, which was removed in 9.0.0 (WB stopped returning it on 2027-02-02). It is not a rename: `agencyVat` was a percent, `agencyVatAmount` is the withheld amount. Remove `'agencyVat'` from `fields` arrays; see the [9.x migration](../guides/migration-v9.md#removed-agencyvat-sales-report-field).
 

@@ -124,7 +124,7 @@ export class PromotionModule {
   /**
    * Удаление кампании
    *
-   * Метод удаляет [кампании](/openapi/promotion#tag/Kampanii/paths/~1adv~1v1~1promotion~1adverts/post) в статусе `4` — готова к запуску.<br><br> После удаления кампания некоторое время будет находиться в статусе `-1` — кампания в процессе удаления. Полное удаление кампании занимает от 3 до 10 минут. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 5 запросов | 200 миллисекунд | 5 запросов | </div>
+   * Метод удаляет [кампании](/openapi/promotion#tag/campaigns) в статусе `4` — готова к запуску.<br><br> После удаления кампания некоторое время будет находиться в статусе `-1` — кампания в процессе удаления. Полное удаление кампании занимает от 3 до 10 минут. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 5 запросов | 200 миллисекунд | 5 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns Успешно
@@ -133,7 +133,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1delete/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0Delete}
    * @example
   await sdk.promotion.getAdvDelete({ id: 12345 });
    */
@@ -148,7 +148,7 @@ export class PromotionModule {
   /**
    * Переименование кампании
    *
-   * Метод меняет название [кампании](/openapi/promotion#tag/Kampanii/paths/~1adv~1v1~1promotion~1adverts/post). Это можно сделать в любой момент существования кампании. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 5 запросов | 200 миллисекунд | 5 запросов | </div>
+   * Метод меняет название [кампании](/openapi/promotion#tag/campaigns). Это можно сделать в любой момент существования кампании. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 5 запросов | 200 миллисекунд | 5 запросов | </div>
    *
    * @param [data] - Request body data
    * @returns Успешно
@@ -157,7 +157,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1rename/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/postV0Rename}
    * @example
   await sdk.promotion.createAdvRename({ advertId: 12345, name: 'Новое название' });
    */
@@ -171,7 +171,7 @@ export class PromotionModule {
   /**
    * Завершение кампании
    *
-   * Метод завершает [кампании](/openapi/promotion#tag/Kampanii/paths/~1adv~1v1~1promotion~1adverts/post) в статусах: - `4` — готово к запуску - `9` — активна - `11` — пауза <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 5 запросов | 200 миллисекунд | 5 запросов | </div>
+   * Метод завершает [кампании](/openapi/promotion#tag/campaigns) в статусах: - `4` — готово к запуску - `9` — активна - `11` — пауза <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 5 запросов | 200 миллисекунд | 5 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns Успешно
@@ -180,7 +180,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1stop/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV0Stop}
    * @example
   await sdk.promotion.getAdvStop({ id: 12345 });
    */
@@ -195,7 +195,7 @@ export class PromotionModule {
   /**
    * Изменение мест размещения в кампаниях с ручной ставкой
    *
-   * Метод меняет места размещения в кампаниях с ручной ставкой. <br><br> Для кампаний в статусах `4`, `9` и `11`. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 1 запрос | </div>
+   * Метод меняет места размещения в кампаниях с ручной ставкой. <br><br> Для кампаний в статусах `4`, `9` и `11`. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 1 запрос | </div>
    *
    * @param data - Request body data
    * @returns Response data
@@ -204,7 +204,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1auction~1placements/put}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/putV0AuctionPlacements}
    * @example
   await sdk.promotion.updateAuctionPlacement({
     placements: [{ advert_id: 12345, placements: { search: true, recommendations: false } }],
@@ -222,14 +222,14 @@ export class PromotionModule {
   /**
    * Баланс
    *
-   * Метод возвращает информацию о: - счёте кабинета Продвижения WB. Его пополняет продавец. - балансе — максимальной сумме для оплаты камапнии по взаиморасчету: удержании средств из будущих продаж. Баланс пополнить нельзя, он рассчитывается автоматически на основе отчётов по продвижению. - бонусных начислениях WB. Информацию о бюджете кампаний можно получить в [отдельном методе](/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget/get). <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
+   * Метод возвращает информацию о: - счёте кабинета Продвижения WB. Его пополняет продавец. - балансе — максимальной сумме для оплаты камапнии по взаиморасчету: удержании средств из будущих продаж. Баланс пополнить нельзя, он рассчитывается автоматически на основе отчётов по продвижению. - бонусных начислениях WB. Информацию о бюджете кампаний можно получить в [отдельном методе](/openapi/promotion#tag/finances). <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
    *
    * @returns Успешно
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1balance/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/finances/operation/getV1Balance}
    * @example
   const result = await sdk.promotion.getAdvBalance();
   console.log(result);
@@ -244,7 +244,7 @@ export class PromotionModule {
    * Бюджеты кампаний (V2)
    *
    * Метод возвращает информацию о бюджетах сразу нескольких
-   * [кампаний](https://dev.wildberries.ru/openapi/promotion#tag/Kampanii/operation/getV2Adverts) —
+   * [кампаний](https://dev.wildberries.ru/openapi/promotion#tag/campaigns/operation/getV2Adverts) —
    * максимальной сумме затрат на кампанию.
    *
    * Бюджет возвращается только для кампаний в статусах:
@@ -288,7 +288,7 @@ export class PromotionModule {
   /**
    * Пополнение бюджета кампании
    *
-   * Метод пополняет [бюджет](/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget/get) кампании в статусе `11` — на паузе. <br> Чтобы запустить кампанию после пополнения бюджета, используйте метод [Запуск кампании](/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1start/get). <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
+   * Метод пополняет [бюджет](/openapi/promotion#tag/finances) кампании в статусе `11` — на паузе. <br> Чтобы запустить кампанию после пополнения бюджета, используйте метод [Запуск кампании](/openapi/promotion#tag/campaignManagement/operation/getV0Start). <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
    *
    * @param data - Request body data
    * @param [options] - Query parameters
@@ -297,7 +297,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1budget~1deposit/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/finances/operation/postV1BudgetDeposit}
    * @example
    * const result = await sdk.promotion.createBudgetDeposit(
    *   { sum: 1000 },
@@ -318,7 +318,7 @@ export class PromotionModule {
   /**
    * Получение истории затрат
    *
-   * Метод формирует список фактических затрат на рекламные кампании за заданный период. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
+   * Метод формирует список фактических затрат на рекламные кампании за заданный период. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns Успешно
@@ -326,7 +326,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1upd/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/finances/operation/getV1Upd}
    * @example
   const result = await sdk.promotion.getAdvUpd({ from: '2026-12-01', to: '2026-12-07' });
   console.log(result);
@@ -341,7 +341,7 @@ export class PromotionModule {
   /**
    * Получение истории пополнений счёта
    *
-   * Метод возвращает историю пополнений счёта **WB Продвижение** за заданный период. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
+   * Метод возвращает историю пополнений счёта **WB Продвижение** за заданный период. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 5 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns В Node.js при HTTP 200 приходит массив (в том числе пустой), при HTTP 204 без тела — пустая строка `''`.
@@ -349,7 +349,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Finansy/paths/~1adv~1v1~1payments/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/finances/operation/getV1Payments}
    * @example
   const result = await sdk.promotion.getAdvPayments({});
   const payments = Array.isArray(result) ? result : [];
@@ -367,7 +367,7 @@ export class PromotionModule {
   /**
    * Изменение списка карточек товаров в кампаниях
    *
-   * Метод добавляет и удаляет карточки товаров в кампаниях. <br><br> Для кампаний в статусах `4`, `9` и `11`. <br><br> Для добавляемых товаров устанавливается текущая минимальная ставка. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 1 запрос | </div>
+   * Метод добавляет и удаляет карточки товаров в кампаниях. <br><br> Для кампаний в статусах `4`, `9` и `11`. <br><br> Для добавляемых товаров устанавливается текущая минимальная ставка. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 1 запрос | 1 секунда | 1 запрос | </div>
    *
    * @param data - Request body data
    * @returns Успешно
@@ -375,7 +375,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Parametry-kampanij/paths/~1adv~1v0~1auction~1nms/patch}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/patchV0AuctionNms}
    * @example
   const result = await sdk.promotion.updateAuctionNm({
     nms: [{ advert_id: 12345, nms: { add: [11111111, 44444444], delete: [55555555] } }],
@@ -395,14 +395,14 @@ export class PromotionModule {
   /**
    * Количество медиакампаний
    *
-   * Метод возвращает количество [медиакампаний](/openapi/promotion#tag/Media/paths/~1adv~1v1~1advert/get) продавца с группировкой по статусам. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
+   * Метод возвращает количество [медиакампаний](/openapi/promotion#tag/media/operation/getV1Advert) продавца с группировкой по статусам. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
    *
    * @returns Успешно
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1count/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/media/operation/getV1Count}
    * @example
   const result = await sdk.promotion.getAdvCount();
   console.log(result);
@@ -419,7 +419,7 @@ export class PromotionModule {
   /**
    * Список медиакампаний
    *
-   * Метод возвращает список всех [медиакампаний](/openapi/promotion#tag/Media/paths/~1adv~1v1~1advert/get) продавца по их типам и статусам. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
+   * Метод возвращает список всех [медиакампаний](/openapi/promotion#tag/media/operation/getV1Advert) продавца по их типам и статусам. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns Успешно
@@ -427,7 +427,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1adverts/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/media/operation/getV1Adverts}
    * @example
   const result = await sdk.promotion.getAdvAdverts({});
   console.log(result);
@@ -445,7 +445,7 @@ export class PromotionModule {
   /**
    * Информация о медиакампании
    *
-   * Метод возвращает информацию о кампании [WB Медиа](https://cmp.wildberries.ru/cmpf/list). Вместо карточек товаров в медиакампаниях продвигаются рекламные баннеры продавца на сайте и в приложении WB. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
+   * Метод возвращает информацию о кампании [WB Медиа](https://cmp.wildberries.ru/cmpf/list). Вместо карточек товаров в медиакампаниях продвигаются рекламные баннеры продавца на сайте и в приложении WB. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 1 секунда | 10 запросов | 100 миллисекунд | 10 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns Успешно
@@ -453,7 +453,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Media/paths/~1adv~1v1~1advert/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/media/operation/getV1Advert}
    * @example
   const result = await sdk.promotion.getAdvAdvert({ id: 12345 });
   console.log(result);
@@ -505,7 +505,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 7.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v4~1fullstats/get}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/statistics/operation/getV4Fullstats}
    * @example
    * ```typescript
    * const { rows } = await sdk.promotion.getAdvV4Fullstats({
@@ -555,7 +555,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 7.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1campaigns~1stats/post}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/statistics/operation/postV1MediaCampaignsStats}
    * @example
    * ```typescript
    * const request = { dateFrom: '2026-12-01', dateTo: '2026-12-21', campaignIds: [1234567] };
@@ -608,7 +608,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 7.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1groups~1stats/post}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/statistics/operation/postV1MediaGroupsStats}
    * @example
    * ```typescript
    * const page = await sdk.promotion.getMediaGroupsStats(
@@ -659,7 +659,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 7.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Media/paths/~1advert~1v1~1media~1creatives~1stats/post}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/statistics/operation/postV1MediaCreativesStats}
    * @example
    * ```typescript
    * const page = await sdk.promotion.getMediaCreativesStats(
@@ -688,7 +688,7 @@ export class PromotionModule {
   /**
    * Список акций
    *
-   * Метод возвращает список [акций](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get) в WB с датами и временем проведения. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
+   * Метод возвращает список [акций](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails) в WB с датами и временем проведения. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
    *
    * @param [options] - Query parameters. `startDateTime`, `endDateTime` и `allPromo` обязательны
    *   для WB; `limit` (1–1000) и `offset` — необязательны
@@ -697,7 +697,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotions}
    * @example
   const result = await sdk.promotion.getCalendarPromotions({
     startDateTime: '2026-12-01T00:00:00Z',
@@ -720,7 +720,7 @@ export class PromotionModule {
   /**
    * Детальная информация об акциях
    *
-   * Метод возвращает подробную информацию об [акции](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get) по ID. <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
+   * Метод возвращает подробную информацию об [акции](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails) по ID. <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
    *
    * @param [options] - WB requires 1–100 unique promotion IDs. Arrays use repeated query keys.
    * Legacy strings are sent as a single value without splitting on commas.
@@ -729,7 +729,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} For invalid ID arrays before dispatch or WB errors (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails}
    * @example
   const result = await sdk.promotion.getPromotionsDetails({ promotionIDs: [123, 456] });
   console.log(result);
@@ -764,7 +764,7 @@ export class PromotionModule {
   /**
    * Список товаров для участия в акции
    *
-   * Метод формирует список товаров, подходящих для участия в [акции](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get). Эти товары можно добавить в акцию с помощью [отдельного метода](/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post). <div class="description_important"> Данный метод неприменим для автоакций. </div> <div class="description_limit"> <a href="/openapi/api-information#tag/Vvedenie/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
+   * Метод формирует список товаров, подходящих для участия в [акции](/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails). Эти товары можно добавить в акцию с помощью [отдельного метода](/openapi/promotion#tag/promoCalendar/operation/postV1CalendarPromotionsUpload). <div class="description_important"> Данный метод неприменим для автоакций. </div> <div class="description_limit"> <a href="/openapi/api-information#tag/introduction/Limity-zaprosov">Лимит запросов</a> на один аккаунт продавца для всех методов категории <strong>Календарь акций</strong>: | Период | Лимит | Интервал | Всплеск | | --- | --- | --- | --- | | 6 секунд | 10 запросов | 600 миллисекунд | 5 запросов | </div>
    *
    * @param [options] - Query parameters
    * @returns Response data
@@ -772,7 +772,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1nomenclatures/get}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsNomenclatures}
    * @example
   const result = await sdk.promotion.getPromotionsNomenclatures({ promotionID: 123, inAction: true });
   console.log(result);
@@ -790,7 +790,7 @@ export class PromotionModule {
    * Добавить товары в акцию
    *
    * Метод создаёт задание на загрузку товаров в
-   * [акцию](https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1details/get)
+   * [акцию](https://dev.wildberries.ru/openapi/promotion#tag/promoCalendar/operation/getV1CalendarPromotionsDetails)
    * из календаря акций WB. Тело запроса `data` отправляется в WB без изменений:
    *
    * - `data.promotionID` — ID акции (см. {@link PromotionModule.getCalendarPromotions});
@@ -828,7 +828,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/promoCalendar/operation/postV1CalendarPromotionsUpload}
    * @example
    * ```typescript
    * const result = await sdk.promotion.createPromotionsUpload({
@@ -865,7 +865,7 @@ export class PromotionModule {
    * @param data - Тело запроса: `{ data: { promotionID, uploadNow, nomenclatures } }`
    * @returns `data.uploadID` — ID загрузки, `data.alreadyExists` — загрузка с такими данными уже существует
    * @throws {TypeError} Если отсутствует тело запроса или его поле `data`
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kalendar-akcij/paths/~1api~1v1~1calendar~1promotions~1upload/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/promoCalendar/operation/postV1CalendarPromotionsUpload}
    * @example
    * ```typescript
    * const result = await sdk.promotion.uploadPromotionProducts({
@@ -898,7 +898,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v0~1normquery~1stats/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/statistics/operation/postV0NormqueryStats}
    * @example
    * ```typescript
    * const stats = await sdk.promotion.getNormqueryStats({
@@ -936,7 +936,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Search-Clusters/paths/~1adv~1v0~1normquery~1list/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormqueryList}
    * @example
    * ```typescript
    * const result = await sdk.promotion.getNormqueryList({
@@ -974,7 +974,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistics/paths/~1adv~1v1~1normquery~1stats/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/statistics/operation/postV1NormqueryStats}
    * @example
    * ```typescript
    * const stats = await sdk.promotion.getNormqueryStatsV1({
@@ -1012,7 +1012,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1get-bids/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormqueryGetBids}
    * @example
    * ```typescript
    * const bids = await sdk.promotion.getNormqueryBids({
@@ -1057,7 +1057,7 @@ export class PromotionModule {
    * @throws {NetworkError} When network request fails or times out
    * @throws {ValidationError} Before sending, when more than 100 items are given, a key is missing, or a bid is not a positive whole number of rubles
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormqueryBids}
    * @example
    * ```typescript
    * await sdk.promotion.setNormqueryBids({
@@ -1102,7 +1102,7 @@ export class PromotionModule {
    * @throws {NetworkError} When network request fails or times out
    * @throws {ValidationError} Before sending, when more than 100 items are given or a cluster key is missing
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1bids/delete}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/deleteV0NormqueryBids}
    * @example
    * ```typescript
    * await sdk.promotion.deleteNormqueryBids({
@@ -1147,7 +1147,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 4.0.0
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kampanii/operation/getV1Config}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/getV1Config}
    * @example
    * ```typescript
    * const config = await sdk.promotion.getV1Config();
@@ -1182,7 +1182,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 4.0.0
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/operation/postV1NormqueryBids}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV1NormqueryBids}
    * @example
    * ```typescript
    * const result = await sdk.promotion.postV1NormqueryBids({
@@ -1217,7 +1217,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1get-minus/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormqueryGetMinus}
    * @example
    * ```typescript
    * const minusPhrases = await sdk.promotion.getNormqueryMinus({
@@ -1249,7 +1249,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormquerySetMinus}
    * @example
    * ```typescript
    * await sdk.promotion.setNormqueryMinus({
@@ -1308,7 +1308,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @since 7.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Kampanii/paths/~1api~1advert~1v3~1adverts/get}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/campaigns/operation/getV3Adverts}
    * @example
    * ```typescript
    * let next = '';
@@ -1350,7 +1350,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Sozdanie-kampanij/paths/~1api~1advert~1v1~1bids~1min/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/creatingCampaigns/operation/postV1BidsMin}
    * @example
    * ```typescript
    * const minBids = await sdk.promotion.getBidsMinV2({
@@ -1402,7 +1402,7 @@ export class PromotionModule {
    * @throws {ValidationError} When nmId does not belong to campaign or params invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @since 3.4.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1api~1advert~1v0~1bids~1recommendations/get}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/campaignManagement/operation/getV0BidsRecommendations}
    * @example
    * ```typescript
    * const reco = await sdk.promotion.getBidsRecommendations({
@@ -1454,7 +1454,7 @@ export class PromotionModule {
    * @returns Списки кампаний по типам и статусам
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Kampanii}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaigns}
    * @example
    * ```typescript
    * const campaigns = await sdk.promotion.getCampaignCount();
@@ -1487,7 +1487,7 @@ export class PromotionModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Sozdanie-kampanij}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/creatingCampaigns}
    * @example
    * ```typescript
    * const campaignId = await sdk.promotion.createCampaign({
@@ -1523,7 +1523,7 @@ export class PromotionModule {
    * @returns Список предметов или null
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Sozdanie-kampanij}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/creatingCampaigns}
    * @example
    * ```typescript
    * const subjects = await sdk.promotion.getSupplierSubjects({ payment_type: 'cpm' });
@@ -1557,7 +1557,7 @@ export class PromotionModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Sozdanie-kampanij}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/creatingCampaigns}
    * @example
    * ```typescript
    * const products = await sdk.promotion.getSupplierNms([123, 456]);
@@ -1592,7 +1592,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When campaign is in wrong status (400)
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement}
    * @example
    * ```typescript
    * await sdk.promotion.startCampaign(12345);
@@ -1624,7 +1624,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When campaign is in wrong status (400)
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement}
    * @example
    * ```typescript
    * await sdk.promotion.pauseCampaign(12345);
@@ -1660,7 +1660,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1get-minus/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormqueryGetMinus}
    * @example
    * ```typescript
    * const result = await sdk.promotion.getMinusPhrases({
@@ -1697,7 +1697,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
    * @throws {PromotionMutationError} When a 2xx response explicitly reports rejected items (`failed`/`errors`)
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery/paths/~1adv~1v0~1normquery~1set-minus/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters/operation/postV0NormquerySetMinus}
    * @example
    * ```typescript
    * // Установить минус-фразы
@@ -1747,7 +1747,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Statistika/paths/~1adv~1v0~1normquery~1stats/post}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/statistics/operation/postV0NormqueryStats}
    * @example
    * ```typescript
    * const stats = await sdk.promotion.getSearchClusterStats({
@@ -1805,7 +1805,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1api~1advert~1v1~1bids/patch}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/patchV1Bids}
    * @example
    * ```typescript
    * const result = await sdk.promotion.updateBids({
@@ -1843,7 +1843,7 @@ export class PromotionModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {ValidationError} When request data is invalid (400/422)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Upravlenie-kampaniyami/paths/~1adv~1v0~1auction~1nms/patch}
+   * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/campaignManagement/operation/patchV0AuctionNms}
    * @example
    * ```typescript
    * const result = await sdk.promotion.updateCampaignProducts({
@@ -2199,7 +2199,7 @@ export class PromotionModule {
    * @throws {ValidationError} When request data is invalid (400)
    * @throws {NetworkError} When network request fails or times out
    * @since 7.1.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/Statistika/paths/~1api~1advert~1v0~1positions/get}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/promotion#tag/statistics/operation/getV0Positions}
    * @example
    * ```typescript
    * const { rows } = await sdk.promotion.getV0Positions({

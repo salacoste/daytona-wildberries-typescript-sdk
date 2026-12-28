@@ -63,7 +63,7 @@
  * **Related Examples:**
  * - promotion-campaign-automation.ts - Campaign automation workflow
  *
- * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/Poiskovye-klastery} - Official API Documentation
+ * @see {@link https://dev.wildberries.ru/openapi/promotion#tag/searchClusters} - Official API Documentation
  */
 
 import {

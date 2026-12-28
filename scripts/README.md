@@ -150,6 +150,22 @@ Unit tests: `tests/unit/scripts/validate-anchors.test.ts`.
 
 Unit tests: `tests/unit/scripts/validate-shards.test.ts`.
 
+#### `check-wb-doc-anchors.mjs` — WB doc anchors
+
+Checks every `dev.wildberries.ru/openapi/<chapter>#tag/<anchor>` link (and chapter-only links) in the living docs (`src/`, `examples/`, `docs/guides`, `docs/modules`, `docs/getting-started`, README, CLAUDE.md) against the tags of WB's live swagger YAMLs. WB's anchor for a tag is its `x-tagKey`; an operation is `#tag/<tagKey>/operation/<operationId>`. A stale anchor still loads the chapter page, so `validate:links` cannot catch it. Needs network, so it is not part of CI.
+
+```bash
+npm run validate:wb-anchors                                  # fetch the live YAMLs and check
+node scripts/check-wb-doc-anchors.mjs --save /tmp/wb-specs   # also keep the fetched YAMLs
+node scripts/check-wb-doc-anchors.mjs --specs /tmp/wb-specs  # reuse saved YAMLs (offline)
+```
+
+Exits 1 and lists `file:line` for each unknown chapter, renamed chapter, unknown tag, unknown operation, unknown section slug or legacy `paths/~1...` anchor.
+
+- **Section slugs** (for example `#tag/introduction/Limity-zaprosov`) are validated against the headings (`#`...`######`) of the tag `description`/`x-description` in the YAML, transliterated the way WB's Redoc renders them (`headingSlug()` in the script: Cyrillic to Latin, case kept, punctuation dropped, spaces to `-`). The algorithm was checked on all 9 headings of `01-general` against the rendered page ids. Letters absent from those headings (for example `х`, `ц`, `щ`) follow the standard map and are unverified; if a new heading breaks the check, compare with the element ids of the live page and fix `TRANSLIT`.
+- **Retired host.** Any `openapi.wildberries.ru` link fails (the host no longer serves pages); use `dev.wildberries.ru/openapi/<chapter>#tag/<tagKey>/operation/<operationId>`.
+- **Sandbox page.** `dev.wildberries.ru/(en/)docs/openapi-other/sandbox-environment` is a real page that is not part of the swagger chapters. Its tag/operation anchors are checked against the `SANDBOX_ANCHORS` allowlist in the script; add a new anchor there only after confirming the element id on the rendered page.
+
 ---
 
 ### Performance Benchmarking

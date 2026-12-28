@@ -150,7 +150,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Sborochnye-zadaniya-DBS/paths/~1api~1v3~1dbs~1orders~1new/get}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders/operation/getV3DbsOrdersNew}
    *
    * @example
    * ```typescript
@@ -184,7 +184,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Zakazy-DBS/paths/~1api~1v3~1dbs~1orders/get}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders/operation/getV3DbsOrders}
    *
    * @example
    * ```typescript
@@ -254,7 +254,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Zakazy-DBS/paths/~1api~1v3~1dbs~1orders~1client/post}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersClient}
    *
    * @example
    * ```typescript
@@ -295,7 +295,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/B2B}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersB2bInfo}
    *
    * @example
    * ```typescript
@@ -543,7 +543,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Status-DBS}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders}
    *
    * @example
    * ```typescript
@@ -593,7 +593,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Status-DBS}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders}
    *
    * @example
    * ```typescript
@@ -651,7 +651,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Status-DBS}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders}
    *
    * @example
    * ```typescript
@@ -701,7 +701,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Status-DBS}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders}
    *
    * @example
    * ```typescript
@@ -761,7 +761,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Status-DBS}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders}
    *
    * @example
    * ```typescript
@@ -820,7 +820,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails
    *
-   * @see {@link https://dev.wildberries.ru/openapi/orders-dbs#tag/Status-DBS}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders}
    *
    * @example
    * ```typescript
@@ -938,7 +938,7 @@ export class OrdersDbsModule {
    * @throws {AuthenticationError} When API key is invalid (401/403)
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
-   * @see {@link https://openapi.wildberries.ru/#tag/Sborochnye-zadaniya-DBS/paths/~1api~1marketplace~1v3~1dbs~1orders~1stickers/post}
+   * @see {@link https://dev.wildberries.ru/openapi/dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersStickers}
    * @example
    * ```typescript
    * const result = await sdk.ordersDBS.createOrdersStickers(
@@ -994,7 +994,7 @@ export class OrdersDbsModule {
    * @throws {RateLimitError} When rate limit exceeded (429)
    * @throws {NetworkError} When network request fails or times out
    * @since 4.4.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/orders-dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersFinalPrice}
+   * @see {@link https://dev.wildberries.ru/docs/openapi/dbs#tag/dbsAssemblyOrders/operation/postV3DbsOrdersFinalPrice}
    * @example
    * ```typescript
    * async function summarizeFinalPrices(orderIds: number[]) {

@@ -99,7 +99,7 @@ The `currency` field tells you the currency of each report. WB shows only `RUB` 
 Branch on whether a field is present in the data, not on the country code. The report rows already tell you which fields apply to this seller and this period, so a wrong or unknown country code cannot break the math.
 
 ```typescript
-import { WildberriesSDK, parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
+import { WildberriesSDK, sumAgencyVat } from 'daytona-wildberries-typescript-sdk';
 
 const sdk = new WildberriesSDK({ apiKey: process.env.WB_API_KEY! });
 
@@ -108,25 +108,19 @@ const rows = await sdk.finances.getSalesReportsDetailed({
   dateTo: '2027-01-07',
 });
 
-let agencyVatWithheld = 0;
-let rowsWithAgencyVat = 0;
+// sumAgencyVat() checks field presence for you (agencyVatAmount ?? agencyVatSum per row).
+const vat = sumAgencyVat(rows); // { applicable, total, rowsWithField }
 
-for (const row of rows) {
-  // The field is absent when agency VAT does not apply (other countries, earlier reports).
-  // Check presence first: parseMoneyAmount(undefined) returns 0, the same as '0'.
-  if (row.agencyVatAmount !== undefined) {
-    agencyVatWithheld += parseMoneyAmount(row.agencyVatAmount);
-    rowsWithAgencyVat += 1;
-  }
-}
-
-// rowsWithAgencyVat === 0 means "not applicable": show a dash, not 0.
-console.log(rowsWithAgencyVat > 0 ? agencyVatWithheld : 'not applicable');
+// applicable === false means "not applicable" (other countries, earlier reports):
+// show a dash, not 0. applicable === true with total === 0 means WB withheld zero.
+console.log(vat.applicable ? vat.total : 'not applicable');
 ```
+
+`sumAgencyVat()` accepts both `SalesReportDetailedItem[]` and `SalesReportListItem[]`. It does not compute payout: WB has not said whether `forPay` already nets out agency VAT.
 
 Rules for this pattern:
 
-- **Check presence before you parse.** `parseMoneyAmount(undefined)` returns `0`, so without the `!== undefined` check "not applicable" and "zero withheld" look the same.
+- **Check presence before you parse.** `parseMoneyAmount(undefined)` returns `0`, so a plain sum makes "not applicable" and "zero withheld" look the same. `sumAgencyVat()` does the presence check; if you sum by hand, test `!== undefined` first.
 - **Pass only string money to `parseMoneyAmount`.** Its parameter type is `string | null`. `agencyVatSum` and `agencyVatAmount` are strings. The percent field `agencyVat` was removed in 9.0.0 (WB stopped returning it on 2027-02-02); use `agencyVatAmount`.
 - **Selective loading.** If you pass `fields`, add `'agencyVatAmount'`, or the field is never present.
 - **Commissions work the same way.** `getTariffsCommission()` returns one of five shapes. Check which field the items carry (`kgvpChina`, `kgvpTurkey`, `kgvpMarketplaceUz`, `kgvpUAE`, or the default `kgvpMarketplace`) instead of choosing the shape from the country:
@@ -146,7 +140,7 @@ The stored country is still useful for things the data cannot tell you: labels i
 ## Known unknowns
 
 - **The full list of country codes.** Only `ru` and `cn` are verified. Codes for the other agency-VAT countries are unknown until a cabinet from that country is checked.
-- **No SDK helpers yet.** A typed country value, a country-capability map and payout breakdown helpers are deferred. If a typed value is added later, it will be open (`KnownSellerCountry | (string & {})`), so unknown codes keep working.
+- **Few SDK helpers.** `sumAgencyVat()` totals agency VAT, but a typed country value, a country-capability map and payout breakdown helpers are deferred. If a typed value is added later, it will be open (`KnownSellerCountry | (string & {})`), so unknown codes keep working.
 - **WB reference.** The finance endpoints are described in the WB [documents and accounting](https://dev.wildberries.ru/openapi/documents-and-accounting) section.
 
 ## See also

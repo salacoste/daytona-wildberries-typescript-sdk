@@ -66,7 +66,7 @@ export interface V0GetConfigCategoriesResponse {
 export interface V0AdvertMultiBidItem {
   /** Артикул WB */
   nm: number;
-  /** Ставка. Минимально допустимые ставки вы можете получить в ответе метода [получения минимальных ставок для карточек товаров](./promotion#tag/Sozdanie-kampanij/paths/~1adv~1v0~1bids~1min/post) */
+  /** Ставка. Минимально допустимые ставки вы можете получить в ответе метода [получения минимальных ставок для карточек товаров](https://dev.wildberries.ru/openapi/promotion#tag/creatingCampaigns/operation/postV1BidsMin) */
   bid: number;
 }
 

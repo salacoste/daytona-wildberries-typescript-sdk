@@ -24,6 +24,8 @@ export {
 
 export { parseMoneyAmount } from './parseMoneyAmount';
 
+export { sumAgencyVat, type AgencyVatSummary } from './sumAgencyVat';
+
 export { warnOnce, resetDeprecationWarnings } from './deprecation';
 
 export { validateRequiredCharacteristics } from './validateRequiredCharacteristics';

@@ -34,17 +34,18 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 - **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with a configurable timeout per SDK instance
 - **🛡️ Rich Error Handling** - Typed error hierarchy with detailed recovery guidance
 - **📦 Tree-Shakeable** - Dual ESM/CommonJS builds, import only what you need (<100KB gzipped)
-- **✅ Battle-Tested** - 4,340 tests passing across all modules
+- **✅ Battle-Tested** - 4,351 tests passing across all modules
 - **🎯 100% API Coverage** - All YAML endpoints implemented including v1 Finance Reports and Acquiring Reports
 - **📚 Comprehensive Documentation** - Complete API reference, 44 guides, tutorials, and working examples in English and Russian
 - **🔧 Zero Configuration** - Works out of the box with sensible defaults, configurable for advanced use
 - **💰 Finance v1 Reports** - Sales Reports and Acquiring Reports with `parseMoneyAmount()` helper and field union types for autocomplete
 - **🔔 Deprecation Utilities** - `warnOnce()` and `resetDeprecationWarnings()` for clean migration workflows
 
-## What's New (8.2.0) — 2026-12-28
+## What's New (8.3.0) — 2026-12-28
 
-8.1.x and 8.2.0 releases are backward compatible with 8.0.0. Full list in the [CHANGELOG](./CHANGELOG.md).
+8.1.x, 8.2.0 and 8.3.0 releases are backward compatible with 8.0.0. Full list in the [CHANGELOG](./CHANGELOG.md).
 
+- **8.3.0** — `sumAgencyVat(rows)` totals the tax agent VAT WB withheld over sales report rows and returns `{ applicable, total, rowsWithField }`, so "not applicable" (no field on any row) is told apart from "zero withheld". WB doc deep links in JSDoc, guides and examples now use WB's current tag names, and links to the retired `openapi.wildberries.ru` host are replaced; `npm run validate:wb-anchors` re-checks them against the live swagger.
 - **8.2.0** — finance v1 reports declare WB's tax agent VAT fields: `agencyVatSum` on `SalesReportListItem` and `agencyVatAmount` on `SalesReportDetailedItem` (string money, reports for 2027-01-01 onward, sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan). `agencyVat` (percent) is deprecated: WB stops returning it on 2027-02-02. Basic-token 24-hour quotas for the finance methods, a `SellerInfoResponse.country` JSDoc and a new [multi-country seller cabinets guide](./docs/guides/multi-country-seller-cabinets.md).
 - **8.1.2** — the package root exports the `getAdvV4Fullstats()` types (`GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`). The DBW method JSDoc states the enforced limits, and the guide code examples compile.
 - **8.1.1** — `reports.getBannedProductsShadowed()` and `analytics.getItemRating()` (v1) log a once-per-process warning: WB has disabled both endpoints. Use `analytics.getItemRatingV2()`. [Item rating v2 migration](./docs/guides/migration-item-rating-v2.md)
@@ -193,7 +194,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Project Status & Development
 
-**Current Status:** 🟢 Production Ready | **SDK Version:** 8.2.0
+**Current Status:** 🟢 Production Ready | **SDK Version:** 8.3.0
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Comprehensive overview of all epics, stories, and implementation status.
 
@@ -203,7 +204,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | ----------------- | ------------------------- |
 | **API Modules**   | 14 (100%)                 |
 | **API Methods**   | 323 implemented           |
-| **Test Suite**    | 4,340 tests passing       |
+| **Test Suite**    | 4,351 tests passing       |
 | **Documentation** | 45+ guides, 22 examples   |
 | **Bundle Size**   | ~110KB gzipped (ESM full) |
 
@@ -301,17 +302,18 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - **🔄 Умная Логика Повторов** - Экспоненциальная задержка для временных сбоев с поддержкой таймаута для каждого запроса
 - **🛡️ Богатая Обработка Ошибок** - Типизированная иерархия ошибок с подробными рекомендациями
 - **📦 Tree-Shakeable** - Двойная сборка ESM/CommonJS, импортируйте только то, что нужно (<100KB gzip)
-- **✅ Проверено в Бою** - 4 340 тестов для всех модулей
+- **✅ Проверено в Бою** - 4 351 тестов для всех модулей
 - **🎯 100% Покрытие API** - Все эндпоинты YAML реализованы, включая Финансовые Отчеты v1 и Эквайринг
 - **📚 Полная Документация** - Справочник API, 44 руководства, примеры на английском и русском
 - **🔧 Без Настройки** - Работает из коробки с разумными значениями по умолчанию
 - **💰 Финансовые Отчеты v1** - Отчеты о продажах и эквайринге с хелпером `parseMoneyAmount()` и union-типами полей для автодополнения
 - **🔔 Утилиты Для Устаревших Методов** - `warnOnce()` и `resetDeprecationWarnings()` для удобной миграции
 
-## Что нового (8.2.0) — 28.12.2026
+## Что нового (8.3.0) — 28.12.2026
 
-Выпуски 8.1.x и 8.2.0 обратно совместимы с 8.0.0. Полный список изменений — в [CHANGELOG](./CHANGELOG.md).
+Выпуски 8.1.x, 8.2.0 и 8.3.0 обратно совместимы с 8.0.0. Полный список изменений — в [CHANGELOG](./CHANGELOG.md).
 
+- **8.3.0** — `sumAgencyVat(rows)` суммирует агентский НДС, удержанный WB, по строкам отчёта о реализации и возвращает `{ applicable, total, rowsWithField }`: «не применяется» (поля нет ни в одной строке) отличается от «удержано ноль». Ссылки на документацию WB в JSDoc, руководствах и примерах используют текущие названия разделов WB, ссылки на отключённый `openapi.wildberries.ru` заменены; `npm run validate:wb-anchors` сверяет их с актуальным swagger.
 - **8.2.0** — финансовые отчёты v1 объявляют поля агентского НДС WB: `agencyVatSum` в `SalesReportListItem` и `agencyVatAmount` в `SalesReportDetailedItem` (денежные строки, отчёты с 01.01.2027, продавцы из Китая, Киргизии, ОАЭ, Таджикистана, Турции и Узбекистана). `agencyVat` (процент) устарел: WB перестаёт его возвращать 02.02.2027. Суточные лимиты Basic-токена для методов финансов, JSDoc `SellerInfoResponse.country` и новое [руководство по кабинетам из разных стран](./docs/ru/guides/multi-country-seller-cabinets.md).
 - **8.1.2** — из корня пакета экспортируются типы `getAdvV4Fullstats()` (`GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`). JSDoc методов DBW указывает применяемые лимиты, примеры кода в руководствах компилируются.
 - **8.1.1** — `reports.getBannedProductsShadowed()` и `analytics.getItemRating()` (v1) один раз за процесс выводят предупреждение: WB отключил оба эндпоинта. Используйте `analytics.getItemRatingV2()`. [Переход на item rating v2 (EN)](./docs/guides/migration-item-rating-v2.md)
@@ -470,7 +472,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | ----------------- | ------------------------------ |
 | **API модули**    | 14 (100%)                      |
 | **API методы**    | 323 реализовано                |
-| **Тесты**         | 4 340 тестов проходят          |
+| **Тесты**         | 4 351 тестов проходят          |
 | **Документация**  | 45+ руководств, 22 примера     |
 | **Размер бандла** | ~110KB gzipped (ESM полностью) |
 

@@ -13,7 +13,7 @@ hero:
       text: Справочник API
       link: /api/
     - theme: alt
-      text: Что нового в 8.2.0
+      text: Что нового в 8.3.0
       link: /ru/#whats-new
 
 features:
@@ -64,9 +64,16 @@ console.log(categories.data);
 
 <a id="whats-new"></a>
 
-## Что нового в 8.2.0, 8.1.x, 8.0.0, 7.1.0 и 7.0.0
+## Что нового в 8.3.0, 8.2.0, 8.1.x, 8.0.0, 7.1.0 и 7.0.0
 
-Текущая версия пакета — **8.2.0** (2026-12-28). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+Текущая версия пакета — **8.3.0** (2026-12-28). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+### 8.3.0 (2026-12-28)
+
+Выпуски 8.1.x, 8.2.0 и 8.3.0 обратно совместимы с 8.0.0.
+
+- **`sumAgencyVat()`:** суммирует агентский НДС, удержанный WB, по строкам отчёта о реализации и возвращает `{ applicable, total, rowsWithField }`: «не применяется» (поля нет ни в одной строке) отличается от «удержано ноль». Выплату не считает — [финансы (EN)](/modules/finances).
+- **Документация:** ссылки на документацию WB в JSDoc, руководствах и примерах используют текущие названия разделов WB, ссылки на отключённый `openapi.wildberries.ru` заменены; `npm run validate:wb-anchors` сверяет их с актуальным swagger.
 
 ### 8.2.0 (2026-12-28)
 

@@ -322,7 +322,7 @@ export interface OrderStatusItem {
    * when the task is already past the cancellation window.
    *
    * @since 3.11.0
-   * @see {@link https://dev.wildberries.ru/docs/openapi/orders-fbs/#tag/Sborochnye-zadaniya-FBS/paths/~1api~1v3~1orders~1status/post}
+   * @see {@link https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsAssemblyOrders/operation/postV3OrdersStatus}
    * @example
    * ```typescript
    * for (const status of statuses) {

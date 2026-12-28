@@ -223,7 +223,7 @@ The `replySign` value is a single string field — there is no casing variant be
 ## Related Resources
 
 - WB API announcement: https://dev.wildberries.ru/release-notes (2026-05-14)
-- WB API reference: https://dev.wildberries.ru/openapi/user-communication#tag/Chat-s-pokupatelyami
+- WB API reference: https://dev.wildberries.ru/openapi/customer-communication#tag/buyersChat
 - SDK CHANGELOG v3.13.0: [CHANGELOG.md](../../CHANGELOG.md)
 - `getSellerChats()` method docs: `sdk.communications.getSellerChats()`
 - `createSellerMessage()` method docs: `sdk.communications.createSellerMessage(data)`

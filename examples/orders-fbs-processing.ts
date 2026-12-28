@@ -64,7 +64,7 @@
  * - "Pagination cursor invalid": Use cursor from previous response
  * - "Date filter returns empty": Adjust date range to include orders
  *
- * @see {@link https://dev.wildberries.ru/openapi/fbs-api} - Official FBS API documentation
+ * @see {@link https://dev.wildberries.ru/openapi/orders-fbs} - Official FBS API documentation
  */
 
 import {
@@ -197,7 +197,7 @@ async function processFBSOrders() {
       console.error(`   Verify at: https://dev.wildberries.ru/`);
     } else if (error instanceof WBAPIError) {
       console.error(`⚠️  API error (${error.statusCode}): ${error.message}`);
-      console.error(`   See: https://dev.wildberries.ru/openapi/fbs-api`);
+      console.error(`   See: https://dev.wildberries.ru/openapi/orders-fbs`);
     } else if (error instanceof Error) {
       console.error(`💥 Unexpected error: ${error.message}`);
     } else {
