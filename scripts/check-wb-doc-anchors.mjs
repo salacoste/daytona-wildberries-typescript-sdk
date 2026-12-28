@@ -84,7 +84,7 @@ const LINK_RE =
 const CHAPTER_RE = /dev\.wildberries\.ru\/(?:docs\/)?openapi\/([A-Za-z0-9-]+)(?![A-Za-z0-9#-])/g;
 
 /** The old docs host: it no longer serves pages (TLS/HTTP failure), so every link to it is dead. */
-const LEGACY_HOST_RE = /openapi\.wildberries\.ru/g;
+const LEGACY_HOST_RE = /(?:https?:)?\/\/openapi\.wildberries\.ru/g; // URLs only, not prose mentions
 
 /** Legacy Redoc operation anchors (`#tag/<RussianSlug>/paths/~1api~1...`), also in relative links copied from WB descriptions. */
 const LEGACY_PATHS_RE = /#tag\/[^\s/)"'`>}\]#]+\/paths\/~1/g;
