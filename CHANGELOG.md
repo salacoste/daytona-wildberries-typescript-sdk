@@ -82,6 +82,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **task-429** — Finance doc links now point at WB's `/openapi/documents-and-accounting`
+  chapter with its new tag anchors (`balance`, `financialReports`, `documents`); the
+  links to the removed v5 report and to the return report are fixed.
 - **task-426** — The finance guides (EN/RU) no longer call `agencyVat`
   undocumented. The substitute-articles tracking guide and the v5 → v1 migration
   guide describe it as a deprecated percent field for Kyrgyzstan and point to
