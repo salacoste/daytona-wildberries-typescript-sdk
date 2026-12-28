@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     and sellers from other countries see no change; the fields are absent.
     `parseMoneyAmount(undefined)` returns `0`, the same as `'0'`, so check
     `!== undefined` when "not applicable" and "zero withheld" must differ.
-  - The type is inferred: WB has not published either field in its schema yet
-    (checked 2026-12-28), so both follow the WB money convention (`string`).
+  - Both types come from the WB spec (checked 2026-12-28): `type: string`,
+    "Удержание Агентского НДС" (examples `'24.68'` and `'12.33'`).
 
 ### Deprecated
 
@@ -41,7 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - This is not a rename: `agencyVat` is a percent (`number`), `agencyVatAmount`
     is the withheld amount (string money, `parseMoneyAmount()`). Code that
     multiplied the percent by a base should read the amount directly.
-  - There is no runtime warning (it is a type field). The field stays in
+  - WB already removed `agencyVat` from its published spec (as of 2026-12-28),
+    but its news says the field is still returned until 2027-02-02, so 8.x keeps
+    it. There is no runtime warning (it is a type field). The field stays in
     `SalesReportDetailedField` and is removed in 9.0.0.
 
 ### Changed

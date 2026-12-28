@@ -251,7 +251,7 @@ Each row shows the v5 snake_case name and the v1 camelCase name side-by-side —
 | `title` | string | Product title — NEW |
 | `agencyVatAmount` | string | Tax agent VAT withheld (an amount, read with `parseMoneyAmount()`). From reports for 2027-01-01, sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan; add `'agencyVatAmount'` to `fields` when loading selectively. Absent (`undefined`) otherwise; `undefined` and `'0'` both parse to `0`. Replaces `agencyVat` |
 
-The sales report list (`getSalesReportsList()`) gains the matching `agencyVatSum` (string money, from 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan only). WB has not published either type yet (checked 2026-12-28); the SDK types both as `string` by the WB money convention.
+The sales report list (`getSalesReportsList()`) gains the matching `agencyVatSum` (string money, from 2027-01-01, sellers from China, the UAE, Tajikistan and Uzbekistan only). WB's spec declares both as `type: string`, "Tax agent VAT withholding" (checked 2026-12-28).
 
 ## Incremental migration with dual types
 

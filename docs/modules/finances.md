@@ -21,8 +21,8 @@ The **Finances** module provides access to seller account balance, detailed sale
 
 - **`agencyVatSum` on `SalesReportListItem`**: tax agent VAT withheld (string money). `getSalesReportsList()` returns it only to sellers from **China, the UAE, Tajikistan and Uzbekistan**, in reports for **2027-01-01 onward** (daily report for 2027-01-01, weekly report for 2027-01-01..03). Read it with `parseMoneyAmount()`.
 - **`agencyVatAmount` on `SalesReportDetailedItem`**: tax agent VAT withheld, an **amount** (string money). `getSalesReportsDetailed()` and `getSalesReportsDetailedByReportId()` return it to sellers from **China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan**, in reports for 2027-01-01 onward. Read it with `parseMoneyAmount()`; with selective loading, add `'agencyVatAmount'` to `fields`.
-- Both fields are absent (`undefined`) for every other seller and for earlier reports. `parseMoneyAmount(undefined)` and `parseMoneyAmount('0')` both return `0`; check `!== undefined` when "not applicable" and "zero withheld" must differ. WB has not published the field types yet (checked 2026-12-28); the SDK types them as `string` by the WB money convention.
-- **`agencyVat` deprecated**: the percent field for sellers from **Kyrgyzstan** only. WB stops returning it on **2027-02-02** (it will be `undefined`). Before that date, switch to `agencyVatAmount` and remove `'agencyVat'` from `fields` arrays. This is not a rename: `agencyVat` is a percent, `agencyVatAmount` is the withheld amount, so read the amount directly instead of multiplying the percent by a base. The field is removed in 9.0.0.
+- Both fields are absent (`undefined`) for every other seller and for earlier reports. `parseMoneyAmount(undefined)` and `parseMoneyAmount('0')` both return `0`; check `!== undefined` when "not applicable" and "zero withheld" must differ. WB's spec declares both as `string` ("Удержание Агентского НДС", examples `'24.68'` and `'12.33'`, checked 2026-12-28).
+- **`agencyVat` deprecated**: the percent field for sellers from **Kyrgyzstan** only. WB stops returning it on **2027-02-02** (it will be `undefined`). Before that date, switch to `agencyVatAmount` and remove `'agencyVat'` from `fields` arrays. This is not a rename: `agencyVat` is a percent, `agencyVatAmount` is the withheld amount, so read the amount directly instead of multiplying the percent by a base. WB already removed `agencyVat` from its published spec (as of 2026-12-28) but still returns it until 2027-02-02, so the SDK keeps it in 8.x; it is removed in 9.0.0.
 
 #### v3.8.0
 
@@ -273,7 +273,7 @@ The pinned supplemental snapshot models these as required, non-null strings and 
 | `agencyVatAmount` | `getSalesReportsDetailed()`, `getSalesReportsDetailedByReportId()` | `string \| undefined` | China, Kyrgyzstan, the UAE, Tajikistan, Turkey, Uzbekistan |
 | `agencyVat` (**deprecated**) | `getSalesReportsDetailed()`, `getSalesReportsDetailedByReportId()` | `number \| undefined` | Kyrgyzstan; a percent, disabled by WB on 2027-02-02 |
 
-Both new fields are tax agent VAT withheld, as string money: read them with `parseMoneyAmount()`. They appear in reports for 2027-01-01 onward and are absent for every other seller and for earlier reports. WB has not published their types yet (checked 2026-12-28), so the SDK types them as `string` by the WB money convention.
+Both new fields are tax agent VAT withheld, as string money: read them with `parseMoneyAmount()`. They appear in reports for 2027-01-01 onward and are absent for every other seller and for earlier reports. WB's spec declares both as `type: string`, "Удержание Агентского НДС" / "Tax agent VAT withholding" (examples `'24.68'` for `agencyVatSum`, `'12.33'` for `agencyVatAmount`; checked 2026-12-28).
 
 ```typescript
 import { parseMoneyAmount } from 'daytona-wildberries-typescript-sdk';
