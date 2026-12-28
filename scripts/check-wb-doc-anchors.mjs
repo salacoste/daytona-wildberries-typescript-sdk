@@ -4,8 +4,13 @@
  * in the living docs against the tags of WB's live OpenAPI YAMLs.
  *
  * WB's current anchor for a tag is its `x-tagKey` (for example `#tag/balance`);
- * an operation is `#tag/<tagKey>/operation/<operationId>`. A wrong anchor still
+ * an operation is `#tag/<tagKey>/operation/<operationId>`; a section of the tag
+ * description is `#tag/<tagKey>/<Transliterated-heading>`. A wrong anchor still
  * loads the chapter page (at the top), so validate:links cannot catch it.
+ *
+ * Also rejected: links to the retired `openapi.wildberries.ru` host and legacy
+ * `/paths/~1...` anchors; the sandbox page (`.../docs/openapi-other/sandbox-environment`)
+ * is valid and checked against an allowlist of verified anchors.
  *
  * Usage:
  *   node scripts/check-wb-doc-anchors.mjs                 # fetch live YAMLs, check links
@@ -73,10 +78,56 @@ const LIVING_PATHS = [
 ];
 
 const LINK_RE =
-  /(?:dev\.wildberries\.ru)?\/(?:docs\/)?openapi\/([A-Za-z0-9-]+)#tag\/([^/\s)"'`>}\]#]+)(?:\/([^\s)"'`>}\]#]*))?/g;
+  /(?:dev\.wildberries\.ru)?\/(?:docs\/)?openapi\/([A-Za-z0-9-]+)\/?#tag\/([^/\s)"'`>}\]#]+)(?:\/([^\s)"'`>}\]#]*))?/g;
 
 /** Chapter links without a tag anchor, host required so that relative paths are not matched. */
 const CHAPTER_RE = /dev\.wildberries\.ru\/(?:docs\/)?openapi\/([A-Za-z0-9-]+)(?![A-Za-z0-9#-])/g;
+
+/** The old docs host: it no longer serves pages (TLS/HTTP failure), so every link to it is dead. */
+const LEGACY_HOST_RE = /openapi\.wildberries\.ru/g;
+
+/** Legacy Redoc operation anchors (`#tag/<RussianSlug>/paths/~1api~1...`), also in relative links copied from WB descriptions. */
+const LEGACY_PATHS_RE = /#tag\/[^\s/)"'`>}\]#]+\/paths\/~1/g;
+
+/** Sandbox page, a real page outside the swagger chapters; its tag/operation anchors are not in the chapter YAMLs. */
+const SANDBOX_RE =
+  /dev\.wildberries\.ru\/(?:en\/)?docs\/openapi-other\/([A-Za-z0-9-]+)(?:#tag\/([A-Za-z0-9]+)(?:\/operation\/([A-Za-z0-9]+))?)?/g;
+
+/** Sandbox pages that exist (checked in the browser on 2026-12-28). */
+const SANDBOX_PAGES = new Set(['sandbox-environment']);
+
+/** Sandbox anchors verified in the browser (element ids on the rendered page): tag -> operationIds. */
+const SANDBOX_ANCHORS = {
+  marketplaceDbs: new Set(['postV3TestDbsOrdersMake']),
+  itemManagement: new Set(['postV1CardsDelete']),
+};
+
+const TRANSLIT = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'j', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'shch',
+  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+/**
+ * Section slug of a tag-description heading the way WB's Redoc renders it:
+ * Cyrillic transliterated (case kept, only the first letter of a multi-letter result is capitalised),
+ * punctuation dropped, spaces to hyphens. Checked against all 9 headings of 01-general
+ * (introduction/*, authorization/*) on the rendered page, e.g. "Лимиты запросов" -> "Limity-zaprosov".
+ */
+function headingSlug(heading) {
+  const latin = [...heading.trim()]
+    .map(ch => {
+      const low = ch.toLowerCase();
+      const tr = TRANSLIT[low];
+      if (tr === undefined) return ch;
+      return ch === low ? tr : tr.charAt(0).toUpperCase() + tr.slice(1);
+    })
+    .join('');
+  return latin
+    .replace(/[^A-Za-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+}
 
 function parseArgs(argv) {
   const args = { specs: null, save: null };
@@ -102,9 +153,19 @@ async function loadSpec(file, { specs, save }) {
     }
   }
   const doc = yaml.load(text);
-  /** tagKey -> Set(operationId) */
+  /** tagKey -> Set(operationId); the Set also carries `sections`: slugs of the tag-description headings */
   const tags = new Map();
-  for (const tag of doc.tags ?? []) tags.set(tag['x-tagKey'] ?? tag.name, new Set());
+  for (const tag of doc.tags ?? []) {
+    const ops = new Set();
+    ops.sections = new Set();
+    for (const text of [tag.description, tag['x-description']]) {
+      for (const line of String(text ?? '').split('\n')) {
+        const h = line.match(/^\s*#{1,6}\s+(.+)$/);
+        if (h) ops.sections.add(headingSlug(h[1]));
+      }
+    }
+    tags.set(tag['x-tagKey'] ?? tag.name, ops);
+  }
   for (const methods of Object.values(doc.paths ?? {})) {
     for (const op of Object.values(methods)) {
       if (!op || typeof op !== 'object' || !op.operationId) continue;
@@ -147,6 +208,22 @@ for (const livePath of LIVING_PATHS) {
           problems.push(`${relative(ROOT, file)}:${idx + 1}  unknown chapter "${chapter}" (WB serves the home page)  ${m[0]}`);
         }
       }
+      const here = `${relative(ROOT, file)}:${idx + 1}`;
+      for (const _ of line.matchAll(LEGACY_HOST_RE)) {
+        checked++;
+        problems.push(`${here}  link to the retired host openapi.wildberries.ru, use dev.wildberries.ru/openapi/<chapter>#tag/<tagKey>/operation/<operationId>`);
+      }
+      for (const m of line.matchAll(LEGACY_PATHS_RE)) {
+        checked++;
+        problems.push(`${here}  legacy "paths/~1..." anchor, use <chapter>#tag/<tagKey>/operation/<operationId>  ${m[0]}`);
+      }
+      for (const m of line.matchAll(SANDBOX_RE)) {
+        checked++;
+        const [link, page, tagKey, op] = m;
+        if (!SANDBOX_PAGES.has(page)) problems.push(`${here}  unknown openapi-other page "${page}"  ${link}`);
+        else if (tagKey && !SANDBOX_ANCHORS[tagKey]) problems.push(`${here}  unverified sandbox tag "${tagKey}" (add it to SANDBOX_ANCHORS after checking the page)  ${link}`);
+        else if (op && !SANDBOX_ANCHORS[tagKey].has(op)) problems.push(`${here}  unverified sandbox operation "${op}"  ${link}`);
+      }
       for (const m of line.matchAll(LINK_RE)) {
         checked++;
         const [link, chapter, tagKey, rest] = m;
@@ -170,10 +247,13 @@ for (const livePath of LIVING_PATHS) {
         if (rest?.startsWith('operation/')) {
           const op = rest.slice('operation/'.length);
           if (!tags.get(tagKey).has(op)) problems.push(`${where}  operation "${op}" is not in tag "${tagKey}"  ${link}`);
-        } else if (rest?.startsWith('paths/')) {
-          problems.push(`${where}  legacy "paths/..." anchor, use operation/<operationId>  ${link}`);
+        } else if (rest && !rest.startsWith('paths/')) {
+          // "paths/..." is reported by LEGACY_PATHS_RE; anything else must be a heading of the tag description
+          if (!tags.get(tagKey).sections.has(rest)) {
+            const known = [...tags.get(tagKey).sections].join(', ') || 'none';
+            problems.push(`${where}  section "${rest}" is not a heading of tag "${tagKey}" (known: ${known})  ${link}`);
+          }
         }
-        // Other sub-paths (e.g. introduction/Limity-zaprosov) are free-text section slugs; not validated.
       }
     });
   }

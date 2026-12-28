@@ -1255,9 +1255,9 @@ A supply can only contain orders of the **same B2B status**. The first order add
 ### API Documentation
 
 - [OrdersFbsModule API reference](/api/classes/OrdersFbsModule)
-- [Wildberries FBS API Reference](https://openapi.wildberries.ru/#tag/Sborochnye-zadaniya-FBS)
-- [Wildberries FBS Supplies](https://openapi.wildberries.ru/#tag/Postavki-FBS)
-- [Wildberries FBS Metadata](https://openapi.wildberries.ru/#tag/Metadannye-FBS)
+- [Wildberries FBS API Reference](https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsAssemblyOrders)
+- [Wildberries FBS Supplies](https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsSupplies)
+- [Wildberries FBS Metadata](https://dev.wildberries.ru/openapi/orders-fbs#tag/fbsLabelIdentifiers)
 
 ---
 

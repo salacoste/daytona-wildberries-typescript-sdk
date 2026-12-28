@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and removed chapter slugs that served WB's home page (`/openapi/tariffs`, `fbw-api`,
   `fbs-api`, ...) point at the live chapters. `npm run validate:wb-anchors` re-checks
   the links against the live swagger.
+- **task-435** — Replaced the remaining dead doc links. About 40 `@see` links in the
+  FBS and DBS module JSDoc, plus the FBS module page, pointed at the retired
+  `openapi.wildberries.ru` host (no longer served); they now open the matching
+  operation on `dev.wildberries.ru/openapi/...`. Two more legacy-anchor links (FBS
+  order status, promotion minimum bids) were fixed, and the sandbox link for
+  `cards/delete` now points at its operation. `npm run validate:wb-anchors` also
+  validates section slugs (for example `#tag/introduction/Limity-zaprosov`), the
+  sandbox page anchors, and fails on the retired host.
 
 ## [8.2.0] - 2026-12-28
 
