@@ -204,7 +204,7 @@ export interface SalesReportListItem {
    * WB spec (checked 2026-12-28): `SalesReportListRes.agencyVatSum`, `type: string`,
    * "Удержание Агентского НДС" (EN: "Tax agent VAT withholding"), example `'24.68'`.
    *
-   * @since task-425
+   * @since 8.2.0
    */
   agencyVatSum?: string;
 }
@@ -416,7 +416,7 @@ export interface SalesReportDetailedItem {
    * Remove `'agencyVat'` from `fields` arrays before 2027-02-02; WB has not said how it treats
    * that request afterwards. WB already removed the field from its published spec as of
    * 2026-12-28, but its news says the field is still returned until 2027-02-02, so it stays in
-   * 8.x. Removed in 9.0.0. Deprecated since task-426.
+   * 8.x. Removed in 9.0.0. Deprecated since 8.2.0.
    */
   agencyVat?: number;
   /**
@@ -432,7 +432,7 @@ export interface SalesReportDetailedItem {
    * WB spec (checked 2026-12-28): `SalesReportsDetailedRes.agencyVatAmount`, `type: string`,
    * "Удержание Агентского НДС" (EN: "Tax agent VAT withholding"), example `'12.33'`.
    *
-   * @since task-425
+   * @since 8.2.0
    */
   agencyVatAmount?: string;
   /** Оптовая скидка для бизнеса, % (was `sale_price_wholesale_discount_prc`) */

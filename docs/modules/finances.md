@@ -17,7 +17,7 @@ The **Finances** module provides access to seller account balance, detailed sale
 
 ### What's New
 
-#### 8.2.0 (unreleased)
+#### 8.2.0
 
 - **`agencyVatSum` on `SalesReportListItem`**: tax agent VAT withheld (string money). `getSalesReportsList()` returns it only to sellers from **China, the UAE, Tajikistan and Uzbekistan**, in reports for **2027-01-01 onward** (daily report for 2027-01-01, weekly report for 2027-01-01..03). Read it with `parseMoneyAmount()`.
 - **`agencyVatAmount` on `SalesReportDetailedItem`**: tax agent VAT withheld, an **amount** (string money). `getSalesReportsDetailed()` and `getSalesReportsDetailedByReportId()` return it to sellers from **China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan**, in reports for 2027-01-01 onward. Read it with `parseMoneyAmount()`; with selective loading, add `'agencyVatAmount'` to `fields`.

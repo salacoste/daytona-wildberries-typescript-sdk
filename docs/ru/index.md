@@ -13,7 +13,7 @@ hero:
       text: Справочник API
       link: /api/
     - theme: alt
-      text: Что нового в 8.1.2
+      text: Что нового в 8.2.0
       link: /ru/#whats-new
 
 features:
@@ -64,13 +64,19 @@ console.log(categories.data);
 
 <a id="whats-new"></a>
 
-## Что нового в 8.1.x, 8.0.0, 7.1.0 и 7.0.0
+## Что нового в 8.2.0, 8.1.x, 8.0.0, 7.1.0 и 7.0.0
 
-Текущая версия пакета — **8.1.2** (2026-12-26). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+Текущая версия пакета — **8.2.0** (2026-12-28). Полный список изменений приведён в [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+### 8.2.0 (2026-12-28)
+
+Выпуски 8.1.x и 8.2.0 обратно совместимы с 8.0.0.
+
+- **Агентский НДС:** `SalesReportListItem.agencyVatSum` и `SalesReportDetailedItem.agencyVatAmount` (денежные строки, читайте через `parseMoneyAmount()`) приходят в отчётах с 01.01.2027 продавцам из Китая, Киргизии, ОАЭ, Таджикистана, Турции и Узбекистана. `agencyVat` (процент) устарел: WB перестаёт его возвращать 02.02.2027, SDK удаляет его в 9.0.0 — [финансы (EN)](/modules/finances).
+- **Лимиты Basic-токена:** методы баланса, детального отчёта о продажах и документов применяют суточные лимиты WB для Basic-токена без секрета.
+- **Документация:** описано поле `SellerInfoResponse.country`, добавлено [руководство по кабинетам из разных стран](/ru/guides/multi-country-seller-cabinets), ссылки финансов ведут на раздел WB `documents-and-accounting`.
 
 ### 8.1.2 (2026-12-26)
-
-Выпуски 8.1.x обратно совместимы с 8.0.0.
 
 - **Типы продвижения:** из корня пакета экспортируются типы `getAdvV4Fullstats()` — `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement` и `V4FullStatsConversionType`. Выводить их через `ReturnType<…>` больше не нужно — [статистика кампаний v4 (EN)](/modules/promotion#campaign-statistics-v4-getadvv4fullstats).
 - **Документация:** JSDoc методов DBW указывает лимиты, которые применяет SDK; примеры кода в руководствах по объединению карточек, воронке продаж и статистике рекламы компилируются.

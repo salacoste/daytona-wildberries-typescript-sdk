@@ -34,17 +34,18 @@ Transform 11 OpenAPI specifications into a production-ready SDK with 14 modules,
 - **🔄 Smart Retry Logic** - Exponential backoff retry mechanism for transient failures with a configurable timeout per SDK instance
 - **🛡️ Rich Error Handling** - Typed error hierarchy with detailed recovery guidance
 - **📦 Tree-Shakeable** - Dual ESM/CommonJS builds, import only what you need (<100KB gzipped)
-- **✅ Battle-Tested** - 4,350 tests passing across all modules
+- **✅ Battle-Tested** - 4,364 tests passing across all modules
 - **🎯 100% API Coverage** - All YAML endpoints implemented including v1 Finance Reports and Acquiring Reports
 - **📚 Comprehensive Documentation** - Complete API reference, 44 guides, tutorials, and working examples in English and Russian
 - **🔧 Zero Configuration** - Works out of the box with sensible defaults, configurable for advanced use
 - **💰 Finance v1 Reports** - Sales Reports and Acquiring Reports with `parseMoneyAmount()` helper and field union types for autocomplete
 - **🔔 Deprecation Utilities** - `warnOnce()` and `resetDeprecationWarnings()` for clean migration workflows
 
-## What's New (8.1.2) — 2026-12-26
+## What's New (8.2.0) — 2026-12-28
 
-8.1.x releases are backward compatible with 8.0.0. Full list in the [CHANGELOG](./CHANGELOG.md).
+8.1.x and 8.2.0 releases are backward compatible with 8.0.0. Full list in the [CHANGELOG](./CHANGELOG.md).
 
+- **8.2.0** — finance v1 reports declare WB's tax agent VAT fields: `agencyVatSum` on `SalesReportListItem` and `agencyVatAmount` on `SalesReportDetailedItem` (string money, reports for 2027-01-01 onward, sellers from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan). `agencyVat` (percent) is deprecated: WB stops returning it on 2027-02-02. Basic-token 24-hour quotas for the finance methods, a `SellerInfoResponse.country` JSDoc and a new [multi-country seller cabinets guide](./docs/guides/multi-country-seller-cabinets.md).
 - **8.1.2** — the package root exports the `getAdvV4Fullstats()` types (`GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`). The DBW method JSDoc states the enforced limits, and the guide code examples compile.
 - **8.1.1** — `reports.getBannedProductsShadowed()` and `analytics.getItemRating()` (v1) log a once-per-process warning: WB has disabled both endpoints. Use `analytics.getItemRatingV2()`. [Item rating v2 migration](./docs/guides/migration-item-rating-v2.md)
 - **8.1.0** — `TableSearchTextItem` declares the 20 WB schema fields. DBW `deleteMetaBulk()` sends the `{ key, ordersIds }` body WB requires; DBW methods use the WB-published limit (300 req/min, burst 20, any 4XX counts as 10). New `DBWBulkMetaWireResponse`; `DBWDeleteMetaBulkResponse` / `DBWSetMetaBulkResponse` are deprecated. [DBW bulk marking results](./docs/guides/sdk-type-migration-next-major.md#dbw-bulk-marking-results)
@@ -192,7 +193,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 
 ## 📊 Project Status & Development
 
-**Current Status:** 🟢 Production Ready | **SDK Version:** 8.1.2
+**Current Status:** 🟢 Production Ready | **SDK Version:** 8.2.0
 
 **📖 [Project Status Summary](docs/PROJECT_STATUS_SUMMARY.md)** — Comprehensive overview of all epics, stories, and implementation status.
 
@@ -202,7 +203,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | ----------------- | ------------------------- |
 | **API Modules**   | 14 (100%)                 |
 | **API Methods**   | 323 implemented           |
-| **Test Suite**    | 4,350 tests passing       |
+| **Test Suite**    | 4,364 tests passing       |
 | **Documentation** | 45+ guides, 22 examples   |
 | **Bundle Size**   | ~110KB gzipped (ESM full) |
 
@@ -300,17 +301,18 @@ This is an unofficial SDK. It is not affiliated with, officially maintained by, 
 - **🔄 Умная Логика Повторов** - Экспоненциальная задержка для временных сбоев с поддержкой таймаута для каждого запроса
 - **🛡️ Богатая Обработка Ошибок** - Типизированная иерархия ошибок с подробными рекомендациями
 - **📦 Tree-Shakeable** - Двойная сборка ESM/CommonJS, импортируйте только то, что нужно (<100KB gzip)
-- **✅ Проверено в Бою** - 4 350 тестов для всех модулей
+- **✅ Проверено в Бою** - 4 364 тестов для всех модулей
 - **🎯 100% Покрытие API** - Все эндпоинты YAML реализованы, включая Финансовые Отчеты v1 и Эквайринг
 - **📚 Полная Документация** - Справочник API, 44 руководства, примеры на английском и русском
 - **🔧 Без Настройки** - Работает из коробки с разумными значениями по умолчанию
 - **💰 Финансовые Отчеты v1** - Отчеты о продажах и эквайринге с хелпером `parseMoneyAmount()` и union-типами полей для автодополнения
 - **🔔 Утилиты Для Устаревших Методов** - `warnOnce()` и `resetDeprecationWarnings()` для удобной миграции
 
-## Что нового (8.1.2) — 26.12.2026
+## Что нового (8.2.0) — 28.12.2026
 
-Выпуски 8.1.x обратно совместимы с 8.0.0. Полный список изменений — в [CHANGELOG](./CHANGELOG.md).
+Выпуски 8.1.x и 8.2.0 обратно совместимы с 8.0.0. Полный список изменений — в [CHANGELOG](./CHANGELOG.md).
 
+- **8.2.0** — финансовые отчёты v1 объявляют поля агентского НДС WB: `agencyVatSum` в `SalesReportListItem` и `agencyVatAmount` в `SalesReportDetailedItem` (денежные строки, отчёты с 01.01.2027, продавцы из Китая, Киргизии, ОАЭ, Таджикистана, Турции и Узбекистана). `agencyVat` (процент) устарел: WB перестаёт его возвращать 02.02.2027. Суточные лимиты Basic-токена для методов финансов, JSDoc `SellerInfoResponse.country` и новое [руководство по кабинетам из разных стран](./docs/ru/guides/multi-country-seller-cabinets.md).
 - **8.1.2** — из корня пакета экспортируются типы `getAdvV4Fullstats()` (`GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement`, `V4FullStatsConversionType`). JSDoc методов DBW указывает применяемые лимиты, примеры кода в руководствах компилируются.
 - **8.1.1** — `reports.getBannedProductsShadowed()` и `analytics.getItemRating()` (v1) один раз за процесс выводят предупреждение: WB отключил оба эндпоинта. Используйте `analytics.getItemRatingV2()`. [Переход на item rating v2 (EN)](./docs/guides/migration-item-rating-v2.md)
 - **8.1.0** — `TableSearchTextItem` объявляет 20 полей схемы WB. DBW `deleteMetaBulk()` отправляет тело `{ key, ordersIds }`, которого требует WB; методы DBW используют опубликованный WB лимит (300 запросов/мин, burst 20, любой 4XX считается за 10). Новый тип `DBWBulkMetaWireResponse`; `DBWDeleteMetaBulkResponse` / `DBWSetMetaBulkResponse` устарели. [Результаты массовой маркировки DBW (EN)](./docs/guides/sdk-type-migration-next-major.md#dbw-bulk-marking-results)
@@ -468,7 +470,7 @@ const reportFile = await longTimeoutSdk.analytics.getDownloadsFile(downloadId);
 | ----------------- | ------------------------------ |
 | **API модули**    | 14 (100%)                      |
 | **API методы**    | 323 реализовано                |
-| **Тесты**         | 4 350 тестов проходят          |
+| **Тесты**         | 4 364 тестов проходят          |
 | **Документация**  | 45+ руководств, 22 примера     |
 | **Размер бандла** | ~110KB gzipped (ESM полностью) |
 

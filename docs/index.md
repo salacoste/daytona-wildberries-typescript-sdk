@@ -62,10 +62,24 @@ console.log(categories);
 
 ---
 
-## What's New in 8.1.2 (2026-12-26)
+## What's New in 8.2.0 (2026-12-28)
 
-8.1.x releases are backward compatible with 8.0.0. Full list in the
+8.1.x and 8.2.0 releases are backward compatible with 8.0.0. Full list in the
 [CHANGELOG](https://github.com/salacoste/daytona-wildberries-typescript-sdk/blob/main/CHANGELOG.md).
+
+- **Tax agent VAT** — `SalesReportListItem.agencyVatSum` and `SalesReportDetailedItem.agencyVatAmount`
+  (string money, read with `parseMoneyAmount()`) arrive in reports for 2027-01-01 onward for sellers
+  from China, Kyrgyzstan, the UAE, Tajikistan, Turkey and Uzbekistan. `agencyVat` (a percent) is
+  deprecated: WB stops returning it on 2027-02-02 and the SDK removes it in 9.0.0.
+  [Finances](/modules/finances)
+- **Basic token quotas** — the finance balance, detailed sales report and documents methods
+  enforce WB's 24-hour quotas for a Basic token without a secret.
+- **Documentation** — `SellerInfoResponse.country` is documented, a new
+  [multi-country seller cabinets](/guides/multi-country-seller-cabinets) guide explains how to
+  handle cabinets registered outside Russia, and finance links point at WB's
+  `documents-and-accounting` chapter.
+
+## 8.1.2 (2026-12-26)
 
 - **Promotion types** — the package root exports the `getAdvV4Fullstats()` types
   `GetV4FullStatsParams`, `V4FullStatsResponse`, `V4FullStatsRow`, `V4FullStatsPlacement` and
@@ -217,7 +231,7 @@ and the [full CHANGELOG](https://github.com/salacoste/daytona-wildberries-typesc
 
 ### 🎯 Production Ready
 
-Battle-tested with 90%+ statement coverage and 4,350 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
+Battle-tested with 90%+ statement coverage and 4,364 tests. All 14 API modules are implemented and validated against the repository's Wildberries OpenAPI specifications.
 
 ### ⚡ Time Savings
 

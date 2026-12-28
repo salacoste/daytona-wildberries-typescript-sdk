@@ -1,7 +1,7 @@
 # Wildberries TypeScript SDK — Project Status Summary
 
-**As of:** 2026-12-26
-**SDK Version:** 8.1.2
+**As of:** 2026-12-28
+**SDK Version:** 8.2.0
 **Status:** 🟢 Production Ready
 **Source of truth:** `package.json`, `src/index.ts`, `CHANGELOG.md`, `backlog/tasks/`
 
@@ -15,10 +15,10 @@ package **`daytona-wildberries-typescript-sdk`** (dual ESM/CJS, Node ≥ 20).
 
 | Metric | Value |
 |--------|-------|
-| **Current release** | 8.1.2 (2026-12-26) |
+| **Current release** | 8.2.0 (2026-12-28) |
 | **Public modules** | 14 (`sdk.*` properties) |
 | **Public module methods** | 323 |
-| **Test suite** | 4,350 tests across 131 test files (default Vitest config) |
+| **Test suite** | 4,364 tests across 131 test files (default Vitest config) |
 | **Work tracking** | Backlog.md (`backlog/tasks/`) |
 | **OpenAPI source specs** | 14 files in `wildberries_api_doc/` (read-only) |
 | **Build** | Vite (dual ESM/CJS) + `vite-plugin-dts` |
@@ -182,6 +182,10 @@ The CHANGELOG is the authoritative history; this is a short summary.
   `reports.getBannedProductsShadowed()` and `analytics.getItemRating()` (v1).
 - **v8.1.2 (2026-12-26)** — root exports of the `getAdvV4Fullstats()` types;
   DBW JSDoc limits; guide code examples compile.
+- **v8.2.0 (2026-12-28)** — finance tax agent VAT fields (`agencyVatSum`,
+  `agencyVatAmount`), `agencyVat` deprecated (WB stops it 2027-02-02); Basic-token
+  24-hour finance quotas; `SellerInfoResponse.country` docs and the multi-country
+  seller cabinets guide.
 
 Earlier 3.x minors added DBS support, the returns aggregator, normquery/v1-stats
 endpoints, batch click-collect migration, conformance audit fixes, supply
@@ -193,7 +197,7 @@ v3 sales-funnel migration.
 ## Test Suite
 
 - **Runner:** Vitest 4 + `@vitest/coverage-v8`; MSW 2 for integration (jsdom).
-- **Default config:** 4,350 tests across 131 test files (2026-12-26 run).
+- **Default config:** 4,364 tests across 131 test files (2026-12-28 run).
 - **TDD specs:** run separately via `npm run test:tdd` (37 files, excluded
   from the default config).
 - **Coverage thresholds:** ≥ 90% core infrastructure (`src/client/`),
@@ -245,7 +249,7 @@ optional work:
    backward-compatibility guarantee and is **not started**; it is a candidate
    for future work, not a committed next release.
 
-> Note: v1.0 is not "the next release" — the SDK is already at v8.1.2. Earlier
+> Note: v1.0 is not "the next release" — the SDK is already at v8.2.0. Earlier
 > "approved for v1.0 release" wording reflected a past milestone and is no
 > longer accurate.
 
@@ -256,7 +260,7 @@ optional work:
 The Wildberries TypeScript SDK is a stable, production-ready v8.0.0 library:
 
 - 14 public modules with 323 public methods covering the Wildberries marketplace API surface.
-- 4,350 tests across 131 files in the default suite, plus a separate TDD suite.
+- 4,364 tests across 131 files in the default suite, plus a separate TDD suite.
 - Work tracked as Backlog.md tasks.
 - Dual ESM/CJS build, TypeScript strict mode, VitePress + TypeDoc docs
   (bilingual EN/RU).
