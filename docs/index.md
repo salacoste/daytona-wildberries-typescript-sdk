@@ -70,7 +70,8 @@ console.log(categories);
 - **`sumAgencyVat()`** — totals the tax agent VAT WB withheld over sales report rows and returns
   `{ applicable, total, rowsWithField }`, so "not applicable" (no row carries the field) is told
   apart from "zero withheld". It does not compute payout. [Finances](/modules/finances)
-- **Documentation** — WB doc deep links in JSDoc, guides and examples use WB's current tag names;
+- **Documentation** — WB doc deep links in JSDoc, guides and examples use WB's current tag names,
+  links to the retired `openapi.wildberries.ru` host are replaced, and
   `npm run validate:wb-anchors` re-checks them against the live swagger.
 
 ## 8.2.0 (2026-12-28)
