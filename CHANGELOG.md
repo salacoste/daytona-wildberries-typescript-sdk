@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `!== undefined` when "not applicable" and "zero withheld" must differ.
   - Both types come from the WB spec (checked 2026-12-28): `type: string`,
     "Удержание Агентского НДС" (examples `'24.68'` and `'12.33'`).
+- **task-430.1** — Guide "Multi-Country Seller Cabinets" (EN/RU,
+  `docs/guides/multi-country-seller-cabinets.md`): detect the registration
+  country with `sdk.general.sellerInfo()`, let the user confirm it, store it per
+  cabinet, and branch finance math on field presence (`agencyVatAmount !==
+  undefined`) rather than on a country code. It has a table of country-specific
+  behaviour (acquiring reports, agency VAT fields, report currency, commission
+  variants, `reportType` 3) with a source and a verification status per row, and
+  records the task-431 `reportType` decision. Docs only; no new export.
 
 ### Deprecated
 
@@ -54,6 +62,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   listed `3` and `4` as the buyout notice for Georgia. The type stays
   `1 | 2 | 3`: `3` is kept for backward compatibility, because narrowing the
   union would break exhaustive `switch` statements.
+- **task-430.1** — The JSDoc of `SellerInfoResponse.country` now says it is the
+  registration country of the seller account, that WB documents only the example
+  `'ru'` and publishes no code list, that `'ru'` and `'cn'` were confirmed live
+  (2026-12-28) and other codes are unverified, and that the field is optional,
+  so apps fall back to a manual choice. It also points out that
+  `SalesReportDetailedItem.country` is a different field: the country of sale
+  as a Russian name such as `'Россия'`, not a code; that field's JSDoc says so
+  too. `sdk.general.sellerInfo()` mentions `country` in its summary, `@returns`
+  and example, and `docs/modules/general.md` lists `country?: string` in both
+  `SellerInfoResponse` blocks (missing since 4.8.0).
 
 ### Documentation
 

@@ -361,7 +361,8 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                   { text: 'Returns Module', link: '/guides/returns-module' },
                   { text: 'Buyout & Return Reconciliation', link: '/guides/buyout-return-reconciliation' },
                   { text: 'Tracking Promotion Channels with Substitute Articles', link: '/guides/tracking-promotion-channels-with-substitute-articles' },
-                  { text: 'Finance Reports v5 → v1 Migration', link: '/guides/migration-finance-reports-v5-to-v1' }
+                  { text: 'Finance Reports v5 → v1 Migration', link: '/guides/migration-finance-reports-v5-to-v1' },
+                  { text: 'Multi-Country Seller Cabinets', link: '/guides/multi-country-seller-cabinets' }
                 ]
               },
               {
@@ -642,7 +643,8 @@ export default defineConfigWithTheme<DocumentationThemeConfig>({
                   { text: 'Модуль возвратов', link: '/ru/guides/returns-module' },
                   { text: 'Сверка выкупов и возвратов', link: '/ru/guides/buyout-return-reconciliation' },
                   { text: 'Отслеживание каналов продвижения', link: '/ru/guides/tracking-promotion-channels-with-substitute-articles' },
-                  { text: 'Миграция финансовых отчётов v5 → v1', link: '/ru/guides/migration-finance-reports-v5-to-v1' }
+                  { text: 'Миграция финансовых отчётов v5 → v1', link: '/ru/guides/migration-finance-reports-v5-to-v1' },
+                  { text: 'Кабинеты из разных стран', link: '/ru/guides/multi-country-seller-cabinets' }
                 ]
               },
               {
