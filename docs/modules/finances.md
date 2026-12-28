@@ -173,13 +173,15 @@ Acquiring report methods are available **only to Russian sellers**. Requires Per
 
 ## Rate Limits
 
-| Operation | Limit | Interval | Burst |
-|-----------|-------|----------|-------|
-| Account balance | 1 req/min | 60s | 1 |
-| v1 Sales Reports (list/detailed/byId) | 1 req/min | 60s | 1 |
-| v1 Acquiring Reports (list/detailed/byId) | 1 req/min | 60s | 1 |
-| Document categories / list / download | 6 req/10s | 10s | 5 |
-| Download all documents | 1 req/5min | 300s | 5 |
+| Operation | Limit | Interval | Burst | Basic without secret |
+|-----------|-------|----------|-------|----------------------|
+| Account balance | 1 req/min | 60s | 1 | 1 req/24h, burst 1 |
+| v1 Sales Reports (list/detailed/byId) | 1 req/min | 60s | 1 | detailed: 2 req/24h, 12h interval, burst 1 |
+| v1 Acquiring Reports (list/detailed/byId) | 1 req/min | 60s | 1 | — |
+| Document categories / list / download | 1 req/10s | 10s | 5 | 1 req/24h, burst 1 |
+| Download all documents | 1 req/5min | 300s | 5 | 1 req/24h, burst 1 |
+
+The first three columns apply to Personal, Service and Basic-with-secret tokens. WB publishes a separate 24-hour quota for Basic tokens without a secret on 6 operations. The SDK applies it automatically for `tokenType: 'basic'` without `basicTokenHasSecret`. Operations marked "—" publish no per-token split, so Basic tokens get the SDK's reduced estimate.
 
 ---
 
